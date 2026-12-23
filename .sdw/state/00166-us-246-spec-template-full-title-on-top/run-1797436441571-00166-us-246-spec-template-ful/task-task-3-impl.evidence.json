@@ -1,0 +1,64 @@
+{
+  "taskId": "task-3-impl",
+  "status": "success",
+  "acIds": [
+    "AC17",
+    "AC18",
+    "AC19",
+    "AC20",
+    "AC21",
+    "AC22",
+    "AC23",
+    "AC24"
+  ],
+  "filesChanged": [
+    "skills/sdw-project/scripts/sdw_project.cjs",
+    "skills/sdw-project/SKILL.md",
+    "skills/sdw-project/references/constitution_format.md"
+  ],
+  "tests": [
+    {
+      "name": "AC17-AC24 target tests (pre-implementation red baseline)",
+      "status": "failed",
+      "command": "node --test tests/sdw_00166_project_helpers.test.cjs tests/sdw_00166_project_constitution.test.cjs tests/sdw_00166_reverse_specs.test.cjs",
+      "result": "exit 1: 13 tests, 3 pass / 10 fail (expected TDD red baseline before implementation)"
+    },
+    {
+      "name": "AC17-AC24 target tests (final)",
+      "status": "passed",
+      "command": "node --test tests/sdw_00166_project_helpers.test.cjs tests/sdw_00166_project_constitution.test.cjs tests/sdw_00166_reverse_specs.test.cjs",
+      "result": "exit 0: 13 tests, 13 pass / 0 fail"
+    },
+    {
+      "name": "All sdw_00166 suites (unit 1/2 + task 3)",
+      "status": "passed",
+      "command": "node --test tests/sdw_00166_*.test.cjs",
+      "result": "exit 0: 60 tests, 60 pass / 0 fail"
+    },
+    {
+      "name": "sdw_project syntax check",
+      "status": "passed",
+      "command": "node --check skills/sdw-project/scripts/sdw_project.cjs",
+      "result": "exit 0: syntax OK"
+    },
+    {
+      "name": "sdw-rules doctor",
+      "status": "passed",
+      "command": "node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "exit 0: 15 skills verified with 0 violations"
+    },
+    {
+      "name": "Differential corpus and fold check",
+      "status": "passed",
+      "command": "node - (scratch comparison of HEAD vs modified listImplementedSpecs over .sdw/specs plus canonical vs pre-change fold fixture)",
+      "result": "exit 0: 135 implemented spec records diff 0; canonical vs pre-change fold diff 0; legacy body leak false"
+    },
+    {
+      "name": "Old-format target suites (pre-change baseline, not part of task green target)",
+      "status": "failed",
+      "command": "node --test tests/sdw_project_constitution_*.test.cjs tests/sdw_project_reverse_specs.test.cjs tests/sdw_spec_dual_layer_consumers.test.cjs tests/sdw_spec_dual_layer_reverse_scaffold.test.cjs",
+      "result": "exit 1: pre-change baseline 191 tests, 137 pass / 54 fail (old-format expectations retained by design until unit 4/step-8 rewrite)"
+    }
+  ],
+  "summary": "Implemented AC17-AC24: removed all specification-body parsing and fallbacks from sdw_project.cjs; made agent-state blocks the sole owner of area bodies with current-state-missing reporting, verbatim bootstrap wrapping of pre-change bodies, missing-block drift plus reconstructive warnings with --strict, advisory spec-validation warnings, constitution-declared surface code evidence, canonical reverse-specs output, and a validate_spec authoring gate before the output swap; updated sdw-project SKILL.md and constitution_format.md. Invariants considered: producers/consumers of agent-state markers, ledger and area-assignment precedence, split vs inline layout, router/area readers, reverse-specs bundle-only input, and spec-body read boundaries; sibling writers checked: sdw-spec validate_spec.cjs/spec_index.cjs/spec_sync.cjs and sdw-run consumers (no conflicting writers); differential corpus check over 135 implemented spec records and canonical-vs-pre-change fold diff count 0."
+}

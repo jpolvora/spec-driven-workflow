@@ -1,0 +1,323 @@
+{
+  "runId": "run-1797129073070-00104-us-134-constitution-area",
+  "specSlug": "00104-us-134-constitution-area-inference-misa",
+  "status": "completed",
+  "statePath": ".sdw/state/run-1797129073070-00104-us-134-constitution-area.state.json",
+  "artifactsDir": ".sdw/state/00104-us-134-constitution-area-inference-misa/run-1797129073070-00104-us-134-constitution-area",
+  "generatedAt": "2026-12-13T02:51:59.675Z",
+  "transcriptMode": "host",
+  "inputs": [
+    ".sdw/state/00104-us-134-constitution-area-inference-misa/run-1797129073070-00104-us-134-constitution-area/00104-us-134-constitution-area-inference-misa-step-2.md",
+    ".sdw/state/00104-us-134-constitution-area-inference-misa/run-1797129073070-00104-us-134-constitution-area/00104-us-134-constitution-area-inference-misa-step-3.md",
+    ".sdw/state/00104-us-134-constitution-area-inference-misa/run-1797129073070-00104-us-134-constitution-area/00104-us-134-constitution-area-inference-misa-step-5.md",
+    ".sdw/state/00104-us-134-constitution-area-inference-misa/run-1797129073070-00104-us-134-constitution-area/task-task-1-test.prompt.md",
+    ".sdw/state/00104-us-134-constitution-area-inference-misa/run-1797129073070-00104-us-134-constitution-area/task-task-1-test.evidence.json",
+    ".sdw/state/00104-us-134-constitution-area-inference-misa/run-1797129073070-00104-us-134-constitution-area/task-task-1-impl.prompt.md",
+    ".sdw/state/00104-us-134-constitution-area-inference-misa/run-1797129073070-00104-us-134-constitution-area/task-task-1-impl.evidence.json",
+    ".sdw/state/00104-us-134-constitution-area-inference-misa/run-1797129073070-00104-us-134-constitution-area/step-5-judge.prompt.md",
+    ".sdw/state/00104-us-134-constitution-area-inference-misa/run-1797129073070-00104-us-134-constitution-area/step-5-judge.verdict.json"
+  ],
+  "transcripts": [],
+  "excludedInputs": [],
+  "artifacts": [
+    {
+      "path": ".sdw/state/00104-us-134-constitution-area-inference-misa/run-1797129073070-00104-us-134-constitution-area/00104-us-134-constitution-area-inference-misa-step-2.md",
+      "expectedBy": "steps.2.artifact",
+      "exists": true,
+      "bytes": 4945,
+      "lines": 113
+    },
+    {
+      "path": ".sdw/state/00104-us-134-constitution-area-inference-misa/run-1797129073070-00104-us-134-constitution-area/00104-us-134-constitution-area-inference-misa-step-3.md",
+      "expectedBy": "steps.3.artifact",
+      "exists": true,
+      "bytes": 2330,
+      "lines": 50
+    },
+    {
+      "path": ".sdw/state/00104-us-134-constitution-area-inference-misa/run-1797129073070-00104-us-134-constitution-area/00104-us-134-constitution-area-inference-misa-step-5.md",
+      "expectedBy": "steps.5.artifact",
+      "exists": true,
+      "bytes": 1409,
+      "lines": 42
+    },
+    {
+      "path": ".sdw/state/00104-us-134-constitution-area-inference-misa/run-1797129073070-00104-us-134-constitution-area/task-task-1-test.prompt.md",
+      "expectedBy": "steps.4.tasks.task-1-test.promptPath",
+      "exists": true,
+      "bytes": 6109,
+      "lines": 99
+    },
+    {
+      "path": ".sdw/state/00104-us-134-constitution-area-inference-misa/run-1797129073070-00104-us-134-constitution-area/task-task-1-test.evidence.json",
+      "expectedBy": "steps.4.tasks.task-1-test.evidencePath",
+      "exists": true,
+      "bytes": 1300,
+      "lines": 26
+    },
+    {
+      "path": ".sdw/state/00104-us-134-constitution-area-inference-misa/run-1797129073070-00104-us-134-constitution-area/task-task-1-impl.prompt.md",
+      "expectedBy": "steps.4.tasks.task-1-impl.promptPath",
+      "exists": true,
+      "bytes": 6621,
+      "lines": 103
+    },
+    {
+      "path": ".sdw/state/00104-us-134-constitution-area-inference-misa/run-1797129073070-00104-us-134-constitution-area/task-task-1-impl.evidence.json",
+      "expectedBy": "steps.4.tasks.task-1-impl.evidencePath",
+      "exists": true,
+      "bytes": 2156,
+      "lines": 46
+    },
+    {
+      "path": ".sdw/state/00104-us-134-constitution-area-inference-misa/run-1797129073070-00104-us-134-constitution-area/step-5-judge.prompt.md",
+      "expectedBy": "steps.5.output.judgePromptPath",
+      "exists": true,
+      "bytes": 17885,
+      "lines": 376
+    },
+    {
+      "path": ".sdw/state/00104-us-134-constitution-area-inference-misa/run-1797129073070-00104-us-134-constitution-area/step-5-judge.verdict.json",
+      "expectedBy": "steps.5.output.judgeVerdictPath",
+      "exists": true,
+      "bytes": 883,
+      "lines": 1
+    }
+  ],
+  "inspection": {
+    "artifacts": [
+      {
+        "path": ".sdw/state/00104-us-134-constitution-area-inference-misa/run-1797129073070-00104-us-134-constitution-area/00104-us-134-constitution-area-inference-misa-step-2.md",
+        "expectedBy": "steps.2.artifact",
+        "exists": true,
+        "bytes": 4945,
+        "lines": 113
+      },
+      {
+        "path": ".sdw/state/00104-us-134-constitution-area-inference-misa/run-1797129073070-00104-us-134-constitution-area/00104-us-134-constitution-area-inference-misa-step-3.md",
+        "expectedBy": "steps.3.artifact",
+        "exists": true,
+        "bytes": 2330,
+        "lines": 50
+      },
+      {
+        "path": ".sdw/state/00104-us-134-constitution-area-inference-misa/run-1797129073070-00104-us-134-constitution-area/00104-us-134-constitution-area-inference-misa-step-5.md",
+        "expectedBy": "steps.5.artifact",
+        "exists": true,
+        "bytes": 1409,
+        "lines": 42
+      },
+      {
+        "path": ".sdw/state/00104-us-134-constitution-area-inference-misa/run-1797129073070-00104-us-134-constitution-area/task-task-1-test.prompt.md",
+        "expectedBy": "steps.4.tasks.task-1-test.promptPath",
+        "exists": true,
+        "bytes": 6109,
+        "lines": 99
+      },
+      {
+        "path": ".sdw/state/00104-us-134-constitution-area-inference-misa/run-1797129073070-00104-us-134-constitution-area/task-task-1-test.evidence.json",
+        "expectedBy": "steps.4.tasks.task-1-test.evidencePath",
+        "exists": true,
+        "bytes": 1300,
+        "lines": 26
+      },
+      {
+        "path": ".sdw/state/00104-us-134-constitution-area-inference-misa/run-1797129073070-00104-us-134-constitution-area/task-task-1-impl.prompt.md",
+        "expectedBy": "steps.4.tasks.task-1-impl.promptPath",
+        "exists": true,
+        "bytes": 6621,
+        "lines": 103
+      },
+      {
+        "path": ".sdw/state/00104-us-134-constitution-area-inference-misa/run-1797129073070-00104-us-134-constitution-area/task-task-1-impl.evidence.json",
+        "expectedBy": "steps.4.tasks.task-1-impl.evidencePath",
+        "exists": true,
+        "bytes": 2156,
+        "lines": 46
+      },
+      {
+        "path": ".sdw/state/00104-us-134-constitution-area-inference-misa/run-1797129073070-00104-us-134-constitution-area/step-5-judge.prompt.md",
+        "expectedBy": "steps.5.output.judgePromptPath",
+        "exists": true,
+        "bytes": 17885,
+        "lines": 376
+      },
+      {
+        "path": ".sdw/state/00104-us-134-constitution-area-inference-misa/run-1797129073070-00104-us-134-constitution-area/step-5-judge.verdict.json",
+        "expectedBy": "steps.5.output.judgeVerdictPath",
+        "exists": true,
+        "bytes": 883,
+        "lines": 1
+      }
+    ],
+    "missingArtifacts": [],
+    "excludedInputs": [],
+    "inputs": [
+      ".sdw/state/00104-us-134-constitution-area-inference-misa/run-1797129073070-00104-us-134-constitution-area/00104-us-134-constitution-area-inference-misa-step-2.md",
+      ".sdw/state/00104-us-134-constitution-area-inference-misa/run-1797129073070-00104-us-134-constitution-area/00104-us-134-constitution-area-inference-misa-step-3.md",
+      ".sdw/state/00104-us-134-constitution-area-inference-misa/run-1797129073070-00104-us-134-constitution-area/00104-us-134-constitution-area-inference-misa-step-5.md",
+      ".sdw/state/00104-us-134-constitution-area-inference-misa/run-1797129073070-00104-us-134-constitution-area/task-task-1-test.prompt.md",
+      ".sdw/state/00104-us-134-constitution-area-inference-misa/run-1797129073070-00104-us-134-constitution-area/task-task-1-test.evidence.json",
+      ".sdw/state/00104-us-134-constitution-area-inference-misa/run-1797129073070-00104-us-134-constitution-area/task-task-1-impl.prompt.md",
+      ".sdw/state/00104-us-134-constitution-area-inference-misa/run-1797129073070-00104-us-134-constitution-area/task-task-1-impl.evidence.json",
+      ".sdw/state/00104-us-134-constitution-area-inference-misa/run-1797129073070-00104-us-134-constitution-area/step-5-judge.prompt.md",
+      ".sdw/state/00104-us-134-constitution-area-inference-misa/run-1797129073070-00104-us-134-constitution-area/step-5-judge.verdict.json"
+    ]
+  },
+  "signals": {
+    "runId": "run-1797129073070-00104-us-134-constitution-area",
+    "timestamps": {
+      "createdAt": "2026-12-13T02:31:13.830Z",
+      "updatedAt": "2026-12-13T02:51:59.569Z",
+      "durationMs": 1245739,
+      "steps": [
+        {
+          "step": 1,
+          "name": "derivation",
+          "status": "skipped",
+          "startedAt": "2026-12-13T02:31:13.832Z",
+          "completedAt": "2026-12-13T02:31:13.835Z"
+        },
+        {
+          "step": 2,
+          "name": "refinement",
+          "status": "completed",
+          "startedAt": "2026-12-13T02:31:13.836Z",
+          "completedAt": "2026-12-13T02:31:13.843Z"
+        },
+        {
+          "step": 3,
+          "name": "dag_generation",
+          "status": "completed",
+          "startedAt": "2026-12-13T02:31:13.845Z",
+          "completedAt": "2026-12-13T02:31:13.854Z"
+        },
+        {
+          "step": 4,
+          "name": "implementation",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": "2026-12-13T02:38:25.207Z"
+        },
+        {
+          "step": 5,
+          "name": "scoring",
+          "status": "completed",
+          "startedAt": "2026-12-13T02:38:25.482Z",
+          "completedAt": "2026-12-13T02:39:06.834Z"
+        },
+        {
+          "step": 6,
+          "name": "delivery_commit",
+          "status": "completed",
+          "startedAt": "2026-12-13T02:39:07.120Z",
+          "completedAt": "2026-12-13T02:39:07.301Z"
+        },
+        {
+          "step": 7,
+          "name": "code_review",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": null
+        },
+        {
+          "step": 8,
+          "name": "pr_preparation",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": "2026-12-13T02:51:59.559Z"
+        }
+      ]
+    },
+    "retries": {
+      "scoreIterations": 2,
+      "reviewIterations": 0,
+      "reviewRounds": 3,
+      "dispatchAbandonments": 0,
+      "total": 5
+    },
+    "abandonedDispatches": [],
+    "scoreIterations": {
+      "score": 10,
+      "minScore": 8,
+      "passed": true,
+      "judgeScore": 10,
+      "iteration": 2,
+      "ref": "#steps.5.output"
+    },
+    "gateRepairs": [],
+    "reviewFindings": {
+      "total": 2,
+      "open": 0,
+      "bySeverity": {
+        "info": 2
+      },
+      "blockingCount": 0,
+      "findings": [
+        {
+          "id": "CR-001",
+          "severity": "info",
+          "path": null,
+          "line": 250,
+          "status": null,
+          "ref": "#steps.7.output.findings[0]"
+        },
+        {
+          "id": "CR-002",
+          "severity": "info",
+          "path": null,
+          "line": 73,
+          "status": null,
+          "ref": "#steps.7.output.findings[1]"
+        }
+      ]
+    },
+    "unresolvedThreads": {
+      "available": true,
+      "active": 0,
+      "resolved": 0,
+      "pending": []
+    },
+    "missingArtifacts": [],
+    "leftover_run": [],
+    "repeated_run_invocation": [],
+    "transcript_unreadable": []
+  },
+  "candidates": [],
+  "candidateContract": {
+    "fields": [
+      "id",
+      "title",
+      "severity",
+      "category",
+      "evidence",
+      "proposedChange"
+    ],
+    "severity": [
+      "critical",
+      "high",
+      "medium",
+      "low"
+    ],
+    "category": [
+      "memory",
+      "harness-directive",
+      "reviewer-standard",
+      "automated-check",
+      "navigation-pointer",
+      "no-op-deletion"
+    ],
+    "targetScope": [
+      "upstream",
+      "consumer"
+    ]
+  },
+  "candidateMode": null,
+  "suggestedSpecifications": [],
+  "upstreamIssues": [],
+  "warnings": [],
+  "outputs": {
+    "markdown": ".sdw/state/00104-us-134-constitution-area-inference-misa/run-1797129073070-00104-us-134-constitution-area/run-1797129073070-00104-us-134-constitution-area.retro.md",
+    "json": ".sdw/state/00104-us-134-constitution-area-inference-misa/run-1797129073070-00104-us-134-constitution-area/run-1797129073070-00104-us-134-constitution-area.retro.json"
+  }
+}

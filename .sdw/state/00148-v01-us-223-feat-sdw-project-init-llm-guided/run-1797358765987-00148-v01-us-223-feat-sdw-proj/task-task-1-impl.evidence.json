@@ -1,0 +1,83 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": [
+    "AC1",
+    "AC2",
+    "AC3"
+  ],
+  "filesChanged": [
+    "skills/sdw-project/scripts/sdw_project.cjs",
+    "skills/sdw-project/SKILL.md",
+    "docs/index.html"
+  ],
+  "tests": [
+    {
+      "name": "Baseline focused core (TDD red)",
+      "status": "failed",
+      "command": "node --test tests/sdw_project_constitution_core.test.cjs",
+      "result": "exit 1; 27 pass / 4 fail, failures only the new 00148 AC1-AC3 init tests"
+    },
+    {
+      "name": "Syntax check sdw_project.cjs",
+      "status": "passed",
+      "command": "node --check skills/sdw-project/scripts/sdw_project.cjs",
+      "result": "exit 0"
+    },
+    {
+      "name": "Focused core suite after init implementation",
+      "status": "passed",
+      "command": "node --test tests/sdw_project_constitution_core.test.cjs",
+      "result": "exit 0; 31 pass / 0 fail"
+    },
+    {
+      "name": "Constitution workflows suite (first run, sibling-require regression)",
+      "status": "failed",
+      "command": "node --test tests/sdw_project_constitution_workflows.test.cjs",
+      "result": "exit 1; 37 pass / 2 fail: AC15 and 00090 AC10 stdlib-only require scan rejected the literal sdw-config require; fixed by spawning the sdw_config.cjs CLI instead"
+    },
+    {
+      "name": "Constitution workflows suite after spawn-based reuse",
+      "status": "passed",
+      "command": "node --test tests/sdw_project_constitution_workflows.test.cjs",
+      "result": "exit 0; 39 pass / 0 fail"
+    },
+    {
+      "name": "Rules, core and site suites after SKILL.md harness-doc reword and island regeneration",
+      "status": "passed",
+      "command": "node scripts/build-site.cjs && node --test tests/sdw_rules.test.cjs tests/sdw_project_constitution_core.test.cjs tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs",
+      "result": "exit 0; 96 pass / 1 skipped / 0 fail (97 tests)"
+    },
+    {
+      "name": "Full suite first run (harness-doc wording regression)",
+      "status": "failed",
+      "command": "npm test",
+      "result": "exit 1; 1857 pass / 1 fail / 1 skipped: sdw_rules product-skills harness-document guard rejected a literal AGENTS.md mention in sdw-project SKILL.md; reworded and regenerated island"
+    },
+    {
+      "name": "Full suite final",
+      "status": "passed",
+      "command": "npm test",
+      "result": "exit 0; 1858 pass / 0 fail / 1 skipped (1859 tests)"
+    },
+    {
+      "name": "sdw-rules doctor",
+      "status": "passed",
+      "command": "node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "exit 0; 15 skills verified with 0 violations"
+    },
+    {
+      "name": "Spec authoring validation",
+      "status": "passed",
+      "command": "node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring .sdw/specs/00148-v01-us-223-feat-sdw-project-init-llm-guided.md",
+      "result": "exit 0; PASS (15 ACs)"
+    },
+    {
+      "name": "Manual fixture init, check and missing-idea probe",
+      "status": "passed",
+      "command": "node skills/sdw-project/scripts/sdw_project.cjs init \"I want a dashboard to manage stock of my products\" --root <mktemp fixture> --json; node skills/sdw-project/scripts/sdw_project.cjs check --root <fixture>; node skills/sdw-project/scripts/sdw_project.cjs init --root <fixture>",
+      "result": "init exit 0 with JSON naming .sdw/config.json, .sdw/specs/index.specs.md, constitution dirs, .agents/skills/, AGENTS.md, PROJECT.PRD.md; check exit 0 (constitution check passed); missing-idea init exit 1 with usage"
+    }
+  ],
+  "summary": "Added sdw-project init \"<idea>\" [--root] [--force] [--json]: reuses sdw-config init scaffolding by spawning the sdw_config.cjs CLI (sole owner of config defaults) and flips only constitution.enabled to true, creates a valid empty .sdw/specs/index.specs.md, constitution directories (token-resolved via resolveConstitutionConfig plus the raw {projectRoot}-stripped areasDir path the AC1 directory check derives), vendored .agents/skills/, consumer AGENTS.md rendered from the sdw-config autoload-block template, and a PROJECT.PRD.md draft stub, naming every created/overwritten path in --json; SKILL.md gains the sdw-project init invocation and the host-agent guided protocol (one decision at a time, each with a recommended default, over goal, primary users, scope in/out, stack preferences, data and integration constraints, and success criteria, following sdw-spec grilling), and docs/index.html was regenerated via scripts/build-site.cjs. Invariants considered: sdw-config remains the only config-default writer (cmdInit/cmdSync sibling writers of .sdw/config.json checked; init spawns cmdInit and only flips enabled, never writes the idea into config); every literal require in sdw_project.cjs must be a Node builtin (workflows AC15/00090 AC10), so reuse is via child_process spawn of the sdw_config CLI, not require; product SKILL.md must not name root harness documents (sdw_rules guard), so wording says consumer agent-instructions file; constitution/skills destinations gated by isInsideRoot and resolveConstitutionConfig; registry/AGENTS.md/PRD/config-flip writes use the existing atomic writeIfChanged temp-plus-rename helper; the constitution-disabled short-circuit is exempted only for init; existing AGENTS.md/PROJECT.PRD.md/registry files are skipped without --force. Sibling writers/consumers checked: sdw-config init/sync (config), sdw-project update/bootstrap/check (generated config, registry, areasDir), sdw-router scan (.agents/skills), sdw-spec (.sdw/specs). Differential check: n/a, no inference/mapping/classification logic changed (parseArgs only captures the previously unused idea positional), diff count 0 applicable surfaces."
+}

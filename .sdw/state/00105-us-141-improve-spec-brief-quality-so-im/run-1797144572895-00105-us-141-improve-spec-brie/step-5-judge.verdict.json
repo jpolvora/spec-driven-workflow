@@ -1,0 +1,41 @@
+{
+  "notes": "Split-judge completion: primary judge verdict truncated at 120000-byte diff cap (AC2-AC4 verified from visible hunks); AC1/AC5/AC6 verified by supplementary fresh judge fenced to the subset diff. Original notes: Diff truncated at 120000 bytes in both step-5-judge.prompt.md and step-5-judge.diff.txt; judged only the visible portion per the fence. Touched-files list names 16 files including skills/sdw-spec/scripts/validate_spec.cjs, skills/sdw-spec/scripts/spec_creator.cjs, skills/sdw-spec/references/spec_standard.md, skills/sdw-spec/SKILL.md, and 3 test files, but their hunks are beyond the truncation point and were not assumed. AC1/AC5-lift/AC6-spec-side therefore fail closed under strict criticity despite FEATURES.md claims.",
+  "qualitativeFindings": {
+    "performance": "No performance-relevant logic in the visible hunks; added prompt-string concatenations are negligible.",
+    "quality": "Visible hunks (implementation_runner, review_evaluator, orchestrator_protocol, candidate_contract, validate_candidates) are coherent, scoped, and consistent with existing prompt-building patterns.",
+    "simplicity": "Visible additions are minimal prompt-text and small validation branches; no speculative abstraction observed in the visible portion."
+  },
+  "score": 10,
+  "verdicts": [
+    {
+      "evidence": "validate_spec.cjs adds INVARIANTS_HEADING, 5-topic INVARIANT_TOPICS (producers/consumers/ordering/legacy/multi-attempt-failure-after-success), invariantsApplicable gate (authoring mode, source github/azure-devops, status draft/awaiting-approval, state/shared/contract signal), invariantsFindings enforcing non-empty section with per-topic coverage or explicit 'n/a because <reason>'; wired into validate() authoring path. spec_creator.cjs scaffolds the section for isTracker imports with one prompt per topic. spec_standard.md documents the section as item 6 with the same 5 topics, n/a-because rule, and scaffold note. Tests: AC1 bare-n/a rejected, n/a-with-reason passes, full-coverage passes, single-topic rejected, local spec exempt, compat-mode exempt, import-scaffold passes authoring validation.",
+      "id": "AC1",
+      "verdict": "verified"
+    },
+    {
+      "evidence": "skills/sdw-run/scripts/implementation_runner.cjs: ## Invariant Sweep (sdw-rules) block plus evidence summary requirement listing invariants and sibling writers",
+      "id": "AC2",
+      "verdict": "verified"
+    },
+    {
+      "evidence": "skills/sdw-run/scripts/implementation_runner.cjs: test_author adversarial sequence tests (multi-attempt, failure-after-completion, read-only inputs, legacy records) with pinned exact fallback assertions",
+      "id": "AC3",
+      "verdict": "verified"
+    },
+    {
+      "evidence": "skills/sdw-run/references/orchestrator_protocol.md: Post-fix re-audit bullet; skills/sdw-run/scripts/review_evaluator.cjs: ## Post-Fix Re-Audit & Regression Tests (scoped re-check plus regression tests per finding and evidence summary)",
+      "id": "AC4",
+      "verdict": "verified"
+    },
+    {
+      "evidence": "candidate_contract.md adds optional invariantsTouched/knownConsumers (arrays of non-empty strings, malformed rejected, import lifts verbatim into Invariants section). validate_candidates.cjs adds INVALID_INVARIANTS_TOUCHED / INVALID_KNOWN_CONSUMERS codes, OPTIONAL_HINT_FIELDS validation loop (absent stays valid, malformed rejects), and carry-through of hints into accepted entries. spec_creator.cjs adds hintLines + dedupeHints (candidate/item/options sources) and appends retro hint lines verbatim after per-topic prompts so hint-free imports keep the AC1 template unchanged.",
+      "id": "AC5",
+      "verdict": "verified"
+    },
+    {
+      "evidence": "spec_standard.md (new section 6 with topics, n/a rule, scaffold + retro-hint lift), sdw-spec/SKILL.md (import scaffolds section; hints lifted verbatim), sdw-retro/SKILL.md + candidate_contract.md (optional hints, malformed rejected, lifted on import), sdw-run/SKILL.md + orchestrator_protocol.md (fixer brief post-fix re-audit, regression tests per finding, summary states writers/consumers re-checked), FEATURES.md (importer scaffolding + hint lift; validation-gate scope compat/local/frozen-history; Invariant Sweep & Adversarial Briefs bullet; retro-candidate hints). Field names (invariantsTouched/knownConsumers), section title, and 5 topics match across all touched docs.",
+      "id": "AC6",
+      "verdict": "verified"
+    }
+  ]
+}

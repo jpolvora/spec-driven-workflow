@@ -1,0 +1,30 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3"],
+  "filesChanged": ["tests/sdw_site.test.cjs"],
+  "exactFileWaivers": [],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "tests": [
+    {
+      "name": "00198 AC1 left menu",
+      "status": "failed",
+      "command": "node --test --test-name-pattern='00198 AC1' tests/sdw_site.test.cjs",
+      "result": "exit 1; 1 test failed (no nav/aside menu found)"
+    },
+    {
+      "name": "00198 AC2 heading ids",
+      "status": "failed",
+      "command": "node --test --test-name-pattern='00198 AC2' tests/sdw_site.test.cjs",
+      "result": "exit 1; 1 test failed (headings lack id attributes)"
+    },
+    {
+      "name": "00198 AC3 anchor resolution",
+      "status": "failed",
+      "command": "node --test --test-name-pattern='00198 AC3' tests/sdw_site.test.cjs",
+      "result": "exit 1; 1 test failed (no topic menu found)"
+    }
+  ],
+  "summary": "Added three failing-first tests in tests/sdw_site.test.cjs pinning AC1-AC3 (left menu, heading ids, anchor resolution) for the constitution page."
+}

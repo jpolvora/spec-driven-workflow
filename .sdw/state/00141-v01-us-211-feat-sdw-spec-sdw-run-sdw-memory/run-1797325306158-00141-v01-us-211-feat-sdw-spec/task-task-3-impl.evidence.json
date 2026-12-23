@@ -1,0 +1,54 @@
+{
+  "taskId": "task-3-impl",
+  "status": "success",
+  "acIds": ["AC5", "AC6"],
+  "filesChanged": [
+    "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+    "skills/sdw-run/references/orchestrator_protocol.md"
+  ],
+  "tests": [
+    {
+      "name": "TDD red baseline: 00141 AC5/AC6 focused pattern (pre-fix)",
+      "status": "failed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test --test-name-pattern='00141 AC5|00141 AC6' tests/sdw_memory.test.cjs tests/sdw_spec.test.cjs",
+      "result": "exit 1: 7 tests, 0 pass, 7 fail (6 memory tests on missing reconcileStep8Memory surface; 1 spec test on its local fixedByThisSpecSlugs helper)"
+    },
+    {
+      "name": "syntax check sdw_ship_pr.cjs",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --check skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+      "result": "exit 0"
+    },
+    {
+      "name": "focused 00141 AC5/AC6 pattern (post-fix)",
+      "status": "failed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test --test-name-pattern='00141 AC5|00141 AC6' tests/sdw_memory.test.cjs tests/sdw_spec.test.cjs",
+      "result": "exit 1: 7 tests, 6 pass, 1 fail; sole failure is tests/sdw_spec.test.cjs fixedByThisSpecSlugs helper asserting a bare 'Fixed by this spec' heading while its own fixture (and the canonical scaffold) uses '- Fixed by this spec:' — fails before reaching production code, production-independent test-helper bug"
+    },
+    {
+      "name": "equivalent-intent AC5 spec-side verification (scratch script, corrected heading match)",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node /tmp/opencode/verify-00141-ac5.cjs",
+      "result": "exit 0: PASS verify-00141-ac5: declared-order forgotten, later queries omit both slugs (alpha-fixed-trap, beta-fixed-trap forgotten in declared order via reconcileStep8Memory; queryMemory omits both)"
+    },
+    {
+      "name": "focused suites sdw_memory + sdw_spec (full files)",
+      "status": "failed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_memory.test.cjs tests/sdw_spec.test.cjs",
+      "result": "exit 1: 56 tests, 55 pass, 1 fail (same fixedByThisSpecSlugs helper bug in tests/sdw_spec.test.cjs); all other tests pass"
+    },
+    {
+      "name": "full suite npm test (once before reporting)",
+      "status": "failed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; npm test",
+      "result": "exit 1: 1690 tests, 1688 pass, 1 fail, 1 skipped (baseline was 1682 pass / 7 fail / 1 skipped; +6 green, sole remaining fail is the fixedByThisSpecSlugs test-helper bug described above)"
+    },
+    {
+      "name": "sdw-rules doctor",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "exit 0: sdw-rules doctor passed: 15 skills verified with 0 violations"
+    }
+  ],
+  "summary": "Implemented reconcileStep8Memory(projectRoot, {fixed, backend}) in skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs (exported) and documented the Step 8 hook beside the constitution hook in skills/sdw-run/references/orchestrator_protocol.md: only entries with non-empty string run evidence are forgotten, sequentially in declared order, through sdw-memory forgetMemory (sole sibling writer; forgotten/skipped pass through its report, so repeat-after-success records skipped 'no record found' and legacy traps rows are removed by the traps backend); unevidenced listings record skipped with an evidence reason and stay active; backend/load failures record failed with the exact underlying error (unknown-backend string preserved verbatim) and the call always exits 0 (fail-open, AC6). Contract decisions: skipped entries are {backend, reason} and failed {backend, slug, reason} per the test-comment contract; backend defaults to 'auto' and is passed through verbatim; non-string evidence counts as no evidence; sdw-memory is lazy-required so a missing sibling degrades to failed entries, never a throw; no CLI/runShipPr invocation wiring was added because the pinned contract is this function surface and no evidence-sourcing input shape for the CLI is defined. Invariants considered: evidence gating (AC7 boundary), declared-order preservation, repeat-after-success idempotence, legacy hand-written traps rows, disabled/noop backends surfacing as skipped via forgetMemory, and later query omission through actual traps-row removal. Sibling writers checked by grep: forgetMemory producers/consumers (sdw_memory.cjs CLI + tests only), memoryReconciliation producers/consumers (new function + tests + spec; no pre-existing writer in sdw_run.cjs steps[8].output handling, which re-applies merge/prPayload fields), and the constitution hook in runShipPr (unchanged). Differential check: not applicable (no general inference/mapping/parsing/classification logic changed), diff count n/a. BLOCKER for parent/fixer (not production-fixable, test files excluded from this task): tests/sdw_spec.test.cjs fixedByThisSpecSlugs() searches /^Fixed by this spec\\s*$/m but its fixture and the canonical scaffold use '- Fixed by this spec:', so that one test fails before reaching production code; equivalent-intent verification with the corrected heading passes, and AC5/AC6 behavior is proven by the 6 passing memory tests plus that verification."
+}

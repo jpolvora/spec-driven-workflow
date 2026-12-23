@@ -1,0 +1,996 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index 6b445cf..a871d9b 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -13,16 +13,19 @@ permissions:
+ jobs:
+   test:
+     runs-on: ubuntu-latest
++    strategy:
++      matrix:
++        node-version: [22, 24, 26]
+     steps:
+       - name: Checkout repository
+         uses: actions/checkout@v4
+         with:
+           fetch-depth: 0
+ 
+-      - name: Set up Node.js 22
++      - name: Set up Node.js ${{ matrix.node-version }}
+         uses: actions/setup-node@v4
+         with:
+-          node-version: 22
++          node-version: ${{ matrix.node-version }}
+ 
+       - name: Validate specifications in authoring mode
+         env:
+diff --git a/.sdw/config.json b/.sdw/config.json
+index 5399bca..62428eb 100644
+--- a/.sdw/config.json
++++ b/.sdw/config.json
+@@ -111,19 +111,19 @@
+     },
+     "opencode": {
+       "orch": {
+-        "model": "opencode-go/muse-ember-1.1",
++        "model": "opencode-go/deepseek-v4.1-flash",
+         "effort": "max"
+       },
+       "implement": {
+-        "model": "opencode-go/muse-ember-1.1",
++        "model": "opencode-go/deepseek-v4.1-flash",
+         "effort": "high"
+       },
+       "test": {
+-        "model": "opencode-go/deepseek-v4.1-flash",
++        "model": "opencode-go/muse-ember-1.1",
+         "effort": "high"
+       },
+       "judge": {
+-        "model": "opencode-go/muse-ember-1.1",
++        "model": "opencode-go/deepseek-v4.1-flash",
+         "effort": "max"
+       },
+       "reviewer": {
+@@ -131,7 +131,7 @@
+         "effort": "high"
+       },
+       "fixer": {
+-        "model": "opencode-go/muse-ember-1.1",
++        "model": "opencode-go/deepseek-v4.1-flash",
+         "effort": "max"
+       },
+       "ship": {
+@@ -143,7 +143,7 @@
+         "effort": "high"
+       },
+       "refine": {
+-        "model": "opencode-go/muse-ember-1.1",
++        "model": "opencode-go/deepseek-v4.1-flash",
+         "effort": "high"
+       }
+     },
+diff --git a/.sdw/specs/00147-v02-us-222-feat-check-analyze-and-adapt-pro.md b/.sdw/specs/00147-v02-us-222-feat-check-analyze-and-adapt-pro.md
+index 2d8e50c..503ad71 100644
+--- a/.sdw/specs/00147-v02-us-222-feat-check-analyze-and-adapt-pro.md
++++ b/.sdw/specs/00147-v02-us-222-feat-check-analyze-and-adapt-pro.md
+@@ -18,7 +18,7 @@ Make this project run transparently on every Node.js version from 22.20 upward (
+ 
+ ### Why
+ 
+-Issue #222 (closed `not_planned` on 2026-12-17, reopened 2026-12-22) asked for Node 22, 24, and 26 compatibility; the local spec 00147-v01 was imported but left in the retired dual-layer format (`## Part 1 — For humans` / `## Part 2 — For the implementing agent`), so it fails authoring validation and stayed unimplemented. The repo has also moved since 2026-12-15: the fail-fast check `skills/sdw-run/scripts/node_version_check.cjs` (spec 00138, PR #213) reads the declared range from `package.json` but also hardcodes `FALLBACK_RANGE = '>=22.20.0 <23'`; `tests/sdw_node_version_check.test.cjs` pins the old literal and treats Node 26 as a wrong major; `tests/sdw_worker_environment.test.cjs` and `skills/sdw-run/templates/worker-environment.md` pin dispatch prompts to "Node 22"; spec 00203's `tests/sdw_review_dry_run_parity.test.cjs` now hard-asserts `pkg.engines.node === '>=22.20.0 <23'` and host `^22.`; spec 00188's `tests/sdw_project_reverse_specs.test.cjs` asserts host `^v22.`; `tests/sdw_github_actions.test.cjs` requires `node-version: 22` in `ci.yml`; and `README.md`, `FEATURES.md`, `AGENTS.md`, `docs/index.html`, `skills/sdw-rules/SKILL.md`, `skills/sdw-rules/references/product_guarantees.md`, `skills/sdw-security-checks/SKILL.md`, `skills/sdw-code-review/scripts/sdw_code_review.cjs`, and the constitution areas still say "Node.js 22" or `>=22.20.0 <23`.
++Issue #222 (closed `not_planned` on 2026-12-17, reopened 2026-12-22) asked for Node 22, 24, and 26 compatibility; the local spec 00147-v01 was imported but left in the retired dual-layer format (`## Part 1 — For humans` / `## Part 2 — For the implementing agent`), so it fails authoring validation and stayed unimplemented. The repo has also moved since 2026-12-15: the fail-fast check `skills/sdw-run/scripts/node_version_check.cjs` (spec 00138, PR #213) reads the declared range from `package.json` but also hardcodes `FALLBACK_RANGE = '>=22.20.0 <23'`; `tests/sdw_node_version_check.test.cjs` pins the old literal and treats Node 26 as a wrong major; `tests/sdw_worker_environment.test.cjs` and `skills/sdw-run/templates/worker-environment.md` pin dispatch prompts to "Node 22"; spec 00203's `tests/sdw_review_dry_run_parity.test.cjs` now hard-asserts `pkg.engines.node === '>=22.20.0 <23'` and host `^22.`; spec 00188's `tests/sdw_project_reverse_specs.test.cjs` asserts host `^v22.`; `tests/sdw_github_actions.test.cjs` requires `node-version: 22` in `ci.yml`; and `README.md`, `FEATURES.md`, `AGENTS.md`, `docs/index.html`, `skills/sdw-rules/SKILL.md`, `skills/sdw-rules/references/product_guarantees.md`, `skills/sdw-security-checks/SKILL.md`, `skills/sdw-code-review/scripts/sdw_code_review.cjs`, and the constitution areas still say "Node.js 22" or `>=22.20.0 <23`. The current 35-file blueprint count also means the spec must be concise enough for the default 5-unit DAG cap: six EARS criteria keep the plan standard-complexity while every exact file still lands in a task write set.
+ 
+ Empirical check on 2026-12-22: Node v22.23.5 and v26.14.0 are installed locally (v26 is the nvm default; v24 is not installed). Under host Node v26.14.0, `tests/sdw_retro.test.cjs` "00047 AC2: a zstd transcript is decoded frame by frame, not only its first frame" fails, and the cause is a test assumption rather than a product defect: Node 26's `zlib.zstdDecompressSync` decodes all concatenated frames in one call (`"a\nb\nc\nd\n"`), whereas Node 22 decodes only the first frame (`"a\nb\n"`), so the test's runtime-derived `firstFrameOnly` baseline equals the full count and the `reported > firstFrameOnly` assertion fails while the product's `decodeZstdFrames` output (5 lines, both frames scanned) is correct. The repo's own `sdw-run` gate refuses Node 26 at CLI entry and verification gates because of the `<23` ceiling, so a developer on the host default runtime is blocked before any compatibility evidence exists.
+ 
+@@ -52,13 +52,13 @@ Supporting Node below 22.20, adding runtime npm dependencies, swapping the test
+ 
+ ### Prior Work Sweep
+ 
+-Tracker source: github #222 (reopened 2026-12-22). Prior specification: `00147-v01-us-222-feat-check-analyze-and-adapt-pro.md` (imported 2026-12-15, legacy dual-layer format, invalid under the canonical validator; kept untouched as history). Governing prior specs: 00138 (`00138-us-208-fix-fail-fast-when-test-and-sdw`, delivered PR #213) owns `skills/sdw-run/scripts/node_version_check.cjs` and `tests/sdw_node_version_check.test.cjs`; 00122 (`RETRO-104` worker environment determinism, template in `skills/sdw-run/templates/worker-environment.md`, contract paragraph in `orchestrator_protocol.md:219`, tests in `tests/sdw_worker_environment.test.cjs`); 00203 (`review dry-run/CI parity`, added `tests/sdw_review_dry_run_parity.test.cjs` AC8 pinning `>=22.20.0 <23` and host `^22.`, and updated `AGENTS.md` §9/§10 and `package.json` `@opencode/cli: latest`); 00147's earlier paused run state `.sdw/state/run-1797329910027-00147-v01-feat-check-an.state.json` belongs to the v01 slug and is left untouched (the v02 slug does not collide with the start guard). Memory consulted: `node skills/sdw-memory/scripts/sdw_memory.cjs query "00147 node 22 24 26 compatibility node version pin" --backend auto` (returned constitution `area-general.md`, the v01 run history, and trap `sdw-spec-import-duplicate-ac-section`, unrelated to this change; prior v01 consult recorded the Node-22-pin traps `node22-pin-for-sdw-run-gates`/`node-version-pin-gates` whose rationale this spec deliberately supersedes). Local runtime facts: nvm has v22.23.5 and v26.14.0 (default 26); Node 24 absent locally; `memo` CLI absent under Node 22 PATH.
++Tracker source: github #222 (reopened 2026-12-22). Prior specification: `00147-v01-us-222-feat-check-analyze-and-adapt-pro.md` (imported 2026-12-15, legacy dual-layer format, invalid under the canonical validator; kept untouched as history). Governing prior specs: 00138 (`00138-us-208-fix-fail-fast-when-test-and-sdw`, delivered PR #213) owns `skills/sdw-run/scripts/node_version_check.cjs` and `tests/sdw_node_version_check.test.cjs`; 00122 (`RETRO-104` worker environment determinism, template in `skills/sdw-run/templates/worker-environment.md`, contract paragraph in `orchestrator_protocol.md:219`, tests in `tests/sdw_worker_environment.test.cjs`); 00203 (`review dry-run/CI parity`, added `tests/sdw_review_dry_run_parity.test.cjs` AC8 pinning `>=22.20.0 <23` and host `^22.`, and updated `AGENTS.md` §9/§10 and `package.json` `@opencode/cli: latest`); 00147's earlier paused run state under .sdw/state belongs to the v01 slug and is left untouched (the v02 slug does not collide with the start guard). Memory consulted: sdw-memory query for the Node 22/24/26 version pin topic with backend auto (returned constitution area-general, the v01 run history, and trap `sdw-spec-import-duplicate-ac-section`, unrelated to this change; prior v01 consult recorded the Node-22-pin traps `node22-pin-for-sdw-run-gates` and `node-version-pin-gates` whose rationale this spec deliberately supersedes). Local runtime facts: nvm has v22.23.5 and v26.14.0 (default 26); Node 24 absent locally; `memo` CLI absent under Node 22 PATH.
+ 
+ ### Architectural Design & Compatibility Invariants
+ 
+ - Single source of the supported range: `package.json` `engines.node` becomes `>=22.20.0`; `skills/sdw-run/scripts/node_version_check.cjs` reads it through `findDeclaredRange`, compares with `satisfiesRange`, and enforces via `assertNodeVersion` at the `package.json` `pretest` gate, the `sdw_run.cjs` CLI entry (around line 1061), and `runVerificationGates` (around line 7344). Change no gate flow beyond `FALLBACK_RANGE` (currently `'>=22.20.0 <23'`) becoming `'>=22.20.0'`, its comments, and the error wording from "pinned range" to supported range while keeping one single error line naming the range, the actual version, and `nvm use` (per `.nvmrc`). `sdw-batch`/`sdw-ship-pr` standalone entry points do not call `assertNodeVersion`; they delegate gates to `sdw-run` and stay out of this wiring change.
+ - Transparent compatibility: no version-branching code, no feature detection by major, no per-major configuration. Same `node --test tests/*.test.cjs`, same scripts, same behavior on every supported major; compatibility failures are fixed at the source (or test assumption corrected), not shimmed.
+-- `.nvmrc` remains `22` (recommended developer default) while the supported range is `>=22.20.0`. The worker-environment determinism block (`skills/sdw-run/templates/worker-environment.md`, referenced by `orchestrator_protocol.md:219` and rendered by `worker_environment.cjs`) changes from "repo-pinned Node 22 ... never use the newest installed Node" to wording that names a supported Node with `.nvmrc`/`nvm use` as the recommended default, keeping the `NODE_TEST_CONTEXT` strip and recorded `memo` skip clauses intact.
++- `.nvmrc` remains `22` (recommended developer default) while the supported range is `>=22.20.0`. The worker-environment determinism block (`skills/sdw-run/templates/worker-environment.md`, referenced by `orchestrator_protocol.md:219` and rendered by the worker-environment module) changes from "repo-pinned Node 22 ... never use the newest installed Node" to wording that names a supported Node with `.nvmrc`/`nvm use` as the recommended default, keeping the `NODE_TEST_CONTEXT` strip and recorded `memo` skip clauses intact.
+ - Compatibility matrix policy: Node 22.23.5 baseline must stay green; Node 26.14.0 must pass after fixing the `tests/sdw_retro.test.cjs` runtime-derived baseline (Node 26 native `zstdDecompressSync` decodes concatenated frames; assert the fixed expected line count / frame content instead of deriving `firstFrameOnly` from the runtime); Node 24 proven via local `nvm install 24` or CI matrix leg; every other failure classified (product incompatibility, test assumption, environment artefact) and fixed identically across majors.
+ - CI/CD: `.github/workflows/ci.yml` `test` job gains `strategy.matrix.node-version: [22, 24, 26]` and `actions/setup-node` uses `${{ matrix.node-version }}`; keep triggers, spec validation, packaging verification. Operational workflows keep `node-version: 22` (supported recommended default) and must not claim exclusivity. `tests/sdw_github_actions.test.cjs` AC5 asserts the matrix legs 22, 24, 26 instead of a single `node-version: 22`.
+ - Documentation and site: every live claim of "Node.js 22 standard library only", "Node.js 22 CommonJS", or `>=22.20.0 <23` becomes the widened wording (`Node.js 22.20+` / `>=22.20.0` / "Node.js 22.20 or later") across `README.md`, `FEATURES.md`, `AGENTS.md`, `docs/index.html` static copy, `skills/sdw-rules/SKILL.md`, `skills/sdw-rules/references/product_guarantees.md`, `skills/sdw-security-checks/SKILL.md`, `skills/sdw-code-review/scripts/sdw_code_review.cjs`, `skills/sdw-run/templates/worker-environment.md`, `skills/sdw-run/references/orchestrator_protocol.md`, and constitution files; regenerate `docs/index.html` island and `docs/constitution.html` with `node scripts/build-site.cjs` (never hand-edit generated content); historical specs and archived history are out of grep scope.
+@@ -69,7 +69,7 @@ Tracker source: github #222 (reopened 2026-12-22). Prior specification: `00147-v
+ ### Ordered steps
+ 
+ 1. **Inventory and reproduce the compatibility matrix.**
+-   Record every version-sensitive surface in the evidence: `package.json` (`engines.node`, `pretest`, `test`), `.nvmrc`, `skills/sdw-run/scripts/node_version_check.cjs` (`FALLBACK_RANGE`, `satisfiesRange`, `assertNodeVersion`), `skills/sdw-run/scripts/sdw_run.cjs` call sites, `skills/sdw-run/templates/worker-environment.md`, `skills/sdw-run/references/orchestrator_protocol.md:219`, `.github/workflows/{ci,release,deploy-site,agentic-code-review}.yml` node pins, docs/site/README/FEATURES/AGENTS claims, `skills/sdw-rules`, `skills/sdw-security-checks/SKILL.md`, `skills/sdw-code-review/scripts/sdw_code_review.cjs`, constitution stack lines, and every test pinning Node 22 or the old range. Run `npm test` under Node 22.23.5 (baseline green), run `node --test tests/*.test.cjs` under Node 26.14.0 with `NODE_TEST_CONTEXT` unset (record exact failing tests; observed 2026-12-22 pre-widening: broad failures such as `tests/my_test.test.cjs`, `tests/sdw_spec.test.cjs`, `tests/sdw_retro.test.cjs` are dominated by child processes inheriting Node 26 and the `<23` gate refusing them, plus the concrete `tests/sdw_retro.test.cjs` zstd test assertion; re-run after widening to isolate residual failures), and run the 24 leg via `nvm install 24` locally or record that CI will carry it. Do not modify files in this step beyond the evidence artifact.
++   Record every version-sensitive surface in the evidence: `package.json` (`engines.node`, `pretest`, `test`), `.nvmrc`, `skills/sdw-run/scripts/node_version_check.cjs` (`FALLBACK_RANGE`, `satisfiesRange`, `assertNodeVersion`), `skills/sdw-run/scripts/sdw_run.cjs` call sites, `skills/sdw-run/templates/worker-environment.md`, `skills/sdw-run/references/orchestrator_protocol.md:219`, `.github/workflows/{ci,release,deploy-site,agentic-code-review}.yml` node pins, docs/site/README/FEATURES/AGENTS claims, `skills/sdw-rules`, `skills/sdw-security-checks/SKILL.md`, `skills/sdw-code-review/scripts/sdw_code_review.cjs`, constitution stack lines, and every test pinning Node 22 or the old range. Run `npm test` under Node 22.23.5 (baseline green), run `node --test tests/*.test.cjs` under Node 26.14.0 with `NODE_TEST_CONTEXT` unset (record exact failing tests; observed 2026-12-22 pre-widening: broad failures are dominated by child processes inheriting Node 26 and the `<23` gate refusing them, plus the concrete `tests/sdw_retro.test.cjs` zstd test assertion; re-run after widening to isolate residual failures), and run the 24 leg via `nvm install 24` locally or record that CI will carry it. Do not modify files in this step beyond the evidence artifact.
+    Done when: an inventory naming each surface and symbol, plus per-version pass/fail with exact failing test names, is recorded in the delivery evidence/PR description for 22.x, 24.x (or CI-carried note), and 26.x.
+ 
+ 2. **Fix compatibility failures at the source (starting with Node 26 zstd test).**
+@@ -78,7 +78,7 @@ Tracker source: github #222 (reopened 2026-12-22). Prior specification: `00147-v
+ 
+ 3. **Widen the single-sourced range and fallback.**
+    Change `package.json` `engines.node` to `>=22.20.0`. In `skills/sdw-run/scripts/node_version_check.cjs` set `FALLBACK_RANGE = '>=22.20.0'`, update comments/error wording while keeping one actionable line naming the supported range, actual version, and `nvm use`. Keep `.nvmrc` as `22`. Update `tests/sdw_node_version_check.test.cjs` (`REQUIRED_RANGE`, regexes, accepted 22.20+/23/24/26 injected versions, rejected 20.x/22.19.x, child preload mocks switched to below-floor versions, existing one-line/no-test-run assertions kept) and run the node-version suite.
+-   Done when: `node --test tests/sdw_node_version_check.test.cjs` passes with injected cases accepting 22.20.0, 24.x, 26.x and rejecting 20.x and 22.19.9; `node skills/sdw-config/scripts/sdw_config.cjs check`-style repo validation is unaffected; `node skills/sdw-run/scripts/node_version_check.cjs` accepts supported versions and refuses below-floor.
++   Done when: `node --test tests/sdw_node_version_check.test.cjs` passes with injected cases accepting 22.20.0, 24.x, 26.x and rejecting 20.x and 22.19.9; repository configuration validation is unaffected; the shared version check accepts supported versions and refuses below-floor.
+ 
+ 4. **Sync docs, website, agent instructions, and product guarantees.**
+    Update live claims in `README.md` (Runtime row, suite section including "targets Node.js 22" / "nvm use resolves to pinned Node 22", install/requirements wording), `FEATURES.md`, `AGENTS.md` (Prerequisites and Node pin bullet; keep the Node 22 recommended default wording where `.nvmrc` is named), `docs/index.html` static copy, `skills/sdw-rules/SKILL.md` directive 7, `skills/sdw-rules/references/product_guarantees.md` Node.js rows, `skills/sdw-security-checks/SKILL.md`, `skills/sdw-code-review/scripts/sdw_code_review.cjs` helper rewrite text, `skills/sdw-run/templates/worker-environment.md`, and `skills/sdw-run/references/orchestrator_protocol.md` worker-environment paragraph. Update `tests/sdw_worker_environment.test.cjs`, `tests/sdw_review_dry_run_parity.test.cjs`, `tests/sdw_project_reverse_specs.test.cjs`, `tests/sdw_rules.test.cjs` to match. Regenerate the site with `node scripts/build-site.cjs` (never hand-edit the island/footer) and run site tests. Verify constitution stack claims through `sdw-project update` during delivery.
+@@ -89,7 +89,7 @@ Tracker source: github #222 (reopened 2026-12-22). Prior specification: `00147-v
+    Done when: `ci.yml` declares the 22/24/26 matrix and `node --test tests/sdw_github_actions.test.cjs` passes.
+ 
+ 6. **Verify the full suite and gates end to end.**
+-   Run authoring validation for this spec, `node skills/sdw-rules/scripts/sdw_rules.cjs doctor`, `node skills/sdw-spec/scripts/sdw_spec.cjs sync`, `npm test` under Node 22.23.5, the full suite under Node 26.14.0, the Node 24 leg (local `nvm install 24` or CI), the `sdw-run` verification gate entry points, `node scripts/build-site.cjs` plus site tests, and grep validation for stale claims. Record per-version results in the PR/evidence without aborting remaining legs on a first failure (classify each).
++   Run authoring validation for this spec, the rules doctor, spec sync, `npm test` under Node 22.23.5, the full suite under Node 26.14.0, the Node 24 leg (local `nvm install 24` or CI), the `sdw-run` verification gate entry points, `node scripts/build-site.cjs` plus site tests, and grep validation for stale claims. Record per-version results in the PR/evidence without aborting remaining legs on a first failure (classify each).
+    Done when: full suite green on 22.x, 24.x, and 26.x (or CI leg recorded with exact status), `sdw-rules doctor` passes, grep evidence is clean, and per-version matrix evidence is attached to the delivery PR.
+ 
+ 7. **Ship, converge, merge, and release.**
+@@ -113,22 +113,12 @@ Tracker source: github #222 (reopened 2026-12-22). Prior specification: `00147-v
+ 
+ ### Acceptance Criteria
+ 
+-- AC1: When compatibility analysis begins, the system shall inventory version-sensitive surfaces across `node:test`, `node:zlib` zstd, `child_process`, `fs`, URL and URLPattern, global `fetch`, `crypto`, test-runner globbing, `process.version`, and CI or config Node pins.
+-- AC2: The system shall record per-version pass or fail with exact failing tests for `npm test` and the `sdw-run` verification gate entry points under Node 22.x, 24.x, and 26.x.
+-- AC3: The system shall classify every compatibility-matrix failure as a product incompatibility, a test assuming old-runtime behaviour, or an environment artefact.
+-- AC4: The system shall pass the full test suite under Node 22.x, 24.x, and 26.x with per-version evidence recorded in the delivery PR.
+-- AC5: The system shall declare `engines.node` as `>=22.20.0` in `package.json` with no upper bound and preserve the single fail-fast check read of that declared range.
+-- AC6: When the version check receives an injected version of 22.20 or later, including 23.x, 24.x, and 26.x, the system shall accept it.
+-- AC7: If an injected version is below 22.20, then the system shall reject it with the single actionable error line naming the supported range, the actual version, and the `nvm use` fix.
+-- AC8: When `node_version_check.cjs` falls back without an ancestor `package.json`, the system shall apply the fallback range `>=22.20.0`.
+-- AC9: When the delivered tree is searched for live claims of Node 22 only or `>=22.20.0 <23`, the system shall find none in package.json, README.md, FEATURES.md, AGENTS.md, docs/index.html, skills, or active CI workflows outside historical specs.
+-- AC10: While `.nvmrc` remains the recommended developer default, the system shall retain `22` there and dispatch prompts shall name a supported Node with `.nvmrc` and `nvm use` as the recommended default.
+-- AC11: When CI runs, the system shall execute `npm test` on Node 22, 24, and 26 through a matrix strategy in `.github/workflows/ci.yml`.
+-- AC12: The system shall update the retro zstd frame test to assert a fixed expected line count/content instead of deriving its baseline from native `zstdDecompressSync` behaviour on the host runtime.
+-- AC13: When the constitution is updated through delivery, the system shall record the supported stack range as `Node.js >=22.20.0` with no upper bound.
+-- AC14: The system shall preserve zero runtime dependencies, `.cjs` scripts using the Node standard library only, and deterministic CLI anchors.
+-- AC15: When the site is regenerated with `node scripts/build-site.cjs`, the system shall pass `tests/sdw_site.test.cjs` and `tests/sdw_site_interactions.test.cjs` with the regenerated island and constitution page.
+-- AC16: When the pretest gate or an `sdw-run` verification gate starts on a supported major, the system shall run the same tests and gates as on Node 22 without version branching or version-specific configuration.
++- AC1: When the version check receives any injected Node version of 22.20.0 or later, including 22.x, 23.x, 24.x, and 26.x, the system shall accept it through `package.json` `engines.node` `>=22.20.0` and the fallback range `>=22.20.0` with no host dependence.
++- AC2: If an injected Node version is below 22.20.0, then the system shall reject it with one actionable error line naming the supported range, the actual version, and the `nvm use` fix while running zero tests or gate work.
++- AC3: The system shall pass the full test suite and `sdw-run` verification gate entry points under Node 22.x, 24.x, and 26.x with per-version evidence in the delivery PR and `tests/sdw_retro.test.cjs` asserting a fixed expected zstd line count and content instead of a host-derived native baseline.
++- AC4: When CI runs, the system shall execute `npm test` on Node 22, 24, and 26 through a matrix strategy in `.github/workflows/ci.yml` asserted by `tests/sdw_github_actions.test.cjs` while operational workflows keep the supported recommended default Node 22.
++- AC5: While `.nvmrc` remains `22` as the recommended developer default, the system shall state the widened `>=22.20.0` range consistently across AGENTS.md, README.md, FEATURES.md, docs/index.html regenerated by `node scripts/build-site.cjs`, docs/constitution.html, skills docs and prompts, product guarantees, and constitution stack claims without live `>=22.20.0 <23` or Node-22-only claims remaining, verified by `tests/sdw_site.test.cjs` and `tests/sdw_site_interactions.test.cjs`.
++- AC6: The system shall preserve zero runtime dependencies, `.cjs` standard-library-only scripts, deterministic CLI anchors, and version-agnostic test assertions across Node 22, 24, and 26 without per-version branching or version-specific configuration.
+ 
+ ## Invariants & Edge Cases
+ 
+@@ -140,13 +130,15 @@ Tracker source: github #222 (reopened 2026-12-22). Prior specification: `00147-v
+ 
+ ### Validation commands
+ 
+-- `node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring .sdw/specs/00147-v02-us-222-feat-check-analyze-and-adapt-pro.md`
+-- `export NVM_DIR="$HOME/.nvm"; . "$NVM_DIR/nvm.sh"; nvm use 22; hash -r; unset NODE_TEST_CONTEXT; npm test`
+-- `PATH="$HOME/.nvm/versions/node/v26.14.0/bin:$PATH" node --test tests/*.test.cjs` (Node 26 leg; Node 24 leg via `nvm install 24` or CI)
+-- `node --test tests/sdw_node_version_check.test.cjs tests/sdw_retro.test.cjs tests/sdw_worker_environment.test.cjs tests/sdw_review_dry_run_parity.test.cjs tests/sdw_github_actions.test.cjs tests/sdw_rules.test.cjs`
+-- `node scripts/build-site.cjs && node --test tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs`
+-- `grep -rnE "22\\.20\\.0 <23|Node\\.js 22 (standard|CommonJS)|Node 22 standard" package.json .nvmrc README.md FEATURES.md AGENTS.md docs/index.html skills .github/workflows .sdw/specs/constitution` (expect no live hits outside historical specs/archive)
+-- `node skills/sdw-rules/scripts/sdw_rules.cjs doctor`
++```bash
++node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring .sdw/specs/00147-v02-us-222-feat-check-analyze-and-adapt-pro.md
++export NVM_DIR="$HOME/.nvm"; . "$NVM_DIR/nvm.sh"; nvm use 22; hash -r; unset NODE_TEST_CONTEXT; npm test
++PATH="$HOME/.nvm/versions/node/v26.14.0/bin:$PATH" node --test tests/*.test.cjs
++node --test tests/sdw_node_version_check.test.cjs tests/sdw_retro.test.cjs tests/sdw_worker_environment.test.cjs tests/sdw_review_dry_run_parity.test.cjs tests/sdw_github_actions.test.cjs tests/sdw_rules.test.cjs
++node scripts/build-site.cjs && node --test tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs
++grep -rnE "22\.20\.0 <23|Node\.js 22 (standard|CommonJS)|Node 22 standard" package.json .nvmrc README.md FEATURES.md AGENTS.md docs/index.html skills .github/workflows .sdw/specs/constitution
++node skills/sdw-rules/scripts/sdw_rules.cjs doctor
++```
+ 
+ ## Notes
+ 
+@@ -181,7 +173,7 @@ Tracker source: github #222 (reopened 2026-12-22). Prior specification: `00147-v
+ 
+ | Row | Verification method |
+ |-----|---------------------|
+-| Canonical spec format valid | `validate_spec.cjs --mode=authoring` PASS with EARS ACs and required sections |
++| Canonical spec format valid | authoring validation PASS with EARS ACs and required sections |
+ | Repo state verified against latest timeline | Line-cited facts in Why/Prior Work Sweep (FALLBACK_RANGE, test pins, workflow pins, docs claims, Node 26 zstd probe) |
+ | Baseline available | Node 22.23.5 and Node 26.14.0 installed; Node 24 leg reachable via `nvm install 24` or CI matrix |
+ | Scope complete for end-to-end delivery | Ordered steps cover code, tests, docs, website regeneration, AGENTS/README, CI/CD, ship/converge/merge, release |
+@@ -205,6 +197,6 @@ Tracker source: github #222 (reopened 2026-12-22). Prior specification: `00147-v
+ 
+ ## Memory Reconciliation
+ 
+-- Consulted: `node skills/sdw-memory/scripts/sdw_memory.cjs query "00147 node 22 24 26 compatibility node version pin" --backend auto` (pinned Node v22.23.5) returned 5 hints: constitution `area-general.md`, 00147-v01 run history (`run-1797329910027...task-1-test.prompt.md`), trap `sdw-spec-import-duplicate-ac-section` (unrelated; import-time only), and generic history. Prior v01 consult (2026-12-15) recorded the Node-22-pin traps (`node22-pin-for-sdw-run-gates`, `repo-test-suite-requires-pinned-node-22-not-the-host-default-node-26`, `node-version-pin-gates`) whose rationale this widening deliberately supersedes. Also read `.sdw/specs/00147-v01-us-222-feat-check-analyze-and-adapt-pro.md`, `node_version_check.cjs`, `worker-environment.md`, `orchestrator_protocol.md:219`, and the affected tests.
+-- Fixed by this spec: the Node 22 pin contract across `package.json`, `node_version_check.cjs` (`FALLBACK_RANGE`), `tests/sdw_node_version_check.test.cjs`, worker-environment prompts, docs/site/guarantees, CI matrix, and constitution stack claims; delivery reconciles/supersedes the Node-22-pin traps named above through `sdw-memory` (recording a trap/decision when the vault is reachable; under Node 22 with `memo` absent record the skip honestly).
+-- Not fixed: the unrelated trap `sdw-spec-import-duplicate-ac-section` (import-time behavior, out of this spec), the historical v01 spec file and paused v01 run state (untouched legacy data), and unrelated constitution `area-general.md` history text (current-state wording updates through normal delivery via `sdw-project update`).
++- Consulted: sdw-memory query for the Node 22/24/26 compatibility version-pin topic (backend auto, pinned Node v22.23.5) returned 5 hints: constitution area-general, 00147-v01 run history, trap `sdw-spec-import-duplicate-ac-section` (unrelated; import-time only), and generic history. Prior v01 consult (2026-12-15) recorded the Node-22-pin traps (`node22-pin-for-sdw-run-gates`, `repo-test-suite-requires-pinned-node-22-not-the-host-default-node-26`, `node-version-pin-gates`) whose rationale this widening deliberately supersedes. Also read the v01 specification, the Node version check script, the worker-environment template, the orchestrator protocol worker-environment paragraph, and the affected tests.
++- Fixed by this spec: the Node 22 pin contract across package.json, the Node version check script and its fallback range, its tests, worker-environment prompts, docs/site/guarantees, the CI matrix, and constitution stack claims; delivery reconciles and supersedes the Node-22-pin traps named above through `sdw-memory` (recording a trap or decision when the vault is reachable; under Node 22 with `memo` absent record the skip honestly).
++- Not fixed: the unrelated trap `sdw-spec-import-duplicate-ac-section` (import-time behavior, out of this spec), the historical v01 spec file and paused v01 run state (untouched legacy data), and unrelated constitution area-general history text (current-state wording updates through normal delivery via `sdw-project update`).
+diff --git a/.sdw/specs/constitution.md b/.sdw/specs/constitution.md
+index f072b2e..8755b5a 100644
+--- a/.sdw/specs/constitution.md
++++ b/.sdw/specs/constitution.md
+@@ -8,7 +8,7 @@ The product is currently delivered by 166 implemented specification(s) across 16
+ 
+ ## Project architecture
+ 
+-- Current stack choice: Node.js >=22.20.0 <23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
++- Current stack choice: Node.js >=22.20.0; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
+ - Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.
+ 
+ ## Areas
+diff --git a/.sdw/specs/constitution/area-agent-entrypoints.md b/.sdw/specs/constitution/area-agent-entrypoints.md
+index effa1b3..7191e56 100644
+--- a/.sdw/specs/constitution/area-agent-entrypoints.md
++++ b/.sdw/specs/constitution/area-agent-entrypoints.md
+@@ -54,7 +54,7 @@ applies.
+ 
+ ## Architecture & stack
+ 
+-- Current stack choice: Node.js >=22.20.0 <23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
++- Current stack choice: Node.js >=22.20.0; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
+ - Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.
+ 
+ ## Business rules
+@@ -84,7 +84,7 @@ Uses the shared `.sdw/config.json` (`skillsRoot`, `scmProvider`, active run/batc
+ 
+ ## Constraints
+ 
+-Node.js >=22.20.0 <23 with CommonJS `.cjs` modules and standard-library APIs only.
++Node.js >=22.20.0 with CommonJS `.cjs` modules and standard-library APIs only.
+ Zero runtime npm dependencies; routing and rules remain harness-agnostic and file-based.
+ 
+ ## Vocabulary
+diff --git a/.sdw/specs/constitution/area-general.md b/.sdw/specs/constitution/area-general.md
+index 5cd7a41..e9cc0a8 100644
+--- a/.sdw/specs/constitution/area-general.md
++++ b/.sdw/specs/constitution/area-general.md
+@@ -548,7 +548,7 @@ dispatch, and model configuration.
+ 
+ ## Architecture & stack
+ 
+-- Current stack choice: Node.js >=22.20.0 <23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
++- Current stack choice: Node.js >=22.20.0; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
+ - Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.
+ 
+ ## Features / behavior
+@@ -618,7 +618,7 @@ dispatch, and model configuration.
+ 
+ ## Constraints
+ 
+-- Node.js >=22.20.0 <23 with CommonJS `.cjs` modules and standard-library APIs only.
++- Node.js >=22.20.0 with CommonJS `.cjs` modules and standard-library APIs only.
+ - Zero runtime npm dependencies and portable paths inside the project root.
+ 
+ ## Vocabulary
+diff --git a/.sdw/specs/constitution/area-packaging.md b/.sdw/specs/constitution/area-packaging.md
+index a672e97..ee8f5a4 100644
+--- a/.sdw/specs/constitution/area-packaging.md
++++ b/.sdw/specs/constitution/area-packaging.md
+@@ -44,7 +44,7 @@ IDE.
+ 
+ ## Architecture & stack
+ 
+-- Current stack choice: Node.js >=22.20.0 <23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
++- Current stack choice: Node.js >=22.20.0; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
+ - Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.
+ 
+ ## Business rules
+@@ -74,7 +74,7 @@ Uses shared `.sdw/config.json` `skillsRoot` resolution; the area declares no ded
+ 
+ ## Constraints
+ 
+-Node.js >=22.20.0 <23 and standard-library-only packaging scripts; no runtime npm dependencies.
++Node.js >=22.20.0 and standard-library-only packaging scripts; no runtime npm dependencies.
+ Skill files remain plain Markdown and CommonJS files with portable relative paths.
+ 
+ ## Vocabulary
+diff --git a/.sdw/specs/constitution/area-review-quality.md b/.sdw/specs/constitution/area-review-quality.md
+index 5d5a4c1..31988d9 100644
+--- a/.sdw/specs/constitution/area-review-quality.md
++++ b/.sdw/specs/constitution/area-review-quality.md
+@@ -51,7 +51,7 @@ uncommitted working-tree changes against an auto-detected base branch.
+ 
+ ## Architecture & stack
+ 
+-- Current stack choice: Node.js >=22.20.0 <23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
++- Current stack choice: Node.js >=22.20.0; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
+ - Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.
+ 
+ ## Business rules
+@@ -80,7 +80,7 @@ Review behavior and iteration limits are configured under `codeReview` in `.sdw/
+ 
+ ## Constraints
+ 
+-Node.js >=22.20.0 <23 CommonJS with standard-library APIs only and zero runtime npm dependencies.
++Node.js >=22.20.0 CommonJS with standard-library APIs only and zero runtime npm dependencies.
+ Review stays read-only unless an explicit fix loop is requested.
+ 
+ ## Vocabulary
+diff --git a/.sdw/specs/constitution/area-scm.md b/.sdw/specs/constitution/area-scm.md
+index 29c7189..d002b61 100644
+--- a/.sdw/specs/constitution/area-scm.md
++++ b/.sdw/specs/constitution/area-scm.md
+@@ -159,7 +159,7 @@ tracker items close through the delivering pull request.
+ 
+ ## Architecture & stack
+ 
+-- Current stack choice: Node.js >=22.20.0 <23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
++- Current stack choice: Node.js >=22.20.0; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
+ - Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.
+ 
+ ## Features / behavior
+@@ -190,7 +190,7 @@ tracker items close through the delivering pull request.
+ 
+ ## Constraints
+ 
+-- Node.js >=22.20.0 <23 with CommonJS `.cjs` modules and standard-library APIs only.
++- Node.js >=22.20.0 with CommonJS `.cjs` modules and standard-library APIs only.
+ - Zero runtime npm dependencies and portable paths inside the project root.
+ 
+ ## Vocabulary
+diff --git a/.sdw/specs/constitution/area-sdw-batch.md b/.sdw/specs/constitution/area-sdw-batch.md
+index 576520a..5a02037 100644
+--- a/.sdw/specs/constitution/area-sdw-batch.md
++++ b/.sdw/specs/constitution/area-sdw-batch.md
+@@ -148,7 +148,7 @@ outcomes.
+ 
+ ## Architecture & stack
+ 
+-- Current stack choice: Node.js >=22.20.0 <23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
++- Current stack choice: Node.js >=22.20.0; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
+ - Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.
+ 
+ ## Features / behavior
+@@ -179,7 +179,7 @@ outcomes.
+ 
+ ## Constraints
+ 
+-- Node.js >=22.20.0 <23 with CommonJS `.cjs` modules and standard-library APIs only.
++- Node.js >=22.20.0 with CommonJS `.cjs` modules and standard-library APIs only.
+ - Zero runtime npm dependencies and portable paths inside the project root.
+ 
+ ## Vocabulary
+diff --git a/.sdw/specs/constitution/area-sdw-changelog.md b/.sdw/specs/constitution/area-sdw-changelog.md
+index f976882..627b8ca 100644
+--- a/.sdw/specs/constitution/area-sdw-changelog.md
++++ b/.sdw/specs/constitution/area-sdw-changelog.md
+@@ -38,7 +38,7 @@ result entry per completed task, kept as inspectable project history.
+ 
+ ## Architecture & stack
+ 
+-- Current stack choice: Node.js >=22.20.0 <23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
++- Current stack choice: Node.js >=22.20.0; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
+ - Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.
+ 
+ ## Business rules
+@@ -66,7 +66,7 @@ Appends to the project changelog file under the project root; keeps no separate
+ 
+ ## Constraints
+ 
+-Node.js >=22.20.0 <23 standard library only with zero runtime npm dependencies.
++Node.js >=22.20.0 standard library only with zero runtime npm dependencies.
+ Writes stay inside the project root and append atomically.
+ 
+ ## Vocabulary
+diff --git a/.sdw/specs/constitution/area-sdw-config.md b/.sdw/specs/constitution/area-sdw-config.md
+index 6f0bfc7..802dbcd 100644
+--- a/.sdw/specs/constitution/area-sdw-config.md
++++ b/.sdw/specs/constitution/area-sdw-config.md
+@@ -10,7 +10,7 @@ Publish `retro.candidateMode`, `retro.candidateModel`, and `retro.candidateEffor
+ 
+ ## Architecture & stack
+ 
+-- Current stack choice: Node.js >=22.20.0 <23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
++- Current stack choice: Node.js >=22.20.0; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
+ - Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.
+ 
+ ## Business rules
+@@ -39,7 +39,7 @@ Reads and writes `.sdw/config.json`, `.sdw/config.schema.json`, and `skills/sdw-
+ 
+ ## Constraints
+ 
+-Node.js >=22.20.0 <23 standard library only with zero runtime npm dependencies.
++Node.js >=22.20.0 standard library only with zero runtime npm dependencies.
+ Writes are atomic and confined to the project root; config schema mirrors stay synchronized.
+ 
+ ## Vocabulary
+diff --git a/.sdw/specs/constitution/area-sdw-fixer.md b/.sdw/specs/constitution/area-sdw-fixer.md
+index 0bbdf57..7e625ce 100644
+--- a/.sdw/specs/constitution/area-sdw-fixer.md
++++ b/.sdw/specs/constitution/area-sdw-fixer.md
+@@ -56,7 +56,7 @@ edits, and reports structured results.
+ 
+ ## Architecture & stack
+ 
+-- Current stack choice: Node.js >=22.20.0 <23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
++- Current stack choice: Node.js >=22.20.0; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
+ - Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.
+ 
+ ## Business rules
+@@ -84,7 +84,7 @@ Fixer role model and effort resolve through `llmConfig.fixer` in `.sdw/config.js
+ 
+ ## Constraints
+ 
+-Node.js >=22.20.0 <23 standard library only with zero runtime npm dependencies.
++Node.js >=22.20.0 standard library only with zero runtime npm dependencies.
+ Fixes remain scoped to declared findings and preserve unrelated work.
+ 
+ ## Vocabulary
+diff --git a/.sdw/specs/constitution/area-sdw-memory.md b/.sdw/specs/constitution/area-sdw-memory.md
+index 79a6acf..82857fc 100644
+--- a/.sdw/specs/constitution/area-sdw-memory.md
++++ b/.sdw/specs/constitution/area-sdw-memory.md
+@@ -60,7 +60,7 @@ pluggable store backends.
+ 
+ ## Architecture & stack
+ 
+-- Current stack choice: Node.js >=22.20.0 <23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
++- Current stack choice: Node.js >=22.20.0; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
+ - Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.
+ 
+ ## Business rules
+@@ -88,7 +88,7 @@ Stores memory entries in configured backends (ws-memo vault by default, with loc
+ 
+ ## Constraints
+ 
+-Node.js >=22.20.0 <23 standard library only with zero runtime npm dependencies.
++Node.js >=22.20.0 standard library only with zero runtime npm dependencies.
+ Memory operations never leak secrets and never block a workflow when a backend is unavailable.
+ 
+ ## Vocabulary
+diff --git a/.sdw/specs/constitution/area-sdw-project.md b/.sdw/specs/constitution/area-sdw-project.md
+index dd4d44f..c231b3e 100644
+--- a/.sdw/specs/constitution/area-sdw-project.md
++++ b/.sdw/specs/constitution/area-sdw-project.md
+@@ -116,7 +116,7 @@ synchronized with every delivery.
+ 
+ ## Architecture & stack
+ 
+-- Current stack choice: Node.js >=22.20.0 <23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
++- Current stack choice: Node.js >=22.20.0; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
+ - Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.
+ 
+ ## Business rules
+@@ -146,7 +146,7 @@ Reads and writes `.sdw/specs/constitution.md` and `.sdw/specs/constitution/area-
+ 
+ ## Constraints
+ 
+-Node.js >=22.20.0 <23 standard library only with zero runtime npm dependencies.
++Node.js >=22.20.0 standard library only with zero runtime npm dependencies.
+ Writes are atomic (temp file plus rename) and confined to the project root.
+ 
+ ## Vocabulary
+diff --git a/.sdw/specs/constitution/area-sdw-retro.md b/.sdw/specs/constitution/area-sdw-retro.md
+index 652a70b..830dcce 100644
+--- a/.sdw/specs/constitution/area-sdw-retro.md
++++ b/.sdw/specs/constitution/area-sdw-retro.md
+@@ -144,7 +144,7 @@ artifacts, and named transcripts.
+ 
+ ## Architecture & stack
+ 
+-- Current stack choice: Node.js >=22.20.0 <23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
++- Current stack choice: Node.js >=22.20.0; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
+ - Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.
+ 
+ ## Configuration
+@@ -176,7 +176,7 @@ artifacts, and named transcripts.
+ 
+ ## Constraints
+ 
+-- Node.js >=22.20.0 <23 with CommonJS `.cjs` modules and standard-library APIs only.
++- Node.js >=22.20.0 with CommonJS `.cjs` modules and standard-library APIs only.
+ - Zero runtime npm dependencies and portable paths inside the project root.
+ 
+ ## Vocabulary
+diff --git a/.sdw/specs/constitution/area-sdw-run.md b/.sdw/specs/constitution/area-sdw-run.md
+index 69709cb..dc0d659 100644
+--- a/.sdw/specs/constitution/area-sdw-run.md
++++ b/.sdw/specs/constitution/area-sdw-run.md
+@@ -573,7 +573,7 @@ review, and pull-request shipping.
+ 
+ ## Architecture & stack
+ 
+-- Current stack choice: Node.js >=22.20.0 <23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
++- Current stack choice: Node.js >=22.20.0; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
+ - Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.
+ 
+ ## Features / behavior
+@@ -623,7 +623,7 @@ review, and pull-request shipping.
+ 
+ ## Constraints
+ 
+-- Node.js >=22.20.0 <23 with CommonJS `.cjs` modules and standard-library APIs only.
++- Node.js >=22.20.0 with CommonJS `.cjs` modules and standard-library APIs only.
+ - Zero runtime npm dependencies and portable paths inside the project root.
+ 
+ ## Vocabulary
+diff --git a/.sdw/specs/constitution/area-sdw-security-checks.md b/.sdw/specs/constitution/area-sdw-security-checks.md
+index 62a74e4..0a473e3 100644
+--- a/.sdw/specs/constitution/area-sdw-security-checks.md
++++ b/.sdw/specs/constitution/area-sdw-security-checks.md
+@@ -51,7 +51,7 @@ secrets, credentials, and PII, run before delivery and review-fix commits when e
+ 
+ ## Architecture & stack
+ 
+-- Current stack choice: Node.js >=22.20.0 <23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
++- Current stack choice: Node.js >=22.20.0; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
+ - Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.
+ 
+ ## Business rules
+@@ -79,7 +79,7 @@ Scans staged diffs and repository paths in memory; persists no security findings
+ 
+ ## Constraints
+ 
+-Node.js >=22.20.0 <23 standard library only with zero runtime npm dependencies.
++Node.js >=22.20.0 standard library only with zero runtime npm dependencies.
+ Scanning never transmits repository contents off the machine.
+ 
+ ## Vocabulary
+diff --git a/.sdw/specs/constitution/area-sdw-ship-pr.md b/.sdw/specs/constitution/area-sdw-ship-pr.md
+index 582ff95..d306eac 100644
+--- a/.sdw/specs/constitution/area-sdw-ship-pr.md
++++ b/.sdw/specs/constitution/area-sdw-ship-pr.md
+@@ -172,7 +172,7 @@ handoff.
+ 
+ ## Architecture & stack
+ 
+-- Current stack choice: Node.js >=22.20.0 <23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
++- Current stack choice: Node.js >=22.20.0; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
+ - Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.
+ 
+ ## Features / behavior
+@@ -202,7 +202,7 @@ handoff.
+ 
+ ## Constraints
+ 
+-- Node.js >=22.20.0 <23 with CommonJS `.cjs` modules and standard-library APIs only.
++- Node.js >=22.20.0 with CommonJS `.cjs` modules and standard-library APIs only.
+ - Zero runtime npm dependencies and portable paths inside the project root.
+ 
+ ## Vocabulary
+diff --git a/.sdw/specs/constitution/area-sdw-spec.md b/.sdw/specs/constitution/area-sdw-spec.md
+index a452696..03eebbc 100644
+--- a/.sdw/specs/constitution/area-sdw-spec.md
++++ b/.sdw/specs/constitution/area-sdw-spec.md
+@@ -153,7 +153,7 @@ synchronization, status transitions, import, archival, and drift repair.
+ 
+ ## Architecture & stack
+ 
+-- Current stack choice: Node.js >=22.20.0 <23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
++- Current stack choice: Node.js >=22.20.0; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
+ - Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.
+ 
+ ## Business rules
+@@ -184,7 +184,7 @@ Reads and writes `.sdw/specs/NNNNN-*.md` and `index.specs.md`; revision files ke
+ 
+ ## Constraints
+ 
+-Node.js >=22.20.0 <23 standard library only with zero runtime npm dependencies.
++Node.js >=22.20.0 standard library only with zero runtime npm dependencies.
+ Frontmatter keys and EARS acceptance criteria remain stable across lifecycle operations.
+ 
+ ## Vocabulary
+diff --git a/AGENTS.md b/AGENTS.md
+index 06c086a..7a0e4e9 100644
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -149,7 +149,7 @@ Admins may push directly to `develop` for quick chores without a branch ([`.gith
+ 
+ Run the same reviewer recipe as [`.github/workflows/agentic-code-review.yml`](.github/workflows/agentic-code-review.yml) locally, without publishing PR threads.
+ 
+-**Prerequisites:** Node.js 22 (pinned in `.nvmrc`; run `nvm use`) and `npm install` (latest `@opencode/cli`, the OpenCode 2 `opencode2` binary); `OPENCODE_API_KEY` in the OS environment (authenticates through the `opencode-go` provider); `bash` and `curl` on `PATH`.
++**Prerequisites:** Node.js 22.20 or later (`.nvmrc` keeps Node 22 as the recommended default; run `nvm use`) and `npm install` (latest `@opencode/cli`, the OpenCode 2 `opencode2` binary); `OPENCODE_API_KEY` in the OS environment (authenticates through the `opencode-go` provider); `bash` and `curl` on `PATH`.
+ 
+ **Command:**
+ 
+@@ -224,7 +224,7 @@ Rules:
+ 
+ ### Runtime and scripts
+ 
+-- Node is pinned to `>=22.20.0 <23` ([`package.json`](package.json), [`.nvmrc`](.nvmrc)): run `nvm use` before any script.
++- Node is supported on `>=22.20.0` with no upper bound ([`package.json`](package.json)); `.nvmrc` keeps Node 22 as the recommended default: run `nvm use` before any script.
+ - `npm test` runs `node --test tests/*.test.cjs`; a failure blocks delivery.
+ - Run skill scripts and validators with `node`, never through an npm wrapper: `node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring <specFile>`, `node skills/sdw-rules/scripts/sdw_rules.cjs doctor`.
+ - Delivery, pre-PR gates, and review go through `node skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs ...` and `npm run review:dry` (§8, §9); do not reproduce their gates by hand.
+diff --git a/FEATURES.md b/FEATURES.md
+index e464920..eeb9f53 100644
+--- a/FEATURES.md
++++ b/FEATURES.md
+@@ -17,7 +17,7 @@
+ | **Bounded context** | Monolithic prompts consume the window every turn | Tier 1 `SKILL.md` ≤ 120 lines (`sdw-rules` ≤ 80) plus three-tier progressive disclosure, enforced by `sdw-rules doctor` and tested token budgets |
+ | **Deterministic advancement** | Prompt suggestions decide when work is "done" | Empirical `Done when:` gates, build/test verification, a per-criterion score, and fail-closed verdicts |
+ | **Portable harness support** | Vendor-specific IDE bindings | Harness-agnostic Markdown + Node.js scripts; auto-detected adapter shapes (Antigravity, Cursor, Claude Code, OpenCode, Codex, CLI, dsh via `DSH_USER_AGENT_SUFFIX`), refreshed command shapes (`dsh headless`, `opencode run --variant`, `claude -p`, `agent -p --trust --force`, `agy -p --effort` with `--disable-slash-commands`, role-based `--mode`, `--print-timeout`, and effort-suffix omission), and portable `{projectRoot}` path tokens |
+-| **Lightweight runtime** | Heavy dependency trees | Zero runtime npm dependencies; Node.js 22 standard library only, checked by `sdw-rules doctor` and the native suite |
++| **Lightweight runtime** | Heavy dependency trees | Zero runtime npm dependencies; Node.js 22.20+ standard library only, checked by `sdw-rules doctor` and the native suite |
+ | **Scored quality** | "Looks good to me" completions | A 0–10 judge score over ACs plus diff, `scoreMin` default 9/10; below it a feedback loop re-implements, and a missing verdict fails closed |
+ | **Constitution-ready** | Docs drift from shipped behavior | Generated constitution bundle with an automatic delivery-time `sdw-project update` hook, area-split current-state with a reconstructive fold, memory query-back, and fenced reverse-specs |
+ | **Flexible configuration** | Flags scattered across files | One schema-validated `.sdw/config.json` for named LLM profiles (`activeProfile` selecting `default`, `opencode-cheaper`, `opencode-max`, or `antigravity`, plus custom profiles such as `opencode-power`), per-role models and efforts, judge mode and thresholds, SCM provider, branching presets and lanes, execution modes, and feature toggles |
+@@ -148,7 +148,7 @@
+ 
+ *Deterministic, zero-dependency secret detection and leak prevention guarding against credential leaks before git commits.*
+ 
+-- **Zero External Runtime Dependencies:** Pure Node.js 22 standard library regex scanner over git inventories; no `ripgrep` or external binary required.
++- **Zero External Runtime Dependencies:** Pure Node.js 22.20+ standard library regex scanner over git inventories; no `ripgrep` or external binary required.
+ - **Configurable Workflow Gate (`securityChecksEnabled`):** Opt-in via `.sdw/config.json`. When enabled, enforces pre-commit inspections at delivery commit (Step 6) and review-fix commit (Step 7).
+ - **Confidence Model & Fail-Closed Semantics:** HIGH findings (API keys, AWS credentials, Slack tokens, private keys, database passwords, `.env` files) block commits; MEDIUM findings warn; scanner failures fail closed.
+ - **Redacted Audit Reporting:** Findings report file path, line number, pattern type, and severity without exposing raw secret values in output or logs.
+diff --git a/README.md b/README.md
+index 096cb3d..a8f0059 100644
+--- a/README.md
++++ b/README.md
+@@ -24,7 +24,7 @@ declared once in [package.json](package.json).
+ | Skills | 15 `sdw-*` skills, installable with `npx skills` |
+ | Pipeline | `sdw-run`: 8 steps from spec to converged PR (explicit `--turbo` short path for quick fixes; full path is the default) |
+ | Quality gate | Conformance score per acceptance criterion; below the configured minimum (default 9/10) the work loops back for rework |
+-| Runtime | Zero runtime dependencies; Node.js 22 standard library only |
++| Runtime | Zero runtime dependencies; Node.js 22.20+ standard library only |
+ | SCM | GitHub or Azure DevOps through one provider contract (or `none`, local only) |
+ | Agents | OpenCode, Claude Code, Cursor, Codex, Antigravity, dsh |
+ 
+@@ -58,7 +58,7 @@ per-agent targets, and subsets are covered in [§4](#4-installing-skills-with-np
+ 
+ Those virtues come from named mechanisms. **Gates** (build, test, secret scan, evidence validation) must pass before a step advances. An LLM **judge** scores every acceptance criterion against the diff; below the configured minimum (default 9/10) the work **loops** back for rework. A fresh **review** worker inspects the diff and a separate **fixer** applies surgical remediation, so no worker approves its own change (separation of duties). Each gate **fails closed**: a missing or malformed verdict stops the pipeline instead of approving weak work. The result is an **auditable trail** from spec, through scored gates and resolved review threads, to a converged, merged pull request.
+ 
+-The same guardrails cover the shipped surface: a generated, area-split constitution with an automatic delivery-time update hook, memory query-back, and fenced reverse-specs; one schema-validated `.sdw/config.json` for named LLM profiles (`activeProfile` selecting `default`, `opencode-cheaper`, `opencode-max`, or `antigravity`, plus custom profiles such as `opencode-power`), per-role models and efforts, judge thresholds, SCM provider, branching presets and lanes, execution modes, and feature toggles; an explicit turbo fast path with size limits, a retained evidence gate, and PR disclosure; memory backends, batch, sandbox, and second-pass modes; ship, converge, and retro with evidence-bound candidates; a front-door router with a clarification gate and pass-through; resumable run state with checkpoint commits and tags; DAG decomposition with test-before-implementation pairing and one checkpoint commit per accepted task; delegated review with a separate fixer; and configurable, context-fenced subagents. The platform is harness-agnostic and zero-dependency: Markdown skills plus Node.js 22 standard-library scripts, with a fault-injection-proven native test suite behind every gate.
++The same guardrails cover the shipped surface: a generated, area-split constitution with an automatic delivery-time update hook, memory query-back, and fenced reverse-specs; one schema-validated `.sdw/config.json` for named LLM profiles (`activeProfile` selecting `default`, `opencode-cheaper`, `opencode-max`, or `antigravity`, plus custom profiles such as `opencode-power`), per-role models and efforts, judge thresholds, SCM provider, branching presets and lanes, execution modes, and feature toggles; an explicit turbo fast path with size limits, a retained evidence gate, and PR disclosure; memory backends, batch, sandbox, and second-pass modes; ship, converge, and retro with evidence-bound candidates; a front-door router with a clarification gate and pass-through; resumable run state with checkpoint commits and tags; DAG decomposition with test-before-implementation pairing and one checkpoint commit per accepted task; delegated review with a separate fixer; and configurable, context-fenced subagents. The platform is harness-agnostic and zero-dependency: Markdown skills plus Node.js 22.20+ standard-library scripts, with a fault-injection-proven native test suite behind every gate.
+ 
+ ### Highlights
+ 
+@@ -224,7 +224,7 @@ spec-driven-workflow/
+ ### Key Principles
+ 
+ - **`skills/` as Source of Truth:** Skills in development live in `skills/`. When packaged or installed into consumer repositories, they target `{projectRoot}/.agents/skills/`.
+-- **Zero Heavy Dependencies:** All runtime skill scripts are lightweight **Node.js 22 CommonJS (`.cjs`)** using only Node standard library (`fs`, `path`, `process`, `child_process`). No npm installation overhead or external runtime dependencies.
++- **Zero Heavy Dependencies:** All runtime skill scripts are lightweight **Node.js 22.20+ CommonJS (`.cjs`)** using only Node standard library (`fs`, `path`, `process`, `child_process`). No npm installation overhead or external runtime dependencies.
+ - **Portability:** Path resolution automatically supports Windows and POSIX environments with forward-slash normalization.
+ 
+ ---
+@@ -590,10 +590,10 @@ Backends are pluggable: `--backend auto` uses the `ws-memo` vault when the `memo
+ 
+ ### Running the Test Suite
+ 
+-The suite targets Node.js 22, pinned in `.nvmrc` and enforced by `engines` in `package.json`:
++The suite runs on Node.js 22.20 or later, enforced by `engines` in `package.json`; `.nvmrc` keeps Node 22 as the recommended default:
+ 
+ ```bash
+-nvm use          # resolves to the pinned Node 22 line
++nvm use          # selects the recommended Node 22 default from .nvmrc
+ npm test         # node --test tests/*.test.cjs
+ ```
+ 
+diff --git a/docs/constitution.html b/docs/constitution.html
+index 28398bf..4d27b19 100644
+--- a/docs/constitution.html
++++ b/docs/constitution.html
+@@ -237,7 +237,7 @@
+ <p>The product is currently delivered by 166 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.</p>
+ <h2 id="project-architecture">Project architecture</h2>
+ <ul>
+-<li>Current stack choice: Node.js &gt;=22.20.0 &lt;23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
++<li>Current stack choice: Node.js &gt;=22.20.0; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
+ <li>Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.</li>
+ </ul>
+ <h2 id="areas">Areas</h2>
+@@ -295,7 +295,7 @@
+ </ul>
+ <h2 id="architecture-stack">Architecture &amp; stack</h2>
+ <ul>
+-<li>Current stack choice: Node.js &gt;=22.20.0 &lt;23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
++<li>Current stack choice: Node.js &gt;=22.20.0; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
+ <li>Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.</li>
+ </ul>
+ <h2 id="business-rules">Business rules</h2>
+@@ -309,7 +309,7 @@
+ <h2 id="interfaces">Interfaces</h2>
+ <p>node skills/sdw-router/scripts/sdw_router.cjs scan|route &quot;&lt;prompt&gt;&quot; [--root &lt;path&gt;] [--json] node skills/sdw-rules/scripts/sdw_rules.cjs doctor|audit-spec &lt;spec&gt;|log-trap ...</p>
+ <h2 id="constraints">Constraints</h2>
+-<p>Node.js &gt;=22.20.0 &lt;23 with CommonJS .cjs modules and standard-library APIs only. Zero runtime npm dependencies; routing and rules remain harness-agnostic and file-based.</p>
++<p>Node.js &gt;=22.20.0 with CommonJS .cjs modules and standard-library APIs only. Zero runtime npm dependencies; routing and rules remain harness-agnostic and file-based.</p>
+ <h2 id="vocabulary">Vocabulary</h2>
+ <ul>
+ <li>Entrypoint: always-loaded skill routing each prompt to the matching skill.</li>
+@@ -811,7 +811,7 @@
+ </ul>
+ <h2 id="architecture-stack-2">Architecture &amp; stack</h2>
+ <ul>
+-<li>Current stack choice: Node.js &gt;=22.20.0 &lt;23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
++<li>Current stack choice: Node.js &gt;=22.20.0; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
+ <li>Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.</li>
+ </ul>
+ <h2 id="features-behavior-2">Features / behavior</h2>
+@@ -881,7 +881,7 @@
+ </ul>
+ <h2 id="constraints-2">Constraints</h2>
+ <ul>
+-<li>Node.js &gt;=22.20.0 &lt;23 with CommonJS .cjs modules and standard-library APIs only.</li>
++<li>Node.js &gt;=22.20.0 with CommonJS .cjs modules and standard-library APIs only.</li>
+ <li>Zero runtime npm dependencies and portable paths inside the project root.</li>
+ </ul>
+ <h2 id="vocabulary-2">Vocabulary</h2>
+@@ -925,7 +925,7 @@
+ </ul>
+ <h2 id="architecture-stack-3">Architecture &amp; stack</h2>
+ <ul>
+-<li>Current stack choice: Node.js &gt;=22.20.0 &lt;23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
++<li>Current stack choice: Node.js &gt;=22.20.0; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
+ <li>Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.</li>
+ </ul>
+ <h2 id="business-rules-3">Business rules</h2>
+@@ -939,7 +939,7 @@
+ <h2 id="interfaces-3">Interfaces</h2>
+ <p>npx skills add jpolvora/spec-driven-workflow -y installs skills into consumer directories. node scripts/build-site.cjs regenerates docs/index.html and the site catalog.</p>
+ <h2 id="constraints-3">Constraints</h2>
+-<p>Node.js &gt;=22.20.0 &lt;23 and standard-library-only packaging scripts; no runtime npm dependencies. Skill files remain plain Markdown and CommonJS files with portable relative paths.</p>
++<p>Node.js &gt;=22.20.0 and standard-library-only packaging scripts; no runtime npm dependencies. Skill files remain plain Markdown and CommonJS files with portable relative paths.</p>
+ <h2 id="vocabulary-3">Vocabulary</h2>
+ <ul>
+ <li>Consumer install: skills copied into a consumer project .agents/skills/.</li>
+@@ -991,7 +991,7 @@
+ </ul>
+ <h2 id="architecture-stack-4">Architecture &amp; stack</h2>
+ <ul>
+-<li>Current stack choice: Node.js &gt;=22.20.0 &lt;23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
++<li>Current stack choice: Node.js &gt;=22.20.0; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
+ <li>Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.</li>
+ </ul>
+ <h2 id="business-rules-4">Business rules</h2>
+@@ -1005,7 +1005,7 @@
+ <h2 id="interfaces-4">Interfaces</h2>
+ <p>node skills/sdw-code-review/scripts/sdw_code_review.cjs with base, target-root, report destination, auto-fix, and JSON options.</p>
+ <h2 id="constraints-4">Constraints</h2>
+-<p>Node.js &gt;=22.20.0 &lt;23 CommonJS with standard-library APIs only and zero runtime npm dependencies. Review stays read-only unless an explicit fix loop is requested.</p>
++<p>Node.js &gt;=22.20.0 CommonJS with standard-library APIs only and zero runtime npm dependencies. Review stays read-only unless an explicit fix loop is requested.</p>
+ <h2 id="vocabulary-4">Vocabulary</h2>
+ <ul>
+ <li>Code review: fresh-context review of a diff against acceptance criteria and quality rules.</li>
+@@ -1150,7 +1150,7 @@
+ </ul>
+ <h2 id="architecture-stack-5">Architecture &amp; stack</h2>
+ <ul>
+-<li>Current stack choice: Node.js &gt;=22.20.0 &lt;23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
++<li>Current stack choice: Node.js &gt;=22.20.0; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
+ <li>Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.</li>
+ </ul>
+ <h2 id="features-behavior-5">Features / behavior</h2>
+@@ -1181,7 +1181,7 @@
+ </ul>
+ <h2 id="constraints-5">Constraints</h2>
+ <ul>
+-<li>Node.js &gt;=22.20.0 &lt;23 with CommonJS .cjs modules and standard-library APIs only.</li>
++<li>Node.js &gt;=22.20.0 with CommonJS .cjs modules and standard-library APIs only.</li>
+ <li>Zero runtime npm dependencies and portable paths inside the project root.</li>
+ </ul>
+ <h2 id="vocabulary-5">Vocabulary</h2>
+@@ -1314,7 +1314,7 @@
+ </ul>
+ <h2 id="architecture-stack-6">Architecture &amp; stack</h2>
+ <ul>
+-<li>Current stack choice: Node.js &gt;=22.20.0 &lt;23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
++<li>Current stack choice: Node.js &gt;=22.20.0; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
+ <li>Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.</li>
+ </ul>
+ <h2 id="features-behavior-6">Features / behavior</h2>
+@@ -1345,7 +1345,7 @@
+ </ul>
+ <h2 id="constraints-6">Constraints</h2>
+ <ul>
+-<li>Node.js &gt;=22.20.0 &lt;23 with CommonJS .cjs modules and standard-library APIs only.</li>
++<li>Node.js &gt;=22.20.0 with CommonJS .cjs modules and standard-library APIs only.</li>
+ <li>Zero runtime npm dependencies and portable paths inside the project root.</li>
+ </ul>
+ <h2 id="vocabulary-6">Vocabulary</h2>
+@@ -1385,7 +1385,7 @@
+ </ul>
+ <h2 id="architecture-stack-7">Architecture &amp; stack</h2>
+ <ul>
+-<li>Current stack choice: Node.js &gt;=22.20.0 &lt;23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
++<li>Current stack choice: Node.js &gt;=22.20.0; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
+ <li>Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.</li>
+ </ul>
+ <h2 id="business-rules-7">Business rules</h2>
+@@ -1399,7 +1399,7 @@
+ <h2 id="interfaces-7">Interfaces</h2>
+ <p>node skills/sdw-changelog/scripts/append_changelog.cjs --prompt &lt;text&gt; --done &lt;text&gt; --result &lt;text&gt; [--agent &lt;name&gt;] [--date &lt;date&gt;] [--root &lt;path&gt;] [--json]</p>
+ <h2 id="constraints-7">Constraints</h2>
+-<p>Node.js &gt;=22.20.0 &lt;23 standard library only with zero runtime npm dependencies. Writes stay inside the project root and append atomically.</p>
++<p>Node.js &gt;=22.20.0 standard library only with zero runtime npm dependencies. Writes stay inside the project root and append atomically.</p>
+ <h2 id="vocabulary-7">Vocabulary</h2>
+ <ul>
+ <li>Delivery record: one appended changelog entry describing prompt, work, and result.</li>
+@@ -1417,7 +1417,7 @@
+ </ul>
+ <h2 id="architecture-stack-8">Architecture &amp; stack</h2>
+ <ul>
+-<li>Current stack choice: Node.js &gt;=22.20.0 &lt;23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
++<li>Current stack choice: Node.js &gt;=22.20.0; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
+ <li>Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.</li>
+ </ul>
+ <h2 id="business-rules-8">Business rules</h2>
+@@ -1436,7 +1436,7 @@
+ <h2 id="interfaces-8">Interfaces</h2>
+ <p>node skills/sdw-config/scripts/sdw_config.cjs init|sync|check|autoload-plan|autoload-apply ... [--root &lt;path&gt;] [--json] node skills/sdw-config/scripts/llm_config.cjs resolves per-role model and effort.</p>
+ <h2 id="constraints-8">Constraints</h2>
+-<p>Node.js &gt;=22.20.0 &lt;23 standard library only with zero runtime npm dependencies. Writes are atomic and confined to the project root; config schema mirrors stay synchronized.</p>
++<p>Node.js &gt;=22.20.0 standard library only with zero runtime npm dependencies. Writes are atomic and confined to the project root; config schema mirrors stay synchronized.</p>
+ <h2 id="vocabulary-8">Vocabulary</h2>
+ <ul>
+ <li>Config schema: embedded DEFAULT_SCHEMA and its published mirrors.</li>
+@@ -1482,7 +1482,7 @@
+ </ul>
+ <h2 id="architecture-stack-9">Architecture &amp; stack</h2>
+ <ul>
+-<li>Current stack choice: Node.js &gt;=22.20.0 &lt;23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
++<li>Current stack choice: Node.js &gt;=22.20.0; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
+ <li>Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.</li>
+ </ul>
+ <h2 id="business-rules-9">Business rules</h2>
+@@ -1496,7 +1496,7 @@
+ <h2 id="interfaces-9">Interfaces</h2>
+ <p>node skills/sdw-fixer/scripts/sdw_fixer.cjs CLI and the finding intake/report contract in skills/sdw-fixer/references/fixer_protocol.md.</p>
+ <h2 id="constraints-9">Constraints</h2>
+-<p>Node.js &gt;=22.20.0 &lt;23 standard library only with zero runtime npm dependencies. Fixes remain scoped to declared findings and preserve unrelated work.</p>
++<p>Node.js &gt;=22.20.0 standard library only with zero runtime npm dependencies. Fixes remain scoped to declared findings and preserve unrelated work.</p>
+ <h2 id="vocabulary-9">Vocabulary</h2>
+ <ul>
+ <li>Fixer: single remediation authority for review, verification, and ship findings.</li>
+@@ -1554,7 +1554,7 @@
+ </ul>
+ <h2 id="architecture-stack-10">Architecture &amp; stack</h2>
+ <ul>
+-<li>Current stack choice: Node.js &gt;=22.20.0 &lt;23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
++<li>Current stack choice: Node.js &gt;=22.20.0; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
+ <li>Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.</li>
+ </ul>
+ <h2 id="business-rules-10">Business rules</h2>
+@@ -1570,7 +1570,7 @@
+ <h2 id="interfaces-10">Interfaces</h2>
+ <p>node skills/sdw-memory/scripts/sdw_memory.cjs query|record|consolidate ... [--backend auto] [--json]</p>
+ <h2 id="constraints-10">Constraints</h2>
+-<p>Node.js &gt;=22.20.0 &lt;23 standard library only with zero runtime npm dependencies. Memory operations never leak secrets and never block a workflow when a backend is unavailable.</p>
++<p>Node.js &gt;=22.20.0 standard library only with zero runtime npm dependencies. Memory operations never leak secrets and never block a workflow when a backend is unavailable.</p>
+ <h2 id="vocabulary-10">Vocabulary</h2>
+ <ul>
+ <li>Memory hint: trap, gap, pattern, or error record returned by a query.</li>
+@@ -1651,7 +1651,7 @@
+ </ul>
+ <h2 id="architecture-stack-11">Architecture &amp; stack</h2>
+ <ul>
+-<li>Current stack choice: Node.js &gt;=22.20.0 &lt;23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
++<li>Current stack choice: Node.js &gt;=22.20.0; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
+ <li>Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.</li>
+ </ul>
+ <h2 id="business-rules-11">Business rules</h2>
+@@ -1668,7 +1668,7 @@
+ <h2 id="interfaces-11">Interfaces</h2>
+ <p>node skills/sdw-project/scripts/sdw_project.cjs &lt;update|bootstrap|check|reverse-specs|init&gt; [--root &lt;path&gt;] [--spec &lt;slug&gt;] [--force] [--strict] [--json]</p>
+ <h2 id="constraints-11">Constraints</h2>
+-<p>Node.js &gt;=22.20.0 &lt;23 standard library only with zero runtime npm dependencies. Writes are atomic (temp file plus rename) and confined to the project root.</p>
++<p>Node.js &gt;=22.20.0 standard library only with zero runtime npm dependencies. Writes are atomic (temp file plus rename) and confined to the project root.</p>
+ <h2 id="vocabulary-11">Vocabulary</h2>
+ <ul>
+ <li>Constitution: current-state rollup in constitution.md and area files.</li>
+@@ -1792,7 +1792,7 @@
+ </ul>
+ <h2 id="architecture-stack-12">Architecture &amp; stack</h2>
+ <ul>
+-<li>Current stack choice: Node.js &gt;=22.20.0 &lt;23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
++<li>Current stack choice: Node.js &gt;=22.20.0; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
+ <li>Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.</li>
+ </ul>
+ <h2 id="configuration-12">Configuration</h2>
+@@ -1824,7 +1824,7 @@
+ </ul>
+ <h2 id="constraints-12">Constraints</h2>
+ <ul>
+-<li>Node.js &gt;=22.20.0 &lt;23 with CommonJS .cjs modules and standard-library APIs only.</li>
++<li>Node.js &gt;=22.20.0 with CommonJS .cjs modules and standard-library APIs only.</li>
+ <li>Zero runtime npm dependencies and portable paths inside the project root.</li>
+ </ul>
+ <h2 id="vocabulary-12">Vocabulary</h2>
+@@ -2319,7 +2319,7 @@
+ </ul>
+ <h2 id="architecture-stack-13">Architecture &amp; stack</h2>
+ <ul>
+-<li>Current stack choice: Node.js &gt;=22.20.0 &lt;23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
++<li>Current stack choice: Node.js &gt;=22.20.0; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
+ <li>Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.</li>
+ </ul>
+ <h2 id="features-behavior-13">Features / behavior</h2>
+@@ -2369,7 +2369,7 @@
+ </ul>
+ <h2 id="constraints-13">Constraints</h2>
+ <ul>
+-<li>Node.js &gt;=22.20.0 &lt;23 with CommonJS .cjs modules and standard-library APIs only.</li>
++<li>Node.js &gt;=22.20.0 with CommonJS .cjs modules and standard-library APIs only.</li>
+ <li>Zero runtime npm dependencies and portable paths inside the project root.</li>
+ </ul>
+ <h2 id="vocabulary-13">Vocabulary</h2>
+@@ -2415,7 +2415,7 @@
+ </ul>
+ <h2 id="architecture-stack-14">Architecture &amp; stack</h2>
+ <ul>
+-<li>Current stack choice: Node.js &gt;=22.20.0 &lt;23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
++<li>Current stack choice: Node.js &gt;=22.20.0; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
+ <li>Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.</li>
+ </ul>
+ <h2 id="business-rules-14">Business rules</h2>
+@@ -2429,7 +2429,7 @@
+ <h2 id="interfaces-14">Interfaces</h2>
+ <p>node skills/sdw-security-checks/scripts/sdw_security_checks.cjs CLI used by the sdw-run security gate.</p>
+ <h2 id="constraints-14">Constraints</h2>
+-<p>Node.js &gt;=22.20.0 &lt;23 standard library only with zero runtime npm dependencies. Scanning never transmits repository contents off the machine.</p>
++<p>Node.js &gt;=22.20.0 standard library only with zero runtime npm dependencies. Scanning never transmits repository contents off the machine.</p>
+ <h2 id="vocabulary-14">Vocabulary</h2>
+ <ul>
+ <li>Security check: deterministic pre-commit scan for secrets and leaks.</li>
+@@ -2571,7 +2571,7 @@
+ </ul>
+ <h2 id="architecture-stack-15">Architecture &amp; stack</h2>
+ <ul>
+-<li>Current stack choice: Node.js &gt;=22.20.0 &lt;23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
++<li>Current stack choice: Node.js &gt;=22.20.0; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
+ <li>Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.</li>
+ </ul>
+ <h2 id="features-behavior-15">Features / behavior</h2>
+@@ -2601,7 +2601,7 @@
+ </ul>
+ <h2 id="constraints-15">Constraints</h2>
+ <ul>
+-<li>Node.js &gt;=22.20.0 &lt;23 with CommonJS .cjs modules and standard-library APIs only.</li>
++<li>Node.js &gt;=22.20.0 with CommonJS .cjs modules and standard-library APIs only.</li>
+ <li>Zero runtime npm dependencies and portable paths inside the project root.</li>
+ </ul>
+ <h2 id="vocabulary-15">Vocabulary</h2>
+@@ -2741,7 +2741,7 @@
+ </ul>
+ <h2 id="architecture-stack-16">Architecture &amp; stack</h2>
+ <ul>
+-<li>Current stack choice: Node.js &gt;=22.20.0 &lt;23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
++<li>Current stack choice: Node.js &gt;=22.20.0; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.</li>
+ <li>Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.</li>
+ </ul>
+ <h2 id="business-rules-16">Business rules</h2>
+@@ -2757,7 +2757,7 @@
+ <h2 id="interfaces-16">Interfaces</h2>
+ <p>node skills/sdw-spec/scripts/sdw_spec.cjs &lt;init|list|new|import|issue create|sync|validate|status|archive|update&gt; ... node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring &lt;spec&gt;</p>
+ <h2 id="constraints-16">Constraints</h2>
+-<p>Node.js &gt;=22.20.0 &lt;23 standard library only with zero runtime npm dependencies. Frontmatter keys and EARS acceptance criteria remain stable across lifecycle operations.</p>
++<p>Node.js &gt;=22.20.0 standard library only with zero runtime npm dependencies. Frontmatter keys and EARS acceptance criteria remain stable across lifecycle operations.</p>
+ <h2 id="vocabulary-16">Vocabulary</h2>
+ <ul>
+ <li>Canonical specification: title-led H1, human prose, and one ## Implementation Plan area.</li>
+diff --git a/docs/index.html b/docs/index.html
+index 0dfec06..e7996c3 100644
+--- a/docs/index.html
++++ b/docs/index.html
+@@ -61,7 +61,7 @@
+         "name": "Which source control systems does SDW support?",
+         "acceptedAnswer": {
+           "@type": "Answer",
+-          "text": "GitHub or Azure DevOps through one provider contract, or none for local-only work. SDW has zero runtime dependencies and uses the Node.js 22 standard library only."
++          "text": "GitHub or Azure DevOps through one provider contract, or none for local-only work. SDW has zero runtime dependencies and uses the Node.js 22.20+ standard library only."
+         }
+       }
+     ]
+@@ -168,7 +168,7 @@
+       </div>
+       <div class="metric">
+         <div class="metric-val">Zero runtime</div>
+-        <div class="metric-label">zero runtime dependencies; Node.js 22 stdlib only</div>
++        <div class="metric-label">zero runtime dependencies; Node.js 22.20+ stdlib only</div>
+       </div>
+     </div>
+   </section>
+@@ -687,11 +687,11 @@
+       </details>
+       <details class="faq-item">
+         <summary>Which agents and source-control systems are supported?</summary>
+-        <p>Skills are Markdown plus Node.js 22 CommonJS scripts, so any agent that can load <code>SKILL.md</code> can run them (OpenCode, Claude Code, Cursor, Codex, Antigravity, dsh; 17 harness adapter shapes auto-detected, with portable path tokens). GitHub and Azure DevOps share one provider contract, or use <code>none</code> for local-only work.</p>
++        <p>Skills are Markdown plus Node.js 22.20+ CommonJS scripts, so any agent that can load <code>SKILL.md</code> can run them (OpenCode, Claude Code, Cursor, Codex, Antigravity, dsh; 17 harness adapter shapes auto-detected, with portable path tokens). GitHub and Azure DevOps share one provider contract, or use <code>none</code> for local-only work.</p>
+       </details>
+       <details class="faq-item">
+         <summary>Does SDW add runtime dependencies?</summary>
+-        <p>No. SDW has zero runtime dependencies; runtime skill scripts use only the Node.js 22 standard library, and the native test suite is fault-injection-proven. The recommended install adds 16 discoverable skills: the 15 <code>sdw-*</code> skills plus <code>ws-memo</code> for pluggable memory backends; <code>sdw-doctor</code> verifies the install.</p>
++        <p>No. SDW has zero runtime dependencies; runtime skill scripts use only the Node.js 22.20+ standard library, and the native test suite is fault-injection-proven. The recommended install adds 16 discoverable skills: the 15 <code>sdw-*</code> skills plus <code>ws-memo</code> for pluggable memory backends; <code>sdw-doctor</code> verifies the install.</p>
+       </details>
+       <details class="faq-item">
+         <summary>Project scope or global scope?</summary>
+@@ -754,9 +754,9 @@
+   "sdw-project": "---\nname: sdw-project\ndescription: Maintain the optional Product Constitution, a current-state rollup whose area bodies are agent-authored and whose bookkeeping, layout, markers, ledger, and drift checks are script-owned.\ninvocation_names:\n  - sdw-project\n  - sdw-project init\n  - sdw-project update\n  - sdw-project bootstrap\n  - sdw-project check\n  - sdw-project reverse-specs\n---\n# sdw-project\n\n> When this skill is loaded, output \"sdw-project loaded.\"\n> Version: read `version` from `package.json` and render it as `v\u003cversion>`; never hardcode the version in this skill.\n\nMaintains the Product Constitution: a mutable, always-current rollup of the product. The host agent reads each implemented specification as one artifact and writes the area's agent-state block from its own understanding; the script owns only bookkeeping, layout, managed markers, agent-state preservation, the ledger, drift checks, and reverse-specs generation. Specifications stay immutable history; the constitution is the reading surface that supersedes them, and the script never parses a specification body for constitution prose.\n\n> **Rules:** apply [`sdw-rules`](../sdw-rules/SKILL.md) before changing project files.\n\n## Configuration\n\nResolved from `.sdw/config.json` `constitution.*` (see [`sdw-config`](../sdw-config/SKILL.md)): `enabled` (default `false`), `file` (default `{specsDir}/constitution.md`), `areasDir` (default `{fileDir}/constitution`), `splitLines` (default `300`). While `enabled` is not `true`, every subcommand except `init` exits `0` writing nothing; `init` scaffolds a new project and flips only `constitution.enabled` to `true`.\n\n## Steps\n\n1. **Fold one specification after delivery**\n\n   ```bash\n   node skills/sdw-project/scripts/sdw_project.cjs update --spec \u003cslug> [--root \u003cpath>] [--json]\n   ```\n\n   Records the spec's ledger row and rewrites only its coarse area layout; every existing agent-state block is preserved verbatim, and no prose is derived from the specification body. The script reads only frontmatter metadata (`id`, `title`, `status`, `specDate`), the slug, and area hints (`- Area:`, subsystem directory, skill tokens, keyword families). When the target area carries no agent-state block, the command writes no invented prose and reports `current-state-missing: \u003carea>`. Unknown or non-implemented slug, or a `--spec` with no slug value: exit `1`, write nothing.\n   - Done when: the command exits `0`, the ledger row records the spec, and an unauthored target area reports `current-state-missing: \u003carea>`.\n\n2. **Rebuild the complete constitution**\n\n   ```bash\n   node skills/sdw-project/scripts/sdw_project.cjs bootstrap [--force] [--root \u003cpath>] [--json]\n   ```\n\n   Processes every implemented specification in registry order (`index.specs.md` completed rows; fallback `specDate`, then prefix) and rebuilds the complete constitution layout. Non-force `bootstrap` preserves every existing agent-state block and ledger `Area` assignment, wraps each existing pre-change area body's text verbatim inside a new agent-state block, and prunes superseded area files. `--force` overwrites existing managed files even when identical, discards agent-state prose and ledger assignments, and resets agent-state blocks to empty blocks, reporting `current-state-missing: \u003carea>` until the agent authors them.\n   - Done when: the router ledger lists every implemented spec in processing order and pre-change area bodies survive verbatim inside agent-state blocks.\n\n3. **Report drift**\n\n   ```bash\n   node skills/sdw-project/scripts/sdw_project.cjs check [--root \u003cpath>] [--strict] [--json]\n   ```\n\n   Reports implemented specs missing from the ledger, ledger entries without a specification file, orphan area files, a missing or empty agent-state block as drift (`current-state-missing: \u003carea>`), `stale area prose: \u003carea>` when a `synthesized-through` marker is lower than the highest ledger order folded into that area (a missing marker never flags), and `spec-vs-code discrepancy:` lines for surfaces the constitution itself declares (interfaces, config keys, target files, exit codes) that the delivered code named by the constitution's target files does not confirm; a specification body never originates a check. It also emits `warning:` lines when an area (or the project-level architecture) is missing a reconstructive section (architecture/stack, business rules, features/behavior, data/state, interfaces, configuration, constraints, vocabulary) or carries it placeholder-only, and an advisory `spec-validation: \u003cslug> FAIL` warning for each implemented specification that fails `sdw-spec` authoring validation; warnings do not fail a default check, while `--strict` fails on them. Exit `1` on drift, invalid config, or (`--strict` with) warnings, `0` when clean or disabled.\n   - Done when: the exit code reflects the drift state and advisory warnings are reported without gating folding.\n\n4. **Generate experimental reverse-specs from the constitution only**\n\n   ```bash\n   node skills/sdw-project/scripts/sdw_project.cjs reverse-specs [--force] [--root \u003cpath>] [--json]\n   ```\n\n   Experimental, explicit manual invocation only: no delivery hook ever runs it. Reads only the constitution bundle (the router file plus files its links resolve to inside `constitution.areasDir`, in split or inline mode); it never reads original specification files, `index.specs.md`, or product code. Writes locally numbered (`00001-\u003cslug>.md`, …) canonical current-state specifications only under `{areasDir}/reverse-specs`, one per constitution area in router order plus a project architecture specification first when project-level architecture content exists. Each generated specification opens with the full title as its first H1, places human prose directly below it, and uses `## Implementation Plan` above the generated steps with `Done when:` gates, exact files the constitution names, EARS acceptance criteria, invariants, negative scenarios, and the `validate_spec.cjs --mode=authoring` command. A non-empty output directory is refused untouched without `--force`; with `--force` the whole directory is replaced generate-then-swap after every generated file passes `validate_spec.cjs --mode=authoring` inside staging, so any validation or generation failure exits `1` and leaves the previous directory intact. Broken links and missing detail are reported and marked as gaps in the output while conversion continues from the readable remainder; a missing or unreadable router file fails non-zero writing nothing. Generated files carry only neutral constitution provenance. While `constitution.enabled` is not `true`, the subcommand exits `0` writing nothing like every other constitution subcommand.\n   - Done when: the command exits `0`, every generated file passes `sdw-spec` authoring validation before the swap, and original specifications plus `index.specs.md` are hash-identical.\n\n5. **Start a new project from an idea (guided init)**\n\n   ```bash\n   node skills/sdw-project/scripts/sdw_project.cjs init \"\u003cidea>\" [--root \u003cpath>] [--force] [--json]\n   ```\n\n   The host agent (not the script) runs the guided flow following `sdw-spec` grilling discipline: ask one decision at a time, each question carrying a recommended default the user can accept or change, covering goal, primary users, scope in/out, stack preferences, data and integration constraints, and success criteria. Record the answers before drafting `PROJECT.PRD.md`. The script makes no questions and writes no prose: it scaffolds `.sdw/config.json` by reusing `sdw-config init` with only `constitution.enabled` flipped to `true`, a valid `.sdw/specs/index.specs.md`, the constitution directories, vendored `.agents/skills/`, the consumer agent-instructions file, and a `PROJECT.PRD.md` draft stub, naming every created or overwritten path in `--json` with each path in exactly one reporting bucket. Then present the `PROJECT.PRD.md` draft for user review, and break down only the approved PRD content into the first specifications through `sdw-spec`: present only drafts that pass `validate_spec.cjs --mode=authoring` and trace to a PRD section, each draft naming the PRD section it traces to. Init implements no specification and no application code; the first specs remain drafts awaiting a separate explicit sdw-run order, and implementation follows only on that order. In any existing SDW project directory without `--force` (including an `sdw-config init`-only scaffold or a legacy `.sdw/config.json`), init refuses non-destructively and names the `sdw-project check` and `sdw-rules doctor` path. Only a project carrying the own-scaffold marker written by a completed `sdw-project init` (`.sdw/.sdw-project-init`) may re-run without `--force`; that re-run is idempotent and leaves user-edited files such as `PROJECT.PRD.md`, the consumer agent-instructions file, `.sdw/config.json`, and vendored `.agents/skills/` intact.\n   - Done when: a fresh directory gains the full skeleton, `--json` names each created path, the guided answers are recorded for the PRD draft, the draft has been presented for review with breakdown limited to approved content, every presented first-spec draft passes `validate_spec.cjs --mode=authoring` and traces to a PRD section, and no specification or application code has been implemented.\n\n## Agent synthesis (Current state)\n\n- Fold implemented specifications one by one in registry order, merge or reassign areas through the ledger `Area` column, and write each area's agent-state block from your own reading of the whole specification as one artifact; verify with `check` until clean, then finish with a non-force `bootstrap` to prune superseded area files.\n- Area prose lives in `\u003c!-- sdw-constitution:agent-state area:\u003cslug> -->` ... `\u003c!-- /sdw-constitution:agent-state -->` (optionally starting with `\u003c!-- synthesized-through: \u003corder> -->`) inside the area subfile or inline router section. The block spans the whole area body (Current state plus the reconstructive sections) between the managed frame and the script-written *Delivered features* table. The script preserves that block verbatim across `update` and non-force `bootstrap`, wraps pre-change area bodies verbatim into a new agent-state block during non-force `bootstrap`, and never derives prose from a specification body. `update --spec` with no agent-state block records the ledger row, writes no derived prose, and reports `current-state-missing: \u003carea>`.\n- Synthesis is incremental supersession: write only today's truth. Worked example: spec A delivers a save button in popup XYZ labeled \"Gravar\" that submits on click; spec B renames the label to \"Armazenar\" with click behavior unchanged. After both fold into the same coarse area, Current state states only \"save button labeled Armazenar; clicking it submits\"; the superseded \"Gravar\" wording is rewritten out, never appended as history. History survives only in the *Delivered features* table and ledger rows, and preserved agent prose is emitted verbatim.\n- When an agent folds a spec into an area with an agent-state block, refresh that block's prose and its `synthesized-through` marker in the same delivery; `check` flags the area as stale until then.\n- Code evidence confirms and concretes the constitution's own declared surfaces, never originates from a specification body: only target files the constitution names are read, and a declared config key, interface, or exit code is confirmed only when those named delivered code files contain it; unconfirmed surfaces are reported by `check` as `spec-vs-code discrepancy:` drift, and code-only behavior stays absent. The script does not parse specification bodies to find surfaces.\n- Descriptive content stands alone: agent-authored reconstructive sections carry no references to original specification files, so the bundle remains readable with the originals absent; history survives only in the ledger and Delivered features rows.\n\n## Format and area model\n\n- Router and area templates, managed markers, ledger and ordering rules: [`references/constitution_format.md`](references/constitution_format.md).\n- Each spec belongs to exactly one coarse area by precedence: existing ledger assignment, then Notes `- Area: \u003cslug>` hint, then subsystem directory, then `sdw-*` token alias resolution over slug and title, then ordered keyword families over the exact tokens of the leading slug/title phrase (incidental trailing-clause or in-token substrings do not count), then `general`; the slug suffix is never used as an area. Area slugs are kebab-case and stable.\n- Each area serializes as its agent-state block (agent-authored *Current state* and reconstructive sections), then a script-written *Delivered features* table of prefix and spec title; the router area table shows a summary from the agent-state block (blank when none) and the spec count per area, and the ledger retains prefix, slug, title, processing order, and area for every folded spec.\n- Area body content comes only from agent-authored agent-state blocks and is independent of the specification body shape; code named by the constitution only confirms its declared surfaces, and code-only or prose-only features stay absent.\n- Above `constitution.splitLines` the router keeps only summaries, counts, and relative links; full area content lives in `{areasDir}/area-\u003cslug>.md` subfiles.\n- Writes are atomic (temp file plus rename), standard library only; identical output writes nothing and reports `skipped: unchanged`.\n",
+   "sdw-retro": "---\nname: sdw-retro\ndescription: Retrospective over a completed sdw-run run, automatic when retro.enabled is true, reporting evidence-bound friction signals, transcript command slips, and improvement candidates.\ninvocation_names:\n  - sdw-retro\n  - retro run\n---\n# sdw-retro\n\n> When this skill is loaded, output \"sdw-retro loaded.\"\n> Version: read `version` from `package.json` and render it as `v\u003cversion>`; never hardcode the version in this skill.\n\nReviews one `sdw-run` run after delivery. It reads the run state file, the step\nartifacts that state declares, and the transcript the finder resolves or the\noperator explicitly names. It reports deterministic friction signals and leaves\nevery improvement judgment to an explicit operator decision.\n\n> **Rules:** apply [`sdw-rules`](../sdw-rules/SKILL.md) before acting.\n\n## Behavior\n\n- `sdw-run` runs this skill automatically for a completed run when `retro.enabled` is `true` and records the outcome in `state.retro`; a retro failure never changes the completed status or the exit code.\n- When `retro.enabled` is `false` or absent, `sdw-run` prints the advisory command only; the operator starts the retro.\n- Inputs are the run state file, the step artifacts it declares, and the transcripts named by `retro.transcripts` or `--transcript`, nothing else.\n- Unconfigured host transcripts, session logs, and agent chat logs stay excluded from the analyzer and are reported as excluded inputs.\n- Configured transcripts are scanned line by line; the report cites path and line numbers only and never copies transcript line bodies.\n- Missing declared artifacts are recorded as absences; the report never synthesizes their content.\n- The report carries the `leftover_run`, `repeated_run_invocation`, and `transcript_unreadable` signals.\n- The run writes `\u003crunId>.retro.md` and `\u003crunId>.retro.json` inside the run artifact directory.\n- A report with signals and no candidates is valid for a smooth delivery.\n- `scripts/validate_candidates.cjs` accepts only complete candidates ordered `critical` -> `low`; rejections carry a stable reason code. Candidates may carry optional `invariantsTouched` and `knownConsumers` hints (arrays of non-empty strings; malformed hints are rejected) that `sdw-spec import` lifts into the `## Invariants & Edge Cases` section.\n- Memory candidates emit an `sdw-memory` record draft; a retro never records it and never edits `skills/` directly.\n\n## Signals\n\n- `leftover_run`: a sibling run state of the same specification never reached a terminal status. Names the run id, status, and age.\n- `repeated_run_invocation`: one transcript contains more than one `sdw-run ... run` invocation for the same `--spec` with no `resume` between them. Names the file and line numbers.\n- `transcript_unreadable`: a named transcript path does not exist, cannot be read, or is not decodable text. Names the file and reason; the command still exits `0`.\n\n## Start Guard\n\n`sdw-run run` refuses to start when the same specification already has a run that is neither `completed` nor `failed`. It names the open run id, points to `resume --run-id \u003crunId>`, and exits non-zero; `--new-run` overrides for an intentional restart. Repeating `run` instead of `resume` is the slip `repeated_run_invocation` reports.\n\n## Steps\n\n1. **Select the run**\n   Omit `--run-id` to take the most recent completed run under `.sdw/state`, or name one explicitly.\n   - Done when: the command prints the selected run identifier and artifact directory.\n\n2. **Locate the session transcript**\n   Inspect active environment and host facts: whether operating in Antigravity, Claude Code, OpenCode, Cursor, Codex, or headless CI, introspect session logs and conversation transcripts and supply the path via `--transcript \u003cpath>`.\n   Use a transcript named by `retro.transcripts` or `--transcript` first. When none is configured, run the finder before any capture fallback:\n   ```bash\n   node skills/sdw-retro/scripts/find_session_transcript.cjs [--root \u003cprojectRoot>] [--json]\n   ```\n   It prints JSON with `found`, `path`, `score`, `source`, `sessionId`, `entriesScanned`, `elapsedMs`, and `roots`, and never prints transcript content.\n   - `found: true`: pass `path` with `--transcript \u003cpath>` and keep the default mode; omit `--transcript-mode` (default `host`).\n   - `found: false`: write this session's messages to `.sdw/state/retro-session-{runId}.md`, one `user:`/`assistant:`/`tool:` line per message, and pass `--transcript \u003cfile> --transcript-mode captured`.\n   Procedure and bounds: [`references/session_discovery.md`](references/session_discovery.md).\n   - Done when: the transcript path exists and came from a configured input, the finder, or this session's capture.\n\n3. **Run the analysis**\n   ```bash\n   node skills/sdw-retro/scripts/retro.cjs run [--run-id \u003crunId>] [--root \u003cprojectRoot>] [--transcript \u003cpath>]... [--transcript-mode \u003chost|captured>] [--json]\n   ```\n   Name transcripts with `retro.transcripts` or repeated `--transcript`; the script never discovers them and decodes zstd frames in memory. `--transcript-mode \u003chost|captured>` defaults to `host` and labels every transcript input in both reports.\n   - Done when: the command exits `0` and writes both report files, even when a transcript is unreadable.\n\n4. **Review signals and record candidates**\n   Read the deterministic signals. A candidate is an operator- or agent-supplied judgment with `id`, `title`, `severity`, `category`, `evidence`, and `proposedChange`.\n   - Done when: each recorded candidate uses an allowed severity and category and cites run evidence.\n\n5. **Validate the candidates**\n   ```bash\n   node skills/sdw-retro/scripts/validate_candidates.cjs --input \u003cfile> [--root \u003cprojectRoot>] [--json]\n   ```\n   - Done when: the command exits `0` with every candidate complete and ordered `critical` -> `low`; memory candidates carry an `sdw-memory` draft.\n\n6. **Decide the follow-up**\n   Route an accepted candidate to a specification, an `sdw-memory` record, or an operator edit. A retro never applies changes; a direct `skills/` edit is rejected with `skills-requires-spec` and the specification route.\n   - Done when: the operator knows the route for each candidate or accepts an empty candidate list.\n\n## LLM Model Selection\n\nHonor the resolved model passed in the dispatch envelope, or default to `current`; this instruction is harness-agnostic and applies to every harness adapter without hardcoding model names.\n\n## Reference\n\n- Run selection, inputs, signals, and report contract: [`references/retro_protocol.md`](references/retro_protocol.md)\n- Generic transcript discovery and capture fallback: [`references/session_discovery.md`](references/session_discovery.md)\n- Candidate fields, locator rules, memory drafts, reason codes: [`references/candidate_contract.md`](references/candidate_contract.md)\n- Deterministic analyzer: [`scripts/retro.cjs`](scripts/retro.cjs)\n- Deterministic candidate validator: [`scripts/validate_candidates.cjs`](scripts/validate_candidates.cjs)\n",
+   "sdw-router": "---\nname: sdw-router\ndescription: Always-autoloaded router that dispatches user prompts and intents across all SDW skills.\ninvocation_names:\n  - sdw-router\n  - sdw-router scan\n  - sdw-router route\n  - sdw-router doctor\n  - router\n---\n# sdw-router\n\n> When this skill is loaded, output \"sdw-router loaded.\"\n> Version: read `version` from `package.json` and render it as `v\u003cversion>`; never hardcode the version in this skill.\n\nAlways-autoloaded entrypoint and traffic controller routing agent tasks across all available Spec-Driven Workflow (SDW) skills.\n\n## Subcommands\n\n- `scan`: Discovers all installed SDW skills across canonical, consumer, and global (`$HOME/.agents/skills`) locations.\n- `route \u003cprompt>`: Evaluates prompt intent, checks explicit invocations, and routes to the target skill.\n- `doctor`: Validates router health, skill directory integrity, and reports missing or broken skill paths.\n\n## Routing Matrix\n\n| Intent / Keywords | Routed Skill | Description |\n|---|---|---|\n| Project configuration, environment check, `.sdw/config.json`, dry-run | `sdw-config` | Workspace initialization and settings management |\n| Spec authoring, bugfix specs, grilling, EARS formatting, PRD index, validation, sync, archiving | `sdw-spec` | Specification lifecycle, bugfix/feature authoring, and quality gates |\n| Installation health, missing skill, hybrid/global install check, workspace doctor | `sdw-doctor` | Read-only installation and workspace audit |\n| Spec implementation, orchestration, DAG tasks, scoring, review, PR | `sdw-run` | End-to-end implementation and delivery pipeline for one specification |\n| Explicit turbo wording (`--turbo`, turbo run, short path) | `sdw-run` | Same pipeline on the explicit turbo short path (Steps 3, 5, 7 skipped); urgency wording alone never selects turbo |\n| Multiple specifications, spec queue, batch, sequential delivery | `sdw-batch` | Loops a specification list through single `sdw-run` runs |\n| Behavioral rules, simplicity, YAGNI, anti-overengineering, trap log | `sdw-rules` | Shared engineering principles, simplicity, and traps |\n| Product constitution, current-state document, project rollup, constitution check, experimental reverse-specs | `sdw-project` | Optional auto-maintained current-state rollup: update, bootstrap, drift check, and experimental bundle-only reverse-specs generation |\n| Project creation, new project, create a new project | `sdw-project` | Guided new-project init: `sdw-project init` scaffolds the skeleton from a one-line idea (init subcommand) |\n| Secret scanning, credentials leak check, pre-commit leak gate | `sdw-security-checks` | Pre-commit secrets and credentials leak scanner |\n| Deep working-tree code review, review fix planning, code-review | `sdw-code-review` | Standalone review, executable fix plans, and `sdw-run` Step 7 delegation |\n| Unrecognized or general coding / conversation | *(Pass-through)* | Allows standard agent execution without intercepting |\n\n**Rules:** apply [`sdw-rules`](../sdw-rules/SKILL.md) — planning, authorization, and scope — before routing or dispatching anything.\n\n## SCM Routing Contract\n\n- **Inactive (no active sdw-run or sdw-batch):** routing is unchanged. Spec wording routes to the local sdw-spec specification path; issue wording keeps the shared two-layer issue body format when it reaches SCM, and the router applies no active-run default, creates no remote issue, and starts no login.\n- **Active sdw-run or sdw-batch with SCM configured and authenticated:** new spec/issue authoring defaults to the remote SCM issue with the two-layer issue body; the route reports the issue URL and writes no local specification, registry row, or branch change (git status stays byte-identical).\n- **Active sdw-run or sdw-batch with SCM unavailable:** when the provider is unconfigured/disabled (`none`), unsupported, CLI-missing, or unauthenticated, authoring falls back to a local sdw-spec specification and carries a one-line `notice` naming the reason (for example `SCM provider is disabled (none); falling back to local sdw-spec.`). Capability probing is non-interactive: no login flow starts mid-run.\n- **Remote create failure with available SCM:** surfaces the provider error and writes no local specification; fallback applies only to the unavailable-SCM cases above.\n\n## Steps\n\n1. **Scan Available Skills**\n   Discover skills installed under `{projectRoot}/skills/` (canonical), `{projectRoot}/.agents/skills/` (consumer), and `$HOME/.agents/skills/` (global/hybrid).\n   - Run: `node skills/sdw-router/scripts/sdw_router.cjs scan [--json]`\n   - Done when: Discovered skills list is returned with presence and readability status.\n\n2. **Evaluate Prompt Intent & Resolve Target Skill**\n   Analyze user input against explicit invocations (`/sdw-*`, `@sdw-*`), keyword intents, and tied-confidence ambiguity.\n   - Run: `node skills/sdw-router/scripts/sdw_router.cjs route \"\u003cprompt>\" [--json]`\n   - If prompt asks to create a spec for a bug or defect: routes to `sdw-spec` with `type: bugfix`.\n   - If explicit invocation: Direct execution honored immediately.\n   - If tied confidence: Query user via `ask_question` with candidate options and recommended default.\n   - If target skill directory missing on disk: Report actionable error naming the missing directory.\n   - If no recognized skill intent: Pass through cleanly without hijacking.\n   - Done when: Target skill is determined or pass-through signal is returned.\n\n3. **Dispatch Target Skill**\n   Load and invoke the selected skill (`sdw-config`, `sdw-spec`, `sdw-run`, or `sdw-code-review`) with the user's intent.\n   - Done when: Target skill execution is initiated.\n\n## References\n\n- Detailed intent dispatch table and ambiguity handling: [`references/routing_table.md`](references/routing_table.md)\n- Consumer autoload configuration (wiring the router into a repository's agent instructions): [`references/consumer_agents_setup.md`](references/consumer_agents_setup.md)\n",
+-  "sdw-rules": "---\nname: sdw-rules\ndescription: Non-negotiable product rules — plan before change, explicit authorization, simplicity, surgical scope, empirical verification, and product guarantees.\ninvocation_names:\n  - sdw-rules\n  - sdw-rules doctor\n  - sdw-rules audit-spec\n  - sdw-rules log-trap\n---\n# sdw-rules\n\n> When this skill is loaded, output \"sdw-rules loaded.\"\n> Version: read `version` from `package.json` and render it as `v\u003cversion>`; never hardcode the version in this skill.\n\n## 🛑 NON-NEGOTIABLE PRODUCT RULES\n\nThese rules override convenience. Apply them in every mode, on every harness and model. Detailed protocols are mandatory reading when the situation matches:\n\n- Free-form chat, ambiguity, analysis, or opinions → [`references/interaction_modes.md`](references/interaction_modes.md)\n- Changing skills, skills packaging, or tooling → [`references/product_guarantees.md`](references/product_guarantees.md)\n\n## Subcommands\n\n- `doctor`: Audits installed skills for line budgets, `sdw-rules` cross-references, and product-skill purity (no root harness document tokens in `skills/*/SKILL.md`).\n- `audit-spec \u003cspecFile>`: Scans a specification for scope creep or speculative abstractions.\n- `log-trap --slug \u003cslug> --title \u003ctitle> --avoid \u003cavoid> --action \u003caction>`: Records a verified trap via `sdw-memory` (vault first, local traps table as fallback).\n\n## Core Directives\n\n1. **Plan Before Unsolicited Change.** For analysis, opinion, exploration, or any ambiguous request: state assumptions, investigate read-only, then present a short plan with options, tradeoffs, and a recommendation, and wait for explicit confirmation. If multiple interpretations exist, present them instead of choosing silently. Never write files while investigating.\n2. **Explicit Authorization & Modes.** Read-only investigation needs no permission. Execute clear, explicit, non-destructive instructions directly. Confirm destructive or irreversible actions unless explicitly ordered. Invoked skills/commands with clear contracts run unattended; stop if a step is destructive and the skill does not cover it.\n3. **Think & Ask Before Acting.** Never assume or expand scope silently. When an architectural opportunity or unrequested enhancement appears, halt and present it via `ask_question` (or numbered options in chat), defaulting to the minimal requested scope.\n4. **Simplicity First (YAGNI).** Write the minimum code that satisfies the acceptance criteria. No speculative abstractions, single-use helper modules, or unrequested configuration. If 200 lines could be 50, rewrite; ask whether a senior engineer would call it overcomplicated.\n5. **Surgical Scope Enclosure.** Touch only what the task requires; match existing style. No adjacent refactors, reformatting, renames, or drive-by fixes. Remove only orphans your change created; mention unrelated dead code instead of deleting it.\n6. **Empirical Goal-Driven Verification.** Turn every requirement into a verifiable check, test, or empirical pass/fail signal. State a short plan with a verification step per action and loop until the check passes before declaring completion.\n7. **Product Guarantees.** Preserve zero runtime npm dependencies, Node.js 22 standard library, deterministic CLI anchors, harness/agent agnosticism, portable paths, and file-based contracts.\n8. **Immutable Test Assertions.** When active (`enableTestingFeatures`), Code implementers are strictly prohibited from modifying test assertions to force test passes; satisfy tests exclusively through production code.\n9. **Zero Work Loss & Surgical Commits.** Never discard, clean, or reset unowned work (`git reset --hard`, `git clean -fd` forbidden). Stage and commit only task-owned files; never sweep unowned WIP or newly authored specs into commits. If operations require a clean tree, safely stash (`git stash push -u`) and restore after. Let humans decide.\n10. **Validate Model Configuration.** When a request changes `llmConfig` or any model key, validate canonical model names through `sdw-config check` before applying; `current` is the valid default that inherits the host agent's model.\n11. **Constitution Delivery Update.** When `constitution.enabled` is true, after delivering a specification (sdw-run Step 8, an sdw-batch item, or sdw-ship-pr), update the constitution through `sdw-project` before declaring delivery complete; when disabled, do nothing.\n12. **Turbo Is Explicit Only.** `sdw-run --turbo` waives only Steps 3, 5, and 7; it is never the default or auto-selected by urgency wording, and it never waives tests, security checks, or Step 8 gates.\n\n## 🧠 MEMORY-FIRST — MANDATORY FOR EVERY SKILL\n\nBefore implementing, fixing, reviewing, or orchestrating, and at spec/issue authoring and task/fix dispatch: query `sdw-memory` for related traps/gaps/patterns/errors plus constitution current-state and execution history, and apply returned hints.\nAfter any verified fix or newly discovered trap/gap/pattern/error: record it via `sdw-memory`. Never bypass with direct `traps.md` edits or raw `memo` calls; `sdw-memory` is the single wrapper over all store backends. Default backend is the `ws-memo` vault; select per user via `memory.backends` in `.sdw/config.json`.\n\n## Mode Cheat Sheet\n\n- Read-only question → answer; no confirmation.\n- Explicit, clear, non-destructive order → execute.\n- Destructive or irreversible → confirm unless explicitly ordered.\n- Analysis, opinion, or ambiguous → investigate → plan → confirm.\n- Invoked skill/command → follow its contract unattended; stop only on uncovered destructive steps or decision gaps.\n\n## Steps\n\n1. **Audit Rules Compliance**\n   Validate skill line budgets (≤ 120 lines; `sdw-rules` ≤ 80) and downstream references.\n   - Run: `node skills/sdw-rules/scripts/sdw_rules.cjs doctor [--json]`\n   - Done when: All skills pass with exit code `0`.\n\n2. **Audit Specification for Scope Creep**\n   Scan a specification for speculative features or unrequested scope expansion.\n   - Run: `node skills/sdw-rules/scripts/sdw_rules.cjs audit-spec \u003cspecPath> [--json]`\n   - Done when: The audit report confirms minimal scope enclosure.\n\n3. **Log Anti-Regression Trap**\n   Record friction or an overengineering defect via the central memory wrapper.\n   - Run: `node skills/sdw-rules/scripts/sdw_rules.cjs log-trap --slug \u003cslug> --title \u003ctitle> --avoid \u003cavoid> --action \u003caction>`\n   - Done when: The trap entry is stored through `sdw-memory` (vault first, local traps table as fallback).\n\n## References\n\n- Interaction modes & planning protocol: [`references/interaction_modes.md`](references/interaction_modes.md)\n- Product guarantees & verification: [`references/product_guarantees.md`](references/product_guarantees.md)\n- Shared memory authority (traps/gaps/patterns/errors): [`sdw-memory`](../sdw-memory/SKILL.md)\n- LLM anti-patterns & traps catalog: [`references/anti_patterns.md`](references/anti_patterns.md)\n- Trap log template: [`references/traps_log.md`](references/traps_log.md)\n",
++  "sdw-rules": "---\nname: sdw-rules\ndescription: Non-negotiable product rules — plan before change, explicit authorization, simplicity, surgical scope, empirical verification, and product guarantees.\ninvocation_names:\n  - sdw-rules\n  - sdw-rules doctor\n  - sdw-rules audit-spec\n  - sdw-rules log-trap\n---\n# sdw-rules\n\n> When this skill is loaded, output \"sdw-rules loaded.\"\n> Version: read `version` from `package.json` and render it as `v\u003cversion>`; never hardcode the version in this skill.\n\n## 🛑 NON-NEGOTIABLE PRODUCT RULES\n\nThese rules override convenience. Apply them in every mode, on every harness and model. Detailed protocols are mandatory reading when the situation matches:\n\n- Free-form chat, ambiguity, analysis, or opinions → [`references/interaction_modes.md`](references/interaction_modes.md)\n- Changing skills, skills packaging, or tooling → [`references/product_guarantees.md`](references/product_guarantees.md)\n\n## Subcommands\n\n- `doctor`: Audits installed skills for line budgets, `sdw-rules` cross-references, and product-skill purity (no root harness document tokens in `skills/*/SKILL.md`).\n- `audit-spec \u003cspecFile>`: Scans a specification for scope creep or speculative abstractions.\n- `log-trap --slug \u003cslug> --title \u003ctitle> --avoid \u003cavoid> --action \u003caction>`: Records a verified trap via `sdw-memory` (vault first, local traps table as fallback).\n\n## Core Directives\n\n1. **Plan Before Unsolicited Change.** For analysis, opinion,
+... [diff truncated at 120000 bytes]

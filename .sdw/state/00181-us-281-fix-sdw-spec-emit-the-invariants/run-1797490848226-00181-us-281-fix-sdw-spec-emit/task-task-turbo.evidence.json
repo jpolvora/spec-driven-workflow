@@ -1,0 +1,37 @@
+{
+  "taskId": "task-turbo",
+  "status": "success",
+  "acIds": ["AC1", "AC2"],
+  "filesChanged": ["skills/sdw-spec/scripts/spec_creator.cjs"],
+  "acEvidence": {
+    "AC1": "skills/sdw-spec/scripts/spec_creator.cjs:263",
+    "AC2": "tests/sdw_fix_round1_cli_wiring.test.cjs::CR-002: untouched scaffold prompts are flagged as invariants-scaffold, filled and n/a sections are not"
+  },
+  "tests": [
+    {
+      "name": "ad-hoc single-emission and scaffold-warning check",
+      "status": "passed",
+      "command": "node -e (inline): synthesizeCanonicalSpec(remoteIssue=true, structured fields) and synthesizeCanonicalSpec(isTracker=true); count exact '## Invariants & Edge Cases' headings; validate() both in authoring mode; assert invariants-scaffold warning present on import scaffold only",
+      "result": "exit 0; structured remote headings=1, authoring ok=true, scaffold warning=false; import scaffold headings=1, scaffold warning=true; node v22.23.5"
+    },
+    {
+      "name": "spec validation tests",
+      "status": "passed",
+      "command": "node --test tests/sdw_spec.test.cjs tests/sdw_spec_import_no_duplicate_ac.test.cjs",
+      "result": "exit 0; 32 tests, 32 pass, 0 fail (NODE_TEST_CONTEXT unset, Node v22.23.5)"
+    },
+    {
+      "name": "structured-remote and scaffold-warning consumer tests",
+      "status": "passed",
+      "command": "node --test tests/sdw_00166_fix_round1.test.cjs tests/sdw_fix_round1_cli_wiring.test.cjs tests/sdw_invariants_brief_quality.test.cjs tests/sdw_spec_issue_roundtrip.test.cjs tests/sdw_fixer_reaudit_retro_hints.test.cjs",
+      "result": "exit 0; 45 tests, 45 pass, 0 fail (NODE_TEST_CONTEXT unset, Node v22.23.5)"
+    },
+    {
+      "name": "syntax check",
+      "status": "passed",
+      "command": "node --check skills/sdw-spec/scripts/spec_creator.cjs",
+      "result": "exit 0; no syntax errors"
+    }
+  ],
+  "summary": "Removed the duplicate second '## Invariants & Edge Cases' emission from the structured-remote branch of synthesizeCanonicalSpec() in skills/sdw-spec/scripts/spec_creator.cjs, leaving one emission per scaffold path. Authoring validation and the invariants-scaffold warning behavior are unchanged, as verified by focused checks and 77 passing tests."
+}

@@ -1,0 +1,62 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3"],
+  "filesChanged": ["skills/sdw-run/scripts/sdw_run.cjs"],
+  "exactFileWaivers": [
+    {
+      "path": "skills/sdw-run/scripts/implementation_runner.cjs",
+      "reason": "No prompt-rendering change is required: all 00192 tests pin the selector and the dispatch envelope through sdw_run.cjs, and editing this file would be an unrelated drive-by change."
+    },
+    {
+      "path": "skills/sdw-spec/scripts/validate_spec.cjs",
+      "reason": "AC1-AC3 need no specification-validation change; the spec already validates and this target file is not a producer or consumer of the new field or helper."
+    }
+  ],
+  "noChange": false,
+  "tests": [
+    {
+      "name": "baseline focused 00192 tests (red)",
+      "status": "failed",
+      "command": "node --test --test-name-pattern='00192' tests/sdw_run_implementation.test.cjs tests/sdw_step_artifacts.test.cjs",
+      "result": "test runner reported 8 failures, all for the intended reasons (selectOutOfFenceTestCandidates undefined and envelope.outOfFenceTestReferences absent); output piped through tail"
+    },
+    {
+      "name": "syntax check sdw_run.cjs",
+      "status": "passed",
+      "command": "node --check skills/sdw-run/scripts/sdw_run.cjs",
+      "result": "exit 0"
+    },
+    {
+      "name": "focused 00192 tests",
+      "status": "passed",
+      "command": "node --test --test-name-pattern='00192' tests/sdw_run_implementation.test.cjs tests/sdw_step_artifacts.test.cjs",
+      "result": "exit 0; 8 passed, 0 failed"
+    },
+    {
+      "name": "full affected test files",
+      "status": "passed",
+      "command": "node --test tests/sdw_run_implementation.test.cjs tests/sdw_step_artifacts.test.cjs",
+      "result": "exit 0; 49 passed, 0 failed"
+    },
+    {
+      "name": "AC1 corpus differential check against independent baseline",
+      "status": "passed",
+      "command": "node /tmp/opencode/of-corpus-check.cjs",
+      "result": "exit 0; 4 in-repo cases matched; CORPUS_DIFF_COUNT=0"
+    },
+    {
+      "name": "full npm test suite",
+      "status": "passed",
+      "command": "npm test",
+      "result": "exit 0; 2443 total, 2442 passed, 0 failed, 1 skipped"
+    },
+    {
+      "name": "memo availability check",
+      "status": "skipped",
+      "command": "command -v memo",
+      "result": "memo absent from PATH; sdw-memory bootstrap/search step recorded as skipped per the worker determinism contract"
+    }
+  ],
+  "summary": "Added exported pure selectOutOfFenceTestCandidates plus a shared probeOutOfFenceTests in skills/sdw-run/scripts/sdw_run.cjs; the probe reads committed baseCommit..HEAD changes, caps at 10 candidates (>10 recorded skipped-too-many without running), runs 1-10 candidates with node --test using a child env stripped of NODE_TEST_CONTEXT and NODE_TEST_NAME_PATTERN, records only failed/probe-error entries with failing test names, and attaches outOfFenceTestReferences at both the dispatchNextTask envelope loop and the cmdResume re-dispatch site without blocking dispatch. Invariants considered: pure selector; one shared producer for both envelope sites; lexicographic sort and dedupe; committed checkpoint delta only (no working-tree dirt); missing base tolerates to no candidates; passing candidates omitted; warnings never fail dispatch. Sibling writers/consumers checked by grep: state_manager.cjs (baseCommit), implementation_runner.cjs (envelope/prompt producer), test_selection.cjs (isTestFile, discoverTestFiles, computeChangedFiles), evidence_validator.cjs and dag_planner.cjs (testPatterns/targetFiles); none writes outOfFenceTestReferences. Differential corpus check over four in-repo production-basename cases against an independent AC1 transcription produced a diff count of 0."
+}

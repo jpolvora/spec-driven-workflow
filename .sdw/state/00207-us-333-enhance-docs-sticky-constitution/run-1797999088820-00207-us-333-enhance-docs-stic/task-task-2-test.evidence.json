@@ -1,0 +1,43 @@
+{
+  "taskId": "task-2-test",
+  "status": "success",
+  "acIds": ["AC4", "AC5", "AC6"],
+  "filesChanged": ["tests/sdw_site.test.cjs", "tests/sdw_site_interactions.test.cjs"],
+  "exactFileWaivers": [],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "noChangeReason": "",
+  "tests": [
+    {
+      "name": "00207 AC4 go-to-top returns to top and honors prefers-reduced-motion",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT; node --test --test-name-pattern='00207 AC4' tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs",
+      "result": "exit 0; 2 tests passed (committed page plus two repeated fixture builds in sdw_site.test.cjs, and the shared-stylesheet consumer check in sdw_site_interactions.test.cjs)"
+    },
+    {
+      "name": "00207 AC5 back-to-top visibility choice documented",
+      "status": "failed",
+      "command": "unset NODE_TEST_CONTEXT; node --test --test-name-pattern='00207 AC5' tests/sdw_site.test.cjs",
+      "result": "exit 1; 1 test failed as intended: the control is always visible (not hidden at top) but no always-visible/no-scroll-threshold documentation exists in scripts/build-site.cjs, docs/constitution.html, or docs/assets/css/style.css"
+    },
+    {
+      "name": "00207 AC6 anchors, back link, and byte-for-byte freshness preserved",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT; node --test --test-name-pattern='00207 AC6' tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs",
+      "result": "exit 0; 3 tests passed (exact anchor-to-heading-id order and ./index.html back link, byte-for-byte freshness across two generator builds without duplicating the control, and the docs/index.html consumer chain)"
+    },
+    {
+      "name": "existing 00198 AC1 in tests/sdw_site.test.cjs (untouched regression sample)",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT; node --test --test-name-pattern='00198 AC1' tests/sdw_site.test.cjs",
+      "result": "exit 0; 1 test passed, confirming existing assertions were not weakened or broken"
+    },
+    {
+      "name": "existing AC15 in tests/sdw_site_interactions.test.cjs (untouched regression sample)",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT; node --test --test-name-pattern='AC15:' tests/sdw_site_interactions.test.cjs",
+      "result": "exit 0; 1 test passed, confirming existing interactions assertions were not weakened or broken"
+    }
+  ],
+  "summary": "Added 00207 AC4-AC6 tests in tests/sdw_site.test.cjs (top navigation to exactly #top with exact reduced-motion auto fallback, threshold-or-always-visible branch with documented choice, exact anchor resolution/relative back link and repeated-build byte freshness via the writeConstitutionPage producer) and tests/sdw_site_interactions.test.cjs (docs/index.html consumer chain and shared-stylesheet reduced-motion fallback). AC4 and AC6 pass against the current producer; AC5 fails as intended only on the missing documentation of the always-visible choice. No production code was modified."
+}

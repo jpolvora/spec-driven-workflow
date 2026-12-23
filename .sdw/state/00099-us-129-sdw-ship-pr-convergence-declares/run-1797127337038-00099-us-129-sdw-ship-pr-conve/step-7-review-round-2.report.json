@@ -1,0 +1,32 @@
+{
+  "passed": true,
+  "blockingCount": 0,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "untested-authoritative-gate",
+      "file": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+      "line": 1885,
+      "evidence": "Round 2 added the confirmation gate to the post-resolution convergence point (1885-1896: confirmConverged after a thread-resolution pass), and ship_protocol.md:146 and FEATURES.md:200 declare that requirement in the authoritative contract ('The same confirmation gate applies after a thread-resolution pass, not only to the primary round snapshot'). No test exercises that path: tests/sdw_ship_pr_convergence_checks.test.cjs covers only the primary snapshot (7 tests, none resolving threads), and the pre-existing resolution tests always keep the thread unresolved (tests/sdw_ship_pr.test.cjs:340-419 returns isResolved:false on every read) so allPassed && activeCount === 0 is never reached after a resolution pass. A regression that deletes the post-resolution confirmConverged() call would pass the whole suite.",
+      "suggestedFix": "+test('00099 CR-001: a post-resolution all-pass snapshot is confirmed before converging', async () => {\n+  // Script: pass + one active thread; after resolution the status is all-pass\n+  // and 0 threads, but a slower check appears during the confirmation settle.\n+  // Assert report.reviewConvergence.converged === false and shipStatus === 'review_pending'.\n+});",
+      "otherLocations": [
+        "tests/sdw_ship_pr_convergence_checks.test.cjs:294"
+      ],
+      "severity": "info"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "duplicated-check-state-vocabulary",
+      "file": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+      "line": 1585,
+      "evidence": "The terminal-pass state contract introduced by this spec is now copied verbatim into three runtime modules: PASSED_CHECK_STATES (sdw_ship_pr.cjs:1585), passedStates (github.cjs:319) and passedStates (ado.cjs:304). The copies already diverge in scope: github.cjs counts 'cancelled' in failedStates while sdw_ship_pr.cjs classifies 'cancelled' as superseded (sdw_ship_pr.cjs:1577-1582), and each provider defines its own failed vocabulary. Adding or renaming a provider terminal state (the round-1 CR-004 scenario: ADO 'approved'/'notApplicable') requires three coordinated edits with no shared source, and a missed copy silently reclassifies a terminal state as pending in one path and passed in another.",
+      "suggestedFix": "-        const PASSED_CHECK_STATES = new Set(['pass', 'passed', ... 'notapplicable']);\n+        // single shared vocabulary exported by skills/sdw-spec/scripts/scm_provider_contract.cjs\n+        const { PASSED_CHECK_STATES, FAILED_CHECK_STATES: BASE_FAILED } = require('../../sdw-spec/scripts/scm_provider_contract.cjs');",
+      "otherLocations": [
+        "skills/sdw-spec/scripts/providers/github.cjs:319",
+        "skills/sdw-spec/scripts/providers/ado.cjs:304"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Round-2 remediation closes every round-1 blocking finding. CR-001: waitForConfirmationSettle now guarantees max(pollIntervalMs, 1000) ms before the confirmation snapshot even when the native watch returns immediately for finished runs, and the same gate guards the post-resolution convergence point; reproduced against the production module with a scripted gh executor (late `test` check appears after an all-pass `lint`-only snapshot): converged=false, success=false, shipStatus=review_pending, where round 1 delivered. CR-002: ship_protocol.md §4.2 and FEATURES.md now state the two-snapshot rule, the bounded settle, the unknown-state-is-pending rule and the ADO empty-policy consequence. CR-003: recordChecksStart keeps the earliest detected evidence (verified by the CR-003 test). CR-004/CR-005: ADO-approved/notApplicable classify as terminal pass in both provider and loop, and the policy-less ADO consequence is documented. Verification: new suite 7/7 pass (node --test tests/sdw_ship_pr_convergence_checks.test.cjs), full suite 973 pass / 0 fail / 1 skipped under pinned Node 22, spec authoring validation PASS. Remaining items are informational only: the post-resolution confirmation gate has no regression test, and the terminal-pass vocabulary is triplicated across three modules. No critical or warning findings; delivery may advance to Step 8."
+}

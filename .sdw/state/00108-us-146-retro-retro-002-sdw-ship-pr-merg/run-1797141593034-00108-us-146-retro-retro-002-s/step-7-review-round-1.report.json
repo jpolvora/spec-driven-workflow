@@ -1,0 +1,33 @@
+{
+  "passed": false,
+  "blockingCount": 1,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "documentation-sync-drift",
+      "file": "README.md",
+      "line": 155,
+      "evidence": "The implementation inverts the previous merge contract: sdw_ship_pr.cjs now settle-gates the merge, passes `auto: true`, and sets `report.shipStatus = 'awaiting_merge'` / `report.success = false` when the merge is refused or unobserved (skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:2002-2051). README.md:155 still states `--merge` is \"fire and forget: a merge failure is recorded but never fails the delivery\", and FEATURES.md:121 still sells \"Opt-In Fire-and-Forget Merge\" with \"A merge failure is recorded ... but never fails the delivery\", both of which directly contradict the shipped behavior. skills/sdw-ship-pr/SKILL.md and orchestrator_protocol.md were updated; the two user-facing documents were not, violating the repository rule in AGENTS.md section 7 (\"When features change, keep README.md, FEATURES.md, and this file in sync\").",
+      "suggestedFix": "-   - Optionally merges the converged pull request with `--merge` / `--allow-merge` (fire and forget: a merge failure is recorded but never fails the delivery).\n+   - Optionally merges the converged pull request with `--merge` / `--allow-merge`: required checks are settled first (`--merge-settle-timeout`, default `30s`), GitHub auto-merge (`--auto`) is preferred, and success is recorded only after `MERGED` is observed. A refused, unsettled, or unobserved merge records `shipStatus: \"awaiting_merge\"` with `success: false` instead of an unqualified delivered verdict.\n\n- - **Opt-In Fire-and-Forget Merge:** `--merge` / `--allow-merge` issues one SCM merge command (`gh pr merge` / `az repos pr update --status completed`) after review converges. A merge failure is recorded in the report and run state but never fails the delivery, since permissions, approvals, and branch rules belong to the operator.\n+ - **Opt-In Settle-Gated Merge:** `--merge` / `--allow-merge` waits for the provider checks to reach terminal states (`--merge-settle-timeout`, default `30s`), prefers GitHub auto-merge (`gh pr merge --auto`), and records success only on an observed `MERGED`. A refused, unsettled, or unobserved merge records `awaiting_merge` (`success: false`) instead of an unqualified delivered verdict.\n\n(Also regenerate docs/index.html:732, which embeds the pre-change sdw-ship-pr SKILL.md island text.)",
+      "otherLocations": [
+        "FEATURES.md:121",
+        "docs/index.html:732"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "unbounded-poll-hot-loop",
+      "file": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+      "line": 1999,
+      "evidence": "The merge settle gate clamps the poll interval at `Math.max(0, ...)` (lines 1969-1976), and when `--merge-poll-interval 0` is supplied (or `--poll-interval 0` via the fallback) the loop at lines 1987-2000 calls `checkPrStatus` and `setTimeout(..., 0)` back to back for the whole `--merge-settle-timeout` window (default 30000ms), spawning a `gh pr checks` subprocess on every iteration and hammering the SCM API. The established convergence settle already guards this class with `Math.max(pollIntervalMs, 1000)` (line 1538); the new gate diverges from that floor.",
+      "suggestedFix": "-          const mergePollIntervalMs = options.mergePollIntervalMs !== undefined && Number.isFinite(Number(options.mergePollIntervalMs))\n-            ? Math.max(0, Number(options.mergePollIntervalMs))\n+          const mergePollIntervalMs = options.mergePollIntervalMs !== undefined && Number.isFinite(Number(options.mergePollIntervalMs))\n+            ? Math.max(1000, Number(options.mergePollIntervalMs))\n             : (options.pollIntervalMs !== undefined && Number.isFinite(Number(options.pollIntervalMs))\n-              ? Math.max(0, Number(options.pollIntervalMs))\n+              ? Math.max(1000, Number(options.pollIntervalMs))\n               : 20000);\n\n(Adjust the merge-settle tests to use an interval >= 1000ms or expose a test seam instead of a 5-10ms sleep.)",
+      "otherLocations": [
+        "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:1969",
+        "tests/sdw_ship_pr_merge_settle.test.cjs:811"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "The core behavior is correct and verified: the merge gate polls checkPrStatus until checks are terminal before attempting the merge, GitHub receives `auto: true` (`gh pr merge <n> --merge --auto`), success is recorded only after isPullRequestMerged reports MERGED, and a refusal/unsettled/unobserved merge records `awaiting_merge` with `success: false` in the report and in step 8 run state. Malformed merge options are rejected with descriptive errors, and focused plus full test suites pass (1039 pass, 1 skipped, 0 fail under Node 22). One blocking documentation-sync defect remains: README.md:155 and FEATURES.md:121 still describe the old fire-and-forget semantics that never fails delivery, contradicting the shipped behavior. One informational finding covers a zero-interval hot poll loop in the new settle gate."
+}

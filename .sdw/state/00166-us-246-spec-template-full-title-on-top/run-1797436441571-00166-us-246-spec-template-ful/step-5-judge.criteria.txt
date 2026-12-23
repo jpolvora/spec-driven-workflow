@@ -1,0 +1,25 @@
+- AC1: When `sdw-spec new` or `sdw-spec import` prepares a specification, the system shall write the full title as the first H1 after the frontmatter with no character limit.
+- AC2: The system shall place the human prose area directly after the H1 title without a `## Part 1 — For humans` heading.
+- AC3: The system shall use the exact heading `## Implementation Plan` for the agent area.
+- AC4: If a specification lacks the H1 title or the `## Implementation Plan` heading, then the validator shall fail authoring validation with an actionable error and no single-layer or legacy fallback.
+- AC5: If a specification carries the retired `## Part 1 — For humans` or `## Part 2 — For the implementing agent` heading, then the validator shall fail with an `area-legacy-heading` error that names `## Implementation Plan` and the rewrite instruction.
+- AC6: When the H1 title text differs from the frontmatter `title` value, the validator shall fail with a `title-mismatch` error.
+- AC7: When a specification title exceeds 200 characters, the system shall preserve the complete title in the frontmatter and the H1 without truncation.
+- AC8: When `sdw-run` loads a specification that is not in the canonical format, the system shall stop before planning with an error naming the rewrite instruction.
+- AC9: When the user requests `rewrite the spec using the dual-layer spec format`, the `sdw-spec` workflow shall dispatch an authoring pass that reads the entire specification and rewrites it in the canonical format while preserving intent.
+- AC10: The system shall remove the `--to-dual-layer` option and the `migrateLegacyToDualLayer` conversion path.
+- AC11: The system shall parse the human area as the content between the H1 title and `## Implementation Plan` and the agent area as the content after `## Implementation Plan` in `spec_derivation.cjs`, `spec_grilling.cjs`, and `sdw_run.cjs`.
+- AC12: When `sdw-spec sync` validates a pre-change specification, the system shall report validation `FAIL` without rewriting the file.
+- AC13: The system shall document the canonical format and the rewrite instruction in `spec_standard.md`, `GLOSSARY.md`, and `sdw-spec/SKILL.md`.
+- AC14: If a near-miss heading such as `## Implementation plan` or `## Implementation Details` appears, then the validator shall fail closed with an `area-malformed` error.
+- AC15: When a heading-like line appears inside a fenced code block, the system shall ignore it for format detection.
+- AC16: The system shall restrict `sdw_project.cjs` specification reads to frontmatter metadata, slug, title, and area hints, and shall derive constitution body content only from agent-authored prose.
+- AC17: The system shall remove `dualLayerBounds`, `extractDualArea1CurrentState`, `extractSpecDetail`, `classifyDetailHeading`, `extractSectionText`, `summaryLead`, `areaDetailLines`, and the specification-body fallbacks in `areaSummary` and `areaProse` from `sdw_project.cjs`.
+- AC18: When `sdw-project update --spec <slug>` runs and the target area carries no agent-state block, the system shall record the ledger row, write no derived prose, and report `current-state-missing: <area>`.
+- AC19: When `sdw-project bootstrap` runs on a constitution written before this change, the system shall preserve each existing area body's text verbatim inside a new agent-state block.
+- AC20: When `sdw-project check` runs, the system shall report a missing agent-state block as drift and a missing or placeholder reconstructive section as a warning that `--strict` fails.
+- AC21: When `sdw-project check` runs, the system shall report `spec-validation: <slug> FAIL` for each implemented specification that fails authoring validation.
+- AC22: The reverse-specs generator shall write each generated specification with the full title as the first H1, the human prose directly below it, and `## Implementation Plan` above the generated steps and criteria.
+- AC23: If a generated reverse specification fails `validate_spec.cjs --mode=authoring`, then the `sdw-project reverse-specs` command shall exit `1` before swapping the output directory and leave the previous directory intact.
+- AC24: The system shall verify constitution-declared concrete surfaces against the delivered code named in the constitution, and shall not require a specification body parse.
+- AC25: When two implemented specifications carry different body heading shapes, the `sdw-project update` command shall record identical ledger rows, area assignments, and `Delivered features` rows for both.

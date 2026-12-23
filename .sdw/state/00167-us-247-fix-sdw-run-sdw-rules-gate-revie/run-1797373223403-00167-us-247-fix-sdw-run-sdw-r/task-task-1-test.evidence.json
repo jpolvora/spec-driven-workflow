@@ -1,0 +1,106 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": [
+    "AC1",
+    "AC2",
+    "AC3"
+  ],
+  "filesChanged": [
+    "tests/sdw_rules.test.cjs",
+    "tests/sdw_review_fix_fence_regression_tests.test.cjs"
+  ],
+  "tests": [
+    {
+      "name": "focused run: tests/sdw_rules.test.cjs",
+      "status": "failed",
+      "command": "node --test tests/sdw_rules.test.cjs",
+      "result": "exit 1; 19 tests, 16 passed, 3 failed (the 3 new 00167 AC3 tests are TDD-red against the unfixed doctor; all 14 pre-existing tests still pass)"
+    },
+    {
+      "name": "00167 AC3: doctor reports one violation naming skill file and line for AGENTS.md",
+      "status": "failed",
+      "command": "node --test tests/sdw_rules.test.cjs",
+      "result": "exit 1; TDD red: doctor currently reports passed=true with 0 purity violations instead of a violation naming the skill and 1-based line"
+    },
+    {
+      "name": "00167 AC3: doctor purity scan flags each of AGENTS.md, README.md, GLOSSARY.md, FEATURES.md at its line",
+      "status": "failed",
+      "command": "node --test tests/sdw_rules.test.cjs",
+      "result": "exit 1; TDD red: none of the four root harness tokens is reported by doctor yet"
+    },
+    {
+      "name": "00167 AC3: doctor purity expression mirrors the named producer purity test in tests/sdw_rules.test.cjs",
+      "status": "failed",
+      "command": "node --test tests/sdw_rules.test.cjs",
+      "result": "exit 1; TDD red: doctor disagrees with the named producer purity assertion from tests/sdw_rules.test.cjs"
+    },
+    {
+      "name": "00167 AC3: doctor reports no purity violation on a clean skill tree",
+      "status": "passed",
+      "command": "node --test tests/sdw_rules.test.cjs",
+      "result": "exit 0 for this case; clean-tree guard passes additively"
+    },
+    {
+      "name": "00167 AC3: doctor keeps unavailable-root behavior when skills/ does not resolve",
+      "status": "passed",
+      "command": "node --test tests/sdw_rules.test.cjs",
+      "result": "exit 0 for this case; unavailable-root guard passes additively"
+    },
+    {
+      "name": "focused run: tests/sdw_review_fix_fence_regression_tests.test.cjs",
+      "status": "failed",
+      "command": "node --test tests/sdw_review_fix_fence_regression_tests.test.cjs",
+      "result": "exit 1; 13 tests, 5 passed, 8 failed (all 5 pre-existing 00102 scope-fence tests pass; 8 new 00167 AC1/AC2 tests are TDD-red)"
+    },
+    {
+      "name": "00167 AC1: fix-finish rejects evidence bound to a different run and leaves the round retryable",
+      "status": "failed",
+      "command": "node --test tests/sdw_review_fix_fence_regression_tests.test.cjs",
+      "result": "exit 1; TDD red: current fix-finish accepts another run's evidence and prints 'Recorded fix commit' with round advanced"
+    },
+    {
+      "name": "00167 AC1: fix-finish rejects evidence bound to a different round",
+      "status": "failed",
+      "command": "node --test tests/sdw_review_fix_fence_regression_tests.test.cjs",
+      "result": "exit 1; TDD red: current fix-finish ignores the iteration mismatch"
+    },
+    {
+      "name": "00167 AC1: fix-finish rejects findingsFixed outside the current round finding ids",
+      "status": "failed",
+      "command": "node --test tests/sdw_review_fix_fence_regression_tests.test.cjs",
+      "result": "exit 1; TDD red: current fix-finish does not check findingsFixed against the round's finding ids"
+    },
+    {
+      "name": "00167 AC1: legacy evidence without runId or iteration is refused",
+      "status": "failed",
+      "command": "node --test tests/sdw_review_fix_fence_regression_tests.test.cjs",
+      "result": "exit 1; TDD red: current fix-finish accepts legacy unbound evidence"
+    },
+    {
+      "name": "00167 AC1: fix-finish runs verification itself and refuses a red suite, naming the failing test",
+      "status": "failed",
+      "command": "node --test tests/sdw_review_fix_fence_regression_tests.test.cjs",
+      "result": "exit 1; TDD red: current fix-finish executes no verification (marker absent) and commits on fabricated verification.passed=true"
+    },
+    {
+      "name": "00167 AC1: a refused verification leaves the round retryable and a later green attempt is accepted",
+      "status": "failed",
+      "command": "node --test tests/sdw_review_fix_fence_regression_tests.test.cjs",
+      "result": "exit 1; TDD red: first attempt with a red verification currently returns 0 instead of 1"
+    },
+    {
+      "name": "00167 AC2: fix delta touching skills/**, templates, or island inputs runs the full suite",
+      "status": "failed",
+      "command": "node --test tests/sdw_review_fix_fence_regression_tests.test.cjs",
+      "result": "exit 1; TDD red: no full-test marker is written for skills/**, template, or docs island deltas because fix-finish runs no verification"
+    },
+    {
+      "name": "00167 AC2: an unrelated fix delta runs an affected selection, not the full suite",
+      "status": "failed",
+      "command": "node --test tests/sdw_review_fix_fence_regression_tests.test.cjs",
+      "result": "exit 1; TDD red: no affected-command marker is written for an unrelated delta because fix-finish runs no verification"
+    }
+  ],
+  "summary": "Add-only TDD tests for assigned AC1/AC2/AC3. AC1 binds fix evidence to run/round/findings and requires fix-finish to self-execute verification and refuse a red suite; AC2 pins shared-delta full-suite widening (skills/**, templates, docs island) and the narrow affected fallback; AC3 pins the sdw-rules doctor purity violation with skill file and 1-based line, matching the named tests/sdw_rules.test.cjs producer. New tests are intentionally red against the unfixed production code; all pre-existing tests in both files still pass. No production code or run state was modified."
+}

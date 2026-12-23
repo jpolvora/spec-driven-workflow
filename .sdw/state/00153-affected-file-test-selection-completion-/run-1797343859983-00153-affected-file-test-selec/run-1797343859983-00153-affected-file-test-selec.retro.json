@@ -1,0 +1,310 @@
+{
+  "runId": "run-1797343859983-00153-affected-file-test-selec",
+  "specSlug": "00153-affected-file-test-selection-completion-",
+  "status": "completed",
+  "statePath": ".sdw/state/run-1797343859983-00153-affected-file-test-selec.state.json",
+  "artifactsDir": ".sdw/state/00153-affected-file-test-selection-completion-/run-1797343859983-00153-affected-file-test-selec",
+  "generatedAt": "2026-12-15T15:48:20.224Z",
+  "transcriptMode": "host",
+  "inputs": [
+    ".sdw/state/00153-affected-file-test-selection-completion-/run-1797343859983-00153-affected-file-test-selec/00153-affected-file-test-selection-completion--step-2.md",
+    ".sdw/state/00153-affected-file-test-selection-completion-/run-1797343859983-00153-affected-file-test-selec/00153-affected-file-test-selection-completion--step-3.md",
+    ".sdw/state/00153-affected-file-test-selection-completion-/run-1797343859983-00153-affected-file-test-selec/00153-affected-file-test-selection-completion--step-5.md",
+    ".sdw/state/00153-affected-file-test-selection-completion-/run-1797343859983-00153-affected-file-test-selec/task-task-1-test.prompt.md",
+    ".sdw/state/00153-affected-file-test-selection-completion-/run-1797343859983-00153-affected-file-selec/task-task-1-test.evidence.json",
+    ".sdw/state/00153-affected-file-test-selection-completion-/run-1797343859983-00153-affected-file-test-selec/task-task-1-impl.prompt.md",
+    ".sdw/state/00153-affected-file-test-selection-completion-/run-1797343859983-00153-affected-file-selec/task-task-1-impl.evidence.json",
+    ".sdw/state/00153-affected-file-test-selection-completion-/run-1797343859983-00153-affected-file-test-selec/step-5-judge.prompt.md"
+  ],
+  "transcripts": [],
+  "excludedInputs": [],
+  "artifacts": [
+    {
+      "path": ".sdw/state/00153-affected-file-test-selection-completion-/run-1797343859983-00153-affected-file-test-selec/00153-affected-file-test-selection-completion--step-2.md",
+      "expectedBy": "steps.2.artifact",
+      "exists": true,
+      "bytes": 25744,
+      "lines": 246
+    },
+    {
+      "path": ".sdw/state/00153-affected-file-test-selection-completion-/run-1797343859983-00153-affected-file-test-selec/00153-affected-file-test-selection-completion--step-3.md",
+      "expectedBy": "steps.3.artifact",
+      "exists": true,
+      "bytes": 4663,
+      "lines": 56
+    },
+    {
+      "path": ".sdw/state/00153-affected-file-test-selection-completion-/run-1797343859983-00153-affected-file-test-selec/00153-affected-file-test-selection-completion--step-5.md",
+      "expectedBy": "steps.5.artifact",
+      "exists": true,
+      "bytes": 2519,
+      "lines": 58
+    },
+    {
+      "path": ".sdw/state/00153-affected-file-test-selection-completion-/run-1797343859983-00153-affected-file-test-selec/task-task-1-test.prompt.md",
+      "expectedBy": "steps.4.tasks.task-1-test.promptPath",
+      "exists": true,
+      "bytes": 12601,
+      "lines": 131
+    },
+    {
+      "path": ".sdw/state/00153-affected-file-test-selection-completion-/run-1797343859983-00153-affected-file-selec/task-task-1-test.evidence.json",
+      "expectedBy": "steps.4.tasks.task-1-test.evidencePath",
+      "exists": true,
+      "bytes": 3072,
+      "lines": 1
+    },
+    {
+      "path": ".sdw/state/00153-affected-file-test-selection-completion-/run-1797343859983-00153-affected-file-test-selec/task-task-1-impl.prompt.md",
+      "expectedBy": "steps.4.tasks.task-1-impl.promptPath",
+      "exists": true,
+      "bytes": 14236,
+      "lines": 148
+    },
+    {
+      "path": ".sdw/state/00153-affected-file-test-selection-completion-/run-1797343859983-00153-affected-file-selec/task-task-1-impl.evidence.json",
+      "expectedBy": "steps.4.tasks.task-1-impl.evidencePath",
+      "exists": true,
+      "bytes": 6428,
+      "lines": 70
+    },
+    {
+      "path": ".sdw/state/00153-affected-file-test-selection-completion-/run-1797343859983-00153-affected-file-test-selec/step-5-judge.prompt.md",
+      "expectedBy": "steps.5.output.judgePromptPath",
+      "exists": true,
+      "bytes": 125426,
+      "lines": 408
+    },
+    {
+      "path": ".sdw/state/00153-affected-file-test-selection-completion-/run-1797343859983-00153-affected-file-test-selec/step-5-judge.verdict.json",
+      "expectedBy": "steps.5.output.judgeVerdictPath",
+      "exists": false
+    }
+  ],
+  "inspection": {
+    "artifacts": [
+      {
+        "path": ".sdw/state/00153-affected-file-test-selection-completion-/run-1797343859983-00153-affected-file-test-selec/00153-affected-file-test-selection-completion--step-2.md",
+        "expectedBy": "steps.2.artifact",
+        "exists": true,
+        "bytes": 25744,
+        "lines": 246
+      },
+      {
+        "path": ".sdw/state/00153-affected-file-test-selection-completion-/run-1797343859983-00153-affected-file-test-selec/00153-affected-file-test-selection-completion--step-3.md",
+        "expectedBy": "steps.3.artifact",
+        "exists": true,
+        "bytes": 4663,
+        "lines": 56
+      },
+      {
+        "path": ".sdw/state/00153-affected-file-test-selection-completion-/run-1797343859983-00153-affected-file-test-selec/00153-affected-file-test-selection-completion--step-5.md",
+        "expectedBy": "steps.5.artifact",
+        "exists": true,
+        "bytes": 2519,
+        "lines": 58
+      },
+      {
+        "path": ".sdw/state/00153-affected-file-test-selection-completion-/run-1797343859983-00153-affected-file-test-selec/task-task-1-test.prompt.md",
+        "expectedBy": "steps.4.tasks.task-1-test.promptPath",
+        "exists": true,
+        "bytes": 12601,
+        "lines": 131
+      },
+      {
+        "path": ".sdw/state/00153-affected-file-test-selection-completion-/run-1797343859983-00153-affected-file-selec/task-task-1-test.evidence.json",
+        "expectedBy": "steps.4.tasks.task-1-test.evidencePath",
+        "exists": true,
+        "bytes": 3072,
+        "lines": 1
+      },
+      {
+        "path": ".sdw/state/00153-affected-file-test-selection-completion-/run-1797343859983-00153-affected-file-test-selec/task-task-1-impl.prompt.md",
+        "expectedBy": "steps.4.tasks.task-1-impl.promptPath",
+        "exists": true,
+        "bytes": 14236,
+        "lines": 148
+      },
+      {
+        "path": ".sdw/state/00153-affected-file-test-selection-completion-/run-1797343859983-00153-affected-file-selec/task-task-1-impl.evidence.json",
+        "expectedBy": "steps.4.tasks.task-1-impl.evidencePath",
+        "exists": true,
+        "bytes": 6428,
+        "lines": 70
+      },
+      {
+        "path": ".sdw/state/00153-affected-file-test-selection-completion-/run-1797343859983-00153-affected-file-test-selec/step-5-judge.prompt.md",
+        "expectedBy": "steps.5.output.judgePromptPath",
+        "exists": true,
+        "bytes": 125426,
+        "lines": 408
+      },
+      {
+        "path": ".sdw/state/00153-affected-file-test-selection-completion-/run-1797343859983-00153-affected-file-test-selec/step-5-judge.verdict.json",
+        "expectedBy": "steps.5.output.judgeVerdictPath",
+        "exists": false
+      }
+    ],
+    "missingArtifacts": [
+      {
+        "path": ".sdw/state/00153-affected-file-test-selection-completion-/run-1797343859983-00153-affected-file-test-selec/step-5-judge.verdict.json",
+        "expectedBy": "steps.5.output.judgeVerdictPath",
+        "present": false
+      }
+    ],
+    "excludedInputs": [],
+    "inputs": [
+      ".sdw/state/00153-affected-file-test-selection-completion-/run-1797343859983-00153-affected-file-test-selec/00153-affected-file-test-selection-completion--step-2.md",
+      ".sdw/state/00153-affected-file-test-selection-completion-/run-1797343859983-00153-affected-file-test-selec/00153-affected-file-test-selection-completion--step-3.md",
+      ".sdw/state/00153-affected-file-test-selection-completion-/run-1797343859983-00153-affected-file-test-selec/00153-affected-file-test-selection-completion--step-5.md",
+      ".sdw/state/00153-affected-file-test-selection-completion-/run-1797343859983-00153-affected-file-test-selec/task-task-1-test.prompt.md",
+      ".sdw/state/00153-affected-file-test-selection-completion-/run-1797343859983-00153-affected-file-selec/task-task-1-test.evidence.json",
+      ".sdw/state/00153-affected-file-test-selection-completion-/run-1797343859983-00153-affected-file-test-selec/task-task-1-impl.prompt.md",
+      ".sdw/state/00153-affected-file-test-selection-completion-/run-1797343859983-00153-affected-file-selec/task-task-1-impl.evidence.json",
+      ".sdw/state/00153-affected-file-test-selection-completion-/run-1797343859983-00153-affected-file-test-selec/step-5-judge.prompt.md"
+    ]
+  },
+  "signals": {
+    "runId": "run-1797343859983-00153-affected-file-test-selec",
+    "timestamps": {
+      "createdAt": "2026-12-15T14:11:00.924Z",
+      "updatedAt": "2026-12-15T15:48:20.068Z",
+      "durationMs": 5839144,
+      "steps": [
+        {
+          "step": 1,
+          "name": "derivation",
+          "status": "skipped",
+          "startedAt": "2026-12-15T14:11:00.930Z",
+          "completedAt": "2026-12-15T14:11:00.936Z"
+        },
+        {
+          "step": 2,
+          "name": "refinement",
+          "status": "completed",
+          "startedAt": "2026-12-15T14:11:00.937Z",
+          "completedAt": "2026-12-15T14:11:00.954Z"
+        },
+        {
+          "step": 3,
+          "name": "dag_generation",
+          "status": "completed",
+          "startedAt": "2026-12-15T14:11:00.956Z",
+          "completedAt": "2026-12-15T14:11:00.973Z"
+        },
+        {
+          "step": 4,
+          "name": "implementation",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": "2026-12-15T14:35:19.601Z"
+        },
+        {
+          "step": 5,
+          "name": "scoring",
+          "status": "completed",
+          "startedAt": "2026-12-15T14:35:22.472Z",
+          "completedAt": "2026-12-15T14:36:39.297Z"
+        },
+        {
+          "step": 6,
+          "name": "delivery_commit",
+          "status": "completed",
+          "startedAt": "2026-12-15T14:36:39.715Z",
+          "completedAt": "2026-12-15T14:36:40.035Z"
+        },
+        {
+          "step": 7,
+          "name": "code_review",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": null
+        },
+        {
+          "step": 8,
+          "name": "pr_preparation",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": "2026-12-15T15:48:20.054Z"
+        }
+      ]
+    },
+    "retries": {
+      "scoreIterations": 2,
+      "reviewIterations": 0,
+      "reviewRounds": 2,
+      "dispatchAbandonments": 0,
+      "total": 4
+    },
+    "abandonedDispatches": [],
+    "scoreIterations": {
+      "score": 10,
+      "minScore": 9,
+      "passed": true,
+      "judgeScore": 10,
+      "iteration": 2,
+      "ref": "#steps.5.output"
+    },
+    "gateRepairs": [],
+    "reviewFindings": {
+      "total": 0,
+      "open": 0,
+      "bySeverity": {},
+      "blockingCount": 0,
+      "findings": []
+    },
+    "unresolvedThreads": {
+      "available": true,
+      "active": 0,
+      "resolved": 0,
+      "pending": []
+    },
+    "missingArtifacts": [
+      {
+        "path": ".sdw/state/00153-affected-file-test-selection-completion-/run-1797343859983-00153-affected-file-test-selec/step-5-judge.verdict.json",
+        "expectedBy": "steps.5.output.judgeVerdictPath",
+        "present": false
+      }
+    ],
+    "leftover_run": [],
+    "repeated_run_invocation": [],
+    "transcript_unreadable": []
+  },
+  "candidates": [],
+  "candidateContract": {
+    "fields": [
+      "id",
+      "title",
+      "severity",
+      "category",
+      "evidence",
+      "proposedChange"
+    ],
+    "severity": [
+      "critical",
+      "high",
+      "medium",
+      "low"
+    ],
+    "category": [
+      "memory",
+      "harness-directive",
+      "reviewer-standard",
+      "automated-check",
+      "navigation-pointer",
+      "no-op-deletion"
+    ],
+    "targetScope": [
+      "upstream",
+      "consumer"
+    ]
+  },
+  "candidateMode": null,
+  "suggestedSpecifications": [],
+  "upstreamIssues": [],
+  "warnings": [],
+  "outputs": {
+    "markdown": ".sdw/state/00153-affected-file-test-selection-completion-/run-1797343859983-00153-affected-file-test-selec/run-1797343859983-00153-affected-file-test-selec.retro.md",
+    "json": ".sdw/state/00153-affected-file-test-selection-completion-/run-1797343859983-00153-affected-file-test-selec/run-1797343859983-00153-affected-file-test-selec.retro.json"
+  }
+}

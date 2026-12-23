@@ -1,0 +1,9 @@
+- AC1: When the `verifySkills()` function is called, the system shall validate the skill eval files and append every eval violation to the returned errors before returning.
+- AC2: When `verifySkills()` returns, the system shall report the validated eval file count and skill count in its result.
+- AC3: When `scripts/validate_evals.cjs` validates an eval case, the system shall require the case prompt to contain at least one entry from that skill's `invocation_names`.
+- AC4: Where a skill dispatches subagents, the system shall require at least one eval assertion in that skill's eval file to name the resolved dispatch-envelope model or `current`.
+- AC5: The system shall require every second eval case to carry assertions that its own prompt and expected output can trigger.
+- AC6: The system shall require eval case ids to be unique integers that start at 1 and run consecutively.
+- AC7: When `score submit` receives a judge verdict file newer than the current judge dispatch, the system shall accept the verdict even when elapsed wall-clock time exceeds the judge timeout.
+- AC8: If the judge verdict file is missing or older than the current judge dispatch, then the system shall fail closed and record the timeout reason.
+- AC9: The system shall document the invocation-name rule, the consecutive-id rule, and the assertable-case rule in `skills/sdw-doctor/references/evals.md`.

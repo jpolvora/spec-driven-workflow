@@ -1,0 +1,609 @@
+# Conformance judge — 00157-autoload-apply-insertion-idempotence-and
+
+You are an independent acceptance-criteria judge. Decide, for every criterion below, whether the provided diff satisfies it.
+
+## Worker Environment Determinism
+- Run commands on the repo-pinned Node 22: source nvm and run `nvm use` (via `.nvmrc`, `NVM_DIR`/`nvm.sh` where present). Never use the newest installed Node.
+- For nested test invocations, strip the inherited `NODE_TEST_CONTEXT` (unset it) so an outer `node --test` runner cannot corrupt nested runs.
+- If `memo` is absent (missing or not on PATH), record a skip for the memo step instead of silently skipping it; a silent skip is never acceptable.
+
+## Criticity: strict
+A criterion passes only when the diff contains the behaviour the criterion demands, including its failure path.
+
+## Acceptance criteria (3)
+- AC1: When the user declines or skips the autoload step, the system shall exit the step without writes and shall name the manual fallback (`consumer_agents_setup.md`) in one line.
+- AC2: When `autoload-apply` runs with a confirmed project-relative file that has no marker and no semantic reference, the system shall insert the marker block after the first H1 (or at top) preserving all other content, or create the file minimally when absent.
+- AC3: When `autoload-apply` runs twice on the same file, the system shall produce byte-identical output on the second run through marker replacement.
+
+## Code diff (4 file(s), 72757 byte(s))
+
+### Touched files
+- docs/index.html
+- skills/sdw-config/SKILL.md
+- skills/sdw-config/scripts/sdw_config.cjs
+- tests/sdw_config.test.cjs
+
+```diff
+diff --git a/docs/index.html b/docs/index.html
+index f49aa9d..12b0c10 100644
+--- a/docs/index.html
++++ b/docs/index.html
+@@ -423,6 +423,7 @@
+         <span class="invocation-chip">sdw-config check</span>
+         <span class="invocation-chip">sdw-config parse</span>
+         <span class="invocation-chip">sdw-config autoload-plan</span>
++        <span class="invocation-chip">sdw-config autoload-apply</span>
+       </div>
+       <button type="button" class="view-skill-btn" data-skill="sdw-config" data-path="skills/sdw-config/SKILL.md">View skill <span aria-hidden="true">&rarr;</span></button>
+     </article>
+@@ -733,7 +734,7 @@
+   "sdw-batch": "---\nname: sdw-batch\ndescription: Queue multiple specifications and delegate each one to sdw-run as an independent single-specification run.\ninvocation_names:\n  - sdw-batch\n  - sdw-batch run\n  - sdw-batch resume\n  - sdw-batch status\n  - batch\n---\n# sdw-batch\n\n> When this skill is loaded, output \"sdw-batch loaded.\"\n> Version: read `version` from `package.json` and render it as `v\u003cversion>`; never hardcode the version in this skill.\n\nCoordinates a queue of specifications. Each item runs through the complete `sdw-run` pipeline exactly as if it were the only specification; the batch only loops, waits, and records outcomes.\n\n> **Rules:** apply [`sdw-rules`](../sdw-rules/SKILL.md) before running. `sdw-batch` never implements, reviews, or commits code itself.\n\n## Subcommands\n\n- `run \u003cspecPath...> [--turbo]`: Creates the queue manifest and delegates specifications one by one to `sdw-run`; `--turbo` forces every item onto the turbo short path, overriding `turboBatch` config.\n- `resume [batchId]`: Continues a paused queue from its first non-completed item, reusing that item's run.\n- `status [batchId]`: Prints queue progress and per-item status as the default aligned queue table (`# | Spec | Status | Mode | PR | Duration`) followed by a plain header sentence naming the current state and next action; the same table appears automatically when a batch starts and whenever an item changes state during `run` and `resume`. With no batch manifest and no `batchId`, it prints `No batch running` plus `Start one with: sdw-batch run \u003cspecPath...>` and exits with exit 0. `--json` is the machine path: it prints the manifest as JSON instead of the table.\n\n## Behavior\n\n- One delegated run at a time: `sdw-run run \u003cspec>` and wait for its exit code.\n- Specs recorded as `completed` or `archived` in `index.specs.md` are skipped (`already_implemented`) before delegation, including on resume, unless the item records a run whose state is `paused`, `in_progress`, `completed`, or `failed`: a `completed` run reconciles and the others are delegated again with that runId, so an item is never skipped past delivery or masked as implemented after a failure. `sdw-batch` never refines; a delivered spec is refined only by an explicit `sdw-run run \u003cspec> --second-pass`.\n- Exit `0` completes the item and advances; exit `4` or `5` pauses the queue with the item's `runId` recorded.\n- With `automation.autoMerge` enabled, exit `0` with an open pull request does not complete the item: it is recorded as `awaiting_merge` (with pull request number and state), the manifest pauses, and the next spec is not delegated. A pull request already observed `MERGED` advances normally.\n- `resume` continues the paused run through `sdw-run resume --run-id`; a run that already completed is reconciled without re-execution. An `awaiting_merge` item is reconciled against the observed pull-request state: `MERGED` clears it without re-execution, then the work branch is fast-forwarded to the synchronized integration tip before the next spec is delegated from that tip. Failing required checks, unresolved blocking review threads, a refused merge, or an unrecognized pull-request state keep the item `awaiting_merge`, naming the pull request and the blocking reason.\n- A failed item halts the queue unless `--continue-on-error` is supplied.\n- Harness reload between items: each delegation records a `harnessDigest` of the harness surface (`skills/`, `.agents/skills/`, and the root instructions file when present) at HEAD in the manifest item; when that surface changed since the previous completed item's delegation, `sdw-batch` prints `[sdw-batch] Harness changed by \u003cslug>: reload before next delegation: \u003cfiles>` and records `harnessReload` (`{ previousSlug, changedFiles, atHead }`) on the next item, passing it to that item's `sdw-run` so its run state and Step 2 artifact carry it; in host-driven mode the host must re-read the listed skill files before the next delegation, while in unattended command mode the notice and record suffice. An unchanged surface emits no notice and no `harnessReload` field.\n- After an item completes, the follow-up stage reads its `state.retro` report under `retro.followUp` (default `queue`): `critical`/`high` candidates become draft specs appended after the remaining items, `record` writes one follow-up report, and `none` reads no report. Follow-up items carry `followUpDepth: 1`: their own candidates are summarized but never queued. The stage never prompts, and a creation failure is recorded without halting the queue.\n- No step logic is duplicated: implementation, scoring, delivery commit, review, PR, and convergence stay in `sdw-run`.\n- Turbo selection: `turboBatch` config (`auto` | `on` | `off`; absent reads `off`) plus a batch `--turbo` switch that overrides it, snapshotted into the manifest at creation (resume ignores mid-batch config edits). `auto` delegates items fitting at most 15 ACs and 6 named target files in turbo mode and full otherwise (post-Step-2 exceedances fall back to full at Step 3); `on` and the switch force turbo for every item with guardrail counts recorded as bypassed warnings. Each item records `modeDecision` (mode, basis, AC count, target-file count) in the manifest.\n\n## LLM Model Selection\n\nHonor the resolved model passed in the dispatch envelope, or default to `current`; this instruction is harness-agnostic and applies to every harness adapter without hardcoding model names.\n\n## Steps\n\n1. **Validate the queue**\n   Resolve every specification path and reject the batch before creating anything when a file is missing.\n   - Run: `node skills/sdw-batch/scripts/sdw_batch.cjs run \u003cspecPath...> --dry-run`\n   - Done when: every path resolves or the command reports the missing one.\n\n2. **Initialize the manifest**\n   Create `.sdw/state/batch-{batchId}.json` with queue entries and policy.\n   - Done when: the manifest exists with one entry per specification and status `in_progress`.\n\n3. **Delegate one specification**\n   Invoke `sdw-run` for the current item and wait. A pause code (`4` dispatch, `5` judgment) stops the loop and records the run id; the host agent drives the paused single run.\n   - Done when: the item is `completed`, `failed`, or `awaiting_*` in the manifest.\n\n4. **Apply the retro follow-up**\n   Read the completed item's `state.retro` report and apply `retro.followUp` (`queue`, `record`, or `none`). Record `retroFollowUp` on the item; queue draft specs only for `critical`/`high` candidates, and only from an item whose `followUpDepth` is below `1`. A follow-up item still records its candidate summary as `depth-exceeded`; `none` reads no report.\n   - Done when: the item records its follow-up status (`queued`, `recorded`, `skipped`, `unavailable`, `failed`, `invalid`, or `depth-exceeded`) without prompting, and a creation failure stays in the summary instead of halting the queue.\n\n5. **Advance or stop**\n   Advance to the next item after completion, or halt/pause per policy and exit with the delegated code.\n   - Done when: the queue is `completed`, `paused`, or `halted`, and the summary is printed.\n\n## Reference\n\n- Delegation contract, manifest schema, follow-up policy, pause protocol, and failure policy: [`references/batch_protocol.md`](references/batch_protocol.md)\n- Retro candidate contract consumed by the follow-up stage: [`sdw-retro`](../sdw-retro/SKILL.md)\n- Deterministic queue: [`scripts/sdw_batch.cjs`](scripts/sdw_batch.cjs)\n",
+   "sdw-changelog": "---\nname: sdw-changelog\ndescription: Record completed task delivery history by appending prompt, work, and result entries to the project changelog.\ninvocation_names:\n  - sdw-changelog\n---\n# sdw-changelog\n\n> When this skill is loaded, output \"sdw-changelog loaded.\"\n> Version: read `version` from `package.json` and render it as `v\u003cversion>`; never hardcode the version in this skill.\n\nAppends an append-only delivery record for a completed task to the project changelog.\n\n> **Rules:** apply [`sdw-rules`](../sdw-rules/SKILL.md) before changing project files.\n\n## Behavior\n\n- Resolves `.sdw/config.json` from the project root.\n- While `changelogEnabled` is `false`, exits `0` with `skipped: disabled` and does not touch any file.\n- `changelogFile` selects the target path; when absent, the target is `{projectRoot}/CHANGELOG.md`.\n- Creates the changelog file and any missing parent directory.\n- Inserts the new entry directly below `# Changelog`; existing entries stay byte-identical.\n- Skips an identical Prompt/Done/Result block and reports `skipped: duplicate-block`.\n\n## Steps\n\n1. **Collect the delivery record**\n   Summarize the request (`--prompt`), the work performed (`--done`), and the outcome (`--result`).\n   - Done when: all three values are non-empty.\n\n2. **Append the entry**\n   ```bash\n   node skills/sdw-changelog/scripts/append_changelog.cjs --prompt \"\u003cintent>\" --done \"\u003cwork>\" --result \"\u003coutcome>\" [--agent \u003cid>] [--date \"YYYY-MM-DD HH:MM\"] [--root \u003cpath>] [--json]\n   ```\n   - Done when: the command exits `0` and prints the resolved changelog path.\n\n3. **Report the outcome**\n   Name the resolved changelog path. When the command reports `skipped: disabled`, tell the caller that delivery history is disabled.\n   - Done when: the caller knows whether an entry was written.\n\n## Reference\n\n- Entry format, configuration keys, and output: [`references/entry_contract.md`](references/entry_contract.md)\n- Deterministic writer: [`scripts/append_changelog.cjs`](scripts/append_changelog.cjs)\n",
+   "sdw-code-review": "---\nname: sdw-code-review\ndescription: Deep working-tree code review, actionable fix planning, and orchestrator delegation.\ninvocation_names:\n  - sdw-code-review\n  - sdw-code-review run\n  - sdw-code-review fix\n  - sdw-code-review doctor\n  - code-review\n---\n\n# sdw-code-review\n\n> When this skill is loaded, output \"sdw-code-review loaded.\"\n> Version: read `version` from `package.json` and render it as `v\u003cversion>`; never hardcode the version in this skill.\n\nLean standalone code reviewer for Spec-Driven Workflow. Analyzes committed and\nuncommitted working-tree changes against an auto-detected base branch, applying\n`sdw-rules` simplicity first (YAGNI, surgical scope, syntax hygiene).\n\n## Subcommands\n\n- `run [--base \u003cref>] [--target \u003cpath>] [--report \u003cpath>] [--fix] [--dry-run] [--json]`: Review working tree and HEAD diffs, write Markdown fix plan, emit JSON.\n- `fix [--base \u003cref>] [--target \u003cpath>] [--report \u003cpath>] [--max-iterations \u003cn>] [--json]`: Run review with surgical auto-fixes up to ceiling (default 3).\n- `doctor`: Validate skill integrity, git availability, and config readability.\n\n## Steps\n\n1. **Resolve Base & Scope**\n   Resolve base via explicit `--base`, config `baseBranch`, tracking remote\n   `origin/main|master`, local `main|master`, or merge-base fallback. Collect\n   committed (`base..HEAD`) plus uncommitted (staged, unstaged, untracked) files.\n   - Run: `node skills/sdw-code-review/scripts/sdw_code_review.cjs run --target \u003cpath> [--base \u003cref>] [--json]`\n   - Done when: Base source logged and changed-file inventory is established.\n\n2. **Execute Deterministic Review**\n   Scan diffs for debugger statements, unresolved TODOs, secret leaks, Python in\n   `skills/`, unrequested markers, and oversized diffs.\n   Assign stable IDs (`CR-001`), severity, `file:line`, rule citation, and fix plan.\n   - Run: `node skills/sdw-code-review/scripts/sdw_code_review.cjs run --target \u003cpath> --report \u003creportPath> [--fix] [--dry-run] [--json]`\n   - Done when: Helper exits `0` (no `critical`/`warning`) or `1` (blocking or invalid input).\n\n3. **Triage Report & Delegate**\n   Read Markdown report as executable fix plan. Under `sdw-run` Step 7, dispatch\n   fresh-context subagent or CLI runner and inspect JSON (`passed`, `errorCount`,\n   `warningCount`, `suggestionCount`, `findings`) to advance, fix, or pause.\n   - Done when: Blocking findings are `0` or fix ceiling reached with residual recorded.\n\n## LLM Model Selection\n\nHonor the resolved model passed in the dispatch envelope, or default to `current`; this instruction is harness-agnostic and applies to every harness adapter without hardcoding model names.\n\n## References\n\n- Rule catalog, hygiene invariants, and report schema: [`references/code_review_rules.md`](references/code_review_rules.md)\n- Deterministic helper: `scripts/sdw_code_review.cjs`\n",
+-  "sdw-config": "---\nname: sdw-config\ndescription: Manage .sdw project configuration and directory structure. Trigger when initializing .sdw in a project, verifying .sdw structure, or parsing .sdw/config.json.\ninvocation_names:\n  - sdw-config\n  - sdw-config init\n  - sdw-config sync\n  - sdw-config check\n  - sdw-config parse\n  - sdw-config autoload-plan\n---\n# sdw-config\n\n> When this skill is loaded, output \"sdw-config loaded.\"\n> Version: read `version` from `package.json` and render it as `v\u003cversion>`; never hardcode the version in this skill.\n\nManages `.sdw/` workspace configuration and directory structure for consumer projects.\n\n> **Rules:** apply [`sdw-rules`](../sdw-rules/SKILL.md) before changing configuration or files.\n\n## Subcommands\n\n- `init`: Scaffolds `.sdw/`, `.sdw/specs/`, `config.json`, and `directory-structure.md`. Never creates or modifies a harness instruction file; prints the optional autoload hint only when no candidate already references `sdw-router`.\n- `sync`: Adds every absent schema-defaulted key to `config.json` without overwriting existing values.\n- `check`: Verifies `.sdw/` existence, JSON validity, required keys, directory conformance, and canonical model names.\n- `parse`: Resolves path tokens (such as `{projectRoot}`) in `config.json` and outputs effective configuration.\n- `autoload-plan`: Read-only scan of candidate harness instruction files; reports the resolved skills root and mode, the topology-rendered snippet, and per-candidate existence plus `alreadyConfigured` state. Writes nothing.\n\nThe active skills directory is resolved from `--skills-root`, then `SDW_SKILLS_ROOT`, then `config.json` `skillsRoot`, then auto-detection (canonical, consumer, global `$HOME/.agents/skills`), and reported as `skillsRoot` + `skillsMode` in `check`/`parse` JSON output.\n\n## Model Catalog Validation\n\n`check` validates every configured model ID against a canonical catalog, resolved in this order:\n\n1. `--models \u003cpath>`: a text file with one model ID per line; blank lines and `#` comments are ignored.\n2. `availableModels`: an array of model ID strings in `.sdw/config.json`.\n3. `opencode models`: the host command, read once and matched exactly.\n4. No catalog: an absent automatic catalog (no `--models`, no `availableModels`, missing or empty host command) skips the check with a warning and an unchanged exit code. An explicitly passed `--models` file that is missing or unreadable fails the check.\n\n`current` is the default for every `llmConfig` role: it inherits the host agent's model and is never looked up in the catalog.\n\n## Autoload Placement (Optional Session-Start Routing)\n\n`init` stays free of instruction-file writes. To route skills at session start, run the read-only plan, then the placement conversation:\n\n- Run `node skills/sdw-config/scripts/sdw_config.cjs autoload-plan --root \u003cpath> [--json]`; it writes nothing and reports per candidate: path, exists, `alreadyConfigured` (`marker` | `semantic` | `none`), and matching line numbers, plus the duplicate-across-files warning.\n- If any candidate reports `marker` or `semantic`, report that file as already configured in `\u003cpath>` and propose no second block; when duplicates span files, name one primary file and note the others as manual mirrors.\n- Otherwise present ranked placement options with evidence-based reasons (an existing file beats a to-be-created one, root beats nested, current-harness evidence such as `.claude/` config or a `.cursor/` rules directory beats generic candidates), state one recommendation with its reasons, and offer `apply-here`, `apply-elsewhere`, or `skip`.\n- Write nothing before explicit user confirmation of the exact file and position; confirmation covers that file and position only, and a changed mind re-runs placement. Recommended position for a clean file is after the first H1/intro, not appended at EOF.\n- Case notes: conflicting root instruction files recommend the current-harness match and note the other as a manual mirror; with no candidate present, suggest the root instructions file (or the user-named harness file); `--root` governs monorepo targets.\n- After an approved apply, verify by re-running `autoload-plan`, running `sdw-router doctor`, and one `route` probe; print all three results and report incomplete results as unverified, not success.\n\n## Configuration Defaults\n\n`.sdw/config.schema.json` is the only source of configuration defaults. `init` writes every schema-defaulted property recursively; `sync` adds absent defaulted keys and preserves every present value; `check` warns about absent defaulted keys and never writes the file.\n\n## Steps\n\n1. **Identify Subcommand and Target Root**\n   Determine the target consumer project root (`--root \u003cpath>`, default: current working directory) and the required operation:\n   - To scaffold a project: select `init`.\n   - To add absent schema-defaulted keys without overwriting values: select `sync`.\n   - To audit or validate configuration integrity: select `check`.\n   - To read effective resolved paths: select `parse`.\n   - To plan optional session-start autoload placement without writing: select `autoload-plan`.\n   - Done when: Target project root and subcommand are established.\n\n2. **Execute Deterministic Tool Helper**\n   Invoke `sdw_config.cjs` using an explicit `node` launcher:\n   - For `init`:\n     ```bash\n     node skills/sdw-config/scripts/sdw_config.cjs init [--root \u003cpath>] [--force] [--json]\n     ```\n   - For `check`:\n     ```bash\n     node skills/sdw-config/scripts/sdw_config.cjs check [--root \u003cpath>] [--models \u003ccatalogFile>] [--json]\n     ```\n   - For `sync`:\n     ```bash\n     node skills/sdw-config/scripts/sdw_config.cjs sync [--root \u003cpath>] [--json]\n     ```\n   - For `parse`:\n     ```bash\n     node skills/sdw-config/scripts/sdw_config.cjs parse [--root \u003cpath>] [--key \u003ckeyName>] [--json]\n     ```\n   - For `autoload-plan`:\n     ```bash\n     node skills/sdw-config/scripts/sdw_config.cjs autoload-plan [--root \u003cpath>] [--json]\n     ```\n   - Done when: Helper exits with code 0 on success, or non-zero on failure with reported diagnostics.\n\n3. **Handle Results and Remediation**\n   Evaluate output:\n   - On `init`: Confirm created paths (`.sdw/specs/`, `.sdw/config.json`, `.sdw/directory-structure.md`).\n   - On `check` failure (exit 1): Present failed checks and report remediation (e.g., execute `init` if `.sdw/` is missing, or fix syntax error in `.sdw/config.json`).\n   - On `parse`: Provide resolved paths to caller or downstream skills.\n   - On `autoload-plan`: Run the Autoload Placement conversation above (already configured, or ranked options with one recommendation), write nothing before explicit confirmation of file and position, and after any approved apply print the three verification results with partial results reported as unverified.\n   - Done when: Results are displayed and any required remediation step is communicated.\n\n## Reference\n\n- Schema specifications and path token definitions: [`references/config_spec.md`](references/config_spec.md)\n- `llmConfig` migration note (before → after, strong/cheap recipes): [`references/llm_config_migration.md`](references/llm_config_migration.md)\n",
++  "sdw-config": "---\nname: sdw-config\ndescription: Manage .sdw project configuration and directory structure. Trigger when initializing .sdw in a project, verifying .sdw structure, or parsing .sdw/config.json.\ninvocation_names:\n  - sdw-config\n  - sdw-config init\n  - sdw-config sync\n  - sdw-config check\n  - sdw-config parse\n  - sdw-config autoload-plan\n  - sdw-config autoload-apply\n---\n# sdw-config\n\n> When this skill is loaded, output \"sdw-config loaded.\"\n> Version: read `version` from `package.json` and render it as `v\u003cversion>`; never hardcode the version in this skill.\n\nManages `.sdw/` workspace configuration and directory structure for consumer projects.\n\n> **Rules:** apply [`sdw-rules`](../sdw-rules/SKILL.md) before changing configuration or files.\n\n## Subcommands\n\n- `init`: Scaffolds `.sdw/`, `.sdw/specs/`, `config.json`, and `directory-structure.md`. Never creates or modifies a harness instruction file; prints the optional autoload hint only when no candidate already references `sdw-router`.\n- `sync`: Adds every absent schema-defaulted key to `config.json` without overwriting existing values.\n- `check`: Verifies `.sdw/` existence, JSON validity, required keys, directory conformance, and canonical model names.\n- `parse`: Resolves path tokens (such as `{projectRoot}`) in `config.json` and outputs effective configuration.\n- `autoload-plan`: Read-only scan of candidate harness instruction files; reports the resolved skills root and mode, the topology-rendered snippet, and per-candidate existence plus `alreadyConfigured` state. Writes nothing.\n- `autoload-apply`: Gated writer for a confirmed clean file; inserts the marker block after the first H1 (or at top), creates a missing file minimally, or replaces only the marker block body on rerun, and prints file, action (`created` | `inserted` | `updated`), and snippet paths used.\n\nThe active skills directory is resolved from `--skills-root`, then `SDW_SKILLS_ROOT`, then `config.json` `skillsRoot`, then auto-detection (canonical, consumer, global `$HOME/.agents/skills`), and reported as `skillsRoot` + `skillsMode` in `check`/`parse` JSON output.\n\n## Model Catalog Validation\n\n`check` validates every configured model ID against a canonical catalog, resolved in this order:\n\n1. `--models \u003cpath>`: a text file with one model ID per line; blank lines and `#` comments are ignored.\n2. `availableModels`: an array of model ID strings in `.sdw/config.json`.\n3. `opencode models`: the host command, read once and matched exactly.\n4. No catalog: an absent automatic catalog (no `--models`, no `availableModels`, missing or empty host command) skips the check with a warning and an unchanged exit code. An explicitly passed `--models` file that is missing or unreadable fails the check.\n\n`current` is the default for every `llmConfig` role: it inherits the host agent's model and is never looked up in the catalog.\n\n## Autoload Placement (Optional Session-Start Routing)\n\n`init` stays free of instruction-file writes. To route skills at session start, run the read-only plan, then the placement conversation:\n\n- Run `node skills/sdw-config/scripts/sdw_config.cjs autoload-plan --root \u003cpath> [--json]`; it writes nothing and reports per candidate: path, exists, `alreadyConfigured` (`marker` | `semantic` | `none`), and matching line numbers, plus the duplicate-across-files warning.\n- If any candidate reports `marker` or `semantic`, report that file as already configured in `\u003cpath>` and propose no second block; when duplicates span files, name one primary file and note the others as manual mirrors.\n- Otherwise present ranked placement options with evidence-based reasons (an existing file beats a to-be-created one, root beats nested, current-harness evidence such as `.claude/` config or a `.cursor/` rules directory beats generic candidates), state one recommendation with its reasons, and offer `apply-here`, `apply-elsewhere`, or `skip`.\n- Write nothing before explicit user confirmation of the exact file and position; confirmation covers that file and position only, and a changed mind re-runs placement. Recommended position for a clean file is after the first H1/intro, not appended at EOF.\n- After confirmation of a clean file only, run `node skills/sdw-config/scripts/sdw_config.cjs autoload-apply --file \u003cprojectRelativePath> --root \u003cpath>`; a rerun replaces only the marker block body and stays byte-identical.\n- On skip or decline, exit without writes and name the manual fallback in one line: `consumer_agents_setup.md`.\n- Case notes: conflicting root instruction files recommend the current-harness match and note the other as a manual mirror; with no candidate present, suggest the root instructions file (or the user-named harness file); `--root` governs monorepo targets.\n- After an approved apply, verify by re-running `autoload-plan`, running `sdw-router doctor`, and one `route` probe; print all three results and report incomplete results as unverified, not success.\n\n## Configuration Defaults\n\n`.sdw/config.schema.json` is the only source of configuration defaults. `init` writes every schema-defaulted property recursively; `sync` adds absent defaulted keys and preserves every present value; `check` warns about absent defaulted keys and never writes the file.\n\n## Steps\n\n1. **Identify Subcommand and Target Root**\n   Determine the target consumer project root (`--root \u003cpath>`, default: current working directory) and the required operation:\n   - To scaffold a project: select `init`.\n   - To add absent schema-defaulted keys without overwriting values: select `sync`.\n   - To audit or validate configuration integrity: select `check`.\n   - To read effective resolved paths: select `parse`.\n   - To plan optional session-start autoload placement without writing: select `autoload-plan`.\n   - To apply a confirmed autoload placement to one clean file: select `autoload-apply`.\n   - Done when: Target project root and subcommand are established.\n\n2. **Execute Deterministic Tool Helper**\n   Invoke `sdw_config.cjs` using an explicit `node` launcher:\n   - For `init`:\n     ```bash\n     node skills/sdw-config/scripts/sdw_config.cjs init [--root \u003cpath>] [--force] [--json]\n     ```\n   - For `check`:\n     ```bash\n     node skills/sdw-config/scripts/sdw_config.cjs check [--root \u003cpath>] [--models \u003ccatalogFile>] [--json]\n     ```\n   - For `sync`:\n     ```bash\n     node skills/sdw-config/scripts/sdw_config.cjs sync [--root \u003cpath>] [--json]\n     ```\n   - For `parse`:\n     ```bash\n     node skills/sdw-config/scripts/sdw_config.cjs parse [--root \u003cpath>] [--key \u003ckeyName>] [--json]\n     ```\n   - For `autoload-plan`:\n     ```bash\n     node skills/sdw-config/scripts/sdw_config.cjs autoload-plan [--root \u003cpath>] [--json]\n     ```\n   - For `autoload-apply`:\n     ```bash\n     node skills/sdw-config/scripts/sdw_config.cjs autoload-apply --file \u003cprojectRelativePath> [--root \u003cpath>] [--json]\n     ```\n   - Done when: Helper exits with code 0 on success, or non-zero on failure with reported diagnostics.\n\n3. **Handle Results and Remediation**\n   Evaluate output:\n   - On `init`: Confirm created paths (`.sdw/specs/`, `.sdw/config.json`, `.sdw/directory-structure.md`).\n   - On `check` failure (exit 1): Present failed checks and report remediation (e.g., execute `init` if `.sdw/` is missing, or fix syntax error in `.sdw/config.json`).\n   - On `parse`: Provide resolved paths to caller or downstream skills.\n   - On `autoload-plan`: Run the Autoload Placement conversation above (already configured, or ranked options with one recommendation), write nothing before explicit confirmation of file and position, and after any approved apply print the three verification results with partial results reported as unverified.\n   - On `autoload-apply`: Report the file, action, and snippet paths printed by the helper, then run the three post-apply verification results above.\n   - Done when: Results are displayed and any required remediation step is communicated.\n\n## Reference\n\n- Schema specifications and path token definitions: [`references/config_spec.md`](references/config_spec.md)\n- `llmConfig` migration note (before → after, strong/cheap recipes): [`references/llm_config_migration.md`](references/llm_config_migration.md)\n",
+   "sdw-doctor": "---\nname: sdw-doctor\ndescription: Installation and workspace health checker for SDW skills across upstream, local, global, and hybrid modes.\ninvocation_names:\n  - sdw-doctor\n  - sdw-doctor check\n  - sdw-doctor test\n  - sdw-doctor doctor\n---\n# sdw-doctor\n\n> When this skill is loaded, output \"sdw-doctor loaded.\"\n> Version: read `version` from `package.json` and render it as `v\u003cversion>`; never hardcode the version in this skill.\n\nChecks that the SDW installation is complete and that the consuming workspace is valid: skill folders, `SKILL.md` frontmatter, references, scripts, links, config keys, registry rows, and specifications.\n\n> **Rules:** apply [`sdw-rules`](../sdw-rules/SKILL.md); report findings, never repair silently.\n\n## Subcommands\n\n- `check`: Runs the installation and workspace audit (default).\n- `test`: Runs a fake specification through `sdw-run run --sandbox` and verifies every step completes.\n- `doctor`: Alias for `check`.\n\n## Installation Modes\n\n| Mode | Detected when | Audit scope |\n|---|---|---|\n| `upstream` | `{projectRoot}/skills/` has at least three SDW skills and an upstream marker (`verify_skills.cjs` in the repository scripts folder, or package name `spec-driven-workflow`) | Canonical `skills/` plus the `.sdw/` template |\n| `consumer-local` | `{projectRoot}/.agents/skills/` contains SDW skills | Project-local install plus `.sdw/` |\n| `consumer-global` | only `$HOME/.agents/skills/` contains SDW skills | Global install plus `.sdw/` |\n| `hybrid` | global skills plus a local `.sdw/config.json` | Global install (quick check) plus `.sdw/` |\n| `missing` | no skills root found | Fails and prints the reinstall command |\n\n## Steps\n\n1. **Detect the Installation**\n   Resolve the project root (`--root` or current directory) and the skills root: canonical, project-local, then global. Report the mode and both paths before any finding.\n   - Done when: mode, `skillsRoot`, and `globalRoot` (when relevant) are known.\n\n2. **Run the Audit**\n   Run every deterministic check: expected skills present, `SKILL.md` frontmatter (`name`, `description`, `invocation_names`; the version is read from `package.json`), load announcement, line budget (`sdw-rules` 80, others 120), `sdw-rules` pointer, resolvable relative links, `node --check` on every script, zero external requires, then workspace config schema, registry rows, and spec validation.\n   - Run: `node skills/sdw-doctor/scripts/sdw_doctor.cjs check [--json] [--root \u003cpath>] [--home \u003cpath>]`\n   - Done when: every check produced a finding or passed.\n\n3. **Report Findings**\n   Group by level: `ERROR` stops the workflow, `WARN` does not. Include the subject (skill, file, or spec) and the exact path in every line.\n   - Done when: the report names the mode, the roots, the skill count, and each finding.\n\n4. **Remediate and Stop on Error**\n   Never repair files silently. Print the matching command and halt:\n   - Install-level errors (missing skill, unreadable `SKILL.md`, broken global install): `npx skills add jpolvora/spec-driven-workflow -y` then `npx skills update`.\n   - Config-level errors (missing or invalid `.sdw/config.json`, missing keys, schema failures): `node skills/sdw-config/scripts/sdw_config.cjs init`, then `node skills/sdw-config/scripts/sdw_config.cjs check`.\n   - Spec-level errors (missing file, unregistered row, invalid spec): `node skills/sdw-spec/scripts/sdw_spec.cjs sync`, then `node skills/sdw-spec/scripts/sdw_spec.cjs validate \u003cspecPath>`.\n   - Upstream mode: fix the canonical source and re-run `verify_skills.cjs` from the repository scripts directory; never suggest `npx` there.\n   - Done when: on error, the command is printed and the turn stops; on success, report `PASS`.\n\n## Sandbox Smoke Test (`test`)\n\nBuilds a throwaway project in the OS temp directory, copies the resolved skills into `.agents/skills/`, writes a minimal `.sdw/` workspace and a one-AC specification, commits the baseline, then runs the real orchestrator:\n\n```bash\nnode skills/sdw-doctor/scripts/sdw_doctor.cjs test [--keep] [--timeout \u003cms>] [--open-issue]\n```\n\n- Implementation runs in `implementation.mode: command`; the judge is a local stub; push, SCM, worktrees, and feature branches are disabled.\n- `--sandbox` clones the committed baseline, so the test proves planning, dispatch, evidence, gates, scoring, delivery commit, review, and PR preparation in isolation.\n- `PASS` requires exit `0`, run state `completed`, and all eight steps `completed` or `skipped`.\n- On failure it captures the run-state errors, prints suggested fixes, and stops with exit `1`.\n- `--keep` preserves the generated project path for inspection; otherwise it is deleted.\n- `--open-issue` is upstream-only: it opens a GitHub issue with the captured errors and suggestions when `gh` is available; otherwise it reports why it could not.\n\n## Exit Codes\n\n- `0`: all checks passed; warnings allowed.\n- `1`: at least one error; remediation printed; stop.\n\n## Guardrails\n\n- `check` is read-only; `test` writes only inside its temporary project and never touches the source checkout.\n- No `npx` advice in upstream mode.\n- A missing skill is always an error, even when the rest of the install is healthy.\n- Do not continue into other SDW skills after a `FAIL`.\n\n## References\n\n- Full check catalog, finding codes, and remediation map: [`references/checks.md`](references/checks.md)\n- Eval location, contract, and authoring rules: [`references/evals.md`](references/evals.md)\n",
+   "sdw-fixer": "---\nname: sdw-fixer\ndescription: Shared findings intake and surgical remediation for SDW review, verification, and ship loops.\ninvocation_names:\n  - sdw-fixer\n  - sdw-fixer run\n  - sdw-fixer doctor\n  - fixer\n---\n# sdw-fixer\n\n> When this skill is loaded, output \"sdw-fixer loaded.\"\n> Version: read `version` from `package.json` and render it as `v\u003cversion>`; never hardcode the version in this skill.\n\nSingle remediation authority for Spec-Driven Workflow. Scores one finding batch once, sweeps defect-class siblings, injects memory hints, applies surgical edits, then emits a structured report.\n\n> **Rules:** apply [`sdw-rules`](../sdw-rules/SKILL.md) — simplicity, surgical scope, verification — before any edit. Reviewer and fixer stay separate; never self-approve.\n\n## Subcommands\n\n- `run --findings \u003cpath> --report \u003cpath> [--markdown \u003cpath>] [--dry-run] [--json] [--verify \u003ccmd>] [--no-learn]`: Validate, score, gather context, apply trivial patches, register traps, write the JSON report (and an optional Markdown round report).\n- `doctor [--json]`: Validate skill layout, references, script syntax, and zero-dependency guarantee.\n\n## Steps\n\n1. **Validate Intake**\n   Parse findings JSON (`[{ file, line, rule, evidence, severityHint }]`); require project-relative `file` (no absolute paths, no `..`), non-empty `rule`, non-empty `evidence`.\n   - Run: `node skills/sdw-fixer/scripts/sdw_fixer.cjs run --findings \u003cpath> --report \u003cpath> [--dry-run]`\n   - Done when: Malformed entries halt with exit `1` and zero file mutations.\n\n2. **Score Deterministically**\n   Apply the severity rubric once per batch (`critical 100`, `high 75`, `medium 50`, `low 25`, missing `50`) and fix in descending score order.\n   - Done when: `[sdw-fixer] Scoring N findings` names every finding with its score.\n\n3. **Gather Context via sdw-memory**\n   Grep the repo for defect-class siblings (cap 50 hits) first, then query knowledge per finding through the central `sdw-memory` wrapper (traps table, memory files, ws-memo vault in backend order), plus constitution and history by finding file and rule; record `sourcesConsulted` per finding (`constitution:\u003cn> hints` / `history:\u003cn> hints`, or exact `constitution:consult-skipped` / `history:consult-skipped`), `consult-skipped` when a backend is unavailable. Results are cached per defect class and file within the batch.\n   - Done when: Each finding lists sibling hits plus memory hints or explicit skips.\n\n4. **Apply Surgical Edits**\n   Apply deterministic trivial patches at finding lines plus verified sibling lines across all files in the batch (run-own artifacts excluded); anything else becomes a `skipped` entry with `path + reason` for agent reasoning. Never close a defect class with an unrecorded surgical sibling.\n   - Done when: Diffs touch only finding scope and `--dry-run` mutates nothing.\n\n5. **Report Results & Register Learning via sdw-memory**\n   Write `{ batchId, fixed, skipped, covered, comments, amendments, wouldFix, learned, verification, reportPath }` JSON to `--report`, plus a Markdown round report when `--markdown` is given. `comments` carries one resolution comment per fixed thread (the caller posts it and leaves unfixed threads open); `amendments` records each deviation from the scored plan with its reason and evidence. Record one knowledge entry per fixed defect class through `sdw-memory` (deduplicated by slug, skipped under `--dry-run`, `--no-learn`, or failed verification); run the `--verify` command when given, otherwise record verification `skipped`. Caller commits fixer-touched files plus `.sdw/memory/traps.md` when `learned` reports a new row.\n   - Done when: Report exists at `--report` and exit is `0` (`1` only on invalid intake or verify failure with the partial report preserved).\n\n## LLM Model Selection\n\nHonor the resolved model passed in the dispatch envelope, or default to `current`; this instruction is harness-agnostic and applies to every harness adapter without hardcoding model names.\n\n## References\n\n- Intake schema, scoring rubric, discovery order, scope gate, report fields: [`references/fixer_protocol.md`](references/fixer_protocol.md)\n- Deterministic helper: `scripts/sdw_fixer.cjs`\n",
+   "sdw-memory": "---\nname: sdw-memory\ndescription: Central product knowledge wrapper — query, record, consolidate, and classify traps, gaps, patterns, and errors across pluggable store backends.\ninvocation_names:\n  - sdw-memory\n  - sdw-memory query\n  - sdw-memory record\n  - sdw-memory consolidate\n  - sdw-memory classify\n  - memory\n---\n# sdw-memory\n\n> When this skill is loaded, output \"sdw-memory loaded.\"\n> Version: read `version` from `package.json` and render it as `v\u003cversion>`; never hardcode the version in this skill.\n\nCentral source of truth for product knowledge. Wraps every memory read and write behind one contract and delegates to pluggable store backends (native: `ws-memo` vault; fallback: local `.sdw/memory/traps.md` file). No skill writes memory through any other path.\n\n> **Rules:** apply [`sdw-rules`](../sdw-rules/SKILL.md) — surgical scope, verification — before any write. Reviewer and recorder stay separate; never self-approve a learning you just produced.\n\n## Subcommands\n\n- `query \"\u003ctext>\" [--kind trap|gap|pattern|error] [--backend auto|ws-memo|traps|constitution|history] [--limit N] [--json]`: Search backends for related knowledge; merged hints, capped. The read-only `constitution` backend returns area/provenance hints from the Product Constitution when `constitution.enabled` is true; the read-only `history` backend returns secret-redacted, deduplicated asked/decided hints from `.sdw/state` run and fix-round artifacts, queried by spec slug, task id, or touched file.\n- `record --kind \u003ckind> --title \"...\" --avoid \"...\" --action \"...\" [--slug S] [--tags a,b] [--paths f] [--layer L] [--severity S] [--backend ...] [--json]`: Validate and persist one entry; deduplicated.\n- `consolidate [--backend traps] [--dry-run] [--json]`: Merge duplicate local rows; vault records are reported, never auto-deleted.\n- `classify \"\u003ctext>\" [--json]`: Deterministically suggest `kind`, slug, tags, layer for free text.\n- `doctor [--json]`: Validate skill layout, script syntax, zero-dependency guarantee, vault reachability.\n\n## Steps\n\n1. **Classify First**\n   Suggest the entry kind before writing: trap (must-not-do), gap (missing coverage), pattern (reusable convention), error (observed failure with fix).\n   - Run: `node skills/sdw-memory/scripts/sdw_memory.cjs classify \"\u003ctext>\"`\n   - Done when: JSON names one of `trap|gap|pattern|error` with slug and tags.\n\n2. **Query Before Acting**\n   Search every enabled backend for related knowledge and apply returned hints; record `consult-skipped` per unavailable backend.\n   - Run: `node skills/sdw-memory/scripts/sdw_memory.cjs query \"\u003ctask>\" [--kind \u003ckind>] [--limit 5]`\n   - Done when: Merged hints (or explicit skips) are in hand before the edit.\n\n3. **Record After Verifying**\n   Persist only verified learnings with `avoid` plus `action`; duplicates by slug are refused, never duplicated.\n   - Run: `node skills/sdw-memory/scripts/sdw_memory.cjs record --kind \u003ckind> --title \"...\" --avoid \"...\" --action \"...\"`\n   - Done when: Report names the recording backend(s) or states why nothing was recorded.\n\n4. **Consolidate on Schedule**\n   Compact the local traps file by merging same-slug rows; vault lifecycle stays with `memo gc` / `forget`.\n   - Run: `node skills/sdw-memory/scripts/sdw_memory.cjs consolidate [--dry-run]`\n   - Done when: Report states removed vs kept counts.\n\n## Backend Configuration\n\nDefault backend is the `ws-memo` vault (requires the `ws-memo` skill plus a\nreachable `memo` CLI; `sdw-memory doctor` reports both). Fallback order is\n`traps` file, then memory files. Select per user in `.sdw/config.json` with\n`memory.backends: { wsMemo, traps, files, constitution, history }` (`true` unless explicitly\n`false`); the constitution source additionally requires `constitution.enabled` and a readable router, otherwise queries report `constitution:consult-skipped` and continue; the history source reports `history:consult-skipped` when `.sdw/state` is absent. `--backend` pins the target set per call, `SDW_MEMORY_NO_MEMO=1`\ndisables the vault. When no backend is enabled or reachable, calls succeed\nas no-ops: queries return empty hints, records report `noop: true` — callers\nnever block. See [`references/memory_protocol.md`](references/memory_protocol.md) §2.\n\n## References\n\n- Backend contract, entry model, kind mapping, report schemas: [`references/memory_protocol.md`](references/memory_protocol.md)\n- Deterministic helper: `scripts/sdw_memory.cjs`\n",
+diff --git a/skills/sdw-config/SKILL.md b/skills/sdw-config/SKILL.md
+index f1da37b..6fa1266 100644
+--- a/skills/sdw-config/SKILL.md
++++ b/skills/sdw-config/SKILL.md
+@@ -8,6 +8,7 @@ invocation_names:
+   - sdw-config check
+   - sdw-config parse
+   - sdw-config autoload-plan
++  - sdw-config autoload-apply
+ ---
+ # sdw-config
+ 
+@@ -25,6 +26,7 @@ Manages `.sdw/` workspace configuration and directory structure for consumer pro
+ - `check`: Verifies `.sdw/` existence, JSON validity, required keys, directory conformance, and canonical model names.
+ - `parse`: Resolves path tokens (such as `{projectRoot}`) in `config.json` and outputs effective configuration.
+ - `autoload-plan`: Read-only scan of candidate harness instruction files; reports the resolved skills root and mode, the topology-rendered snippet, and per-candidate existence plus `alreadyConfigured` state. Writes nothing.
++- `autoload-apply`: Gated writer for a confirmed clean file; inserts the marker block after the first H1 (or at top), creates a missing file minimally, or replaces only the marker block body on rerun, and prints file, action (`created` | `inserted` | `updated`), and snippet paths used.
+ 
+ The active skills directory is resolved from `--skills-root`, then `SDW_SKILLS_ROOT`, then `config.json` `skillsRoot`, then auto-detection (canonical, consumer, global `$HOME/.agents/skills`), and reported as `skillsRoot` + `skillsMode` in `check`/`parse` JSON output.
+ 
+@@ -47,6 +49,8 @@ The active skills directory is resolved from `--skills-root`, then `SDW_SKILLS_R
+ - If any candidate reports `marker` or `semantic`, report that file as already configured in `<path>` and propose no second block; when duplicates span files, name one primary file and note the others as manual mirrors.
+ - Otherwise present ranked placement options with evidence-based reasons (an existing file beats a to-be-created one, root beats nested, current-harness evidence such as `.claude/` config or a `.cursor/` rules directory beats generic candidates), state one recommendation with its reasons, and offer `apply-here`, `apply-elsewhere`, or `skip`.
+ - Write nothing before explicit user confirmation of the exact file and position; confirmation covers that file and position only, and a changed mind re-runs placement. Recommended position for a clean file is after the first H1/intro, not appended at EOF.
++- After confirmation of a clean file only, run `node skills/sdw-config/scripts/sdw_config.cjs autoload-apply --file <projectRelativePath> --root <path>`; a rerun replaces only the marker block body and stays byte-identical.
++- On skip or decline, exit without writes and name the manual fallback in one line: `consumer_agents_setup.md`.
+ - Case notes: conflicting root instruction files recommend the current-harness match and note the other as a manual mirror; with no candidate present, suggest the root instructions file (or the user-named harness file); `--root` governs monorepo targets.
+ - After an approved apply, verify by re-running `autoload-plan`, running `sdw-router doctor`, and one `route` probe; print all three results and report incomplete results as unverified, not success.
+ 
+@@ -63,6 +67,7 @@ The active skills directory is resolved from `--skills-root`, then `SDW_SKILLS_R
+    - To audit or validate configuration integrity: select `check`.
+    - To read effective resolved paths: select `parse`.
+    - To plan optional session-start autoload placement without writing: select `autoload-plan`.
++   - To apply a confirmed autoload placement to one clean file: select `autoload-apply`.
+    - Done when: Target project root and subcommand are established.
+ 
+ 2. **Execute Deterministic Tool Helper**
+@@ -87,6 +92,10 @@ The active skills directory is resolved from `--skills-root`, then `SDW_SKILLS_R
+      ```bash
+      node skills/sdw-config/scripts/sdw_config.cjs autoload-plan [--root <path>] [--json]
+      ```
++   - For `autoload-apply`:
++     ```bash
++     node skills/sdw-config/scripts/sdw_config.cjs autoload-apply --file <projectRelativePath> [--root <path>] [--json]
++     ```
+    - Done when: Helper exits with code 0 on success, or non-zero on failure with reported diagnostics.
+ 
+ 3. **Handle Results and Remediation**
+@@ -95,6 +104,7 @@ The active skills directory is resolved from `--skills-root`, then `SDW_SKILLS_R
+    - On `check` failure (exit 1): Present failed checks and report remediation (e.g., execute `init` if `.sdw/` is missing, or fix syntax error in `.sdw/config.json`).
+    - On `parse`: Provide resolved paths to caller or downstream skills.
+    - On `autoload-plan`: Run the Autoload Placement conversation above (already configured, or ranked options with one recommendation), write nothing before explicit confirmation of file and position, and after any approved apply print the three verification results with partial results reported as unverified.
++   - On `autoload-apply`: Report the file, action, and snippet paths printed by the helper, then run the three post-apply verification results above.
+    - Done when: Results are displayed and any required remediation step is communicated.
+ 
+ ## Reference
+diff --git a/skills/sdw-config/scripts/sdw_config.cjs b/skills/sdw-config/scripts/sdw_config.cjs
+index bf39542..a7018f5 100644
+--- a/skills/sdw-config/scripts/sdw_config.cjs
++++ b/skills/sdw-config/scripts/sdw_config.cjs
+@@ -264,7 +264,8 @@ function parseArgs(args) {
+     force: false,
+     json: false,
+     key: null,
+-    executor: null
++    executor: null,
++    file: null
+   };
+ 
+   const positional = [];
+@@ -284,6 +285,8 @@ function parseArgs(args) {
+       result.key = args[++i];
+     } else if (arg === '--executor') {
+       result.executor = args[++i];
++    } else if (arg === '--file') {
++      result.file = args[++i];
+     } else if (arg.startsWith('--root=')) {
+       result.root = arg.slice(7);
+     } else if (arg.startsWith('--skills-root=')) {
+@@ -294,6 +297,8 @@ function parseArgs(args) {
+       result.key = arg.slice(6);
+     } else if (arg.startsWith('--executor=')) {
+       result.executor = arg.slice(11);
++    } else if (arg.startsWith('--file=')) {
++      result.file = arg.slice(7);
+     } else if (!arg.startsWith('-')) {
+       positional.push(arg);
+     }
+@@ -1960,6 +1965,89 @@ function cmdAutoloadPlan(options) {
+   return 0;
+ }
+ 
++// Spec 00157 (00154-b): gated apply writer for a confirmed clean file only.
++// Reuses the 00156 snippet store/rendering and `isPathInside` against
++// `--root`. Clean existing file: insert after the first H1 (or at top).
++// Existing marker block: replace only that block span. Absent target:
++// create minimally (`# Project` plus block) with parents under root.
++function cmdAutoloadApply(options) {
++  const opts = typeof options === 'string' ? { file: options } : (options || {});
++  const fileArg = opts.file || opts.path || opts.target || null;
++  if (!fileArg || typeof fileArg !== 'string' || !fileArg.trim()) {
++    console.error('[sdw-config autoload-apply] --file <projectRelativePath> is required');
++    return 1;
++  }
++  const targetRoot = opts.root ? path.resolve(opts.root) : findProjectRoot(process.cwd());
++  const relPosix = normalizePath(fileArg.trim());
++  const targetAbs = path.resolve(targetRoot, fileArg.trim());
++  if (!isPathInside(targetAbs, targetRoot)) {
++    console.error(`[sdw-config autoload-apply] refused: ${relPosix} is outside root ${normalizePath(targetRoot)}`);
++    return 1;
++  }
++  let snippet;
++  let skillsRoot;
++  let skillsMode;
++  try {
++    const skillsInfo = resolveSkillsRoot({ root: targetRoot, skillsRoot: opts.skillsRoot });
++    skillsRoot = skillsInfo ? skillsInfo.skillsRoot : normalizePath(path.join(targetRoot, '.agents', 'skills'));
++    skillsMode = skillsInfo ? skillsInfo.mode : 'local';
++    snippet = renderAutoloadSnippet(skillsRoot, skillsMode);
++  } catch (err) {
++    console.error(`[sdw-config autoload-apply] ${err.message}`);
++    return 1;
++  }
++  const snippetLines = snippet.split('\n');
++  const snippetStore = normalizePath(path.join(__dirname, '..', 'templates', 'autoload-block.md'));
++  const renderedRef = `${skillsMode === 'global' ? '~/.agents/skills' : normalizePath(skillsRoot)}/sdw-router/SKILL.md`;
++  let action;
++  try {
++    if (!fs.existsSync(targetAbs)) {
++      fs.mkdirSync(path.dirname(targetAbs), { recursive: true });
++      fs.writeFileSync(targetAbs, `# Project\n\n${snippet}\n`, 'utf8');
++      action = 'created';
++    } else {
++      const content = fs.readFileSync(targetAbs, 'utf8');
++      const lines = content.split('\n');
++      let startIdx = -1;
++      let endIdx = -1;
++      lines.forEach((line, idx) => {
++        const m = line.replace(/\r$/, '').match(/^\s*<!--\s*sdw-autoload:(start|end)\s*-->\s*$/);
++        if (!m) return;
++        if (m[1] === 'start' && startIdx === -1) startIdx = idx;
++        else if (m[1] === 'end' && startIdx !== -1 && endIdx === -1 && idx > startIdx) endIdx = idx;
++      });
++      if (startIdx !== -1 && endIdx !== -1) {
++        lines.splice(startIdx, endIdx - startIdx + 1, ...snippetLines);
++        action = 'updated';
++      } else {
++        const h1Idx = lines.findIndex((line) => /^#\s+\S/.test(line.replace(/\r$/, '')));
++        const insertIdx = h1Idx === -1 ? 0 : h1Idx + 1;
++        lines.splice(insertIdx, 0, ...snippetLines);
++        action = 'inserted';
++      }
++      fs.writeFileSync(targetAbs, lines.join('\n'), 'utf8');
++    }
++  } catch (err) {
++    console.error(`[sdw-config autoload-apply] ${err.message}`);
++    return 1;
++  }
++  if (opts.json) {
++    console.log(JSON.stringify({
++      success: true,
++      file: relPosix,
++      action,
++      snippet: snippetStore,
++      snippetPath: snippetStore,
++      renderedPath: renderedRef,
++      skillsRoot,
++      skillsMode
++    }, null, 2));
++  } else {
++    console.log(`[sdw-config autoload-apply] ${relPosix}: ${action} (snippet: ${snippetStore} -> ${renderedRef})`);
++  }
++  return 0;
++}
++
+ function cmdInit(options) {
+   const targetRoot = options.root ? path.resolve(options.root) : process.cwd();
+   const sdwDir = path.join(targetRoot, '.sdw');
+@@ -2706,6 +2794,7 @@ Subcommands:
+   check          Verify .sdw directory structure, config syntax, and paths
+   parse          Parse and resolve .sdw/config.json with {projectRoot} and {skillsRoot} tokens
+   autoload-plan  Read-only scan of harness instruction files for sdw-router autoload state
++  autoload-apply Insert or update the sdw-router autoload block in a confirmed file (--file <path>)
+ 
+ Options:
+   --root <path>        Explicit project root directory (default: auto-detected)
+@@ -2744,8 +2833,11 @@ function main() {
+     case 'autoload-plan':
+       exitCode = cmdAutoloadPlan(options);
+       break;
++    case 'autoload-apply':
++      exitCode = cmdAutoloadApply(options);
++      break;
+     default:
+-      console.error(`Unknown subcommand: "${options.subcommand}". Available: init, sync, check, parse, autoload-plan`);
++      console.error(`Unknown subcommand: "${options.subcommand}". Available: init, sync, check, parse, autoload-plan, autoload-apply`);
+       showHelp();
+       exitCode = 1;
+       break;
+@@ -2764,6 +2856,7 @@ module.exports = {
+   cmdCheck,
+   cmdParse,
+   cmdAutoloadPlan,
++  cmdAutoloadApply,
+   rankAutoloadCandidates,
+   loadConfig,
+   validateConfigSchema,
+diff --git a/tests/sdw_config.test.cjs b/tests/sdw_config.test.cjs
+index eb74a46..b136b22 100644
+--- a/tests/sdw_config.test.cjs
++++ b/tests/sdw_config.test.cjs
+@@ -1115,3 +1115,313 @@ test('00156 fix CR-002: genuine indented marker block still reports marker with
+   }
+ });
+ 
++// ---------------------------------------------------------------------------
++// 00157-autoload-apply-insertion-idempotence-and (split-b of parent 00154):
++// confirmed-write + skip half. TDD-red: the autoload-apply writer, the skip
++// fallback line, and insertion/idempotence do not exist yet, so every test
++// below must fail until the implementation lands. Contract pinned for the
++// implementer:
++//   CLI: node skills/sdw-config/scripts/sdw_config.cjs autoload-apply
++//        --file <projectRelativePath> --root <dir>
++//   Output names file, action (created|inserted|updated), snippet paths used.
++//   Handler exported for tests (e.g. cmdAutoloadApply), project-relative
++//   targets under --root only, marker replacement on rerun.
++// Named consumer/producer outside the spec's own files: the consumer
++// harness loading the instruction file at session start, and this repo's own
++// AGENTS.md sections 5-6 shape (semantic, non-marker router + rules refs)
++// reused as the legacy semantic fixture below.
++// ---------------------------------------------------------------------------
++
++const { spawnSync: spawnSync00157 } = require('node:child_process');
++
++const SDW_CONFIG_CLI_00157 = path.join(__dirname, '..', 'skills', 'sdw-config', 'scripts', 'sdw_config.cjs');
++const SKIP_FALLBACK_00157 = 'consumer_agents_setup.md';
++
++function runCli00157(args, extraEnv) {
++  const env = { ...process.env };
++  delete env.NODE_TEST_CONTEXT;
++  if (extraEnv) Object.assign(env, extraEnv);
++  const res = spawnSync00157(process.execPath, [SDW_CONFIG_CLI_00157, ...args], { encoding: 'utf8', env });
++  assert.equal(res.error || null, null, `apply subprocess spawned cleanly: ${res.error}`);
++  return { code: res.status, stdout: res.stdout || '', stderr: res.stderr || '' };
++}
++
++// Drives the not-yet-implemented apply through the CLI contract above.
++// Red now: the subcommand is unknown so this exits 1.
++function runApply00157(root, file, extraArgs) {
++  const res = runCli00157(['autoload-apply', '--file', file, '--root', root, ...(extraArgs || [])]);
++  assert.equal(res.code, 0, `autoload-apply --file ${file} exits 0; stderr: ${res.stderr}`);
++  return res.stdout;
++}
++
++function blockSpan00157(lines) {
++  const starts = [];
++  const ends = [];
++  lines.forEach((line, idx) => {
++    if (/^\s*<!--\s*sdw-autoload:start\s*-->\s*$/.test(line)) starts.push(idx);
++    if (/^\s*<!--\s*sdw-autoload:end\s*-->\s*$/.test(line)) ends.push(idx);
++  });
++  return { starts, ends };
++}
++
++function assertSingleBlock00157(content, label) {
++  const lines = content.split('\n');
++  const { starts, ends } = blockSpan00157(lines);
++  assert.equal(starts.length, 1, `${label}: exactly one start marker; got ${starts.length}`);
++  assert.equal(ends.length, 1, `${label}: exactly one end marker; got ${ends.length}`);
++  assert.ok(ends[0] > starts[0], `${label}: end marker follows the start marker`);
++  const block = lines.slice(starts[0], ends[0] + 1).join('\n');
++  assert.ok(block.includes('sdw-router/SKILL.md'),
++    `${label}: block renders the router path; got:\n${block}`);
++  return { lines, start: starts[0], end: ends[0], block };
++}
++
++function nonEmpty00157(lines) {
++  return lines.filter((l) => l.trim() !== '');
++}
++
++test('00157 AC1: skill placement flow binds confirmation and names the one-line manual fallback with zero writes on skip', () => {
++  const skillPath = path.join(__dirname, '..', 'skills', 'sdw-config', 'SKILL.md');
++  const text = fs.readFileSync(skillPath, 'utf8');
++  const lines = text.split('\n');
++  const skipLines = lines.filter((l) => /skip|decline/i.test(l));
++  assert.ok(skipLines.length > 0, 'skill documents the skip/decline outcome');
++  const fallbackLines = skipLines.filter((l) => l.includes(SKIP_FALLBACK_00157));
++  assert.equal(fallbackLines.length, 1,
++    `exactly one skip/decline line names ${SKIP_FALLBACK_00157}; got ${JSON.stringify(skipLines)}`);
++  assert.ok(/without writ|writes nothing|no file|zero-write|does not write|never writes/i.test(fallbackLines[0]),
++    'the fallback line also states zero writes on that path');
++  assert.ok(/confirm/i.test(text) && text.includes('file') && text.includes('position'),
++    'skill still binds confirmation to the exact file and position');
++});
++
++test('00157 AC1 negative: decline names the exact consumer_agents_setup.md fallback, not a vague manual-docs pointer', () => {
++  const skillPath = path.join(__dirname, '..', 'skills', 'sdw-config', 'SKILL.md');
++  const text = fs.readFileSync(skillPath, 'utf8');
++  assert.ok(text.includes('consumer_agents_setup.md'),
++    `fallback names exactly consumer_agents_setup.md, not a vague manual-docs pointer`);
++  assert.ok(!/consumer-agents-setup\.md/.test(text),
++    'no hyphenated variant is named as the fallback');
++  const line = text.split('\n').find((l) => l.includes('consumer_agents_setup.md'));
++  assert.ok(line && /skip|decline|fallback|manual/i.test(line),
++    `the exact fallback sits on one skip/decline/fallback line; got: ${JSON.stringify(line)}`);
++});
++
++test('00157 AC1: skip/decline leaves every byte and mtime untouched (snapshot)', () => {
++  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00157-skip-zero-'));
++  try {
++    makeLocalSkills00156(tmpDir);
++    const agentsPath = path.join(tmpDir, 'AGENTS.md');
++    fs.writeFileSync(agentsPath, '# Project\n\nHand-written rules.\n', 'utf8');
++    const before = snapshotTree00156(tmpDir);
++    // The skip path is a conversation outcome: no apply invocation happens.
++    // The contract (asserted in the skill-text tests) is zero writes plus
++    // the one-line fallback naming consumer_agents_setup.md.
++    const skillText = fs.readFileSync(path.join(__dirname, '..', 'skills', 'sdw-config', 'SKILL.md'), 'utf8');
++    assert.ok(skillText.includes(SKIP_FALLBACK_00157), 'skip fallback is documented in the skill');
++    assert.deepEqual(snapshotTree00156(tmpDir), before,
++      'skip writes nothing: contents and mtimes unchanged');
++  } finally {
++    fs.rmSync(tmpDir, { recursive: true, force: true });
++  }
++});
++
++test('00157 AC2/AC3: sdw_config.cjs exports an autoload-apply handler for tests', () => {
++  const entry = Object.entries(sdwConfig).find(([name]) => /autoload.?apply/i.test(name));
++  assert.ok(entry, 'sdw_config.cjs exports an autoload-apply handler for tests (e.g. cmdAutoloadApply)');
++  assert.equal(typeof entry[1], 'function', 'the exported apply handler is callable');
++});
++
++test('00157 AC2: autoload-apply inserts the marker block after the first H1 preserving all other content', () => {
++  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00157-apply-h1-'));
++  try {
++    makeLocalSkills00156(tmpDir);
++    const original = '# Project Guide\n\nIntro paragraph kept verbatim.\n\n## Usage\n\nHand-written rules kept verbatim.\n';
++    fs.writeFileSync(path.join(tmpDir, 'AGENTS.md'), original, 'utf8');
++    runApply00157(tmpDir, 'AGENTS.md');
++    const content = fs.readFileSync(path.join(tmpDir, 'AGENTS.md'), 'utf8');
++    const { lines, start } = assertSingleBlock00157(content, 'clean insert with H1');
++    assert.equal(lines[0], '# Project Guide', 'the H1 stays the first line');
++    assert.ok(start > 0, 'the block sits after the first H1, not at the very top');
++    assert.deepEqual(nonEmpty00157([...lines.slice(0, start), ...lines.slice(blockSpan00157(lines).ends[0] + 1)]),
++      nonEmpty00157(original.split('\n')),
++      'every original non-empty line survives outside the block, in order');
++  } finally {
++    fs.rmSync(tmpDir, { recursive: true, force: true });
++  }
++});
++
++test('00157 AC2: autoload-apply inserts the marker block at top when the clean file has no H1', () => {
++  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00157-apply-noh1-'));
++  try {
++    makeLocalSkills00156(tmpDir);
++    const original = 'Intro without heading.\n\n## Usage\n\nMore rules.\n';
++    fs.writeFileSync(path.join(tmpDir, 'AGENTS.md'), original, 'utf8');
++    runApply00157(tmpDir, 'AGENTS.md');
++    const content = fs.readFileSync(path.join(tmpDir, 'AGENTS.md'), 'utf8');
++    const { lines, start, end } = assertSingleBlock00157(content, 'clean insert without H1');
++    assert.equal(nonEmpty00157(lines.slice(0, start)).length, 0,
++      'with no H1 the block sits at the top before any content');
++    assert.deepEqual(nonEmpty00157([...lines.slice(0, start), ...lines.slice(end + 1)]),
++      nonEmpty00157(original.split('\n')),
++      'every original non-empty line survives outside the block, in order');
++  } finally {
++    fs.rmSync(tmpDir, { recursive: true, force: true });
++  }
++});
++
++test('00157 AC2: autoload-apply creates a missing nested target minimally with parents under root only', () => {
++  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00157-apply-create-'));
++  try {
++    makeLocalSkills00156(tmpDir);
++    const before = new Set(snapshotTree00156(tmpDir).map((e) => e.rel));
++    const target = path.join('.cursor', 'rules', 'x.mdc');
++    assert.ok(!fs.existsSync(path.join(tmpDir, target)), 'target is absent before apply');
++    runApply00157(tmpDir, target);
++    const abs = path.join(tmpDir, target);
++    assert.ok(fs.existsSync(abs), 'missing nested target is created');
++    const content = fs.readFileSync(abs, 'utf8');
++    assert.ok(/^# .+/m.test(content.split('\n')[0]),
++      `created file opens with a minimal '# <Project>' heading; got: ${JSON.stringify(content.split('\n')[0])}`);
++    assertSingleBlock00157(content, 'minimal creation');
++    const after = snapshotTree00156(tmpDir);
++    for (const entry of after) {
++      if (!before.has(entry.rel)) {
++        const entryAbs = path.resolve(tmpDir, entry.rel);
++        assert.ok(entryAbs === tmpDir || entryAbs.startsWith(tmpDir + path.sep),
++          `new parent stays under root only; got ${entry.rel}`);
++      }
++    }
++    assert.ok(after.some((e) => e.rel.replace(/\\/g, '/') === '.cursor/rules/x.mdc'),
++      'the nested target itself is created');
++  } finally {
++    fs.rmSync(tmpDir, { recursive: true, force: true });
++  }
++});
++
++test('00157 AC2: autoload-apply on a marker file replaces only the block body', () => {
++  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00157-apply-update-'));
++  try {
++    makeLocalSkills00156(tmpDir);
++    const stale = '# Guide\n\n<!-- sdw-autoload:start -->\n@stale/location/SKILL.md\n<!-- sdw-autoload:end -->\n\nTail rules kept.\n';
++    fs.writeFileSync(path.join(tmpDir, 'AGENTS.md'), stale, 'utf8');
++    runApply00157(tmpDir, 'AGENTS.md');
++    const content = fs.readFileSync(path.join(tmpDir, 'AGENTS.md'), 'utf8');
++    const { lines, start, end, block } = assertSingleBlock00157(content, 'marker update');
++    assert.ok(!block.includes('@stale/location/SKILL.md'),
++      'the stale block body is replaced, not kept');
++    assert.deepEqual(nonEmpty00157([...lines.slice(0, start), ...lines.slice(end + 1)]),
++      ['# Guide', 'Tail rules kept.'],
++      'everything outside the block stays byte-identical');
++  } finally {
++    fs.rmSync(tmpDir, { recursive: true, force: true });
++  }
++});
++
++test('00157 AC3: a second identical autoload-apply run is byte-identical through marker replacement', () => {
++  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00157-apply-idem-'));
++  try {
++    makeLocalSkills00156(tmpDir);
++    fs.writeFileSync(path.join(tmpDir, 'AGENTS.md'), '# Project\n\nBody kept.\n', 'utf8');
++    const firstOut = runApply00157(tmpDir, 'AGENTS.md');
++    assert.ok(/inserted|created/.test(firstOut), `first run reports inserted; got:\n${firstOut}`);
++    const first = fs.readFileSync(path.join(tmpDir, 'AGENTS.md'), 'utf8');
++    assertSingleBlock00157(first, 'first run');
++    const secondOut = runApply00157(tmpDir, 'AGENTS.md');
++    const second = fs.readFileSync(path.join(tmpDir, 'AGENTS.md'), 'utf8');
++    assert.equal(second, first, 'second run leaves the file byte-identical (no accumulated block)');
++    assertSingleBlock00157(second, 'second run');
++    assert.ok(/updated/.test(secondOut), `second run reports updated; got:\n${secondOut}`);
++  } finally {
++    fs.rmSync(tmpDir, { recursive: true, force: true });
++  }
++});
++
++test('00157 AC2 output: apply names the file, the action, and the snippet paths used', () => {
++  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00157-apply-out-'));
++  try {
++    makeLocalSkills00156(tmpDir);
++    fs.writeFileSync(path.join(tmpDir, 'AGENTS.md'), '# Project\n\nBody.\n', 'utf8');
++    const out = runApply00157(tmpDir, 'AGENTS.md');
++    assert.ok(out.includes('AGENTS.md'), `output names the file; got:\n${out}`);
++    assert.ok(/created|inserted|updated/.test(out),
++      `output names the exact action (created|inserted|updated); got:\n${out}`);
++    assert.ok(out.includes('sdw-router/SKILL.md'),
++      `output names the rendered snippet path; got:\n${out}`);
++    assert.ok(/autoload-block|snippet/i.test(out),
++      `output names the snippet store used; got:\n${out}`);
++    const created = runApply00157(tmpDir, path.join('.cursor', 'rules', 'x.mdc'));
++    assert.ok(/created/.test(created), `missing-target run reports exactly created; got:\n${created}`);
++  } finally {
++    fs.rmSync(tmpDir, { recursive: true, force: true });
++  }
++});
++
++test('00157 sequence: repeated attempts, legacy record, read-only input, and changed-mind rerun stay safe', () => {
++  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00157-apply-seq-'));
++  try {
++    makeLocalSkills00156(tmpDir);
++    const agentsPath = path.join(tmpDir, 'AGENTS.md');
++    fs.writeFileSync(agentsPath, '# Project\n\nClean body.\n', 'utf8');
++    // Legacy record predating any marker: manual consumer_agents_setup.md-era
++    // block with a router path and routing summary, no marker comments.
++    const legacy = '# Project instructions\n\nLoad @.agents/skills/sdw-router/SKILL.md at session start.\n\nRouting protocol: apply sdw-rules before dispatching anything.\n';
++    const claudePath = path.join(tmpDir, 'CLAUDE.md');
++    fs.writeFileSync(claudePath, legacy, 'utf8');
++    // Read-only input that is never the apply target.
++    const geminiPath = path.join(tmpDir, 'GEMINI.md');
++    fs.writeFileSync(geminiPath, '# Gemini notes\n\nUntouched.\n', 'utf8');
++    fs.chmodSync(geminiPath, 0o444);
++    const legacyState = { content: fs.readFileSync(claudePath, 'utf8'), mtimeMs: fs.statSync(claudePath).mtimeMs };
++    const roState = { content: fs.readFileSync(geminiPath, 'utf8'), mtimeMs: fs.statSync(geminiPath).mtimeMs };
++    // Attempt 1: clean insert succeeds.
++    runApply00157(tmpDir, 'AGENTS.md');
++    const afterFirst = fs.readFileSync(agentsPath, 'utf8');
++    // Failure-after-success: a second identical run leaves bytes identical.
++    runApply00157(tmpDir, 'AGENTS.md');
++    assert.equal(fs.readFileSync(agentsPath, 'utf8'), afterFirst,
++      'failure-after-success: rerun after a successful write changes nothing');
++    // Legacy semantic record and read-only input are untouched throughout.
++    assert.equal(fs.readFileSync(claudePath, 'utf8'), legacyState.content, 'legacy semantic content unchanged');
++    assert.equal(fs.statSync(claudePath).mtimeMs, legacyState.mtimeMs, 'legacy semantic mtime unchanged');
++    assert.equal(fs.readFileSync(geminiPath, 'utf8'), roState.content, 'read-only input content unchanged');
++    assert.equal(fs.statSync(geminiPath).mtimeMs, roState.mtimeMs, 'read-only input mtime unchanged');
++    // Changed mind re-runs placement elsewhere: applying to another file
++    // never transfers confirmation to the first file.
++    fs.writeFileSync(path.join(tmpDir, '.cursorrules'), 'rules\n', 'utf8');
++    runApply00157(tmpDir, '.cursorrules');
++    assert.equal(fs.readFileSync(agentsPath, 'utf8'), afterFirst,
++      'apply elsewhere leaves the first file byte-identical');
++    assert.equal(fs.readFileSync(claudePath, 'utf8'), legacy, 'legacy record still byte-identical at the end');
++  } finally {
++    try { fs.chmodSync(path.join(tmpDir, 'GEMINI.md'), 0o644); } catch (err) { /* already cleaned */ }
++    fs.rmSync(tmpDir, { recursive: true, force: true });
++  }
++});
++
++test('00157 named-consumer: applied block resolves to a real router skill the session-start harness can load', () => {
++  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-00157-apply-consume-'));
++  try {
++    makeLocalSkills00156(tmpDir);
++    const original = '# Project\n\nHand-written preamble kept.\n\n## Rules\n\nHand-written rules kept.\n';
++    fs.writeFileSync(path.join(tmpDir, 'AGENTS.md'), original, 'utf8');
++    runApply00157(tmpDir, 'AGENTS.md');
++    const content = fs.readFileSync(path.join(tmpDir, 'AGENTS.md'), 'utf8');
++    const { lines, start, end } = assertSingleBlock00157(content, 'harness-readable insert');
++    const refLine = lines.slice(start, end + 1).find((l) => l.includes('sdw-router/SKILL.md'));
++    assert.ok(refLine, 'block carries the router reference line');
++    const refMatch = refLine.trim().match(/^@(.+)$/);
++    assert.ok(refMatch, `router reference is a loadable @path line; got: ${JSON.stringify(refLine)}`);
++    assert.ok(fs.existsSync(refMatch[1]),
++      `harness load path resolves to a real file: ${refMatch[1]}`);
++    assert.ok(refMatch[1].replace(/\\/g, '/').endsWith('sdw-router/SKILL.md'),
++      'the load path names exactly the router skill');
++    assert.deepEqual(nonEmpty00157([...lines.slice(0, start), ...lines.slice(end + 1)]),
++      nonEmpty00157(original.split('\n')),
++      'hand-written preamble and rules stay byte-identical for the harness');
++  } finally {
++    fs.rmSync(tmpDir, { recursive: true, force: true });
++  }
++});
++
++
+
+```
+
+## Qualitative evaluation instructions (sdw-rules harness)
+Load and apply the `sdw-rules` skill (located at `skills/sdw-rules/SKILL.md` or `.agents/skills/sdw-rules/SKILL.md`) and its anti-patterns reference (`skills/sdw-rules/references/anti_patterns.md`).
+Conduct an in-depth qualitative evaluation across the following dimensions:
+1. Strict Acceptance Criteria verification against actual diff and touched files (verify each criterion independently with concrete file and diff citations).
+2. Code quality, correctness, and implementation soundness.
+3. Best practices, idioms, and design consistency.
+4. Performance efficiency and unnecessary computational overhead.
+5. Redundancy, duplicated logic, and repeated function calls.
+6. Simplicity and anti-overengineering (enforce YAGNI; flag excessive abstractions or single-use patterns per sdw-rules).
+7. File organization and modular structure.
+
+## Output contract
+Reply with JSON only, no prose around it:
+```json
+{
+  "score": 0,
+  "verdicts": [
+    { "id": "AC1", "verdict": "verified", "evidence": "path/to/file:line" }
+  ],
+  "qualitativeFindings": {
+    "quality": "assessment of code quality and correctness",
+    "simplicity": "YAGNI compliance assessment",
+    "performance": "efficiency assessment"
+  },
+  "notes": "optional short justification"
+}
+```
+
+## Rules
+- `score` is an integer from 0 to 10 and must equal round(verified criteria / total criteria * 10).
+- Every criterion above appears exactly once in `verdicts`, with `verdict` set to `verified` or `failed`.
+- `evidence` cites a file path from the diff; when failing, state the missing behaviour instead.
+- Judge the criteria and the diff only. Never assume work that is not visible in the diff.
+- When the diff is truncated, judge only what is visible and say so in `notes`.

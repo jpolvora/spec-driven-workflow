@@ -1,0 +1,60 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": ["AC1", "AC2"],
+  "filesChanged": [
+    "skills/sdw-run/scripts/harness_adapters.cjs",
+    "skills/sdw-run/references/orchestrator_protocol.md"
+  ],
+  "tests": [
+    {
+      "name": "memo bootstrap/search before change (memo absent from Node 22 PATH; invoked via installed v26 path, not silently skipped)",
+      "status": "passed",
+      "command": "/home/jone/.nvm/versions/node/v26.14.0/bin/memo bootstrap && /home/jone/.nvm/versions/node/v26.14.0/bin/memo search \"harness adapters detectHarness\"",
+      "result": "exit 0; bootstrap brief returned 3 active decisions and no harness trap; search returned 'No matching records found'. Plain `memo` under nvm Node 22 was command-not-found, hence the absolute installed path."
+    },
+    {
+      "name": "red-phase focused run before implementation",
+      "status": "failed",
+      "command": "node --test tests/sdw_harness_adapters.test.cjs",
+      "result": "exit 1; 31 tests, 26 passed, 5 failed (intended TDD red: 00133 AC1 alias, AC1 cursor-sdk consumer, AC2 env markers, AC2 fs markers, reconciled 00091 AC3)"
+    },
+    {
+      "name": "syntax check of harness_adapters.cjs",
+      "status": "passed",
+      "command": "node --check skills/sdw-run/scripts/harness_adapters.cjs",
+      "result": "exit 0, no syntax errors (Node v22.23.5 via nvm use, NODE_TEST_CONTEXT unset)"
+    },
+    {
+      "name": "focused harness adapters suite after implementation",
+      "status": "passed",
+      "command": "node --test tests/sdw_harness_adapters.test.cjs",
+      "result": "exit 0; 31 tests, 31 passed, 0 failed"
+    },
+    {
+      "name": "related llm-config and effort suites sharing harness_adapters",
+      "status": "passed",
+      "command": "node --test tests/sdw_harness_adapters.test.cjs tests/sdw_llm_config.test.cjs tests/sdw_llm_config_production_wiring.test.cjs tests/sdw_llm_config_workflows.test.cjs tests/sdw_effort_xhigh_max_default.test.cjs",
+      "result": "exit 0; 77 tests, 77 passed, 0 failed"
+    },
+    {
+      "name": "differential corpus check old vs new detection (legacy logic reimplemented in /tmp/opencode/diffcheck.cjs)",
+      "status": "passed",
+      "command": "node /tmp/opencode/diffcheck.cjs",
+      "result": "exit 0; corpus=28 env cases, diffs=10, agreements=18. All 10 diffs are intended spec changes: 8 prefix/new-adapter expansions (ANTIGRAVITY_*, AGY_*, CLAUDE_*, CURSOR_SDK_*, CURSOR_*, GROK_*, OPENCODE_*, MUSE_*), cursor-over-opencode precedence, and cursor-sdk-over-cursor; every legacy exact-marker case agrees."
+    },
+    {
+      "name": "sdw-rules doctor",
+      "status": "passed",
+      "command": "node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "exit 0; 15 skills verified with 0 violations"
+    },
+    {
+      "name": "full suite before reporting",
+      "status": "passed",
+      "command": "npm test",
+      "result": "exit 0; 1448 tests, 1447 passed, 1 skipped, 0 failed (Node v22.23.5 via nvm use)"
+    }
+  ],
+  "summary": "Replaced ad-hoc detection in harness_adapters.cjs with one declarative ADAPTER_REGISTRY in precedence order (antigravity>dsh>claude-code>cursor-sdk>cursor>opencode>muse>generic) driving VALID_ADAPTERS (auto+canonical+aliases), alias resolution (agy, deepseek-harness, claude, cursor-sdk-engine, cursor-cli, grok, opencode2, meta-muse, unknown), prefix/fs detection (incl. dsh DSH_HOME/~/.dsh/profiles and muse MUSE_*/$XDG_CONFIG_HOME/muse/~/.config/muse, with CURSOR_SDK_* excluded from cursor), and new muse (muse exec --model/--reasoning-effort, cli) and cursor-sdk (instruction-mode, generic envelope shape) emitters; unregistered names keep the exact warning-to-generic fallback, and orchestrator_protocol.md section 11 documents the same table. Invariants considered: legacy canonical ids and command shapes preserved (agy -p, dsh headless, claude -p, agent -p --trust --force, opencode run, generic instruction), detection stays a pure function of passed env/homedir with unchanged homedir resolution, and deliberate changes are limited to prefix markers, dsh DSH_HOME/fs markers, muse/cursor-sdk additions, and cursor-over-opencode precedence. Sibling writers/consumers checked by grep: sdw_run.cjs formatDispatch call sites (dispatchNextTask and resume, envelope shape unchanged for legacy adapters), sdw_config.cjs allowedAdapters enum and both config.schema.json copies (AC6-owned, left untouched), and .github/workflows/agentic-code-review.yml (already names cursor-sdk via SDW_CODE_REVIEW_ENGINE, unchanged); differential corpus diff count is 10 diffs / 28 cases, all intended, 18 agreements."
+}

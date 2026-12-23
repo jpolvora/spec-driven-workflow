@@ -1,0 +1,48 @@
+{
+  "passed": true,
+  "blockingCount": 0,
+  "findings": [
+    {
+      "id": "CR-004",
+      "defectClass": "silent-input-shape-mismatch",
+      "file": "skills/sdw-spec/scripts/spec_creator.cjs",
+      "line": 488,
+      "evidence": "Round-1 CR-001 is fixed for a bare candidate object: `--candidate <path>` is parsed (sdw_spec.cjs:66-67), read and JSON-parsed (sdw_spec.cjs:270-272), and its hints reach the lift through `candidateHints` (spec_creator.cjs:488-490); the CLI-layer test writes exactly that shape. However the only artifact sdw-retro emits is `<runId>.retro.json`, whose candidates live in a `candidates` array (skills/sdw-retro/references/retro_protocol.md:183), and `validate_candidates.cjs --input` explicitly accepts that report shape. `candidateHints.invariantsTouched`/`candidateHints.knownConsumers` are read only at the top level, so passing the real retro report (or an array of candidates) is a silent no-op: measured on a fresh workspace, `sdw-spec import --candidate <runId>.retro.json` exits 0 and writes the spec with no hint lines and no warning, so the retro evidence AC5 exists to preserve is dropped without a signal. The docs name the flag but never the accepted shape (skills/sdw-spec/SKILL.md:28 says 'retro candidate JSON'; skills/sdw-retro/references/candidate_contract.md:30 says import lifts the hints without naming the input).",
+      "suggestedFix": "In cmdImport (sdw_spec.cjs:270) or importRemoteSpec (spec_creator.cjs:488), accept a bare candidate, an array of candidates, or a `{ candidates: [...] }` report; select the sole candidate or merge hints, and fail with a named error when several candidates carry conflicting hints. Document the accepted shape next to `--candidate` in skills/sdw-spec/SKILL.md and skills/sdw-retro/references/candidate_contract.md.",
+      "otherLocations": [
+        "skills/sdw-spec/scripts/sdw_spec.cjs:270",
+        "skills/sdw-retro/references/retro_protocol.md:183",
+        "skills/sdw-retro/references/candidate_contract.md:30"
+      ],
+      "severity": "info"
+    },
+    {
+      "id": "CR-005",
+      "defectClass": "sibling-check-divergence",
+      "file": "skills/sdw-rules/scripts/sdw_rules.cjs",
+      "line": 252,
+      "evidence": "The CR-003 fix copies the validate gate's applicability signal into audit-spec, but check 4 only tests heading presence (sdw_rules.cjs:253-263) and body emptiness or a bare n/a/tbd (sdw_rules.cjs:264-271). It does not reuse the new scaffold signal that CR-002 added to validate (`invariants-scaffold`, validate_spec.cjs:311-333), so the two commands now disagree on the same file: a freshly imported, untouched scaffold yields `WARN: ... untouched import scaffold prompts` from `validate_spec.cjs --mode=authoring` and `{\"passed\": true, \"findingsCount\": 0}` from `sdw-rules audit-spec`. The applicability keyword regexes are also duplicated rather than shared (sdw_rules.cjs:249-251 vs validate_spec.cjs:284-289), so the two gates can drift independently. No test asserts the scaffold case for audit-spec (tests/sdw_fix_round1_cli_wiring.test.cjs:210-258 covers missing, present, and local only).",
+      "suggestedFix": "Export `invariantsWarnings` from validate_spec.cjs and push those entries as audit-spec warning findings for the same applicability condition (or drop the duplicated applicability expression in favor of the exported predicate), then add an audit-spec case asserting an untouched imported scaffold is reported while `passed` stays true.",
+      "otherLocations": [
+        "skills/sdw-spec/scripts/validate_spec.cjs:311",
+        "skills/sdw-spec/scripts/validate_spec.cjs:284",
+        "tests/sdw_fix_round1_cli_wiring.test.cjs:229"
+      ],
+      "severity": "info"
+    },
+    {
+      "id": "CR-006",
+      "defectClass": "docs-not-synced-with-behavior",
+      "file": "FEATURES.md",
+      "line": 47,
+      "evidence": "AC6 requires FEATURES.md to be updated when behavior changes. The round-1 fix changed user-facing behavior: `sdw-spec import` gained `--candidate`, repeatable `--invariants-touched` and `--known-consumers`, and authoring validation now reports `invariants-scaffold`. FEATURES.md still describes the importer and the validator without those flags or the scaffold warning (FEATURES.md:47 and FEATURES.md:52 are unchanged by commit 050c43e), and docs/index.html embeds SKILL.md only, so the gap is not covered elsewhere.",
+      "suggestedFix": "Extend the `Unified SCM Tracker Importer` bullet with the three import flags and extend the `Automated Validation Gates` bullet with the `invariants-scaffold` warning, keeping the existing wording unchanged.",
+      "otherLocations": [
+        "FEATURES.md:52",
+        "skills/sdw-spec/SKILL.md:28"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Round 2 passes with no blocking findings: round-1 CR-001 (CLI reachability of retro hints), CR-002 (scaffold boilerplate counted as facts), and CR-003 (audit-spec applicability) are each fixed and covered by tests/sdw_fix_round1_cli_wiring.test.cjs; AC1-AC6 remain satisfied. Three info follow-ups: CR-004, `--candidate` silently ignores the `<runId>.retro.json` report shape retro actually emits (measured: exit 0, zero hints lifted); CR-005, `sdw-rules audit-spec` mirrors validate's applicability and presence checks but not the new `invariants-scaffold` signal (measured: validate warns, audit reports zero findings on the same untouched scaffold); CR-006, FEATURES.md not updated for the round-1 import flags and scaffold warning (AC6 doc-consistency). Verified with Node 22.23.5: focused suites 66/66 pass; full `npm test` 1076 tests, 1075 pass, 0 fail, 1 skipped; `sdw-rules doctor` passes 15 skills/0 violations; authoring validation of every `.sdw/specs/*.md` (index and constitution excluded) exits 0; docs/index.html island is byte-identical to skills/sdw-spec/SKILL.md."
+}

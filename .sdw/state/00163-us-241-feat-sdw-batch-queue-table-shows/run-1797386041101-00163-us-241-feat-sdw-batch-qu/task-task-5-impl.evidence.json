@@ -1,0 +1,48 @@
+{
+  "taskId": "task-5-impl",
+  "status": "success",
+  "acIds": ["AC7"],
+  "filesChanged": [
+    "skills/sdw-batch/scripts/batch_queue.cjs",
+    "skills/sdw-batch/scripts/sdw_batch.cjs"
+  ],
+  "tests": [
+    {
+      "name": "00163 AC7 focused suite (pre-change baseline)",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test --test-name-pattern \"00163 AC7\" tests/sdw_batch.test.cjs",
+      "result": "exit 0; 5 pass, 0 fail (AC7 already green via JSON.stringify(parsed) on saveManifest-formatted files)"
+    },
+    {
+      "name": "Syntax check both changed scripts",
+      "status": "passed",
+      "command": "node --check skills/sdw-batch/scripts/batch_queue.cjs && node --check skills/sdw-batch/scripts/sdw_batch.cjs",
+      "result": "exit 0"
+    },
+    {
+      "name": "00163 AC7 focused suite (post-change, after patch restore)",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test --test-name-pattern \"00163 AC7\" tests/sdw_batch.test.cjs",
+      "result": "exit 0; 5 pass, 0 fail"
+    },
+    {
+      "name": "Manual non-canonical raw-bytes check (/tmp/opencode/ac7-manual-check.cjs)",
+      "status": "passed",
+      "command": "node /tmp/opencode/ac7-manual-check.cjs",
+      "result": "exit 0; MANUAL PASS: status 0, stdout byte-identical to a compact/reordered stored manifest, stderr empty, startedAt/endedAt verbatim (old parse+restringify path would reformat this file)"
+    },
+    {
+      "name": "Full sdw_batch.test.cjs (post-change)",
+      "status": "failed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_batch.test.cjs",
+      "result": "exit 1; 76 tests, 62 pass, 14 fail; all 14 failures are the pre-existing superseded 00146 Duration/table pins not assigned to this task"
+    },
+    {
+      "name": "Full sdw_batch.test.cjs baseline (patch temporarily reverted, then restored)",
+      "status": "failed",
+      "command": "git diff > /tmp/opencode/ac7-task5.patch; git checkout -- skills/sdw-batch/scripts/batch_queue.cjs skills/sdw-batch/scripts/sdw_batch.cjs; node --test tests/sdw_batch.test.cjs; git apply /tmp/opencode/ac7-task5.patch",
+      "result": "exit 1; identical 76 tests, 62 pass, 14 fail baseline; differential diff count vs post-change = 0 (no regression, no newly-green pins claimed)"
+    }
+  ],
+  "summary": "AC7: `status --json` now prints the stored manifest bytes verbatim instead of re-stringifying the parsed object. Added findManifestFile/loadManifestRaw in batch_queue.cjs (loadManifest refactored onto the same discovery, parsed behavior unchanged) and made the sdw_batch.cjs status --json branch read raw bytes, JSON.parse-validate them (preserving the corrupt-manifest error path), and console.log them with one stored trailing newline stripped (console.log re-adds it); USAGE now reads 'Print the raw manifest file unchanged as JSON'. Invariants considered: raw passthrough covers queue+item startedAt/endedAt and every other field unchanged, legacy manifests print raw with no fabricated stamps, repeated calls write/touch nothing, unknown batchId/no-manifest behavior unchanged, human formatStatus path untouched. Sibling writers checked by sweep: saveManifest is the only manifest writer (createManifest, executeQueue, finishFailure, resumeBatch paths); loadManifest/loadManifestRaw consumers are sdw_batch.cjs status and resumeBatch; discovery stays newest batch-*.json by mtime and timestamps never reorder or select. Differential: full-file baseline vs post-change both 62 pass/14 superseded-pin failures, diff count 0; manual compact-manifest byte check passes."
+}

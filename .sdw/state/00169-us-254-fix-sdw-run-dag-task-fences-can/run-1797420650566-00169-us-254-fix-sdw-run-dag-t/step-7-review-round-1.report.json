@@ -1,0 +1,62 @@
+{
+  "passed": false,
+  "blockingCount": 1,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "state-transition-consistency",
+      "file": "skills/sdw-run/scripts/sdw_run.cjs",
+      "line": 4783,
+      "evidence": "A rejected task finish writes rejection markers onto the task record: writeSetViolations at line 4560 and exactFileFlags at line 4612 (each forcing status to 'dispatched'). When the corrected retry succeeds, the completion assignment at line 4783 spreads the existing record `...(state.steps[4].tasks[taskId] || {})` and overwrites only status/evidence fields; it never deletes writeSetViolations or exactFileFlags. A task that finishes with status 'completed' after a waived retry therefore still carries exactFileFlags claiming Exact files were 'neither changed nor waived', contradicting its completed state and the spec invariant that a recorded waiver applies to every later attempt (spec line 110). No test covers a successful waived retry; the three AC3 tests in tests/sdw_00169_task_write_set.test.cjs cover only repeated rejections.",
+      "suggestedFix": "-  state.steps[4].tasks[taskId] = {\n-    ...(state.steps[4].tasks[taskId] || {}),\n+  const previousTaskRecord = state.steps[4].tasks[taskId] || {};\n+  delete previousTaskRecord.writeSetViolations;\n+  delete previousTaskRecord.exactFileFlags;\n+  state.steps[4].tasks[taskId] = {\n+    ...previousTaskRecord,",
+      "otherLocations": [
+        "skills/sdw-run/scripts/sdw_run.cjs:4560",
+        "skills/sdw-run/scripts/sdw_run.cjs:4612",
+        "tests/sdw_00169_task_write_set.test.cjs:1369"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "dead-code-incomplete-ac2-surface",
+      "file": "skills/sdw-run/scripts/dag_planner.cjs",
+      "line": 618,
+      "evidence": "collectWaivers(opts.exactFileWaivers) and collectWaivers(opts.waivers) can never populate waiverMap in a real run: every generateDagPlan call (sdw_run.cjs:2144, :2168, and dag preview at :5086) passes a literal options object with no waiver keys, and nothing writes state.exactFileCoverage anywhere (grep finds only the local binding at dag_planner.cjs:632). Consequently exactFileCoverage.advisories stays [] (line 636) and no coverage row can have status 'waived' or a waiverReason; only the fail-closed 'exact-files-uncovered' refusal is live. AC2's 'record it waived with a reason' and 'blocking advisory' outcomes are unreachable, and the only task-finish waivers (sdw_run.cjs:4593-4594) are worker-supplied evidence, contrary to the spec's 'waivers come only from Step 3 artifact/state' and 'a worker cannot waive its own fence' (spec lines 51-52). AC2 is still met through refusal, so this is non-blocking dead code plus a spec-intent gap.",
+      "suggestedFix": "Either pass recorded Step 3 waivers into generateDagPlan and persist them to state.exactFileCoverage (and populate advisories), or remove the unreachable waiver/advisory branches and document refusal as the sole AC2 posture.",
+      "otherLocations": [
+        "skills/sdw-run/scripts/sdw_run.cjs:2144",
+        "skills/sdw-run/scripts/sdw_run.cjs:2168",
+        "skills/sdw-run/scripts/sdw_run.cjs:5086",
+        "skills/sdw-run/scripts/dag_planner.cjs:636"
+      ],
+      "severity": "info"
+    },
+    {
+      "id": "CR-003",
+      "defectClass": "observability-gap",
+      "file": "skills/sdw-run/scripts/sdw_run.cjs",
+      "line": 1434,
+      "evidence": "On an 'exact-files-uncovered' refusal, refuseDagPlan stores the whole plan (including exactFileCoverage) into step 3 state but never calls artifactWriter.writeStep3Artifact, so the coverage table is absent from the run artifacts. The spec's Ordered step 2 asks for the coverage table in both run state and the Step 3 artifact (spec line 82); only the complete-coverage path writes the artifact (sdw_run.cjs:2152), and the new artifact test (tests/sdw_00169_dag_config_fixture.test.cjs:979) covers only that happy path. Impact is low because refusal is consistent with the pre-existing cap/missing-target refusals (also artifact-free) and AC2 accepts refusal, but the artifact-backed coverage view the spec promises does not exist for the fail-closed case.",
+      "suggestedFix": "In refuseDagPlan, when plan.exactFileCoverage exists, call writeStep3Artifact with the refused plan so the coverage table is persisted, then record the returned artifact path on the failed step.",
+      "otherLocations": [
+        "skills/sdw-run/scripts/sdw_run.cjs:2152",
+        "skills/sdw-run/scripts/artifact_writer.cjs:163"
+      ],
+      "severity": "info"
+    },
+    {
+      "id": "CR-004",
+      "defectClass": "test-tautology",
+      "file": "tests/sdw_00169_dag_config_fixture.test.cjs",
+      "line": 1059,
+      "evidence": "The test 'AC4: the 00116 AC8 sync invariant passes for the fixture once the dag template value is written' writes the identical schemaText byte string into both schema files (lines 1059-1060) and then asserts they are byte-identical (line 1065); it also checks its own constructed config keys against its own constructed schema properties. No production code or the real 00116 AC8 assertion (tests/sdw_fault_injection_governance.test.cjs:82) is exercised, so the assertion is true by construction and cannot detect a real schema/template drift regression. The other AC4 tests in the file do exercise the real planner, so this affects only the sync sub-claim.",
+      "suggestedFix": "Build a fixture config and a single schema, then run the actual 00116 AC8 checker (or extract and import that assertion) on them; assert its verdict instead of re-implementing the invariant with self-generated data.",
+      "otherLocations": [
+        "tests/sdw_00169_dag_config_fixture.test.cjs:1065",
+        "tests/sdw_fault_injection_governance.test.cjs:82"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "AC1/3/4/5 functionally met: write-fence wording and role segregation preserved, Step 3 fail-closed coverage and task-finish write-set gate work, full suite 2203 pass/1 skip, spec validate and rules doctor exit 0. One blocking state-consistency defect (CR-001): completed task records retain exactFileFlags/writeSetViolations from an earlier rejected attempt after a successful waived retry. Three non-blocking gaps: Step 3 waiver/advisory branches are unreachable (CR-002), an 'exact-files-uncovered' refusal records coverage in state but writes no Step 3 artifact (CR-003), and the AC4 sync-invariant test is a tautology (CR-004)."
+}

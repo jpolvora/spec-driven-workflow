@@ -1,0 +1,45 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3"],
+  "filesChanged": ["skills/sdw-run/scripts/implementation_runner.cjs"],
+  "tests": [
+    {
+      "name": "TDD red: 00126 US-185 focused tests before fix",
+      "status": "failed",
+      "command": "nvm use; unset NODE_TEST_CONTEXT; node --test --test-name-pattern=\"00126 US-185\" tests/sdw_step_artifacts.test.cjs",
+      "result": "exit non-zero: 1 pass (AC3), 2 fail (AC1, AC2) as expected for TDD red"
+    },
+    {
+      "name": "00126 US-185 AC1-AC3 focused tests after fix",
+      "status": "passed",
+      "command": "nvm use; unset NODE_TEST_CONTEXT; node --check skills/sdw-run/scripts/implementation_runner.cjs && node --test --test-name-pattern=\"00126 US-185\" tests/sdw_step_artifacts.test.cjs",
+      "result": "exit 0: 3 pass, 0 fail"
+    },
+    {
+      "name": "Full sdw_step_artifacts test file",
+      "status": "passed",
+      "command": "nvm use; unset NODE_TEST_CONTEXT; node --test tests/sdw_step_artifacts.test.cjs",
+      "result": "exit 0: 8 pass, 0 fail"
+    },
+    {
+      "name": "Full test suite before reporting",
+      "status": "passed",
+      "command": "nvm use; unset NODE_TEST_CONTEXT; npm test",
+      "result": "exit 0: 1384 pass, 0 fail, 1 skipped (1385 tests)"
+    },
+    {
+      "name": "Differential corpus over in-repo spec slugs",
+      "status": "passed",
+      "command": "node -e script deriving leading numeric segment for all .sdw/specs/*.md slugs (excluding index.specs.md)",
+      "result": "exit 0: 113 spec files (112 numeric-prefixed, 1 bare), diffCount 0; edge cases us-185-x, 123abc, empty render bare task id, 00124 and 9-x render prefixed"
+    },
+    {
+      "name": "memo bootstrap/search",
+      "status": "skipped",
+      "command": "which memo",
+      "result": "memo absent from PATH; recorded skip per worker environment block, no silent skip"
+    }
+  ],
+  "summary": "Derive displayTaskId in renderTaskPrompt from the leading numeric segment of specSlug (regex ^(\\d+)(?:-|$)) and use it only for the prompt heading and Task ID field; bare canonical task.id is used when no leading numeric segment exists so no undefined-/leading-dash prefix appears. Invariants/sibling writers checked: canonical surfaces left unchanged in implementation_runner.cjs (prompt/evidence filenames task-${task.id}.* lines 50-51, evidence taskId line 253, task finish --task ${task.id} line 286, SDW_TASK_ID line 686, worktree/branch/commit ids, abandonment matching), run state taskStates keyed by bare id, and artifact_writer.cjs Context Prompt heading left for the AC5-owning task (not touched, AC5 not claimed). Differential diff count: 0 over 113 in-repo spec slugs."
+}

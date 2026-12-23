@@ -1,0 +1,20 @@
+{
+  "modifiedFiles": [
+    "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+    "tests/sdw_ship_pr_merge_settle.test.cjs"
+  ],
+  "findingsFixed": [
+    "CR-201",
+    "CR-202",
+    "CR-203"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; node --test tests/sdw_ship_pr_merge_settle.test.cjs",
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; node --test tests/sdw_ship_pr.test.cjs tests/sdw_ship_pr_convergence_checks.test.cjs",
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; npm test"
+    ]
+  },
+  "summary": "Fixed the ADO empty-policy merge settlement, the merge attempted audit flag, and the awaiting_merge Step 8 verdict in sdw-ship-pr, with ADO regression tests covering all three findings."
+}

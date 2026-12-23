@@ -1,0 +1,6 @@
+- AC1: The system shall seed and schema-validate `autoCleanUpFeatureBranchesAfterMergedPR` defaulting to `false` in `sdw-config` defaults, `.sdw/config.json`, and `.sdw/config.schema.json`, with doctor/config sync checks passing.
+- AC2: The system shall keep post-merge behavior byte-identical to today with no branch deletion attempted when the option is `false` or absent.
+- AC3: The system shall delete the remote and local PR head feature branches and record the outcome when the option is `true`, after observed `MERGED` plus successful branch sync.
+- AC4: The system shall never delete protected refs (`develop`, `main`, `master`, `staging`, configured work/integration branches, default branch, `release/*`, `hotfix/*`) under any configuration, proven by tests per protected name.
+- AC5: The system shall not run cleanup when the PR is open, closed-unmerged, still `awaiting_merge`, or branch sync failed/blocked, and shall warn without failing delivery when cleanup after merge fails.
+- AC6: The system shall delete nothing in dry-run and report intended deletions, and shall pass the full test suite (`npm test` on Node 22).

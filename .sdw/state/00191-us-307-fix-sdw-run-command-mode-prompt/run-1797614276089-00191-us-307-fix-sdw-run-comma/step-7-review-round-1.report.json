@@ -1,0 +1,6 @@
+{
+  "passed": true,
+  "blockingCount": 0,
+  "findings": [],
+  "summary": "Reviewed the 00191 change: applyCommandModeReportContract now fails closed on missing anchors, renders command-mode wording byte-for-byte, and leaves subagent/legacy modes unchanged. Full npm test passed on Node 22 (2434 pass, 1 skip). No defects found."
+}

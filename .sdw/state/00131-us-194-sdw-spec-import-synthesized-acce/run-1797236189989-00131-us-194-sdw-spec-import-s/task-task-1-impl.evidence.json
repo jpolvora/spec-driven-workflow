@@ -1,0 +1,54 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3", "AC4"],
+  "filesChanged": [
+    "skills/sdw-spec/scripts/spec_creator.cjs",
+    "skills/sdw-spec/references/spec_standard.md"
+  ],
+  "tests": [
+    {
+      "name": "syntax check spec_creator.cjs",
+      "status": "passed",
+      "command": "node --check skills/sdw-spec/scripts/spec_creator.cjs (Node v22.23.5 via nvm use, NODE_TEST_CONTEXT unset)",
+      "result": "exit 0; syntax ok"
+    },
+    {
+      "name": "00131 assigned suite (AC1-AC4, CLI surfaces, input rejection)",
+      "status": "passed",
+      "command": "node --test tests/sdw_spec_prepare_authoring_split.test.cjs",
+      "result": "exit 0; 11 pass, 0 fail"
+    },
+    {
+      "name": "updated sibling suites (sdw_spec, invariants brief quality, fixer retro hints, scm provider)",
+      "status": "passed",
+      "command": "node --test tests/sdw_spec.test.cjs tests/sdw_invariants_brief_quality.test.cjs tests/sdw_fixer_reaudit_retro_hints.test.cjs tests/sdw_scm_provider.test.cjs",
+      "result": "exit 0; 74 pass, 0 fail"
+    },
+    {
+      "name": "differential corpus over in-repo Acceptance sketches",
+      "status": "passed",
+      "command": "node /tmp/opencode/differential_00131.cjs (feeds each .sdw/specs Acceptance sketch through synthesizeCanonicalSpec and compares)",
+      "result": "exit 0; 5 specs, 31 items, diffs=0, no fabricated AC lines"
+    },
+    {
+      "name": "memo recall search",
+      "status": "passed",
+      "command": "memo search \"spec import Acceptance sketch refine authoring\"",
+      "result": "exit 0; no matching records found"
+    },
+    {
+      "name": "stale sibling suite sdw_fix_round1_cli_wiring",
+      "status": "failed",
+      "command": "node --test tests/sdw_fix_round1_cli_wiring.test.cjs",
+      "result": "exit 1; 5 pass, 1 fail at line 111: asserts a freshly imported spec passes authoring validation (old synthesized-AC assumption that task-1-test did not update; test files are out of scope for this task)"
+    },
+    {
+      "name": "full suite (npm test)",
+      "status": "failed",
+      "command": "npm test (Node v22.23.5 via nvm use, NODE_TEST_CONTEXT unset)",
+      "result": "exit non-zero; 1442 tests: 1440 pass, 1 fail (the stale sdw_fix_round1 line 111 assertion), 1 skipped"
+    }
+  ],
+  "summary": "spec_creator.cjs preparation now preserves each source checklist item verbatim (list markers only stripped; bare checkbox text kept) in a new ## Acceptance sketch section with no synthesized AC lines: toEarsCriterion and both fabricated defaults (template fallback and import no-checklist shall line) are removed, the ## Acceptance Criteria section is left empty, and createNewSpec/importRemoteSpec register validation FAIL so PASS is earned only after refine authoring passes validate_spec --mode=authoring (sync recomputes it); spec_standard.md now instructs the host agent to dispatch a fresh authoring subagent using the llmConfig refine model, pointed at references/spec_standard.md, the prepared file, and the source. Invariants considered: verbatim text and checklist order, no fabricated criteria or defaults, FAIL-until-authoring-validation, deterministic byte-identical re-import, forward-only effect on legacy specs. Sibling writers checked: spec_sync.syncIndex and spec_index.scanSpecsDir/registerSpec and spec_creator.createSpecRevision (all gate PASS on validateFile authoring; registerSpec defaults PASS only when validation is omitted, which preparation never does now), plus consumers sdw_spec cmdNew/cmdImport and the validate_spec EARS gate. Differential corpus diff count: 0 (5 in-repo specs, 31 sketch items). Blocker for the full suite only: tests/sdw_fix_round1_cli_wiring.test.cjs:111 still encodes the old synthesized-AC expectation and needs a test-side update outside this task's scope fence."
+}

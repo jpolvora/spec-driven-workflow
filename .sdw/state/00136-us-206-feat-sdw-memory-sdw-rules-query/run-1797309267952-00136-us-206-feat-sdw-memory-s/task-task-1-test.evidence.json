@@ -1,0 +1,27 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": [
+    "AC1",
+    "AC2",
+    "AC3"
+  ],
+  "filesChanged": [
+    "tests/sdw_memory_constitution_query.test.cjs"
+  ],
+  "tests": [
+    {
+      "name": "00136 constitution query tests (TDD red, focused)",
+      "status": "failed",
+      "command": "PATH=$HOME/.nvm/versions/node/v22.23.5/bin:$PATH; unset NODE_TEST_CONTEXT; node --test tests/sdw_memory_constitution_query.test.cjs",
+      "result": "exit 1; Node v22.23.5; 10 tests, 0 pass, 10 fail, 0 skipped. Expected red at test-authoring stage: unknown backend \"constitution\", no constitution hints in auto discovery, no constitution:consult-skipped source, and sdw-spec Step 2 has no sdw-memory constitution consult."
+    },
+    {
+      "name": "full suite before reporting",
+      "status": "failed",
+      "command": "PATH=$HOME/.nvm/versions/node/v22.23.5/bin:$PATH; unset NODE_TEST_CONTEXT; npm test",
+      "result": "exit 1; 1575 tests, 1564 pass, 10 fail, 1 skipped. The 10 failures are exactly the new red 00136 tests; no other test regressed."
+    }
+  ],
+  "summary": "Authored 10 failing tests in tests/sdw_memory_constitution_query.test.cjs strictly asserting AC1 (explicit constitution backend and auto discovery return hints with exact area and source-file provenance, including touched-path and legacy inline-router queries), AC2 (disabled, missing, unreadable, and backend-disabled constitution report exactly constitution:consult-skipped with exactly empty hints and CLI exit 0, including a missing-to-present-to-removed repeated-attempt sequence), and AC3 (authoring consult for a new spec in the existing sdw-memory area surfaces constitution current-state plus delivered history, and sdw-spec SKILL.md Step 2 instructs the sdw-memory constitution consult before its Done-when gate). No production code modified."
+}

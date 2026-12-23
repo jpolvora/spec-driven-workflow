@@ -1,0 +1,304 @@
+{
+  "runId": "run-1797126580323-00102-us-132-review-fix-fence-",
+  "specSlug": "00102-us-132-review-fix-fence-rejects-regress",
+  "status": "completed",
+  "statePath": ".sdw/state/run-1797126580323-00102-us-132-review-fix-fence-.state.json",
+  "artifactsDir": ".sdw/state/00102-us-132-review-fix-fence-rejects-regress/run-1797126580323-00102-us-132-review-fix-fence-",
+  "generatedAt": "2026-12-13T02:01:30.311Z",
+  "transcriptMode": "host",
+  "inputs": [
+    ".sdw/state/00102-us-132-review-fix-fence-rejects-regress/run-1797126580323-00102-us-132-review-fix-fence-/00102-us-132-review-fix-fence-rejects-regress-step-2.md",
+    ".sdw/state/00102-us-132-review-fix-fence-rejects-regress/run-1797126580323-00102-us-132-review-fix-fence-/00102-us-132-review-fix-fence-rejects-regress-step-3.md",
+    ".sdw/state/00102-us-132-review-fix-fence-rejects-regress/run-1797126580323-00102-us-132-review-fix-fence-/00102-us-132-review-fix-fence-rejects-regress-step-5.md",
+    ".sdw/state/00102-us-132-review-fix-fence-rejects-regress/run-1797126580323-00102-us-132-review-fix-fence-/task-task-1-test.prompt.md",
+    ".sdw/state/00102-us-132-review-fix-fence-rejects-regress/run-1797126580323-00102-us-132-review-fix-fence-/task-task-1-test.evidence.json",
+    ".sdw/state/00102-us-132-review-fix-fence-rejects-regress/run-1797126580323-00102-us-132-review-fix-fence-/task-task-1-impl.prompt.md",
+    ".sdw/state/00102-us-132-review-fix-fence-rejects-regress/run-1797126580323-00102-us-132-review-fix-fence-/task-task-1-impl.evidence.json",
+    ".sdw/state/00102-us-132-review-fix-fence-rejects-regress/run-1797126580323-00102-us-132-review-fix-fence-/step-5-judge.prompt.md",
+    ".sdw/state/00102-us-132-review-fix-fence-rejects-regress/run-1797126580323-00102-us-132-review-fix-fence-/step-5-judge.verdict.json"
+  ],
+  "transcripts": [],
+  "excludedInputs": [],
+  "artifacts": [
+    {
+      "path": ".sdw/state/00102-us-132-review-fix-fence-rejects-regress/run-1797126580323-00102-us-132-review-fix-fence-/00102-us-132-review-fix-fence-rejects-regress-step-2.md",
+      "expectedBy": "steps.2.artifact",
+      "exists": true,
+      "bytes": 4835,
+      "lines": 110
+    },
+    {
+      "path": ".sdw/state/00102-us-132-review-fix-fence-rejects-regress/run-1797126580323-00102-us-132-review-fix-fence-/00102-us-132-review-fix-fence-rejects-regress-step-3.md",
+      "expectedBy": "steps.3.artifact",
+      "exists": true,
+      "bytes": 2366,
+      "lines": 50
+    },
+    {
+      "path": ".sdw/state/00102-us-132-review-fix-fence-rejects-regress/run-1797126580323-00102-us-132-review-fix-fence-/00102-us-132-review-fix-fence-rejects-regress-step-5.md",
+      "expectedBy": "steps.5.artifact",
+      "exists": true,
+      "bytes": 1357,
+      "lines": 41
+    },
+    {
+      "path": ".sdw/state/00102-us-132-review-fix-fence-rejects-regress/run-1797126580323-00102-us-132-review-fix-fence-/task-task-1-test.prompt.md",
+      "expectedBy": "steps.4.tasks.task-1-test.promptPath",
+      "exists": true,
+      "bytes": 6084,
+      "lines": 100
+    },
+    {
+      "path": ".sdw/state/00102-us-132-review-fix-fence-rejects-regress/run-1797126580323-00102-us-132-review-fix-fence-/task-task-1-test.evidence.json",
+      "expectedBy": "steps.4.tasks.task-1-test.evidencePath",
+      "exists": true,
+      "bytes": 1652,
+      "lines": 26
+    },
+    {
+      "path": ".sdw/state/00102-us-132-review-fix-fence-rejects-regress/run-1797126580323-00102-us-132-review-fix-fence-/task-task-1-impl.prompt.md",
+      "expectedBy": "steps.4.tasks.task-1-impl.promptPath",
+      "exists": true,
+      "bytes": 6940,
+      "lines": 103
+    },
+    {
+      "path": ".sdw/state/00102-us-132-review-fix-fence-rejects-regress/run-1797126580323-00102-us-132-review-fix-fence-/task-task-1-impl.evidence.json",
+      "expectedBy": "steps.4.tasks.task-1-impl.evidencePath",
+      "exists": true,
+      "bytes": 1333,
+      "lines": 33
+    },
+    {
+      "path": ".sdw/state/00102-us-132-review-fix-fence-rejects-regress/run-1797126580323-00102-us-132-review-fix-fence-/step-5-judge.prompt.md",
+      "expectedBy": "steps.5.output.judgePromptPath",
+      "exists": true,
+      "bytes": 12711,
+      "lines": 298
+    },
+    {
+      "path": ".sdw/state/00102-us-132-review-fix-fence-rejects-regress/run-1797126580323-00102-us-132-review-fix-fence-/step-5-judge.verdict.json",
+      "expectedBy": "steps.5.output.judgeVerdictPath",
+      "exists": true,
+      "bytes": 887,
+      "lines": 1
+    }
+  ],
+  "inspection": {
+    "artifacts": [
+      {
+        "path": ".sdw/state/00102-us-132-review-fix-fence-rejects-regress/run-1797126580323-00102-us-132-review-fix-fence-/00102-us-132-review-fix-fence-rejects-regress-step-2.md",
+        "expectedBy": "steps.2.artifact",
+        "exists": true,
+        "bytes": 4835,
+        "lines": 110
+      },
+      {
+        "path": ".sdw/state/00102-us-132-review-fix-fence-rejects-regress/run-1797126580323-00102-us-132-review-fix-fence-/00102-us-132-review-fix-fence-rejects-regress-step-3.md",
+        "expectedBy": "steps.3.artifact",
+        "exists": true,
+        "bytes": 2366,
+        "lines": 50
+      },
+      {
+        "path": ".sdw/state/00102-us-132-review-fix-fence-rejects-regress/run-1797126580323-00102-us-132-review-fix-fence-/00102-us-132-review-fix-fence-rejects-regress-step-5.md",
+        "expectedBy": "steps.5.artifact",
+        "exists": true,
+        "bytes": 1357,
+        "lines": 41
+      },
+      {
+        "path": ".sdw/state/00102-us-132-review-fix-fence-rejects-regress/run-1797126580323-00102-us-132-review-fix-fence-/task-task-1-test.prompt.md",
+        "expectedBy": "steps.4.tasks.task-1-test.promptPath",
+        "exists": true,
+        "bytes": 6084,
+        "lines": 100
+      },
+      {
+        "path": ".sdw/state/00102-us-132-review-fix-fence-rejects-regress/run-1797126580323-00102-us-132-review-fix-fence-/task-task-1-test.evidence.json",
+        "expectedBy": "steps.4.tasks.task-1-test.evidencePath",
+        "exists": true,
+        "bytes": 1652,
+        "lines": 26
+      },
+      {
+        "path": ".sdw/state/00102-us-132-review-fix-fence-rejects-regress/run-1797126580323-00102-us-132-review-fix-fence-/task-task-1-impl.prompt.md",
+        "expectedBy": "steps.4.tasks.task-1-impl.promptPath",
+        "exists": true,
+        "bytes": 6940,
+        "lines": 103
+      },
+      {
+        "path": ".sdw/state/00102-us-132-review-fix-fence-rejects-regress/run-1797126580323-00102-us-132-review-fix-fence-/task-task-1-impl.evidence.json",
+        "expectedBy": "steps.4.tasks.task-1-impl.evidencePath",
+        "exists": true,
+        "bytes": 1333,
+        "lines": 33
+      },
+      {
+        "path": ".sdw/state/00102-us-132-review-fix-fence-rejects-regress/run-1797126580323-00102-us-132-review-fix-fence-/step-5-judge.prompt.md",
+        "expectedBy": "steps.5.output.judgePromptPath",
+        "exists": true,
+        "bytes": 12711,
+        "lines": 298
+      },
+      {
+        "path": ".sdw/state/00102-us-132-review-fix-fence-rejects-regress/run-1797126580323-00102-us-132-review-fix-fence-/step-5-judge.verdict.json",
+        "expectedBy": "steps.5.output.judgeVerdictPath",
+        "exists": true,
+        "bytes": 887,
+        "lines": 1
+      }
+    ],
+    "missingArtifacts": [],
+    "excludedInputs": [],
+    "inputs": [
+      ".sdw/state/00102-us-132-review-fix-fence-rejects-regress/run-1797126580323-00102-us-132-review-fix-fence-/00102-us-132-review-fix-fence-rejects-regress-step-2.md",
+      ".sdw/state/00102-us-132-review-fix-fence-rejects-regress/run-1797126580323-00102-us-132-review-fix-fence-/00102-us-132-review-fix-fence-rejects-regress-step-3.md",
+      ".sdw/state/00102-us-132-review-fix-fence-rejects-regress/run-1797126580323-00102-us-132-review-fix-fence-/00102-us-132-review-fix-fence-rejects-regress-step-5.md",
+      ".sdw/state/00102-us-132-review-fix-fence-rejects-regress/run-1797126580323-00102-us-132-review-fix-fence-/task-task-1-test.prompt.md",
+      ".sdw/state/00102-us-132-review-fix-fence-rejects-regress/run-1797126580323-00102-us-132-review-fix-fence-/task-task-1-test.evidence.json",
+      ".sdw/state/00102-us-132-review-fix-fence-rejects-regress/run-1797126580323-00102-us-132-review-fix-fence-/task-task-1-impl.prompt.md",
+      ".sdw/state/00102-us-132-review-fix-fence-rejects-regress/run-1797126580323-00102-us-132-review-fix-fence-/task-task-1-impl.evidence.json",
+      ".sdw/state/00102-us-132-review-fix-fence-rejects-regress/run-1797126580323-00102-us-132-review-fix-fence-/step-5-judge.prompt.md",
+      ".sdw/state/00102-us-132-review-fix-fence-rejects-regress/run-1797126580323-00102-us-132-review-fix-fence-/step-5-judge.verdict.json"
+    ]
+  },
+  "signals": {
+    "runId": "run-1797126580323-00102-us-132-review-fix-fence-",
+    "timestamps": {
+      "createdAt": "2026-12-13T01:49:40.958Z",
+      "updatedAt": "2026-12-13T02:01:30.202Z",
+      "durationMs": 709244,
+      "steps": [
+        {
+          "step": 1,
+          "name": "derivation",
+          "status": "skipped",
+          "startedAt": "2026-12-13T01:49:40.961Z",
+          "completedAt": "2026-12-13T01:49:40.963Z"
+        },
+        {
+          "step": 2,
+          "name": "refinement",
+          "status": "completed",
+          "startedAt": "2026-12-13T01:49:40.964Z",
+          "completedAt": "2026-12-13T01:49:40.969Z"
+        },
+        {
+          "step": 3,
+          "name": "dag_generation",
+          "status": "completed",
+          "startedAt": "2026-12-13T01:49:40.970Z",
+          "completedAt": "2026-12-13T01:49:40.976Z"
+        },
+        {
+          "step": 4,
+          "name": "implementation",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": "2026-12-13T01:55:47.108Z"
+        },
+        {
+          "step": 5,
+          "name": "scoring",
+          "status": "completed",
+          "startedAt": "2026-12-13T01:55:47.391Z",
+          "completedAt": "2026-12-13T01:56:14.423Z"
+        },
+        {
+          "step": 6,
+          "name": "delivery_commit",
+          "status": "completed",
+          "startedAt": "2026-12-13T01:56:14.715Z",
+          "completedAt": "2026-12-13T01:56:14.924Z"
+        },
+        {
+          "step": 7,
+          "name": "code_review",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": null
+        },
+        {
+          "step": 8,
+          "name": "pr_preparation",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": "2026-12-13T02:01:30.193Z"
+        }
+      ]
+    },
+    "retries": {
+      "scoreIterations": 2,
+      "reviewIterations": 0,
+      "reviewRounds": 2,
+      "dispatchAbandonments": 0,
+      "total": 4
+    },
+    "abandonedDispatches": [],
+    "scoreIterations": {
+      "score": 10,
+      "minScore": 8,
+      "passed": true,
+      "judgeScore": 10,
+      "iteration": 2,
+      "ref": "#steps.5.output"
+    },
+    "gateRepairs": [],
+    "reviewFindings": {
+      "total": 0,
+      "open": 0,
+      "bySeverity": {},
+      "blockingCount": 0,
+      "findings": []
+    },
+    "unresolvedThreads": {
+      "available": true,
+      "active": 0,
+      "resolved": 0,
+      "pending": []
+    },
+    "missingArtifacts": [],
+    "leftover_run": [],
+    "repeated_run_invocation": [],
+    "transcript_unreadable": []
+  },
+  "candidates": [],
+  "candidateContract": {
+    "fields": [
+      "id",
+      "title",
+      "severity",
+      "category",
+      "evidence",
+      "proposedChange"
+    ],
+    "severity": [
+      "critical",
+      "high",
+      "medium",
+      "low"
+    ],
+    "category": [
+      "memory",
+      "harness-directive",
+      "reviewer-standard",
+      "automated-check",
+      "navigation-pointer",
+      "no-op-deletion"
+    ],
+    "targetScope": [
+      "upstream",
+      "consumer"
+    ]
+  },
+  "candidateMode": null,
+  "suggestedSpecifications": [],
+  "upstreamIssues": [],
+  "warnings": [],
+  "outputs": {
+    "markdown": ".sdw/state/00102-us-132-review-fix-fence-rejects-regress/run-1797126580323-00102-us-132-review-fix-fence-/run-1797126580323-00102-us-132-review-fix-fence-.retro.md",
+    "json": ".sdw/state/00102-us-132-review-fix-fence-rejects-regress/run-1797126580323-00102-us-132-review-fix-fence-/run-1797126580323-00102-us-132-review-fix-fence-.retro.json"
+  }
+}

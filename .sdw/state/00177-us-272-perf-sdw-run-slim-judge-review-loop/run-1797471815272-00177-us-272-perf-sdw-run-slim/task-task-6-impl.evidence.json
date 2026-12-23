@@ -1,0 +1,56 @@
+{
+  "taskId": "task-6-impl",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3"],
+  "filesChanged": [
+    "skills/sdw-run/scripts/score_evaluator.cjs",
+    "skills/sdw-run/templates/judge-step4-gate.md",
+    "skills/sdw-run/templates/judge-step4-gate-unavailable.md",
+    "skills/sdw-run/references/role_briefs.md"
+  ],
+  "tests": [
+    {
+      "name": "sdw_00177 judge/review slim suite (AC1-AC9)",
+      "status": "passed",
+      "command": "node --test tests/sdw_00177_judge_review_slim.test.cjs",
+      "result": "exit 0; 20 pass / 0 fail / 0 skipped"
+    },
+    {
+      "name": "neighbor suites: split-judge truncated diff, fresh-context judge, run scoring",
+      "status": "passed",
+      "command": "node --test tests/sdw_split_judge_truncated_diff.test.cjs tests/sdw_fresh_context_judge.test.cjs tests/sdw_run_scoring.test.cjs",
+      "result": "exit 0; 56 pass / 0 fail (33 + 14 + 9)"
+    },
+    {
+      "name": "score_evaluator syntax check",
+      "status": "passed",
+      "command": "node --check skills/sdw-run/scripts/score_evaluator.cjs",
+      "result": "exit 0"
+    },
+    {
+      "name": "rendered gate-section probe (reusable facts / fallback reason / no full-suite in fallback / no unresolved placeholders)",
+      "status": "passed",
+      "command": "node -e '<buildJudgePrompt reusable + fallback checks>'",
+      "result": "exit 0; 7/7 checks OK"
+    },
+    {
+      "name": "prompt template suite (byte-exact golden pins)",
+      "status": "failed",
+      "command": "node --test tests/sdw_run_prompt_templates.test.cjs",
+      "result": "exit 1; 30 pass / 1 fail. Sole failure: 'AC3: supplementary judge prompt hash matches the pre-refactor golden' at line 87 - expected 52580e4de9f6a9442851edbb13ecf881f027903b838e2e8efbdc3e4b08594233, actual e237f37890988af11daced08a7d2717b65dd42981dc28507ea321e1db85b0528. Caused by the spec-required conformance_judge role-brief text change (file is a test file, outside this task write fence); needs a test-author regolden, as done in prior specs 00167/00169."
+    },
+    {
+      "name": "sdw-rules doctor",
+      "status": "passed",
+      "command": "node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "exit 0; 15 skills verified with 0 violations"
+    },
+    {
+      "name": "full repository test suite",
+      "status": "failed",
+      "command": "npm test",
+      "result": "exit 1; 2357 tests, 2355 pass / 1 fail / 1 skipped / 0 cancelled. Sole failure is the same byte-exact supplementary-judge golden pin in tests/sdw_run_prompt_templates.test.cjs:87; no other failure."
+    }
+  ],
+  "summary": "Added judge-step4-gate.md (reusable) and judge-step4-gate-unavailable.md (fallback) fragments rendered through prompt_templates.cjs; renderJudgeGateSection now renders them so a reusable gate carries the recorded facts with a no-full-suite-rerun rule plus affected/targeted allowance, while the fallback names the fail-closed reason and requires tests with no full-suite prohibition. Aligned role_briefs.md conformance_judge decisions/non-goals with that rule; capped-only diff embedding and split-judge truncated guidance were left untouched and the gate-section rendered bytes are unchanged (relocated from inline JS into templates). Invariants considered: gateReuse producer (sdw_run.cjs buildGateReuseDescriptor -> Step 5 capture) and consumers (buildJudgePrompt, buildJudgeEnvelope, fresh/command/host judges); uncapped artifact producers (sdw_run.cjs:3099-3101, sandbox.cjs:884-886) versus the prompt embedder which uses only diff.text; GATE_REUSE_REASONS/normalizeGateReuse fail-closed shapes; renderTemplate placeholder/fail-closed loading; role-brief consumers via prependRoleBrief for primary and supplementary judges. Sibling writers checked and left unmodified: sdw_run.cjs Step 5 capture (gateReuse, judgeUncappedDiffPath), sandbox.cjs promote judge artifact paths, and readers of steps.4.gates (state_manager, retro). Differential/corpus check: N/A, text relocation with identical rendered bytes; no inference, mapping, parsing, or classification logic changed. Follow-up outside this write fence: regolden tests/sdw_run_prompt_templates.test.cjs:87 to e237f37890988af11daced08a7d2717b65dd42981dc28507ea321e1db85b0528 (test-author task); no test files, state, prompts, or spec were edited and task finish was not run per host instruction."
+}

@@ -1,0 +1,64 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3"],
+  "filesChanged": [
+    "skills/sdw-project/scripts/sdw_project.cjs",
+    "skills/sdw-project/references/constitution_format.md"
+  ],
+  "exactFileWaivers": [
+    {
+      "path": "skills/sdw-project/SKILL.md",
+      "reason": "intentionally unchanged: syncing its body changes generated docs/index.html, which is outside your write fence and would fail the site freshness gate."
+    },
+    {
+      "path": "skills/sdw-spec/scripts/validate_spec.cjs",
+      "reason": "intentionally unchanged: preferred generator-side fix; the AC3 genuine-conflict detector must stay intact."
+    }
+  ],
+  "tests": [
+    {
+      "name": "TDD red reproduction: reverse-specs suite",
+      "status": "failed",
+      "command": "node --test tests/sdw_project_reverse_specs.test.cjs (Node 22 via nvm, NODE_TEST_CONTEXT unset)",
+      "result": "exit 1; 9 pass, 3 fail (00188 AC1, 00188 AC2, 00188 AC2 gaps), each blocked by the exact Area 1/Area 2 conflict on 00014-sdw-batch.md"
+    },
+    {
+      "name": "Generator syntax check",
+      "status": "passed",
+      "command": "node --check skills/sdw-project/scripts/sdw_project.cjs",
+      "result": "exit 0"
+    },
+    {
+      "name": "Focused reverse-specs and dual-layer suites",
+      "status": "passed",
+      "command": "node --test tests/sdw_project_reverse_specs.test.cjs tests/sdw_spec_dual_layer_areas.test.cjs",
+      "result": "exit 0; 27 pass, 0 fail, 0 skipped"
+    },
+    {
+      "name": "Differential and corpus check (HEAD bundle plus prohibition variants)",
+      "status": "passed",
+      "command": "node /tmp/opencode/verify_188.cjs",
+      "result": "HEAD bundle: 17 specs, 17/17 authoring PASS, architecture first, 51 step lines over 3 shared wordings, 34 step lines changed from old area-name wording, 0 old-wording occurrences, 0 area-name token leaks, inputs byte-identical; prohibition variants never/must not/shall not/do not: 5/5 authoring PASS, 4 bars preserved"
+    },
+    {
+      "name": "Combined focused and site suites (intermediate run with SKILL.md body edit)",
+      "status": "failed",
+      "command": "node --test tests/sdw_project_reverse_specs.test.cjs tests/sdw_spec_dual_layer_areas.test.cjs tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs",
+      "result": "exit 1; 105 pass, 1 fail, 1 skipped; site AC8/AC9 freshness failed because the SKILL.md body edit changed generated docs/index.html, which is outside the write fence"
+    },
+    {
+      "name": "Site suites after reverting the SKILL.md body edit",
+      "status": "passed",
+      "command": "node --test tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs",
+      "result": "exit 0; 79 pass, 0 fail, 1 skipped"
+    },
+    {
+      "name": "Final focused confirmation",
+      "status": "passed",
+      "command": "node --test tests/sdw_project_reverse_specs.test.cjs tests/sdw_spec_dual_layer_areas.test.cjs",
+      "result": "exit 0; 27 pass, 0 fail, 0 skipped"
+    }
+  ],
+  "summary": "Generated plan steps in renderReverseSpec are now builder-scoped and carry no area-name tokens, so a prohibition-bearing Area 1 line survives as an acceptance target instead of producing a lexical Area 1/Area 2 conflict; the validator is untouched and constitution_format.md records the wording contract. Invariants considered: sole wording producer renderReverseSpec (grep found the old step text only there), sole reverse-specs output writer cmdReverseSpecs (generate, cmdUpdate, cmdBootstrap and cmdCheck write constitution files or run state only, never reverse-specs output), detector consumers conflictTokens/areaConflictFindings step and prohibition token sets, architecture-first numbering and 17-file count, and HEAD prose/fail-closed semantics; sibling writers checked: generate, cmdUpdate, cmdBootstrap, cmdCheck, renderConsumerAgentsMd, none of which write under {areasDir}/reverse-specs. Differential/corpus check: 17/17 HEAD specs authoring PASS with inputs byte-identical and a diff count of 34 changed step lines (steps 1-2 in each of 17 specs) plus 0 residual old wording and 0 area-name leaks; 4 prohibition variants produced 5/5 authoring-PASS specs with all bars preserved. Intentional waivers: skills/sdw-project/SKILL.md unchanged because syncing its body requires regenerating out-of-fence docs/index.html, and skills/sdw-spec/scripts/validate_spec.cjs unchanged by design so the AC3 genuine-conflict detector stays intact."
+}

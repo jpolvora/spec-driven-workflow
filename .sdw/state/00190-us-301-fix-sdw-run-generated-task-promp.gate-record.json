@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "gate": "test",
+  "status": "passed",
+  "runId": "run-1797581501853-00190-us-301-fix-sdw-run-gener",
+  "specSlug": "00190-us-301-fix-sdw-run-generated-task-promp",
+  "treeHash": "6cd6b5690c87c188a58b809ae742e9b34b3813f3efcd3a76cb093453fe812b70",
+  "head": "036ed844e9b11cfed562dd123b246f51238a9ab2",
+  "generatedAt": "2026-12-18T08:44:49.708Z",
+  "evidence": {
+    "scope": "affected",
+    "fallbackReason": "shared-delta",
+    "selected": [],
+    "total": 164,
+    "durationMs": 153698,
+    "selectorMs": 312
+  }
+}

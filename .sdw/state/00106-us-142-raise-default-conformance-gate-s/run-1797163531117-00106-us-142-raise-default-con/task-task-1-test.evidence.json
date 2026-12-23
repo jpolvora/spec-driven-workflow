@@ -1,0 +1,42 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": [
+    "AC1",
+    "AC2",
+    "AC3"
+  ],
+  "filesChanged": [
+    "tests/sdw_config.test.cjs",
+    "tests/sdw_sandbox.test.cjs",
+    "tests/sdw_ship_pr.test.cjs",
+    "tests/sdw_doctor.test.cjs"
+  ],
+  "tests": [
+    {
+      "name": "00106 pattern focused run (Node 22)",
+      "status": "failed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; node --test --test-name-pattern=\"00106\" tests/sdw_config.test.cjs tests/sdw_sandbox.test.cjs tests/sdw_doctor.test.cjs tests/sdw_ship_pr.test.cjs",
+      "result": "7 tests: 1 pass (AC3 explicit-preservation guard), 6 fail as expected TDD red (actual scoreMin 8 vs exact expected 9 in config defaults, sync, doctor fixture, dry-run settings, sandbox promote threshold, ship-pr run-state gate)"
+    },
+    {
+      "name": "sdw_config.test.cjs full file (Node 22)",
+      "status": "failed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; node --test tests/sdw_config.test.cjs",
+      "result": "13 tests: 10 pass, 3 fail as expected TDD red (updated cmdInit scoreMin 8->9 assertion, AC1 defaults test, AC1/AC3 sync test); AC3 validation/load preservation test passes"
+    },
+    {
+      "name": "scratch mechanics validation for unreached tail assertions (Node 22)",
+      "status": "passed",
+      "command": "node /tmp/opencode/scratch-00106.cjs (scratch file removed after run)",
+      "result": "passed: loadProjectConfig explicit 8/4 sequence and ship-pr gate explicit-8 pass mechanics verified against current code; absent paths reach the exact fallback assertions"
+    },
+    {
+      "name": "full suite once before reporting (Node 22)",
+      "status": "failed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; npm test",
+      "result": "# tests 1215 # pass 1207 # fail 7 # skipped 1 (duration ~77s); the 7 failures are exactly the expected red set (6 new 00106 assertions plus the updated cmdInit default assertion), no unrelated failures"
+    }
+  ],
+  "summary": "Authored red tests for AC1-AC3: exact scoreMin 9 defaults for sdw-config init/seed/schema/loadConfig/sync and doctor fixture, exact absent-fallback 9 for sdw-run dry-run settings/loadProjectConfig, sandbox promote threshold, and the sdw-ship-pr run-state gate (added in tests/sdw_ship_pr.test.cjs, the gate's home under the tests/** fence), plus AC3 guards preserving explicit 8/4/7 with integer 0-10 validation and no sync force-migration of legacy explicit 8. sdw_config_models/sdw_spec explicit-8 fixtures left as AC3 guards and sdw_site left to the AC5 owner; production code untouched."
+}

@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "gate": "test",
+  "status": "passed",
+  "runId": "run-1797999088820-00207-us-333-enhance-docs-stic",
+  "specSlug": "00207-us-333-enhance-docs-sticky-constitution",
+  "treeHash": "ad355880b406bb825e9769f64ee0a318e34d2ead36e921766eeb352ba8376df3",
+  "head": "575e5dcc57117440c460f060f97a4f6d5557de44",
+  "generatedAt": "2026-12-23T04:39:27.763Z",
+  "evidence": {
+    "scope": "affected",
+    "fallbackReason": null,
+    "selected": [
+      {
+        "file": "tests/sdw_llm_profiles.test.cjs",
+        "reason": "changed-test-file"
+      },
+      {
+        "file": "tests/sdw_site_interactions.test.cjs",
+        "reason": "changed-test-file"
+      },
+      {
+        "file": "tests/sdw_site.test.cjs",
+        "reason": "changed-test-file"
+      }
+    ],
+    "total": 181,
+    "durationMs": 4700,
+    "selectorMs": 265
+  }
+}

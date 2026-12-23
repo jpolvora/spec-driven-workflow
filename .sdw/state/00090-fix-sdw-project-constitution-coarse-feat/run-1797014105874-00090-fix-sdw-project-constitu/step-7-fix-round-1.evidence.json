@@ -1,0 +1,117 @@
+{
+  "runId": "run-1797014105874-00090-fix-sdw-project-constitu",
+  "spec": "00090-fix-sdw-project-constitution-coarse-feat",
+  "step": "7",
+  "role": "review_fixer",
+  "round": 1,
+  "status": "completed",
+  "filesChanged": [
+    "skills/sdw-project/scripts/sdw_project.cjs",
+    "tests/sdw_project_constitution_workflows.test.cjs",
+    ".sdw/specs/constitution.md",
+    ".sdw/specs/constitution/area-sdw-project.md",
+    "FEATURES.md"
+  ],
+  "modifiedFiles": [
+    "skills/sdw-project/scripts/sdw_project.cjs",
+    "tests/sdw_project_constitution_workflows.test.cjs",
+    ".sdw/specs/constitution.md",
+    ".sdw/specs/constitution/area-sdw-project.md",
+    "FEATURES.md"
+  ],
+  "findings": [
+    {
+      "id": "CR-001",
+      "severity": "critical",
+      "title": "unanchored-area-hint-extraction",
+      "outcome": "fixed",
+      "files": [
+        "skills/sdw-project/scripts/sdw_project.cjs",
+        "tests/sdw_project_constitution_workflows.test.cjs"
+      ],
+      "summary": "specArea() now anchors both hint levels to Notes list-item lines only and requires an alphanumeric-leading slug token: /^\\s*-\\s*Area:\\s*([A-Za-z0-9][A-Za-z0-9_-]*)/im and /^\\s*-\\s*Subsystem directory:\\s*([A-Za-z0-9][A-Za-z0-9_-]*)/im. The unanchored whole-content fallback /\\bArea:\\s*([A-Za-z0-9-]+)/ and /Subsystem directory:\\s*([^\\s/]+)/i scan are removed, so body prose documenting `Subsystem directory: <name>` / `Area: <word>` can never capture bogus area 'name'. Root-cause regex fix only; spec 00090 prose was not edited to evade the extraction. Regression test added in tests/sdw_project_constitution_workflows.test.cjs: specs whose body prose contains `Subsystem directory: <name>` / `Area: <word>` placeholders and valid-looking prose hints (bogus-area/bogus-hint) outside Notes list lines resolve via the sdw-* token to sdw-project, while a control spec with a real Notes list subsystem line still wins over its token."
+    },
+    {
+      "id": "CR-002",
+      "severity": "warning",
+      "title": "live-constitution-missing-self-spec",
+      "outcome": "fixed",
+      "files": [
+        ".sdw/specs/constitution.md",
+        ".sdw/specs/constitution/area-sdw-project.md"
+      ],
+      "summary": "After the CR-001 fix, `sdw-project update --spec 00090-fix-sdw-project-constitution-coarse-feat` folded 00090 at ledger order 59 with Area=sdw-project (verified in the router ledger and Delivered features row | 00090 |), router header now reads Specs folded: 59, Areas: 15, and the sdw-project area count is 2. The agent-state prose in area-sdw-project.md was then refreshed to cover coarse detection precedence (ledger assignment, Notes hints anchored to list lines, subsystem directory, sdw-* token alias, keyword families, general, slug suffix never used), ledger Area assignments as the persistent register, verbatim agent-state preservation across update/non-force bootstrap, bootstrap --force reset, and stale-prose drift, with synthesized-through raised 58 -> 59. A subsequent non-force bootstrap reported written: [] (all files unchanged) and `check --root .` exits 0. No area-name.md exists anywhere in .sdw/specs/constitution/ (15 area files listed). Regeneration touched no other constitution area files, so filesChanged lists only constitution.md and area-sdw-project.md from the constitution set."
+    },
+    {
+      "id": "CR-003",
+      "severity": "info",
+      "title": "stale-feature-doc-retired-format",
+      "outcome": "fixed",
+      "files": [
+        "FEATURES.md"
+      ],
+      "summary": "FEATURES.md section 19 Current-State Areas bullet synced to v2: each specification belongs to exactly one coarse area (ledger assignment, then `- Area:` hint, then subsystem directory, then `sdw-*` token alias, then keyword families, then `general`); history is kept by the *Delivered features* table and router ledger (retired *Delivered by* wording removed, no 'Delivered by' remains in FEATURES.md); agent-state prose preserved verbatim across update and non-force bootstrap; and `check` flags `stale area prose: <area>` when synthesized-through lags the ledger. The existing splitLines sentence was retained."
+    }
+  ],
+  "tests": [
+    {
+      "name": "regression test CR-001 (single test)",
+      "status": "passed",
+      "command": "node --test --test-name-pattern=\"prose documenting\" tests/sdw_project_constitution_workflows.test.cjs",
+      "result": "1 pass, 0 fail: placeholder prose and valid-looking prose hints classify to sdw-project (never 'name'), real Notes list subsystem still wins"
+    },
+    {
+      "name": "both constitution suites (core + workflows)",
+      "status": "passed",
+      "command": "node --test tests/sdw_project_constitution_core.test.cjs tests/sdw_project_constitution_workflows.test.cjs",
+      "result": "65 pass, 0 fail (64 prior + 1 new regression test)"
+    },
+    {
+      "name": "live constitution check",
+      "status": "passed",
+      "command": "node skills/sdw-project/scripts/sdw_project.cjs check --root .",
+      "result": "exit 0: constitution check passed (Specs folded: 59, Areas: 15, no area-name.md, synthesized-through 59 current)"
+    },
+    {
+      "name": "non-force bootstrap after prose refresh",
+      "status": "passed",
+      "command": "node skills/sdw-project/scripts/sdw_project.cjs bootstrap --root .",
+      "result": "exit 0: written [], all 15 area files and constitution.md unchanged, removed []"
+    },
+    {
+      "name": "full test suite",
+      "status": "passed",
+      "command": "npm test",
+      "result": "771 pass, 0 fail (770 prior + 1 new regression test)"
+    }
+  ],
+  "verification": {
+    "passed": true,
+    "status": "passed",
+    "exitCode": 0,
+    "commands": [
+      {
+        "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\" && node --test --test-name-pattern=\"prose documenting\" tests/sdw_project_constitution_workflows.test.cjs",
+        "exitCode": 0,
+        "result": "1 test passed, 0 failed"
+      },
+      {
+        "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\" && node --test tests/sdw_project_constitution_core.test.cjs tests/sdw_project_constitution_workflows.test.cjs",
+        "exitCode": 0,
+        "result": "65 tests passed, 0 failed"
+      },
+      {
+        "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\" && node skills/sdw-project/scripts/sdw_project.cjs check --root .",
+        "exitCode": 0,
+        "result": "constitution check passed"
+      },
+      {
+        "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\" && npm test",
+        "exitCode": 0,
+        "result": "771 tests passed, 0 failed"
+      }
+    ]
+  },
+  "blockers": [],
+  "notes": "Node v22.23.5 via nvm PATH export for all verification. No git commit, push, or review fix-finish was run by the fixer; the orchestrator submits. Spec 00090 prose and .sdw/specs/index.specs.md were not modified (index already marks 00090 completed; the fix is the anchored extraction, not a prose evasion). No other constitution area files were regenerated or changed."
+}

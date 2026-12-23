@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "gate": "test",
+  "status": "passed",
+  "runId": "run-1797970630352-00202-us-327-fix-sdw-run-dag-p",
+  "specSlug": "00202-us-327-fix-sdw-run-dag-planner-extracts",
+  "treeHash": "93e99c0e40f20afbfc79dda5911e56f39c49e6deafb65b16e01f9d9c08dd09e3",
+  "head": "b3a014469f87f4761d4d4034d1812301aaaeb778",
+  "generatedAt": "2026-12-22T20:48:32.444Z",
+  "evidence": {
+    "scope": "affected",
+    "fallbackReason": "shared-delta",
+    "selected": [],
+    "total": 169,
+    "durationMs": 196417,
+    "selectorMs": 432
+  }
+}

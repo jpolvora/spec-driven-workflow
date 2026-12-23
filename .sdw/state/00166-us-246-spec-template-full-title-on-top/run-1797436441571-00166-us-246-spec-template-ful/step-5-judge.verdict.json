@@ -1,0 +1,136 @@
+{
+  "score": 10,
+  "verdicts": [
+    {
+      "id": "AC1",
+      "verdict": "verified",
+      "evidence": "skills/sdw-spec/scripts/spec_creator.cjs:110-250,376-420 emits frontmatter title via JSON.stringify(title) and '# ' + full title as the first H1 directly after frontmatter with no truncation (only slugify() at line 33-38 caps the filename slug at 40 chars); tests/sdw_00166_scaffold.test.cjs and workflows 69/69 pass."
+    },
+    {
+      "id": "AC2",
+      "verdict": "verified",
+      "evidence": "skills/sdw-spec/scripts/spec_creator.cjs:374-390 puts the Goal/Why/User-visible change/Scope/Out of scope/Human-owned decisions prose directly below the H1 with no '## Part 1 — For humans' heading; tests/sdw_00166_scaffold.test.cjs asserts no Part 1/Part 2 in scaffold output and passes."
+    },
+    {
+      "id": "AC3",
+      "verdict": "verified",
+      "evidence": "skills/sdw-spec/scripts/validate_spec.cjs:25-26 defines PLAN_HEADING = '## Implementation Plan'; skills/sdw-spec/scripts/spec_creator.cjs:247,399 emits PLAN_HEADING; tests/sdw_00166_scaffold.test.cjs and validator tests pass."
+    },
+    {
+      "id": "AC4",
+      "verdict": "verified",
+      "evidence": "skills/sdw-spec/scripts/validate_spec.cjs:168-210 emits blocking title-missing, title-not-first, title-mismatch, plan-missing, area-legacy-heading and area-malformed findings with actionable rewrite messages; canonicalFindingsFromSplit returns errors early when split.blocking (line 612), with no single-layer fallback; tests/sdw_00166_validator.test.cjs and consumers tests pass."
+    },
+    {
+      "id": "AC5",
+      "verdict": "verified",
+      "evidence": "skills/sdw-spec/scripts/validate_spec.cjs:27-30,187-192 emits area-legacy-heading naming '## Implementation Plan' and REWRITE_INSTRUCTION ('rewrite the spec using the dual-layer spec format') for both retired Part 1/Part 2 headings; tests/sdw_00166_validator.test.cjs AC5 cases pass within 00166 69/69."
+    },
+    {
+      "id": "AC6",
+      "verdict": "verified",
+      "evidence": "skills/sdw-spec/scripts/validate_spec.cjs:179-184 compares split.h1.text against frontmatter title (quotes stripped by frontmatter() line 88-100) and emits title-mismatch; tests/sdw_00166_validator.test.cjs AC6 passes."
+    },
+    {
+      "id": "AC7",
+      "verdict": "verified",
+      "evidence": "skills/sdw-spec/scripts/spec_creator.cjs:33-38 caps only slugify(), while title is stored byte-for-byte in frontmatter (line 377) and H1 (line 382); tests/sdw_00166_scaffold.test.cjs long-title (>200 chars) case passes."
+    },
+    {
+      "id": "AC8",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/spec_derivation.cjs:8-31 defines CANONICAL_FORMAT_CODES (title-missing, title-not-first, title-mismatch, plan-missing, area-legacy-heading, area-malformed) and canonicalFormatError() naming the rewrite instruction; skills/sdw-run/scripts/sdw_run.cjs:1819-1834 gates non-dry-run cmdRun before Step 1/2 planning when startStep<=3; canonicalAreas() rejects format findings (lines 34-41). New tests tests/sdw_00166_run.test.cjs:257-310 assert title-mismatch and title-not-first exit 1 before planning with the rewrite instruction and no state/blueprint, and a canonical spec reaches the normal Step 4 pause; 00166 suites 69/69 pass."
+    },
+    {
+      "id": "AC9",
+      "verdict": "verified",
+      "evidence": "skills/sdw-spec/SKILL.md:71-72 states the exact request 'rewrite the spec using the dual-layer spec format' and dispatches a fresh refine authoring subagent pointed at the entire existing specification and references/spec_standard.md, requiring a full-document canonical rewrite preserving intent, decisions and acceptance criteria; skills/sdw-spec/references/spec_standard.md:79 mirrors it; tests/sdw_00166_workflows.test.cjs AC9/AC13 pass."
+    },
+    {
+      "id": "AC10",
+      "verdict": "verified",
+      "evidence": "skills/sdw-spec/scripts/sdw_spec.cjs has no --to-dual-layer/toDualLayer parsing or help line (grep across skills/ finds zero occurrences); skills/sdw-spec/scripts/spec_creator.cjs has no migrateLegacyToDualLayer and applyRevisionAreaOptions only handles area1/area2 (lines 568-574); tests/sdw_00166_workflows.test.cjs AC10 passes."
+    },
+    {
+      "id": "AC11",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/spec_derivation.cjs:3,34-45 uses splitCanonical humanBody/planBody; skills/sdw-run/scripts/spec_grilling.cjs:135-143 dualLayerAreas() splits via splitCanonical and ignores legacy/malformed headings; skills/sdw-run/scripts/sdw_run.cjs:1827-1834 and 2148-2159 consume canonical derivation before planning; tests/sdw_00166_run.test.cjs and glilling fenced-heading test pass."
+    },
+    {
+      "id": "AC12",
+      "verdict": "verified",
+      "evidence": "skills/sdw-spec/scripts/sdw_spec.cjs:346-362 cmdSync delegates to syncIndex; skills/sdw-spec/scripts/spec_sync.cjs:119-132,207-212 validates with --mode=authoring and records FAIL without writing specification files; tests/sdw_00166_consumers.test.cjs:189-222 asserts FAIL and byte-identical pre-change file across repeated sync."
+    },
+    {
+      "id": "AC13",
+      "verdict": "verified",
+      "evidence": "skills/sdw-spec/references/spec_standard.md:63-79 documents the canonical format and exact rewrite instruction; skills/sdw-spec/SKILL.md:72 documents the rewrite step; GLOSSARY.md:32-34 now contains the exact phrase 'rewrite the spec using the dual-layer spec format' with title-led and ## Implementation Plan vocabulary; tests/sdw_00166_workflows.test.cjs:67-104 passes; grep finds no Part 1/Part 2 in spec_standard.md, SKILL.md, GLOSSARY.md, scm_contract.md or ship_protocol.md."
+    },
+    {
+      "id": "AC14",
+      "verdict": "verified",
+      "evidence": "skills/sdw-spec/scripts/validate_spec.cjs:197-204 flags headings matching /^##\\s+implementation/i that are not the exact PLAN_HEADING as area-malformed (and duplicate PLAN_HEADING at 193-196); tests/sdw_00166_consumers.test.cjs:223-241 covers '## Implementation plan', '## Implementation Details', '## Implementation-Plan' and expects area-malformed, not plan-missing; tests pass."
+    },
+    {
+      "id": "AC15",
+      "verdict": "verified",
+      "evidence": "skills/sdw-spec/scripts/validate_spec.cjs:110-164 builds a fence-aware line map and skips fenced lines for H1/plan/legacy/malformed detection; tests/sdw_00166_consumers.test.cjs:245-268 cover fenced ## Implementation Plan and fenced retired headings, and a fenced heading still lets grilling parse canonical areas; tests pass."
+    },
+    {
+      "id": "AC16",
+      "verdict": "verified",
+      "evidence": "skills/sdw-project/scripts/sdw_project.cjs:523-542 parseSpecFile returns only slug, prefix, frontmatter title/status/specDate and area hints (specArea reads only notes list hints and slug/title tokens); areaSummary/areaProse (728-741) read only agent-authored agent-state blocks; no specification body prose feeds constitution content; tests/sdw_00166_project.test.cjs and 00166 suites pass."
+    },
+    {
+      "id": "AC17",
+      "verdict": "verified",
+      "evidence": "grep of skills/sdw-project/scripts/sdw_project.cjs confirms dualLayerBounds, extractDualArea1CurrentState, extractSpecDetail, classifyDetailHeading, extractSectionText, summaryLead, areaDetailLines and mergedAreaDetail are absent from source and exports; areaSummary/areaProse at 728-741 have no spec-body fallback; tests/sdw_00166_project_helpers.test.cjs passes."
+    },
+    {
+      "id": "AC18",
+      "verdict": "verified",
+      "evidence": "skills/sdw-project/scripts/sdw_project.cjs:1020-1054 cmdUpdate records the target row via generate(), preserves/creates an empty agent-state block with no derived prose, and reports 'current-state-missing: <area>' via missingAreas; tests/sdw_00166_project_constitution.test.cjs AC18 passes."
+    },
+    {
+      "id": "AC19",
+      "verdict": "verified",
+      "evidence": "skills/sdw-project/scripts/sdw_project.cjs:951-974,1058-1085 unwraps any pre-existing agent-state block, preserves outside area text, rewraps the combined legacy body verbatim into one new agent-state block, and skips rewrapping when no outside text exists (idempotent). Split pre-change bodies with/without a partial block are covered by tests/sdw_00166_project_constitution.test.cjs AC19 cases (including byte-identical second bootstrap); I also ran bootstrap empirically on pre-change inline bundles (old prose + #### detail headings, with and without a partial agent-state block) and confirmed every area token was preserved inside the new block and a second bootstrap was byte-identical."
+    },
+    {
+      "id": "AC20",
+      "verdict": "verified",
+      "evidence": "skills/sdw-project/scripts/sdw_project.cjs:1931-1935 pushes missing and empty agent-state blocks into drift; reconstructiveWarnings() (1867+) emits missing/placeholder reconstructive-section warnings; cmdCheck line 1964-1966 keeps those warnings in strictWarnings so --strict exits 1 while spec-validation warnings stay advisory; tests/sdw_00166_project_constitution.test.cjs AC20 passes."
+    },
+    {
+      "id": "AC21",
+      "verdict": "verified",
+      "evidence": "skills/sdw-project/scripts/sdw_project.cjs:1950-1959 calls validator.validateFile(spec.filePath,{mode:'authoring'}) for each implemented specification and pushes 'spec-validation: <slug> FAIL'; line 1964-1966 filters only this advisory prefix out of --strict gating; live `sdw_project.cjs check --strict` exited 0 with 135 advisory spec-validation FAIL warnings; tests/sdw_00166_project_constitution.test.cjs AC21 passes including strict check assertion."
+    },
+    {
+      "id": "AC22",
+      "verdict": "verified",
+      "evidence": "skills/sdw-project/scripts/sdw_project.cjs:1400-1452 renderReverseSpec emits frontmatter title, '# ${title}' as first H1, human prose/Goal-Why-Scope labels directly below it, then '## Implementation Plan' above Steps, exact files, acceptance criteria and validation command; tests/sdw_00166_reverse_specs.test.cjs AC22 passes and generated files validate."
+    },
+    {
+      "id": "AC23",
+      "verdict": "verified",
+      "evidence": "skills/sdw-project/scripts/sdw_project.cjs:1693-1766 writes generated files into staging, validates every file with validateFile(...,{mode:'authoring'}) at 1738-1745, throws before swapping 1748-1762, cleans staging and returns code 1 at 1764-1772 while restoring/preserving the previous output directory; tests/sdw_00166_reverse_specs.test.cjs AC23 passes with byte-identical sentinel."
+    },
+    {
+      "id": "AC24",
+      "verdict": "verified",
+      "evidence": "skills/sdw-project/scripts/sdw_project.cjs:361-441 areaDeclaredSurfaces() parses the constitution area body's declared target files/config keys/interfaces and specDiscrepancies() checks delivered code evidence only; cmdCheck lines 1942-1948 invokes it with no specification body parse; tests/sdw_00166_project_constitution.test.cjs AC24 passes."
+    },
+    {
+      "id": "AC25",
+      "verdict": "verified",
+      "evidence": "skills/sdw-project/scripts/sdw_project.cjs:523-542 parseSpecFile depends only on frontmatter/slug/title/area hints, so body heading shape cannot alter folds; groupAreas/cmdUpdate generate ledger rows, area assignments and Delivered features rows from metadata only (lines 989-1054); tests/sdw_00166_ac25_format_independence.test.cjs asserts byte-identical fold assertions and passes."
+    }
+  ],
+  "qualitativeFindings": {
+    "quality": "All 25 ACs verified against the current tree. Remediation closes the prior AC8 gate (non-dry-run cmdRun now rejects every canonical-format finding before Step 1/2 planning), AC13 wording (GLOSSARY.md carries the exact rewrite instruction and related docs drop Part 1/Part 2), and AC19 bootstrap preservation (split partial-block combination plus idempotence; pre-change inline shapes preserve all tokens). Test migration to tests/fixtures/canonical_spec.cjs preserves assertion strength and adds explicit AC8/AC13/AC19/AC21 cases; full suite passes. Minor residual robustness note: extractInlineAreaBody at sdw_project.cjs:913-926 still stops an inline area section at the first level-1..3 heading outside a pre-existing agent-state block, so a synthetic hybrid pre-change inline bundle combining ## headings with a partial block can truncate outside text; prior-version inline output uses #### detail headings and has no ## Current state, so actual pre-change outputs were verified preserved.",
+    "simplicity": "Single canonical parser splitCanonical()/REWRITE_INSTRUCTION reused by validator, sdw-run derivation, grilling and project tooling; CANONICAL_FORMAT_CODES is a small explicit gate; bootstrap uses centralized agentStateBlockBody()/unwrapAgentStateBlocks() helpers; check's strict advisory filter is a one-line prefix filter. No compatibility shim or duplicated parser was added. Some stale naming remains (dualLayerFindings, isPreservableDualLayerBody comments) and dead/legacy normalizedDescription compat helper remains in validate_spec.cjs, but no new complexity affects behavior.",
+    "performance": "No measurable overhead introduced: splitCanonical and fence detection are linear in lines; cmdRun adds one splitCanonical pass before planning; check validates each implemented spec once; reverse-specs validates only staging files. Full suite completed in 185971.8 ms on Node 22.23.5."
+  },
+  "notes": "Independently verified against the current tree at HEAD 5d37f63 (working tree clean; remediation included). Commands observed: 00166 suites 69 tests / 69 pass / 0 fail / 0 skip; full `npm test` 2297 tests / 2296 pass / 1 skipped / 0 fail (exit 0); `node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring .sdw/specs/00166-us-246-spec-template-full-title-on-top.md` => PASS (25 ACs); `node skills/sdw-rules/scripts/sdw_rules.cjs doctor` => 15 skills verified, 0 violations; `node skills/sdw-project/scripts/sdw_project.cjs check --strict` => exit 0 with 135 advisory spec-validation FAIL warnings and no drift/reconstructive failures. Empirical AC19 checks confirmed old split partial-block preservation and old inline preservation/idempotence. 25/25 verified => score 10. No production code edited and no commit made."
+}

@@ -1,0 +1,31 @@
+{
+  "score": 10,
+  "verdicts": [
+    {
+      "id": "AC1",
+      "verdict": "verified",
+      "evidence": "skills/sdw-batch/scripts/batch_queue.cjs:59-69 (guardrailLimitsFromPolicy falls back to shared resolver defaults 15/6), :181-193 (resolveBatchTurboDecision fits check reads snapshotted policy limits, never live config), :252-268 (manifest policy snapshots acLimit/targetFileLimit at creation), :1584-1591 (dry-run projection); tests/sdw_batch_turbo.test.cjs:450-470 (policy snapshot), :510-559 (mid-batch 20/4 edit to 5/1 leaves resumed batch on 20/4), :561-617 (legacy manifest without fields resumes on 15/6 despite edited 5/1, policy not rewritten). Tests pass."
+    },
+    {
+      "id": "AC2",
+      "verdict": "verified",
+      "evidence": "skills/sdw-batch/scripts/batch_queue.cjs:185-193 (modeDecision carries acCount/targetFileCount/acLimit/targetFileLimit) and :1364-1396 (persisted pre-delegation, reused on resume, finalization spreads retain limits); skills/sdw-run/scripts/sdw_run.cjs:2029 (state.turboFallback records acLimit/targetFileLimit), :2036 (unforced refusal Step 3 output records both limits), :2075-2079 (pass/bypassed skipped output records both limits); tests/sdw_batch_turbo.test.cjs:472-508,619-649 and tests/sdw_run_turbo.test.cjs:547-715 cover pass, refusal, bypass, fallback, legacy-run-state readability."
+    },
+    {
+      "id": "AC3",
+      "verdict": "verified",
+      "evidence": "skills/sdw-batch/SKILL.md:37, skills/sdw-batch/references/batch_protocol.md:152-154, skills/sdw-run/SKILL.md:60-62, skills/sdw-run/references/orchestrator_protocol.md:373-379, FEATURES.md:149, and docs/index.html:311,344 name both keys, 15/6 defaults, snapshot rule, and bypassed warning; docs/index.html island (line 740 onward) regenerated: running node scripts/build-site.cjs against a temp copy of docs/index.html, skills/, package.json produced a byte-identical docs/index.html (idempotent); tests/sdw_site.test.cjs:1283-1323 and tests/sdw_site_interactions.test.cjs:523-566 assert keys/claims/regeneration and pass."
+    },
+    {
+      "id": "AC4",
+      "verdict": "verified",
+      "evidence": "tests/sdw_batch_turbo.test.cjs covers defaults (00170 AC1 :267), configured limits (:285), invalid values (:363,394), snapshot/resume (:450,510,651), legacy-manifest resume (:561), modeDecision/finalization (:472,619), dry-run (:699); tests/sdw_run_turbo.test.cjs covers resolver defaults (:476), configured limits (:415,434,453), invalid values (:721), run-state limits for pass/refusal/bypass/fallback (:547-640), legacy run state (:643); tests/sdw_site.test.cjs and tests/sdw_site_interactions.test.cjs cover documented keys, turbo copy, and generator regeneration. node --test on all four files: 106 tests, 105 pass, 1 skipped, 0 fail."
+    }
+  ],
+  "qualitativeFindings": {
+    "quality": "Implementation is cohesive and fail-safe: batch snapshot lives in manifest policy with legacy fallback through the shared sdw-config resolver (no duplicated default literals), modeDecision is written once and preserved verbatim on resume and auto-fallback, and all four Step 3 outcomes record resolved limits beside counts. Docs match the code in every named surface and the site island is byte-identical after build-site regeneration.",
+    "simplicity": "YAGNI-compliant: small helpers in existing files (guardrailLimitsFromPolicy, local turboGuardrailLimitsOf), no new modules, dependencies, or validation logic beyond consuming companion 00170's resolver; tests extend existing suites.",
+    "performance": "Negligible overhead: resolver loaded once lazily, O(1) policy extraction per decision, no hot-path or I/O regression."
+  },
+  "notes": "Strict judging against AC1-AC4 of spec 00171 and the actual working-tree diff/evidence (12 files). Verified on Node v22.23.5 with NODE_TEST_CONTEXT unset: batch/run/site tests pass (105 pass, 1 skipped, 0 fail), sdw-rules doctor exit 0, spec authoring validation exit 0, and build-site.cjs idempotent on docs/index.html. Companion 00170-a treated as merged read-only dependency. No blocking findings."
+}

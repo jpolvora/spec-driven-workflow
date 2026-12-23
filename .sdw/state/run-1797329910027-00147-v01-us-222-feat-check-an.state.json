@@ -1,0 +1,1131 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1797329910027-00147-v01-us-222-feat-check-an",
+  "specSlug": "00147-v01-us-222-feat-check-analyze-and-adapt-pro",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00147-v01-us-222-feat-check-analyze-and-adapt-pro.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "paused",
+  "currentStep": 3,
+  "totalSteps": 8,
+  "createdAt": "2026-12-15T10:18:31.113Z",
+  "updatedAt": "2026-12-15T10:18:46.071Z",
+  "baseCommit": "12290a8289dc53ff45e4714258d7dff5df32a47c",
+  "refineMode": false,
+  "mode": "full",
+  "turboForced": false,
+  "turboAuto": false,
+  "turboFallback": null,
+  "deliveryCommitCreated": null,
+  "branch": "feature/00147-v01-us-222-feat-check-analyze-and-adapt-pro",
+  "baseBranch": "master",
+  "branchReused": false,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00147-v01-us-222-feat-check-analyze-and-adapt-pro",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": null,
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": null,
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": null,
+    "cliAuthenticated": null,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": null,
+  "reviewCommit": null,
+  "score": null,
+  "scoreIteration": 0,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-1-test",
+      "role": "test_author",
+      "title": "00147-v01-us-222-feat-check-analyze-and-adapt-pro — Test Authoring (Core Logic & Foundation)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3",
+        "AC4"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_node_version_check.test.cjs",
+        "tests/sdw_retro.test.cjs",
+        "tests/sdw_site.test.cjs",
+        "tests/sdw_site_interactions.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Goal: Make this project officially run on Node 22.20 and later, including Node 24 and Node 26, with no upper bound, instead of the current pinned range `>=22.20.0 <23`. The work proves compatibility first, widens the declared range second, and brings every restated claim into agreement third. The 22.20 floor stays.",
+      "testPlan": "Injected Node 20.x and below-floor 22.x versions: expect the fail-fast check to reject with the single actionable error line naming the declared range.",
+      "contextPrompt": "You are authoring tests for Task 1 of \"00147-v01-us-222-feat-check-analyze-and-adapt-pro\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When compatibility analysis begins, the system shall inventory version-sensitive surfaces across `node:test`, `node:zlib` zstd, `child_process`, `fs`, URL and URLPattern, global `fetch`, `crypto`, test-runner globbing, `process.version`, and CI or config Node pins.\n- AC2: When the compatibility matrix is reproduced, the system shall record per-version pass or fail with the exact failing tests for `npm test` and the `sdw-run`, `sdw-batch`, and `sdw-ship-pr` gate entry points under Node 22.x, 24.x, and 26.x.\n- AC3: When a version-specific failure appears, the system shall classify each failure as a product incompatibility, a test assuming old-runtime behaviour, or an environment artefact.\n- AC4: The system shall pass the full test suite under Node 22.x, 24.x, and 26.x, with per-version evidence recorded in the delivery PR.\n\nArchitectural Approach:\nGoal: Make this project officially run on Node 22.20 and later, including Node 24 and Node 26, with no upper bound, instead of the current pinned range `>=22.20.0 <23`. The work proves compatibility first, widens the declared range second, and brings every restated claim into agreement third. The 22.20 floor stays.\n\nTest Plan:\nInjected Node 20.x and below-floor 22.x versions: expect the fail-fast check to reject with the single actionable error line naming the declared range."
+    },
+    {
+      "id": "task-1-impl",
+      "role": "implementation",
+      "title": "00147-v01-us-222-feat-check-analyze-and-adapt-pro — Core Logic & Foundation",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3",
+        "AC4"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-retro/scripts/retro.cjs",
+        "docs/index.html",
+        "skills/sdw-run/scripts/node_version_check.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Goal: Make this project officially run on Node 22.20 and later, including Node 24 and Node 26, with no upper bound, instead of the current pinned range `>=22.20.0 <23`. The work proves compatibility first, widens the declared range second, and brings every restated claim into agreement third. The 22.20 floor stays.",
+      "testPlan": "Injected Node 20.x and below-floor 22.x versions: expect the fail-fast check to reject with the single actionable error line naming the declared range.",
+      "contextPrompt": "You are implementing Task 1 for \"00147-v01-us-222-feat-check-analyze-and-adapt-pro\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: When compatibility analysis begins, the system shall inventory version-sensitive surfaces across `node:test`, `node:zlib` zstd, `child_process`, `fs`, URL and URLPattern, global `fetch`, `crypto`, test-runner globbing, `process.version`, and CI or config Node pins.\n- AC2: When the compatibility matrix is reproduced, the system shall record per-version pass or fail with the exact failing tests for `npm test` and the `sdw-run`, `sdw-batch`, and `sdw-ship-pr` gate entry points under Node 22.x, 24.x, and 26.x.\n- AC3: When a version-specific failure appears, the system shall classify each failure as a product incompatibility, a test assuming old-runtime behaviour, or an environment artefact.\n- AC4: The system shall pass the full test suite under Node 22.x, 24.x, and 26.x, with per-version evidence recorded in the delivery PR.\n\nArchitectural Approach:\nGoal: Make this project officially run on Node 22.20 and later, including Node 24 and Node 26, with no upper bound, instead of the current pinned range `>=22.20.0 <23`. The work proves compatibility first, widens the declared range second, and brings every restated claim into agreement third. The 22.20 floor stays.\n\nTest Plan:\nInjected Node 20.x and below-floor 22.x versions: expect the fail-fast check to reject with the single actionable error line naming the declared range."
+    },
+    {
+      "id": "task-2-test",
+      "role": "test_author",
+      "title": "00147-v01-us-222-feat-check-analyze-and-adapt-pro — Test Authoring (Workflows & Integration)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC5",
+        "AC6",
+        "AC7"
+      ],
+      "level": 1,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_node_version_check.test.cjs",
+        "tests/sdw_retro.test.cjs",
+        "tests/sdw_site.test.cjs",
+        "tests/sdw_site_interactions.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Goal: Make this project officially run on Node 22.20 and later, including Node 24 and Node 26, with no upper bound, instead of the current pinned range `>=22.20.0 <23`. The work proves compatibility first, widens the declared range second, and brings every restated claim into agreement third. The 22.20 floor stays.",
+      "testPlan": "Injected Node 20.x and below-floor 22.x versions: expect the fail-fast check to reject with the single actionable error line naming the declared range.",
+      "contextPrompt": "You are authoring tests for Task 2 of \"00147-v01-us-222-feat-check-analyze-and-adapt-pro\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC5: The system shall declare `engines.node` as `>=22.20.0` in `package.json`, keeping 22.20 as the floor with no upper bound.\n- AC6: When the spec 00138 version check is exercised with injected versions, the system shall accept Node 22.20 and later, Node 24.x, and Node 26.x.\n- AC7: If an injected version is below 22.20, then the system shall reject it, covering 20.x and below-floor 22.x without host dependence.\n\nArchitectural Approach:\nGoal: Make this project officially run on Node 22.20 and later, including Node 24 and Node 26, with no upper bound, instead of the current pinned range `>=22.20.0 <23`. The work proves compatibility first, widens the declared range second, and brings every restated claim into agreement third. The 22.20 floor stays.\n\nTest Plan:\nInjected Node 20.x and below-floor 22.x versions: expect the fail-fast check to reject with the single actionable error line naming the declared range."
+    },
+    {
+      "id": "task-2-impl",
+      "role": "implementation",
+      "title": "00147-v01-us-222-feat-check-analyze-and-adapt-pro — Workflows & Integration",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC5",
+        "AC6",
+        "AC7"
+      ],
+      "level": 1,
+      "parallelizable": false,
+      "dependencies": [
+        "task-2-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "references/product_guarantees.md",
+        ".github/workflows/ci.yml",
+        "skills/sdw-rules/references/product_guarantees.md"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Goal: Make this project officially run on Node 22.20 and later, including Node 24 and Node 26, with no upper bound, instead of the current pinned range `>=22.20.0 <23`. The work proves compatibility first, widens the declared range second, and brings every restated claim into agreement third. The 22.20 floor stays.",
+      "testPlan": "Injected Node 20.x and below-floor 22.x versions: expect the fail-fast check to reject with the single actionable error line naming the declared range.",
+      "contextPrompt": "You are implementing Task 2 for \"00147-v01-us-222-feat-check-analyze-and-adapt-pro\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC5: The system shall declare `engines.node` as `>=22.20.0` in `package.json`, keeping 22.20 as the floor with no upper bound.\n- AC6: When the spec 00138 version check is exercised with injected versions, the system shall accept Node 22.20 and later, Node 24.x, and Node 26.x.\n- AC7: If an injected version is below 22.20, then the system shall reject it, covering 20.x and below-floor 22.x without host dependence.\n\nArchitectural Approach:\nGoal: Make this project officially run on Node 22.20 and later, including Node 24 and Node 26, with no upper bound, instead of the current pinned range `>=22.20.0 <23`. The work proves compatibility first, widens the declared range second, and brings every restated claim into agreement third. The 22.20 floor stays.\n\nTest Plan:\nInjected Node 20.x and below-floor 22.x versions: expect the fail-fast check to reject with the single actionable error line naming the declared range."
+    },
+    {
+      "id": "task-3-test",
+      "role": "test_author",
+      "title": "00147-v01-us-222-feat-check-analyze-and-adapt-pro — Test Authoring (Task 3)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC8",
+        "AC9",
+        "AC10"
+      ],
+      "level": 2,
+      "parallelizable": false,
+      "dependencies": [
+        "task-2-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_node_version_check.test.cjs",
+        "tests/sdw_retro.test.cjs",
+        "tests/sdw_site.test.cjs",
+        "tests/sdw_site_interactions.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Goal: Make this project officially run on Node 22.20 and later, including Node 24 and Node 26, with no upper bound, instead of the current pinned range `>=22.20.0 <23`. The work proves compatibility first, widens the declared range second, and brings every restated claim into agreement third. The 22.20 floor stays.",
+      "testPlan": "Injected Node 20.x and below-floor 22.x versions: expect the fail-fast check to reject with the single actionable error line naming the declared range.",
+      "contextPrompt": "You are authoring tests for Task 3 of \"00147-v01-us-222-feat-check-analyze-and-adapt-pro\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC8: If the retro zstd multi-frame decoding fails under Node 26, then the system shall fix it or record an explicit classification with a tracked follow-up, and shall not silently skip it.\n- AC9: When the widened range is delivered, the system shall leave no doc, CI, or config claim stating Node 22 only or `<23` where the widened range applies.\n- AC10: While `.nvmrc` remains the recommended developer default, the system shall retain `22` there unless analysis evidence names another default, and dispatch prompts shall name a supported Node with the pinned `.nvmrc` as the recommended default.\n\nArchitectural Approach:\nGoal: Make this project officially run on Node 22.20 and later, including Node 24 and Node 26, with no upper bound, instead of the current pinned range `>=22.20.0 <23`. The work proves compatibility first, widens the declared range second, and brings every restated claim into agreement third. The 22.20 floor stays.\n\nTest Plan:\nInjected Node 20.x and below-floor 22.x versions: expect the fail-fast check to reject with the single actionable error line naming the declared range."
+    },
+    {
+      "id": "task-3-impl",
+      "role": "implementation",
+      "title": "00147-v01-us-222-feat-check-analyze-and-adapt-pro — Task 3",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC8",
+        "AC9",
+        "AC10"
+      ],
+      "level": 2,
+      "parallelizable": false,
+      "dependencies": [
+        "task-3-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "scripts/build-site.cjs",
+        "skills/sdw-rules/scripts/sdw_rules.cjs",
+        "skills/sdw-spec/scripts/validate_spec.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Goal: Make this project officially run on Node 22.20 and later, including Node 24 and Node 26, with no upper bound, instead of the current pinned range `>=22.20.0 <23`. The work proves compatibility first, widens the declared range second, and brings every restated claim into agreement third. The 22.20 floor stays.",
+      "testPlan": "Injected Node 20.x and below-floor 22.x versions: expect the fail-fast check to reject with the single actionable error line naming the declared range.",
+      "contextPrompt": "You are implementing Task 3 for \"00147-v01-us-222-feat-check-analyze-and-adapt-pro\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC8: If the retro zstd multi-frame decoding fails under Node 26, then the system shall fix it or record an explicit classification with a tracked follow-up, and shall not silently skip it.\n- AC9: When the widened range is delivered, the system shall leave no doc, CI, or config claim stating Node 22 only or `<23` where the widened range applies.\n- AC10: While `.nvmrc` remains the recommended developer default, the system shall retain `22` there unless analysis evidence names another default, and dispatch prompts shall name a supported Node with the pinned `.nvmrc` as the recommended default.\n\nArchitectural Approach:\nGoal: Make this project officially run on Node 22.20 and later, including Node 24 and Node 26, with no upper bound, instead of the current pinned range `>=22.20.0 <23`. The work proves compatibility first, widens the declared range second, and brings every restated claim into agreement third. The 22.20 floor stays.\n\nTest Plan:\nInjected Node 20.x and below-floor 22.x versions: expect the fail-fast check to reject with the single actionable error line naming the declared range."
+    },
+    {
+      "id": "task-4-test",
+      "role": "test_author",
+      "title": "00147-v01-us-222-feat-check-analyze-and-adapt-pro — Test Authoring (Task 4)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC11",
+        "AC12",
+        "AC13"
+      ],
+      "level": 3,
+      "parallelizable": false,
+      "dependencies": [
+        "task-3-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_node_version_check.test.cjs",
+        "tests/sdw_retro.test.cjs",
+        "tests/sdw_site.test.cjs",
+        "tests/sdw_site_interactions.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Goal: Make this project officially run on Node 22.20 and later, including Node 24 and Node 26, with no upper bound, instead of the current pinned range `>=22.20.0 <23`. The work proves compatibility first, widens the declared range second, and brings every restated claim into agreement third. The 22.20 floor stays.",
+      "testPlan": "Injected Node 20.x and below-floor 22.x versions: expect the fail-fast check to reject with the single actionable error line naming the declared range.",
+      "contextPrompt": "You are authoring tests for Task 4 of \"00147-v01-us-222-feat-check-analyze-and-adapt-pro\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC11: When CI runs, the system shall execute the test suite on Node 22, 24, and 26 through a matrix or equivalent legs.\n- AC12: When the test pretest gate or an `sdw-run` verification gate starts, the system shall read the declared range from `package.json` `engines.node` as the single source.\n- AC13: The system shall preserve zero runtime dependencies, `.cjs` scripts using the Node standard library only, and deterministic CLI anchors.\n\nArchitectural Approach:\nGoal: Make this project officially run on Node 22.20 and later, including Node 24 and Node 26, with no upper bound, instead of the current pinned range `>=22.20.0 <23`. The work proves compatibility first, widens the declared range second, and brings every restated claim into agreement third. The 22.20 floor stays.\n\nTest Plan:\nInjected Node 20.x and below-floor 22.x versions: expect the fail-fast check to reject with the single actionable error line naming the declared range."
+    },
+    {
+      "id": "task-4-impl",
+      "role": "implementation",
+      "title": "00147-v01-us-222-feat-check-analyze-and-adapt-pro — Task 4",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC11",
+        "AC12",
+        "AC13"
+      ],
+      "level": 3,
+      "parallelizable": false,
+      "dependencies": [
+        "task-4-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        ".sdw/specs/00147-v01-us-222-feat-check-analyze-and-adapt-pro.md",
+        "skills/sdw-memory/scripts/sdw_memory.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Goal: Make this project officially run on Node 22.20 and later, including Node 24 and Node 26, with no upper bound, instead of the current pinned range `>=22.20.0 <23`. The work proves compatibility first, widens the declared range second, and brings every restated claim into agreement third. The 22.20 floor stays.",
+      "testPlan": "Injected Node 20.x and below-floor 22.x versions: expect the fail-fast check to reject with the single actionable error line naming the declared range.",
+      "contextPrompt": "You are implementing Task 4 for \"00147-v01-us-222-feat-check-analyze-and-adapt-pro\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC11: When CI runs, the system shall execute the test suite on Node 22, 24, and 26 through a matrix or equivalent legs.\n- AC12: When the test pretest gate or an `sdw-run` verification gate starts, the system shall read the declared range from `package.json` `engines.node` as the single source.\n- AC13: The system shall preserve zero runtime dependencies, `.cjs` scripts using the Node standard library only, and deterministic CLI anchors.\n\nArchitectural Approach:\nGoal: Make this project officially run on Node 22.20 and later, including Node 24 and Node 26, with no upper bound, instead of the current pinned range `>=22.20.0 <23`. The work proves compatibility first, widens the declared range second, and brings every restated claim into agreement third. The 22.20 floor stays.\n\nTest Plan:\nInjected Node 20.x and below-floor 22.x versions: expect the fail-fast check to reject with the single actionable error line naming the declared range."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00147-v01-us-222-feat-check-analyze-and-adapt-pro/run-1797329910027-00147-v01-us-222-feat-check-an",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-15T10:18:31.117Z",
+      "completedAt": "2026-12-15T10:18:31.121Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-15T10:18:31.122Z",
+      "completedAt": "2026-12-15T10:18:31.133Z",
+      "output": {
+        "hasGaps": true,
+        "gaps": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "options": [
+              "(Recommended) Persist to .sdw/state/{runId}.state.json",
+              "Store ephemeral state in memory without writing to disk",
+              "Persist state to repo root .state.json"
+            ],
+            "defaultChoice": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "gapsResolved": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "chosenOption": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "blueprint": {
+          "targetFiles": [
+            "skills/sdw-retro/scripts/retro.cjs",
+            "docs/index.html",
+            "skills/sdw-run/scripts/node_version_check.cjs",
+            "references/product_guarantees.md",
+            ".github/workflows/ci.yml",
+            "tests/sdw_node_version_check.test.cjs",
+            "tests/sdw_retro.test.cjs",
+            "skills/sdw-rules/references/product_guarantees.md",
+            "scripts/build-site.cjs",
+            "skills/sdw-rules/scripts/sdw_rules.cjs",
+            "skills/sdw-spec/scripts/validate_spec.cjs",
+            ".sdw/specs/00147-v01-us-222-feat-check-analyze-and-adapt-pro.md",
+            "tests/sdw_site.test.cjs",
+            "tests/sdw_site_interactions.test.cjs",
+            "skills/sdw-memory/scripts/sdw_memory.cjs"
+          ],
+          "architecturalApproach": "Goal: Make this project officially run on Node 22.20 and later, including Node 24 and Node 26, with no upper bound, instead of the current pinned range `>=22.20.0 <23`. The work proves compatibility first, widens the declared range second, and brings every restated claim into agreement third. The 22.20 floor stays.",
+          "testPlan": "Injected Node 20.x and below-floor 22.x versions: expect the fail-fast check to reject with the single actionable error line naming the declared range."
+        }
+      },
+      "artifact": ".sdw/state/00147-v01-us-222-feat-check-analyze-and-adapt-pro/run-1797329910027-00147-v01-us-222-feat-check-an/00147-v01-us-222-feat-check-analyze-and-adapt-pro-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "completed",
+      "startedAt": "2026-12-15T10:18:31.135Z",
+      "completedAt": "2026-12-15T10:18:31.152Z",
+      "output": {
+        "complexity": {
+          "acCount": 13,
+          "touchpoints": [
+            "cli",
+            "state",
+            "vcs",
+            "pr",
+            "ui"
+          ],
+          "level": "complex",
+          "isComplex": true
+        },
+        "execMode": "sequential",
+        "taskCount": 4,
+        "totalTasks": 8,
+        "levels": [
+          [
+            "task-1-test",
+            "task-1-impl"
+          ],
+          [
+            "task-2-test",
+            "task-2-impl"
+          ],
+          [
+            "task-3-test",
+            "task-3-impl"
+          ],
+          [
+            "task-4-test",
+            "task-4-impl"
+          ]
+        ],
+        "fileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [
+            [
+              "task-1-impl",
+              "task-2-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-3-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-4-impl"
+            ],
+            [
+              "task-2-impl",
+              "task-3-impl"
+            ],
+            [
+              "task-2-impl",
+              "task-4-impl"
+            ],
+            [
+              "task-3-impl",
+              "task-4-impl"
+            ]
+          ],
+          "overlappingPairs": []
+        },
+        "taskFileDisjointness": {
+          "disjoint": false,
+          "disjointPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ],
+            [
+              "task-1-test",
+              "task-2-impl"
+            ],
+            [
+              "task-1-test",
+              "task-3-impl"
+            ],
+            [
+              "task-1-test",
+              "task-4-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-2-test"
+            ],
+            [
+              "task-1-impl",
+              "task-2-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-3-test"
+            ],
+            [
+              "task-1-impl",
+              "task-3-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-4-test"
+            ],
+            [
+              "task-1-impl",
+              "task-4-impl"
+            ],
+            [
+              "task-2-test",
+              "task-2-impl"
+            ],
+            [
+              "task-2-test",
+              "task-3-impl"
+            ],
+            [
+              "task-2-test",
+              "task-4-impl"
+            ],
+            [
+              "task-2-impl",
+              "task-3-test"
+            ],
+            [
+              "task-2-impl",
+              "task-3-impl"
+            ],
+            [
+              "task-2-impl",
+              "task-4-test"
+            ],
+            [
+              "task-2-impl",
+              "task-4-impl"
+            ],
+            [
+              "task-3-test",
+              "task-3-impl"
+            ],
+            [
+              "task-3-test",
+              "task-4-impl"
+            ],
+            [
+              "task-3-impl",
+              "task-4-test"
+            ],
+            [
+              "task-3-impl",
+              "task-4-impl"
+            ],
+            [
+              "task-4-test",
+              "task-4-impl"
+            ]
+          ],
+          "overlappingPairs": [
+            [
+              "task-1-test",
+              "task-2-test"
+            ],
+            [
+              "task-1-test",
+              "task-3-test"
+            ],
+            [
+              "task-1-test",
+              "task-4-test"
+            ],
+            [
+              "task-2-test",
+              "task-3-test"
+            ],
+            [
+              "task-2-test",
+              "task-4-test"
+            ],
+            [
+              "task-3-test",
+              "task-4-test"
+            ]
+          ]
+        },
+        "tasks": [
+          {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00147-v01-us-222-feat-check-analyze-and-adapt-pro — Test Authoring (Core Logic & Foundation)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_node_version_check.test.cjs",
+              "tests/sdw_retro.test.cjs",
+              "tests/sdw_site.test.cjs",
+              "tests/sdw_site_interactions.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Goal: Make this project officially run on Node 22.20 and later, including Node 24 and Node 26, with no upper bound, instead of the current pinned range `>=22.20.0 <23`. The work proves compatibility first, widens the declared range second, and brings every restated claim into agreement third. The 22.20 floor stays.",
+            "testPlan": "Injected Node 20.x and below-floor 22.x versions: expect the fail-fast check to reject with the single actionable error line naming the declared range.",
+            "contextPrompt": "You are authoring tests for Task 1 of \"00147-v01-us-222-feat-check-analyze-and-adapt-pro\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When compatibility analysis begins, the system shall inventory version-sensitive surfaces across `node:test`, `node:zlib` zstd, `child_process`, `fs`, URL and URLPattern, global `fetch`, `crypto`, test-runner globbing, `process.version`, and CI or config Node pins.\n- AC2: When the compatibility matrix is reproduced, the system shall record per-version pass or fail with the exact failing tests for `npm test` and the `sdw-run`, `sdw-batch`, and `sdw-ship-pr` gate entry points under Node 22.x, 24.x, and 26.x.\n- AC3: When a version-specific failure appears, the system shall classify each failure as a product incompatibility, a test assuming old-runtime behaviour, or an environment artefact.\n- AC4: The system shall pass the full test suite under Node 22.x, 24.x, and 26.x, with per-version evidence recorded in the delivery PR.\n\nArchitectural Approach:\nGoal: Make this project officially run on Node 22.20 and later, including Node 24 and Node 26, with no upper bound, instead of the current pinned range `>=22.20.0 <23`. The work proves compatibility first, widens the declared range second, and brings every restated claim into agreement third. The 22.20 floor stays.\n\nTest Plan:\nInjected Node 20.x and below-floor 22.x versions: expect the fail-fast check to reject with the single actionable error line naming the declared range."
+          },
+          {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00147-v01-us-222-feat-check-analyze-and-adapt-pro — Core Logic & Foundation",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-retro/scripts/retro.cjs",
+              "docs/index.html",
+              "skills/sdw-run/scripts/node_version_check.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Goal: Make this project officially run on Node 22.20 and later, including Node 24 and Node 26, with no upper bound, instead of the current pinned range `>=22.20.0 <23`. The work proves compatibility first, widens the declared range second, and brings every restated claim into agreement third. The 22.20 floor stays.",
+            "testPlan": "Injected Node 20.x and below-floor 22.x versions: expect the fail-fast check to reject with the single actionable error line naming the declared range.",
+            "contextPrompt": "You are implementing Task 1 for \"00147-v01-us-222-feat-check-analyze-and-adapt-pro\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: When compatibility analysis begins, the system shall inventory version-sensitive surfaces across `node:test`, `node:zlib` zstd, `child_process`, `fs`, URL and URLPattern, global `fetch`, `crypto`, test-runner globbing, `process.version`, and CI or config Node pins.\n- AC2: When the compatibility matrix is reproduced, the system shall record per-version pass or fail with the exact failing tests for `npm test` and the `sdw-run`, `sdw-batch`, and `sdw-ship-pr` gate entry points under Node 22.x, 24.x, and 26.x.\n- AC3: When a version-specific failure appears, the system shall classify each failure as a product incompatibility, a test assuming old-runtime behaviour, or an environment artefact.\n- AC4: The system shall pass the full test suite under Node 22.x, 24.x, and 26.x, with per-version evidence recorded in the delivery PR.\n\nArchitectural Approach:\nGoal: Make this project officially run on Node 22.20 and later, including Node 24 and Node 26, with no upper bound, instead of the current pinned range `>=22.20.0 <23`. The work proves compatibility first, widens the declared range second, and brings every restated claim into agreement third. The 22.20 floor stays.\n\nTest Plan:\nInjected Node 20.x and below-floor 22.x versions: expect the fail-fast check to reject with the single actionable error line naming the declared range."
+          },
+          {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00147-v01-us-222-feat-check-analyze-and-adapt-pro — Test Authoring (Workflows & Integration)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC5",
+              "AC6",
+              "AC7"
+            ],
+            "level": 1,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_node_version_check.test.cjs",
+              "tests/sdw_retro.test.cjs",
+              "tests/sdw_site.test.cjs",
+              "tests/sdw_site_interactions.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Goal: Make this project officially run on Node 22.20 and later, including Node 24 and Node 26, with no upper bound, instead of the current pinned range `>=22.20.0 <23`. The work proves compatibility first, widens the declared range second, and brings every restated claim into agreement third. The 22.20 floor stays.",
+            "testPlan": "Injected Node 20.x and below-floor 22.x versions: expect the fail-fast check to reject with the single actionable error line naming the declared range.",
+            "contextPrompt": "You are authoring tests for Task 2 of \"00147-v01-us-222-feat-check-analyze-and-adapt-pro\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC5: The system shall declare `engines.node` as `>=22.20.0` in `package.json`, keeping 22.20 as the floor with no upper bound.\n- AC6: When the spec 00138 version check is exercised with injected versions, the system shall accept Node 22.20 and later, Node 24.x, and Node 26.x.\n- AC7: If an injected version is below 22.20, then the system shall reject it, covering 20.x and below-floor 22.x without host dependence.\n\nArchitectural Approach:\nGoal: Make this project officially run on Node 22.20 and later, including Node 24 and Node 26, with no upper bound, instead of the current pinned range `>=22.20.0 <23`. The work proves compatibility first, widens the declared range second, and brings every restated claim into agreement third. The 22.20 floor stays.\n\nTest Plan:\nInjected Node 20.x and below-floor 22.x versions: expect the fail-fast check to reject with the single actionable error line naming the declared range."
+          },
+          {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00147-v01-us-222-feat-check-analyze-and-adapt-pro — Workflows & Integration",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC5",
+              "AC6",
+              "AC7"
+            ],
+            "level": 1,
+            "parallelizable": false,
+            "dependencies": [
+              "task-2-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "references/product_guarantees.md",
+              ".github/workflows/ci.yml",
+              "skills/sdw-rules/references/product_guarantees.md"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Goal: Make this project officially run on Node 22.20 and later, including Node 24 and Node 26, with no upper bound, instead of the current pinned range `>=22.20.0 <23`. The work proves compatibility first, widens the declared range second, and brings every restated claim into agreement third. The 22.20 floor stays.",
+            "testPlan": "Injected Node 20.x and below-floor 22.x versions: expect the fail-fast check to reject with the single actionable error line naming the declared range.",
+            "contextPrompt": "You are implementing Task 2 for \"00147-v01-us-222-feat-check-analyze-and-adapt-pro\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC5: The system shall declare `engines.node` as `>=22.20.0` in `package.json`, keeping 22.20 as the floor with no upper bound.\n- AC6: When the spec 00138 version check is exercised with injected versions, the system shall accept Node 22.20 and later, Node 24.x, and Node 26.x.\n- AC7: If an injected version is below 22.20, then the system shall reject it, covering 20.x and below-floor 22.x without host dependence.\n\nArchitectural Approach:\nGoal: Make this project officially run on Node 22.20 and later, including Node 24 and Node 26, with no upper bound, instead of the current pinned range `>=22.20.0 <23`. The work proves compatibility first, widens the declared range second, and brings every restated claim into agreement third. The 22.20 floor stays.\n\nTest Plan:\nInjected Node 20.x and below-floor 22.x versions: expect the fail-fast check to reject with the single actionable error line naming the declared range."
+          },
+          {
+            "id": "task-3-test",
+            "role": "test_author",
+            "title": "00147-v01-us-222-feat-check-analyze-and-adapt-pro — Test Authoring (Task 3)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC8",
+              "AC9",
+              "AC10"
+            ],
+            "level": 2,
+            "parallelizable": false,
+            "dependencies": [
+              "task-2-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_node_version_check.test.cjs",
+              "tests/sdw_retro.test.cjs",
+              "tests/sdw_site.test.cjs",
+              "tests/sdw_site_interactions.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Goal: Make this project officially run on Node 22.20 and later, including Node 24 and Node 26, with no upper bound, instead of the current pinned range `>=22.20.0 <23`. The work proves compatibility first, widens the declared range second, and brings every restated claim into agreement third. The 22.20 floor stays.",
+            "testPlan": "Injected Node 20.x and below-floor 22.x versions: expect the fail-fast check to reject with the single actionable error line naming the declared range.",
+            "contextPrompt": "You are authoring tests for Task 3 of \"00147-v01-us-222-feat-check-analyze-and-adapt-pro\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC8: If the retro zstd multi-frame decoding fails under Node 26, then the system shall fix it or record an explicit classification with a tracked follow-up, and shall not silently skip it.\n- AC9: When the widened range is delivered, the system shall leave no doc, CI, or config claim stating Node 22 only or `<23` where the widened range applies.\n- AC10: While `.nvmrc` remains the recommended developer default, the system shall retain `22` there unless analysis evidence names another default, and dispatch prompts shall name a supported Node with the pinned `.nvmrc` as the recommended default.\n\nArchitectural Approach:\nGoal: Make this project officially run on Node 22.20 and later, including Node 24 and Node 26, with no upper bound, instead of the current pinned range `>=22.20.0 <23`. The work proves compatibility first, widens the declared range second, and brings every restated claim into agreement third. The 22.20 floor stays.\n\nTest Plan:\nInjected Node 20.x and below-floor 22.x versions: expect the fail-fast check to reject with the single actionable error line naming the declared range."
+          },
+          {
+            "id": "task-3-impl",
+            "role": "implementation",
+            "title": "00147-v01-us-222-feat-check-analyze-and-adapt-pro — Task 3",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC8",
+              "AC9",
+              "AC10"
+            ],
+            "level": 2,
+            "parallelizable": false,
+            "dependencies": [
+              "task-3-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "scripts/build-site.cjs",
+              "skills/sdw-rules/scripts/sdw_rules.cjs",
+              "skills/sdw-spec/scripts/validate_spec.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Goal: Make this project officially run on Node 22.20 and later, including Node 24 and Node 26, with no upper bound, instead of the current pinned range `>=22.20.0 <23`. The work proves compatibility first, widens the declared range second, and brings every restated claim into agreement third. The 22.20 floor stays.",
+            "testPlan": "Injected Node 20.x and below-floor 22.x versions: expect the fail-fast check to reject with the single actionable error line naming the declared range.",
+            "contextPrompt": "You are implementing Task 3 for \"00147-v01-us-222-feat-check-analyze-and-adapt-pro\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC8: If the retro zstd multi-frame decoding fails under Node 26, then the system shall fix it or record an explicit classification with a tracked follow-up, and shall not silently skip it.\n- AC9: When the widened range is delivered, the system shall leave no doc, CI, or config claim stating Node 22 only or `<23` where the widened range applies.\n- AC10: While `.nvmrc` remains the recommended developer default, the system shall retain `22` there unless analysis evidence names another default, and dispatch prompts shall name a supported Node with the pinned `.nvmrc` as the recommended default.\n\nArchitectural Approach:\nGoal: Make this project officially run on Node 22.20 and later, including Node 24 and Node 26, with no upper bound, instead of the current pinned range `>=22.20.0 <23`. The work proves compatibility first, widens the declared range second, and brings every restated claim into agreement third. The 22.20 floor stays.\n\nTest Plan:\nInjected Node 20.x and below-floor 22.x versions: expect the fail-fast check to reject with the single actionable error line naming the declared range."
+          },
+          {
+            "id": "task-4-test",
+            "role": "test_author",
+            "title": "00147-v01-us-222-feat-check-analyze-and-adapt-pro — Test Authoring (Task 4)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC11",
+              "AC12",
+              "AC13"
+            ],
+            "level": 3,
+            "parallelizable": false,
+            "dependencies": [
+              "task-3-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_node_version_check.test.cjs",
+              "tests/sdw_retro.test.cjs",
+              "tests/sdw_site.test.cjs",
+              "tests/sdw_site_interactions.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Goal: Make this project officially run on Node 22.20 and later, including Node 24 and Node 26, with no upper bound, instead of the current pinned range `>=22.20.0 <23`. The work proves compatibility first, widens the declared range second, and brings every restated claim into agreement third. The 22.20 floor stays.",
+            "testPlan": "Injected Node 20.x and below-floor 22.x versions: expect the fail-fast check to reject with the single actionable error line naming the declared range.",
+            "contextPrompt": "You are authoring tests for Task 4 of \"00147-v01-us-222-feat-check-analyze-and-adapt-pro\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC11: When CI runs, the system shall execute the test suite on Node 22, 24, and 26 through a matrix or equivalent legs.\n- AC12: When the test pretest gate or an `sdw-run` verification gate starts, the system shall read the declared range from `package.json` `engines.node` as the single source.\n- AC13: The system shall preserve zero runtime dependencies, `.cjs` scripts using the Node standard library only, and deterministic CLI anchors.\n\nArchitectural Approach:\nGoal: Make this project officially run on Node 22.20 and later, including Node 24 and Node 26, with no upper bound, instead of the current pinned range `>=22.20.0 <23`. The work proves compatibility first, widens the declared range second, and brings every restated claim into agreement third. The 22.20 floor stays.\n\nTest Plan:\nInjected Node 20.x and below-floor 22.x versions: expect the fail-fast check to reject with the single actionable error line naming the declared range."
+          },
+          {
+            "id": "task-4-impl",
+            "role": "implementation",
+            "title": "00147-v01-us-222-feat-check-analyze-and-adapt-pro — Task 4",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC11",
+              "AC12",
+              "AC13"
+            ],
+            "level": 3,
+            "parallelizable": false,
+            "dependencies": [
+              "task-4-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              ".sdw/specs/00147-v01-us-222-feat-check-analyze-and-adapt-pro.md",
+              "skills/sdw-memory/scripts/sdw_memory.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Goal: Make this project officially run on Node 22.20 and later, including Node 24 and Node 26, with no upper bound, instead of the current pinned range `>=22.20.0 <23`. The work proves compatibility first, widens the declared range second, and brings every restated claim into agreement third. The 22.20 floor stays.",
+            "testPlan": "Injected Node 20.x and below-floor 22.x versions: expect the fail-fast check to reject with the single actionable error line naming the declared range.",
+            "contextPrompt": "You are implementing Task 4 for \"00147-v01-us-222-feat-check-analyze-and-adapt-pro\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC11: When CI runs, the system shall execute the test suite on Node 22, 24, and 26 through a matrix or equivalent legs.\n- AC12: When the test pretest gate or an `sdw-run` verification gate starts, the system shall read the declared range from `package.json` `engines.node` as the single source.\n- AC13: The system shall preserve zero runtime dependencies, `.cjs` scripts using the Node standard library only, and deterministic CLI anchors.\n\nArchitectural Approach:\nGoal: Make this project officially run on Node 22.20 and later, including Node 24 and Node 26, with no upper bound, instead of the current pinned range `>=22.20.0 <23`. The work proves compatibility first, widens the declared range second, and brings every restated claim into agreement third. The 22.20 floor stays.\n\nTest Plan:\nInjected Node 20.x and below-floor 22.x versions: expect the fail-fast check to reject with the single actionable error line naming the declared range."
+          }
+        ]
+      },
+      "artifact": ".sdw/state/00147-v01-us-222-feat-check-analyze-and-adapt-pro/run-1797329910027-00147-v01-us-222-feat-check-an/00147-v01-us-222-feat-check-analyze-and-adapt-pro-step-3.md",
+      "tasks": [
+        {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00147-v01-us-222-feat-check-analyze-and-adapt-pro — Test Authoring (Core Logic & Foundation)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_node_version_check.test.cjs",
+            "tests/sdw_retro.test.cjs",
+            "tests/sdw_site.test.cjs",
+            "tests/sdw_site_interactions.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Goal: Make this project officially run on Node 22.20 and later, including Node 24 and Node 26, with no upper bound, instead of the current pinned range `>=22.20.0 <23`. The work proves compatibility first, widens the declared range second, and brings every restated claim into agreement third. The 22.20 floor stays.",
+          "testPlan": "Injected Node 20.x and below-floor 22.x versions: expect the fail-fast check to reject with the single actionable error line naming the declared range.",
+          "contextPrompt": "You are authoring tests for Task 1 of \"00147-v01-us-222-feat-check-analyze-and-adapt-pro\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When compatibility analysis begins, the system shall inventory version-sensitive surfaces across `node:test`, `node:zlib` zstd, `child_process`, `fs`, URL and URLPattern, global `fetch`, `crypto`, test-runner globbing, `process.version`, and CI or config Node pins.\n- AC2: When the compatibility matrix is reproduced, the system shall record per-version pass or fail with the exact failing tests for `npm test` and the `sdw-run`, `sdw-batch`, and `sdw-ship-pr` gate entry points under Node 22.x, 24.x, and 26.x.\n- AC3: When a version-specific failure appears, the system shall classify each failure as a product incompatibility, a test assuming old-runtime behaviour, or an environment artefact.\n- AC4: The system shall pass the full test suite under Node 22.x, 24.x, and 26.x, with per-version evidence recorded in the delivery PR.\n\nArchitectural Approach:\nGoal: Make this project officially run on Node 22.20 and later, including Node 24 and Node 26, with no upper bound, instead of the current pinned range `>=22.20.0 <23`. The work proves compatibility first, widens the declared range second, and brings every restated claim into agreement third. The 22.20 floor stays.\n\nTest Plan:\nInjected Node 20.x and below-floor 22.x versions: expect the fail-fast check to reject with the single actionable error line naming the declared range."
+        },
+        {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00147-v01-us-222-feat-check-analyze-and-adapt-pro — Core Logic & Foundation",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-retro/scripts/retro.cjs",
+            "docs/index.html",
+            "skills/sdw-run/scripts/node_version_check.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Goal: Make this project officially run on Node 22.20 and later, including Node 24 and Node 26, with no upper bound, instead of the current pinned range `>=22.20.0 <23`. The work proves compatibility first, widens the declared range second, and brings every restated claim into agreement third. The 22.20 floor stays.",
+          "testPlan": "Injected Node 20.x and below-floor 22.x versions: expect the fail-fast check to reject with the single actionable error line naming the declared range.",
+          "contextPrompt": "You are implementing Task 1 for \"00147-v01-us-222-feat-check-analyze-and-adapt-pro\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: When compatibility analysis begins, the system shall inventory version-sensitive surfaces across `node:test`, `node:zlib` zstd, `child_process`, `fs`, URL and URLPattern, global `fetch`, `crypto`, test-runner globbing, `process.version`, and CI or config Node pins.\n- AC2: When the compatibility matrix is reproduced, the system shall record per-version pass or fail with the exact failing tests for `npm test` and the `sdw-run`, `sdw-batch`, and `sdw-ship-pr` gate entry points under Node 22.x, 24.x, and 26.x.\n- AC3: When a version-specific failure appears, the system shall classify each failure as a product incompatibility, a test assuming old-runtime behaviour, or an environment artefact.\n- AC4: The system shall pass the full test suite under Node 22.x, 24.x, and 26.x, with per-version evidence recorded in the delivery PR.\n\nArchitectural Approach:\nGoal: Make this project officially run on Node 22.20 and later, including Node 24 and Node 26, with no upper bound, instead of the current pinned range `>=22.20.0 <23`. The work proves compatibility first, widens the declared range second, and brings every restated claim into agreement third. The 22.20 floor stays.\n\nTest Plan:\nInjected Node 20.x and below-floor 22.x versions: expect the fail-fast check to reject with the single actionable error line naming the declared range."
+        },
+        {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00147-v01-us-222-feat-check-analyze-and-adapt-pro — Test Authoring (Workflows & Integration)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC5",
+            "AC6",
+            "AC7"
+          ],
+          "level": 1,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_node_version_check.test.cjs",
+            "tests/sdw_retro.test.cjs",
+            "tests/sdw_site.test.cjs",
+            "tests/sdw_site_interactions.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Goal: Make this project officially run on Node 22.20 and later, including Node 24 and Node 26, with no upper bound, instead of the current pinned range `>=22.20.0 <23`. The work proves compatibility first, widens the declared range second, and brings every restated claim into agreement third. The 22.20 floor stays.",
+          "testPlan": "Injected Node 20.x and below-floor 22.x versions: expect the fail-fast check to reject with the single actionable error line naming the declared range.",
+          "contextPrompt": "You are authoring tests for Task 2 of \"00147-v01-us-222-feat-check-analyze-and-adapt-pro\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC5: The system shall declare `engines.node` as `>=22.20.0` in `package.json`, keeping 22.20 as the floor with no upper bound.\n- AC6: When the spec 00138 version check is exercised with injected versions, the system shall accept Node 22.20 and later, Node 24.x, and Node 26.x.\n- AC7: If an injected version is below 22.20, then the system shall reject it, covering 20.x and below-floor 22.x without host dependence.\n\nArchitectural Approach:\nGoal: Make this project officially run on Node 22.20 and later, including Node 24 and Node 26, with no upper bound, instead of the current pinned range `>=22.20.0 <23`. The work proves compatibility first, widens the declared range second, and brings every restated claim into agreement third. The 22.20 floor stays.\n\nTest Plan:\nInjected Node 20.x and below-floor 22.x versions: expect the fail-fast check to reject with the single actionable error line naming the declared range."
+        },
+        {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00147-v01-us-222-feat-check-analyze-and-adapt-pro — Workflows & Integration",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC5",
+            "AC6",
+            "AC7"
+          ],
+          "level": 1,
+          "parallelizable": false,
+          "dependencies": [
+            "task-2-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "references/product_guarantees.md",
+            ".github/workflows/ci.yml",
+            "skills/sdw-rules/references/product_guarantees.md"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Goal: Make this project officially run on Node 22.20 and later, including Node 24 and Node 26, with no upper bound, instead of the current pinned range `>=22.20.0 <23`. The work proves compatibility first, widens the declared range second, and brings every restated claim into agreement third. The 22.20 floor stays.",
+          "testPlan": "Injected Node 20.x and below-floor 22.x versions: expect the fail-fast check to reject with the single actionable error line naming the declared range.",
+          "contextPrompt": "You are implementing Task 2 for \"00147-v01-us-222-feat-check-analyze-and-adapt-pro\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC5: The system shall declare `engines.node` as `>=22.20.0` in `package.json`, keeping 22.20 as the floor with no upper bound.\n- AC6: When the spec 00138 version check is exercised with injected versions, the system shall accept Node 22.20 and later, Node 24.x, and Node 26.x.\n- AC7: If an injected version is below 22.20, then the system shall reject it, covering 20.x and below-floor 22.x without host dependence.\n\nArchitectural Approach:\nGoal: Make this project officially run on Node 22.20 and later, including Node 24 and Node 26, with no upper bound, instead of the current pinned range `>=22.20.0 <23`. The work proves compatibility first, widens the declared range second, and brings every restated claim into agreement third. The 22.20 floor stays.\n\nTest Plan:\nInjected Node 20.x and below-floor 22.x versions: expect the fail-fast check to reject with the single actionable error line naming the declared range."
+        },
+        {
+          "id": "task-3-test",
+          "role": "test_author",
+          "title": "00147-v01-us-222-feat-check-analyze-and-adapt-pro — Test Authoring (Task 3)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC8",
+            "AC9",
+            "AC10"
+          ],
+          "level": 2,
+          "parallelizable": false,
+          "dependencies": [
+            "task-2-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_node_version_check.test.cjs",
+            "tests/sdw_retro.test.cjs",
+            "tests/sdw_site.test.cjs",
+            "tests/sdw_site_interactions.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Goal: Make this project officially run on Node 22.20 and later, including Node 24 and Node 26, with no upper bound, instead of the current pinned range `>=22.20.0 <23`. The work proves compatibility first, widens the declared range second, and brings every restated claim into agreement third. The 22.20 floor stays.",
+          "testPlan": "Injected Node 20.x and below-floor 22.x versions: expect the fail-fast check to reject with the single actionable error line naming the declared range.",
+          "contextPrompt": "You are authoring tests for Task 3 of \"00147-v01-us-222-feat-check-analyze-and-adapt-pro\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC8: If the retro zstd multi-frame decoding fails under Node 26, then the system shall fix it or record an explicit classification with a tracked follow-up, and shall not silently skip it.\n- AC9: When the widened range is delivered, the system shall leave no doc, CI, or config claim stating Node 22 only or `<23` where the widened range applies.\n- AC10: While `.nvmrc` remains the recommended developer default, the system shall retain `22` there unless analysis evidence names another default, and dispatch prompts shall name a supported Node with the pinned `.nvmrc` as the recommended default.\n\nArchitectural Approach:\nGoal: Make this project officially run on Node 22.20 and later, including Node 24 and Node 26, with no upper bound, instead of the current pinned range `>=22.20.0 <23`. The work proves compatibility first, widens the declared range second, and brings every restated claim into agreement third. The 22.20 floor stays.\n\nTest Plan:\nInjected Node 20.x and below-floor 22.x versions: expect the fail-fast check to reject with the single actionable error line naming the declared range."
+        },
+        {
+          "id": "task-3-impl",
+          "role": "implementation",
+          "title": "00147-v01-us-222-feat-check-analyze-and-adapt-pro — Task 3",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC8",
+            "AC9",
+            "AC10"
+          ],
+          "level": 2,
+          "parallelizable": false,
+          "dependencies": [
+            "task-3-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "scripts/build-site.cjs",
+            "skills/sdw-rules/scripts/sdw_rules.cjs",
+            "skills/sdw-spec/scripts/validate_spec.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Goal: Make this project officially run on Node 22.20 and later, including Node 24 and Node 26, with no upper bound, instead of the current pinned range `>=22.20.0 <23`. The work proves compatibility first, widens the declared range second, and brings every restated claim into agreement third. The 22.20 floor stays.",
+          "testPlan": "Injected Node 20.x and below-floor 22.x versions: expect the fail-fast check to reject with the single actionable error line naming the declared range.",
+          "contextPrompt": "You are implementing Task 3 for \"00147-v01-us-222-feat-check-analyze-and-adapt-pro\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC8: If the retro zstd multi-frame decoding fails under Node 26, then the system shall fix it or record an explicit classification with a tracked follow-up, and shall not silently skip it.\n- AC9: When the widened range is delivered, the system shall leave no doc, CI, or config claim stating Node 22 only or `<23` where the widened range applies.\n- AC10: While `.nvmrc` remains the recommended developer default, the system shall retain `22` there unless analysis evidence names another default, and dispatch prompts shall name a supported Node with the pinned `.nvmrc` as the recommended default.\n\nArchitectural Approach:\nGoal: Make this project officially run on Node 22.20 and later, including Node 24 and Node 26, with no upper bound, instead of the current pinned range `>=22.20.0 <23`. The work proves compatibility first, widens the declared range second, and brings every restated claim into agreement third. The 22.20 floor stays.\n\nTest Plan:\nInjected Node 20.x and below-floor 22.x versions: expect the fail-fast check to reject with the single actionable error line naming the declared range."
+        },
+        {
+          "id": "task-4-test",
+          "role": "test_author",
+          "title": "00147-v01-us-222-feat-check-analyze-and-adapt-pro — Test Authoring (Task 4)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC11",
+            "AC12",
+            "AC13"
+          ],
+          "level": 3,
+          "parallelizable": false,
+          "dependencies": [
+            "task-3-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_node_version_check.test.cjs",
+            "tests/sdw_retro.test.cjs",
+            "tests/sdw_site.test.cjs",
+            "tests/sdw_site_interactions.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Goal: Make this project officially run on Node 22.20 and later, including Node 24 and Node 26, with no upper bound, instead of the current pinned range `>=22.20.0 <23`. The work proves compatibility first, widens the declared range second, and brings every restated claim into agreement third. The 22.20 floor stays.",
+          "testPlan": "Injected Node 20.x and below-floor 22.x versions: expect the fail-fast check to reject with the single actionable error line naming the declared range.",
+          "contextPrompt": "You are authoring tests for Task 4 of \"00147-v01-us-222-feat-check-analyze-and-adapt-pro\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC11: When CI runs, the system shall execute the test suite on Node 22, 24, and 26 through a matrix or equivalent legs.\n- AC12: When the test pretest gate or an `sdw-run` verification gate starts, the system shall read the declared range from `package.json` `engines.node` as the single source.\n- AC13: The system shall preserve zero runtime dependencies, `.cjs` scripts using the Node standard library only, and deterministic CLI anchors.\n\nArchitectural Approach:\nGoal: Make this project officially run on Node 22.20 and later, including Node 24 and Node 26, with no upper bound, instead of the current pinned range `>=22.20.0 <23`. The work proves compatibility first, widens the declared range second, and brings every restated claim into agreement third. The 22.20 floor stays.\n\nTest Plan:\nInjected Node 20.x and below-floor 22.x versions: expect the fail-fast check to reject with the single actionable error line naming the declared range."
+        },
+        {
+          "id": "task-4-impl",
+          "role": "implementation",
+          "title": "00147-v01-us-222-feat-check-analyze-and-adapt-pro — Task 4",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC11",
+            "AC12",
+            "AC13"
+          ],
+          "level": 3,
+          "parallelizable": false,
+          "dependencies": [
+            "task-4-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            ".sdw/specs/00147-v01-us-222-feat-check-analyze-and-adapt-pro.md",
+            "skills/sdw-memory/scripts/sdw_memory.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Goal: Make this project officially run on Node 22.20 and later, including Node 24 and Node 26, with no upper bound, instead of the current pinned range `>=22.20.0 <23`. The work proves compatibility first, widens the declared range second, and brings every restated claim into agreement third. The 22.20 floor stays.",
+          "testPlan": "Injected Node 20.x and below-floor 22.x versions: expect the fail-fast check to reject with the single actionable error line naming the declared range.",
+          "contextPrompt": "You are implementing Task 4 for \"00147-v01-us-222-feat-check-analyze-and-adapt-pro\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC11: When CI runs, the system shall execute the test suite on Node 22, 24, and 26 through a matrix or equivalent legs.\n- AC12: When the test pretest gate or an `sdw-run` verification gate starts, the system shall read the declared range from `package.json` `engines.node` as the single source.\n- AC13: The system shall preserve zero runtime dependencies, `.cjs` scripts using the Node standard library only, and deterministic CLI anchors.\n\nArchitectural Approach:\nGoal: Make this project officially run on Node 22.20 and later, including Node 24 and Node 26, with no upper bound, instead of the current pinned range `>=22.20.0 <23`. The work proves compatibility first, widens the declared range second, and brings every restated claim into agreement third. The 22.20 floor stays.\n\nTest Plan:\nInjected Node 20.x and below-floor 22.x versions: expect the fail-fast check to reject with the single actionable error line naming the declared range."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "awaiting_implementation",
+      "startedAt": null,
+      "completedAt": null,
+      "output": null,
+      "artifact": null,
+      "tasks": {
+        "task-1-test": {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00147-v01-us-222-feat-check-analyze-and-adapt-pro — Test Authoring (Core Logic & Foundation)",
+          "status": "dispatched",
+          "promptPath": ".sdw/state/00147-v01-us-222-feat-check-analyze-and-adapt-pro/run-1797329910027-00147-v01-us-222-feat-check-an/task-task-1-test.prompt.md",
+          "evidencePath": ".sdw/state/00147-v01-us-222-feat-check-analyze-and-adapt-pro/run-1797329910027-00147-v01-us-222-feat-check-an/task-task-1-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-15T10:18:46.043Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/muse-spark-1.3-contributor",
+          "effort": "xhigh"
+        }
+      },
+      "gates": {},
+      "dispatch": {
+        "activeTaskId": "task-1-test",
+        "sequence": 1,
+        "dispatchedAt": "2026-12-15T10:18:46.043Z",
+        "abandonments": [],
+        "baseline": {
+          "dirty": [],
+          "hashes": {},
+          "head": "12290a8289dc53ff45e4714258d7dff5df32a47c"
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "pending",
+      "startedAt": null,
+      "completedAt": null,
+      "output": null,
+      "artifact": null
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "pending",
+      "startedAt": null,
+      "completedAt": null,
+      "output": null,
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "pending",
+      "startedAt": null,
+      "completedAt": null,
+      "output": null,
+      "artifact": null
+    },
+    "8": {
+      "name": "pr_preparation",
+      "status": "pending",
+      "startedAt": null,
+      "completedAt": null,
+      "output": null,
+      "artifact": null
+    }
+  },
+  "errors": [],
+  "harnessReload": {
+    "previousSlug": "00141-v01-us-211-feat-sdw-spec-sdw-run-sdw-memory",
+    "changedFiles": [
+      "skills/sdw-memory/references/memory_protocol.md",
+      "skills/sdw-memory/scripts/backends/traps.cjs",
+      "skills/sdw-memory/scripts/backends/wsmemo.cjs",
+      "skills/sdw-memory/scripts/sdw_memory.cjs",
+      "skills/sdw-run/references/orchestrator_protocol.md",
+      "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+      "skills/sdw-spec/references/spec_standard.md",
+      "skills/sdw-spec/scripts/spec_creator.cjs",
+      "skills/sdw-spec/scripts/validate_spec.cjs"
+    ],
+    "atHead": "12290a8289dc53ff45e4714258d7dff5df32a47c"
+  }
+}

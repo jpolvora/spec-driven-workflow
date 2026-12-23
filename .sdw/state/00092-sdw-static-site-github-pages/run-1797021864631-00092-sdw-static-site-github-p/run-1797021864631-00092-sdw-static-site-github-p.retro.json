@@ -1,0 +1,368 @@
+{
+  "runId": "run-1797021864631-00092-sdw-static-site-github-p",
+  "specSlug": "00092-sdw-static-site-github-pages",
+  "status": "completed",
+  "statePath": ".sdw/state/run-1797021864631-00092-sdw-static-site-github-p.state.json",
+  "artifactsDir": ".sdw/state/00092-sdw-static-site-github-pages/run-1797021864631-00092-sdw-static-site-github-p",
+  "generatedAt": "2026-12-11T21:14:38.547Z",
+  "transcriptMode": "host",
+  "inputs": [
+    ".sdw/state/00092-sdw-static-site-github-pages/run-1797021864631-00092-sdw-static-site-github-p/00092-sdw-static-site-github-pages-step-2.md",
+    ".sdw/state/00092-sdw-static-site-github-pages/run-1797021864631-00092-sdw-static-site-github-p/00092-sdw-static-site-github-pages-step-3.md",
+    ".sdw/state/00092-sdw-static-site-github-pages/run-1797021864631-00092-sdw-static-site-github-p/00092-sdw-static-site-github-pages-step-5.md",
+    ".sdw/state/00092-sdw-static-site-github-pages/run-1797021864631-00092-sdw-static-site-github-p/task-task-1-test.prompt.md",
+    ".sdw/state/00092-sdw-static-site-github-pages/run-1797021864631-00092-sdw-static-site-github-p/task-task-1-test.evidence.json",
+    ".sdw/state/00092-sdw-static-site-github-pages/run-1797021864631-00092-sdw-static-site-github-p/task-task-1-impl.prompt.md",
+    ".sdw/state/00092-sdw-static-site-github-pages/run-1797021864631-00092-sdw-static-site-github-p/task-task-1-impl.evidence.json",
+    ".sdw/state/00092-sdw-static-site-github-pages/run-1797021864631-00092-sdw-static-site-github-p/task-task-2-test.prompt.md",
+    ".sdw/state/00092-sdw-static-site-github-pages/run-1797021864631-00092-sdw-static-site-github-p/task-task-2-test.evidence.json",
+    ".sdw/state/00092-sdw-static-site-github-pages/run-1797021864631-00092-sdw-static-site-github-p/task-task-2-impl.prompt.md",
+    ".sdw/state/00092-sdw-static-site-github-pages/run-1797021864631-00092-sdw-static-site-github-p/task-task-2-impl.evidence.json",
+    ".sdw/state/00092-sdw-static-site-github-pages/run-1797021864631-00092-sdw-static-site-github-p/step-5-judge.prompt.md",
+    ".sdw/state/00092-sdw-static-site-github-pages/run-1797021864631-00092-sdw-static-site-github-p/step-5-judge.verdict.json"
+  ],
+  "transcripts": [],
+  "excludedInputs": [],
+  "artifacts": [
+    {
+      "path": ".sdw/state/00092-sdw-static-site-github-pages/run-1797021864631-00092-sdw-static-site-github-p/00092-sdw-static-site-github-pages-step-2.md",
+      "expectedBy": "steps.2.artifact",
+      "exists": true,
+      "bytes": 20851,
+      "lines": 168
+    },
+    {
+      "path": ".sdw/state/00092-sdw-static-site-github-pages/run-1797021864631-00092-sdw-static-site-github-p/00092-sdw-static-site-github-pages-step-3.md",
+      "expectedBy": "steps.3.artifact",
+      "exists": true,
+      "bytes": 11079,
+      "lines": 95
+    },
+    {
+      "path": ".sdw/state/00092-sdw-static-site-github-pages/run-1797021864631-00092-sdw-static-site-github-p/00092-sdw-static-site-github-pages-step-5.md",
+      "expectedBy": "steps.5.artifact",
+      "exists": true,
+      "bytes": 5083,
+      "lines": 66
+    },
+    {
+      "path": ".sdw/state/00092-sdw-static-site-github-pages/run-1797021864631-00092-sdw-static-site-github-p/task-task-1-test.prompt.md",
+      "expectedBy": "steps.4.tasks.task-1-test.promptPath",
+      "exists": true,
+      "bytes": 9724,
+      "lines": 116
+    },
+    {
+      "path": ".sdw/state/00092-sdw-static-site-github-pages/run-1797021864631-00092-sdw-static-site-github-p/task-task-1-test.evidence.json",
+      "expectedBy": "steps.4.tasks.task-1-test.evidencePath",
+      "exists": true,
+      "bytes": 1582,
+      "lines": 24
+    },
+    {
+      "path": ".sdw/state/00092-sdw-static-site-github-pages/run-1797021864631-00092-sdw-static-site-github-p/task-task-1-impl.prompt.md",
+      "expectedBy": "steps.4.tasks.task-1-impl.promptPath",
+      "exists": true,
+      "bytes": 10540,
+      "lines": 124
+    },
+    {
+      "path": ".sdw/state/00092-sdw-static-site-github-pages/run-1797021864631-00092-sdw-static-site-github-p/task-task-1-impl.evidence.json",
+      "expectedBy": "steps.4.tasks.task-1-impl.evidencePath",
+      "exists": true,
+      "bytes": 2707,
+      "lines": 48
+    },
+    {
+      "path": ".sdw/state/00092-sdw-static-site-github-pages/run-1797021864631-00092-sdw-static-site-github-p/task-task-2-test.prompt.md",
+      "expectedBy": "steps.4.tasks.task-2-test.promptPath",
+      "exists": true,
+      "bytes": 8906,
+      "lines": 116
+    },
+    {
+      "path": ".sdw/state/00092-sdw-static-site-github-pages/run-1797021864631-00092-sdw-static-site-github-p/task-task-2-test.evidence.json",
+      "expectedBy": "steps.4.tasks.task-2-test.evidencePath",
+      "exists": true,
+      "bytes": 2367,
+      "lines": 28
+    },
+    {
+      "path": ".sdw/state/00092-sdw-static-site-github-pages/run-1797021864631-00092-sdw-static-site-github-p/task-task-2-impl.prompt.md",
+      "expectedBy": "steps.4.tasks.task-2-impl.promptPath",
+      "exists": true,
+      "bytes": 9102,
+      "lines": 123
+    },
+    {
+      "path": ".sdw/state/00092-sdw-static-site-github-pages/run-1797021864631-00092-sdw-static-site-github-p/task-task-2-impl.evidence.json",
+      "expectedBy": "steps.4.tasks.task-2-impl.evidencePath",
+      "exists": true,
+      "bytes": 3344,
+      "lines": 46
+    },
+    {
+      "path": ".sdw/state/00092-sdw-static-site-github-pages/run-1797021864631-00092-sdw-static-site-github-p/step-5-judge.prompt.md",
+      "expectedBy": "steps.5.output.judgePromptPath",
+      "exists": true,
+      "bytes": 125469,
+      "lines": 2661
+    },
+    {
+      "path": ".sdw/state/00092-sdw-static-site-github-pages/run-1797021864631-00092-sdw-static-site-github-p/step-5-judge.verdict.json",
+      "expectedBy": "steps.5.output.judgeVerdictPath",
+      "exists": true,
+      "bytes": 2737,
+      "lines": 1
+    }
+  ],
+  "inspection": {
+    "artifacts": [
+      {
+        "path": ".sdw/state/00092-sdw-static-site-github-pages/run-1797021864631-00092-sdw-static-site-github-p/00092-sdw-static-site-github-pages-step-2.md",
+        "expectedBy": "steps.2.artifact",
+        "exists": true,
+        "bytes": 20851,
+        "lines": 168
+      },
+      {
+        "path": ".sdw/state/00092-sdw-static-site-github-pages/run-1797021864631-00092-sdw-static-site-github-p/00092-sdw-static-site-github-pages-step-3.md",
+        "expectedBy": "steps.3.artifact",
+        "exists": true,
+        "bytes": 11079,
+        "lines": 95
+      },
+      {
+        "path": ".sdw/state/00092-sdw-static-site-github-pages/run-1797021864631-00092-sdw-static-site-github-p/00092-sdw-static-site-github-pages-step-5.md",
+        "expectedBy": "steps.5.artifact",
+        "exists": true,
+        "bytes": 5083,
+        "lines": 66
+      },
+      {
+        "path": ".sdw/state/00092-sdw-static-site-github-pages/run-1797021864631-00092-sdw-static-site-github-p/task-task-1-test.prompt.md",
+        "expectedBy": "steps.4.tasks.task-1-test.promptPath",
+        "exists": true,
+        "bytes": 9724,
+        "lines": 116
+      },
+      {
+        "path": ".sdw/state/00092-sdw-static-site-github-pages/run-1797021864631-00092-sdw-static-site-github-p/task-task-1-test.evidence.json",
+        "expectedBy": "steps.4.tasks.task-1-test.evidencePath",
+        "exists": true,
+        "bytes": 1582,
+        "lines": 24
+      },
+      {
+        "path": ".sdw/state/00092-sdw-static-site-github-pages/run-1797021864631-00092-sdw-static-site-github-p/task-task-1-impl.prompt.md",
+        "expectedBy": "steps.4.tasks.task-1-impl.promptPath",
+        "exists": true,
+        "bytes": 10540,
+        "lines": 124
+      },
+      {
+        "path": ".sdw/state/00092-sdw-static-site-github-pages/run-1797021864631-00092-sdw-static-site-github-p/task-task-1-impl.evidence.json",
+        "expectedBy": "steps.4.tasks.task-1-impl.evidencePath",
+        "exists": true,
+        "bytes": 2707,
+        "lines": 48
+      },
+      {
+        "path": ".sdw/state/00092-sdw-static-site-github-pages/run-1797021864631-00092-sdw-static-site-github-p/task-task-2-test.prompt.md",
+        "expectedBy": "steps.4.tasks.task-2-test.promptPath",
+        "exists": true,
+        "bytes": 8906,
+        "lines": 116
+      },
+      {
+        "path": ".sdw/state/00092-sdw-static-site-github-pages/run-1797021864631-00092-sdw-static-site-github-p/task-task-2-test.evidence.json",
+        "expectedBy": "steps.4.tasks.task-2-test.evidencePath",
+        "exists": true,
+        "bytes": 2367,
+        "lines": 28
+      },
+      {
+        "path": ".sdw/state/00092-sdw-static-site-github-pages/run-1797021864631-00092-sdw-static-site-github-p/task-task-2-impl.prompt.md",
+        "expectedBy": "steps.4.tasks.task-2-impl.promptPath",
+        "exists": true,
+        "bytes": 9102,
+        "lines": 123
+      },
+      {
+        "path": ".sdw/state/00092-sdw-static-site-github-pages/run-1797021864631-00092-sdw-static-site-github-p/task-task-2-impl.evidence.json",
+        "expectedBy": "steps.4.tasks.task-2-impl.evidencePath",
+        "exists": true,
+        "bytes": 3344,
+        "lines": 46
+      },
+      {
+        "path": ".sdw/state/00092-sdw-static-site-github-pages/run-1797021864631-00092-sdw-static-site-github-p/step-5-judge.prompt.md",
+        "expectedBy": "steps.5.output.judgePromptPath",
+        "exists": true,
+        "bytes": 125469,
+        "lines": 2661
+      },
+      {
+        "path": ".sdw/state/00092-sdw-static-site-github-pages/run-1797021864631-00092-sdw-static-site-github-p/step-5-judge.verdict.json",
+        "expectedBy": "steps.5.output.judgeVerdictPath",
+        "exists": true,
+        "bytes": 2737,
+        "lines": 1
+      }
+    ],
+    "missingArtifacts": [],
+    "excludedInputs": [],
+    "inputs": [
+      ".sdw/state/00092-sdw-static-site-github-pages/run-1797021864631-00092-sdw-static-site-github-p/00092-sdw-static-site-github-pages-step-2.md",
+      ".sdw/state/00092-sdw-static-site-github-pages/run-1797021864631-00092-sdw-static-site-github-p/00092-sdw-static-site-github-pages-step-3.md",
+      ".sdw/state/00092-sdw-static-site-github-pages/run-1797021864631-00092-sdw-static-site-github-p/00092-sdw-static-site-github-pages-step-5.md",
+      ".sdw/state/00092-sdw-static-site-github-pages/run-1797021864631-00092-sdw-static-site-github-p/task-task-1-test.prompt.md",
+      ".sdw/state/00092-sdw-static-site-github-pages/run-1797021864631-00092-sdw-static-site-github-p/task-task-1-test.evidence.json",
+      ".sdw/state/00092-sdw-static-site-github-pages/run-1797021864631-00092-sdw-static-site-github-p/task-task-1-impl.prompt.md",
+      ".sdw/state/00092-sdw-static-site-github-pages/run-1797021864631-00092-sdw-static-site-github-p/task-task-1-impl.evidence.json",
+      ".sdw/state/00092-sdw-static-site-github-pages/run-1797021864631-00092-sdw-static-site-github-p/task-task-2-test.prompt.md",
+      ".sdw/state/00092-sdw-static-site-github-pages/run-1797021864631-00092-sdw-static-site-github-p/task-task-2-test.evidence.json",
+      ".sdw/state/00092-sdw-static-site-github-pages/run-1797021864631-00092-sdw-static-site-github-p/task-task-2-impl.prompt.md",
+      ".sdw/state/00092-sdw-static-site-github-pages/run-1797021864631-00092-sdw-static-site-github-p/task-task-2-impl.evidence.json",
+      ".sdw/state/00092-sdw-static-site-github-pages/run-1797021864631-00092-sdw-static-site-github-p/step-5-judge.prompt.md",
+      ".sdw/state/00092-sdw-static-site-github-pages/run-1797021864631-00092-sdw-static-site-github-p/step-5-judge.verdict.json"
+    ]
+  },
+  "signals": {
+    "runId": "run-1797021864631-00092-sdw-static-site-github-p",
+    "timestamps": {
+      "createdAt": "2026-12-11T20:44:24.634Z",
+      "updatedAt": "2026-12-11T21:14:38.451Z",
+      "durationMs": 1813817,
+      "steps": [
+        {
+          "step": 1,
+          "name": "derivation",
+          "status": "skipped",
+          "startedAt": "2026-12-11T20:44:24.639Z",
+          "completedAt": "2026-12-11T20:44:24.643Z"
+        },
+        {
+          "step": 2,
+          "name": "refinement",
+          "status": "completed",
+          "startedAt": "2026-12-11T20:44:24.646Z",
+          "completedAt": "2026-12-11T20:44:24.659Z"
+        },
+        {
+          "step": 3,
+          "name": "dag_generation",
+          "status": "completed",
+          "startedAt": "2026-12-11T20:44:24.662Z",
+          "completedAt": "2026-12-11T20:44:24.678Z"
+        },
+        {
+          "step": 4,
+          "name": "implementation",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": "2026-12-11T20:54:51.593Z"
+        },
+        {
+          "step": 5,
+          "name": "scoring",
+          "status": "completed",
+          "startedAt": "2026-12-11T20:54:55.001Z",
+          "completedAt": "2026-12-11T20:55:52.372Z"
+        },
+        {
+          "step": 6,
+          "name": "delivery_commit",
+          "status": "completed",
+          "startedAt": "2026-12-11T20:55:52.645Z",
+          "completedAt": "2026-12-11T20:55:52.824Z"
+        },
+        {
+          "step": 7,
+          "name": "code_review",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": null
+        },
+        {
+          "step": 8,
+          "name": "pr_preparation",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": "2026-12-11T21:14:37.693Z"
+        }
+      ]
+    },
+    "retries": {
+      "scoreIterations": 2,
+      "reviewIterations": 0,
+      "reviewRounds": 2,
+      "dispatchAbandonments": 0,
+      "total": 4
+    },
+    "abandonedDispatches": [],
+    "scoreIterations": {
+      "score": 9,
+      "minScore": 8,
+      "passed": true,
+      "judgeScore": 9,
+      "iteration": 2,
+      "ref": "#steps.5.output"
+    },
+    "gateRepairs": [],
+    "reviewFindings": {
+      "total": 0,
+      "open": 0,
+      "bySeverity": {},
+      "blockingCount": 0,
+      "findings": []
+    },
+    "unresolvedThreads": {
+      "available": true,
+      "active": 0,
+      "resolved": 0,
+      "pending": []
+    },
+    "missingArtifacts": [],
+    "leftover_run": [],
+    "repeated_run_invocation": [],
+    "transcript_unreadable": []
+  },
+  "candidates": [],
+  "candidateContract": {
+    "fields": [
+      "id",
+      "title",
+      "severity",
+      "category",
+      "evidence",
+      "proposedChange"
+    ],
+    "severity": [
+      "critical",
+      "high",
+      "medium",
+      "low"
+    ],
+    "category": [
+      "memory",
+      "harness-directive",
+      "reviewer-standard",
+      "automated-check",
+      "navigation-pointer",
+      "no-op-deletion"
+    ],
+    "targetScope": [
+      "upstream",
+      "consumer"
+    ]
+  },
+  "candidateMode": null,
+  "suggestedSpecifications": [],
+  "upstreamIssues": [],
+  "warnings": [],
+  "outputs": {
+    "markdown": ".sdw/state/00092-sdw-static-site-github-pages/run-1797021864631-00092-sdw-static-site-github-p/run-1797021864631-00092-sdw-static-site-github-p.retro.md",
+    "json": ".sdw/state/00092-sdw-static-site-github-pages/run-1797021864631-00092-sdw-static-site-github-p/run-1797021864631-00092-sdw-static-site-github-p.retro.json"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "gate": "test",
+  "status": "passed",
+  "runId": "run-1797960291252-00200-add-named-llm-configurat",
+  "specSlug": "00200-add-named-llm-configuration-profiles-def",
+  "treeHash": "865cc8d340e93bda1f084c1c3c58ee626351a4ba6fb8639afa07b588ad0b7787",
+  "head": "b91781b01102bd6e86386e03d78afbd3897ace05",
+  "generatedAt": "2026-12-22T17:36:05.188Z",
+  "evidence": {
+    "scope": "affected",
+    "fallbackReason": "shared-delta",
+    "selected": [],
+    "total": 168,
+    "durationMs": 149843,
+    "selectorMs": 119
+  }
+}

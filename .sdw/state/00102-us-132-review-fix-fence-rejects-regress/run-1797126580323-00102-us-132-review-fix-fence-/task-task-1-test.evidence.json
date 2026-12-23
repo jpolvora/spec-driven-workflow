@@ -1,0 +1,25 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": [
+    "AC1"
+  ],
+  "filesChanged": [
+    "tests/sdw_review_fix_fence_regression_tests.test.cjs"
+  ],
+  "tests": [
+    {
+      "name": "AC1 review-fix fence regression tests (5 tests)",
+      "status": "failed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; node --test tests/sdw_review_fix_fence_regression_tests.test.cjs",
+      "result": "exit 1 (intentional TDD red): 0 pass, 5 fail. validateFixScope lists test/web-dashboard.test.mjs and test/worker-pull.test.mjs as violations when omitted from fixer envelope targetFiles, the fixer brief states no test-file allowance, and package.json mixed case also flags the regression test file."
+    },
+    {
+      "name": "npm test (full suite)",
+      "status": "failed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; npm test",
+      "result": "exit 1: 967 tests, 961 pass, 5 fail, 1 skipped. The 5 failures are exactly the new AC1 tests above; all pre-existing tests pass."
+    }
+  ],
+  "summary": "Authored 5 failing AC1 tests in tests/sdw_review_fix_fence_regression_tests.test.cjs asserting that regression test files omitted from the fixer envelope (test/web-dashboard.test.mjs, test/worker-pull.test.mjs, and tests/**.test.cjs) are allowed by validateFixScope and the fixer brief fence, while non-test out-of-fence files (package.json) remain rejected. The spec-named test/*.test.mjs paths are consumer-project files used here as fixture strings; the canonical suite location in this repo is tests/*.test.cjs (npm test glob), so no production code was modified."
+}

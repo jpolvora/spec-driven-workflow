@@ -1,0 +1,1104 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1797190751036-00126-us-185-task-prompt-spec-",
+  "specSlug": "00126-us-185-task-prompt-spec-prefix-id",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00126-us-185-task-prompt-spec-prefix-id.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-13T19:39:11.039Z",
+  "updatedAt": "2026-12-13T20:14:42.948Z",
+  "baseCommit": "ffd348718a6f22e87db91d7ad7c3442acef1c6cd",
+  "refineMode": false,
+  "deliveryCommitCreated": true,
+  "branch": "feature/00126-us-185-task-prompt-spec-prefix-id",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00126-us-185-task-prompt-spec-prefix-id",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "synced",
+    "reason": null,
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-13T20:14:38.668Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": null,
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "b92e88b120317550d2f94648cf8061cca1075796",
+  "reviewCommit": "b92e88b120317550d2f94648cf8061cca1075796",
+  "score": 10,
+  "scoreIteration": 2,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-1-test",
+      "role": "test_author",
+      "title": "00126-us-185-task-prompt-spec-prefix-id — Test Authoring (Core Logic & Foundation)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_step_artifacts.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "A dispatched task prompt must identify its spec task at a glance from the heading alone, without renaming the canonical task identity that run state, CLI commands, evidence, and filenames key on.",
+      "testPlan": "Slug without a leading numeric segment renders the bare task id in heading and Task ID field (no `undefined-`, no leading `-`, no crash).",
+      "contextPrompt": "You are authoring tests for Task 1 of \"00126-us-185-task-prompt-spec-prefix-id\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When a task prompt is rendered for a task under a spec slug with a leading numeric segment, the system shall render the heading as `# Implementation Task Prompt: <specNumber>-<taskId> (<specSlug>)`, for example `00124-task-1-impl` for task `task-1-impl` under spec `00124-us-179-llmconfig-xhigh-max-default-effort`.\n- AC2: When a test-author or implementation task prompt is rendered under a numerically-prefixed spec slug, the system shall render the Task Context line as `- **Task ID:** <specNumber>-<taskId>`, for example `00124-task-1-test`.\n- AC3: If the spec slug has no leading numeric segment, then the system shall render the bare canonical task id in the heading and the Task ID field, with no malformed prefix and no error.\n\nArchitectural Approach:\nA dispatched task prompt must identify its spec task at a glance from the heading alone, without renaming the canonical task identity that run state, CLI commands, evidence, and filenames key on.\n\nTest Plan:\nSlug without a leading numeric segment renders the bare task id in heading and Task ID field (no `undefined-`, no leading `-`, no crash)."
+    },
+    {
+      "id": "task-1-impl",
+      "role": "implementation",
+      "title": "00126-us-185-task-prompt-spec-prefix-id — Core Logic & Foundation",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-run/scripts/implementation_runner.cjs",
+        "skills/sdw-run/scripts/artifact_writer.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "A dispatched task prompt must identify its spec task at a glance from the heading alone, without renaming the canonical task identity that run state, CLI commands, evidence, and filenames key on.",
+      "testPlan": "Slug without a leading numeric segment renders the bare task id in heading and Task ID field (no `undefined-`, no leading `-`, no crash).",
+      "contextPrompt": "You are implementing Task 1 for \"00126-us-185-task-prompt-spec-prefix-id\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: When a task prompt is rendered for a task under a spec slug with a leading numeric segment, the system shall render the heading as `# Implementation Task Prompt: <specNumber>-<taskId> (<specSlug>)`, for example `00124-task-1-impl` for task `task-1-impl` under spec `00124-us-179-llmconfig-xhigh-max-default-effort`.\n- AC2: When a test-author or implementation task prompt is rendered under a numerically-prefixed spec slug, the system shall render the Task Context line as `- **Task ID:** <specNumber>-<taskId>`, for example `00124-task-1-test`.\n- AC3: If the spec slug has no leading numeric segment, then the system shall render the bare canonical task id in the heading and the Task ID field, with no malformed prefix and no error.\n\nArchitectural Approach:\nA dispatched task prompt must identify its spec task at a glance from the heading alone, without renaming the canonical task identity that run state, CLI commands, evidence, and filenames key on.\n\nTest Plan:\nSlug without a leading numeric segment renders the bare task id in heading and Task ID field (no `undefined-`, no leading `-`, no crash)."
+    },
+    {
+      "id": "task-2-test",
+      "role": "test_author",
+      "title": "00126-us-185-task-prompt-spec-prefix-id — Test Authoring (Workflows & Integration)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC4",
+        "AC5",
+        "AC6"
+      ],
+      "level": 1,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_step_artifacts.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "A dispatched task prompt must identify its spec task at a glance from the heading alone, without renaming the canonical task identity that run state, CLI commands, evidence, and filenames key on.",
+      "testPlan": "Slug without a leading numeric segment renders the bare task id in heading and Task ID field (no `undefined-`, no leading `-`, no crash).",
+      "contextPrompt": "You are authoring tests for Task 2 of \"00126-us-185-task-prompt-spec-prefix-id\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC4: While any canonical identity surface is rendered or consumed, the system shall keep the bare task id unchanged in run state keys, `--task` CLI values, evidence `taskId` fields, `SDW_TASK_ID`, and prompt/evidence filenames.\n- AC5: When the Step 3 artifact renders a Context Prompt heading for a numerically-prefixed spec slug, the system shall use the same `<specNumber>-<taskId>` identifier as the dispatched prompt.\n- AC6: The system shall pin the rendering with regression tests covering a numeric-prefixed slug, a slug without a numeric prefix, and unchanged canonical identity surfaces.\n\nArchitectural Approach:\nA dispatched task prompt must identify its spec task at a glance from the heading alone, without renaming the canonical task identity that run state, CLI commands, evidence, and filenames key on.\n\nTest Plan:\nSlug without a leading numeric segment renders the bare task id in heading and Task ID field (no `undefined-`, no leading `-`, no crash)."
+    },
+    {
+      "id": "task-2-impl",
+      "role": "implementation",
+      "title": "00126-us-185-task-prompt-spec-prefix-id — Workflows & Integration",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC4",
+        "AC5",
+        "AC6"
+      ],
+      "level": 1,
+      "parallelizable": false,
+      "dependencies": [
+        "task-2-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-run/scripts/implementation_runner.cjs",
+        "skills/sdw-run/scripts/artifact_writer.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "A dispatched task prompt must identify its spec task at a glance from the heading alone, without renaming the canonical task identity that run state, CLI commands, evidence, and filenames key on.",
+      "testPlan": "Slug without a leading numeric segment renders the bare task id in heading and Task ID field (no `undefined-`, no leading `-`, no crash).",
+      "contextPrompt": "You are implementing Task 2 for \"00126-us-185-task-prompt-spec-prefix-id\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC4: While any canonical identity surface is rendered or consumed, the system shall keep the bare task id unchanged in run state keys, `--task` CLI values, evidence `taskId` fields, `SDW_TASK_ID`, and prompt/evidence filenames.\n- AC5: When the Step 3 artifact renders a Context Prompt heading for a numerically-prefixed spec slug, the system shall use the same `<specNumber>-<taskId>` identifier as the dispatched prompt.\n- AC6: The system shall pin the rendering with regression tests covering a numeric-prefixed slug, a slug without a numeric prefix, and unchanged canonical identity surfaces.\n\nArchitectural Approach:\nA dispatched task prompt must identify its spec task at a glance from the heading alone, without renaming the canonical task identity that run state, CLI commands, evidence, and filenames key on.\n\nTest Plan:\nSlug without a leading numeric segment renders the bare task id in heading and Task ID field (no `undefined-`, no leading `-`, no crash)."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00126-us-185-task-prompt-spec-prefix-id/run-1797190751036-00126-us-185-task-prompt-spec-",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-13T19:39:11.042Z",
+      "completedAt": "2026-12-13T19:39:11.047Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-13T19:39:11.049Z",
+      "completedAt": "2026-12-13T19:39:11.058Z",
+      "output": {
+        "hasGaps": false,
+        "gaps": [],
+        "gapsResolved": [],
+        "blueprint": {
+          "targetFiles": [
+            "skills/sdw-run/scripts/implementation_runner.cjs",
+            "skills/sdw-run/scripts/artifact_writer.cjs",
+            "tests/sdw_step_artifacts.test.cjs"
+          ],
+          "architecturalApproach": "A dispatched task prompt must identify its spec task at a glance from the heading alone, without renaming the canonical task identity that run state, CLI commands, evidence, and filenames key on.",
+          "testPlan": "Slug without a leading numeric segment renders the bare task id in heading and Task ID field (no `undefined-`, no leading `-`, no crash)."
+        }
+      },
+      "artifact": ".sdw/state/00126-us-185-task-prompt-spec-prefix-id/run-1797190751036-00126-us-185-task-prompt-spec-/00126-us-185-task-prompt-spec-prefix-id-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "completed",
+      "startedAt": "2026-12-13T19:39:11.059Z",
+      "completedAt": "2026-12-13T19:39:11.076Z",
+      "output": {
+        "complexity": {
+          "acCount": 6,
+          "touchpoints": [
+            "cli",
+            "state",
+            "vcs",
+            "pr",
+            "ui"
+          ],
+          "level": "standard",
+          "isComplex": false
+        },
+        "execMode": "sequential",
+        "taskCount": 2,
+        "totalTasks": 4,
+        "levels": [
+          [
+            "task-1-test",
+            "task-1-impl"
+          ],
+          [
+            "task-2-test",
+            "task-2-impl"
+          ]
+        ],
+        "fileDisjointness": {
+          "disjoint": false,
+          "disjointPairs": [],
+          "overlappingPairs": [
+            [
+              "task-1-impl",
+              "task-2-impl"
+            ]
+          ]
+        },
+        "taskFileDisjointness": {
+          "disjoint": false,
+          "disjointPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ],
+            [
+              "task-1-test",
+              "task-2-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-2-test"
+            ],
+            [
+              "task-2-test",
+              "task-2-impl"
+            ]
+          ],
+          "overlappingPairs": [
+            [
+              "task-1-test",
+              "task-2-test"
+            ],
+            [
+              "task-1-impl",
+              "task-2-impl"
+            ]
+          ]
+        },
+        "tasks": [
+          {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00126-us-185-task-prompt-spec-prefix-id — Test Authoring (Core Logic & Foundation)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_step_artifacts.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "A dispatched task prompt must identify its spec task at a glance from the heading alone, without renaming the canonical task identity that run state, CLI commands, evidence, and filenames key on.",
+            "testPlan": "Slug without a leading numeric segment renders the bare task id in heading and Task ID field (no `undefined-`, no leading `-`, no crash).",
+            "contextPrompt": "You are authoring tests for Task 1 of \"00126-us-185-task-prompt-spec-prefix-id\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When a task prompt is rendered for a task under a spec slug with a leading numeric segment, the system shall render the heading as `# Implementation Task Prompt: <specNumber>-<taskId> (<specSlug>)`, for example `00124-task-1-impl` for task `task-1-impl` under spec `00124-us-179-llmconfig-xhigh-max-default-effort`.\n- AC2: When a test-author or implementation task prompt is rendered under a numerically-prefixed spec slug, the system shall render the Task Context line as `- **Task ID:** <specNumber>-<taskId>`, for example `00124-task-1-test`.\n- AC3: If the spec slug has no leading numeric segment, then the system shall render the bare canonical task id in the heading and the Task ID field, with no malformed prefix and no error.\n\nArchitectural Approach:\nA dispatched task prompt must identify its spec task at a glance from the heading alone, without renaming the canonical task identity that run state, CLI commands, evidence, and filenames key on.\n\nTest Plan:\nSlug without a leading numeric segment renders the bare task id in heading and Task ID field (no `undefined-`, no leading `-`, no crash)."
+          },
+          {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00126-us-185-task-prompt-spec-prefix-id — Core Logic & Foundation",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-run/scripts/implementation_runner.cjs",
+              "skills/sdw-run/scripts/artifact_writer.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "A dispatched task prompt must identify its spec task at a glance from the heading alone, without renaming the canonical task identity that run state, CLI commands, evidence, and filenames key on.",
+            "testPlan": "Slug without a leading numeric segment renders the bare task id in heading and Task ID field (no `undefined-`, no leading `-`, no crash).",
+            "contextPrompt": "You are implementing Task 1 for \"00126-us-185-task-prompt-spec-prefix-id\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: When a task prompt is rendered for a task under a spec slug with a leading numeric segment, the system shall render the heading as `# Implementation Task Prompt: <specNumber>-<taskId> (<specSlug>)`, for example `00124-task-1-impl` for task `task-1-impl` under spec `00124-us-179-llmconfig-xhigh-max-default-effort`.\n- AC2: When a test-author or implementation task prompt is rendered under a numerically-prefixed spec slug, the system shall render the Task Context line as `- **Task ID:** <specNumber>-<taskId>`, for example `00124-task-1-test`.\n- AC3: If the spec slug has no leading numeric segment, then the system shall render the bare canonical task id in the heading and the Task ID field, with no malformed prefix and no error.\n\nArchitectural Approach:\nA dispatched task prompt must identify its spec task at a glance from the heading alone, without renaming the canonical task identity that run state, CLI commands, evidence, and filenames key on.\n\nTest Plan:\nSlug without a leading numeric segment renders the bare task id in heading and Task ID field (no `undefined-`, no leading `-`, no crash)."
+          },
+          {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00126-us-185-task-prompt-spec-prefix-id — Test Authoring (Workflows & Integration)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "level": 1,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_step_artifacts.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "A dispatched task prompt must identify its spec task at a glance from the heading alone, without renaming the canonical task identity that run state, CLI commands, evidence, and filenames key on.",
+            "testPlan": "Slug without a leading numeric segment renders the bare task id in heading and Task ID field (no `undefined-`, no leading `-`, no crash).",
+            "contextPrompt": "You are authoring tests for Task 2 of \"00126-us-185-task-prompt-spec-prefix-id\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC4: While any canonical identity surface is rendered or consumed, the system shall keep the bare task id unchanged in run state keys, `--task` CLI values, evidence `taskId` fields, `SDW_TASK_ID`, and prompt/evidence filenames.\n- AC5: When the Step 3 artifact renders a Context Prompt heading for a numerically-prefixed spec slug, the system shall use the same `<specNumber>-<taskId>` identifier as the dispatched prompt.\n- AC6: The system shall pin the rendering with regression tests covering a numeric-prefixed slug, a slug without a numeric prefix, and unchanged canonical identity surfaces.\n\nArchitectural Approach:\nA dispatched task prompt must identify its spec task at a glance from the heading alone, without renaming the canonical task identity that run state, CLI commands, evidence, and filenames key on.\n\nTest Plan:\nSlug without a leading numeric segment renders the bare task id in heading and Task ID field (no `undefined-`, no leading `-`, no crash)."
+          },
+          {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00126-us-185-task-prompt-spec-prefix-id — Workflows & Integration",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "level": 1,
+            "parallelizable": false,
+            "dependencies": [
+              "task-2-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-run/scripts/implementation_runner.cjs",
+              "skills/sdw-run/scripts/artifact_writer.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "A dispatched task prompt must identify its spec task at a glance from the heading alone, without renaming the canonical task identity that run state, CLI commands, evidence, and filenames key on.",
+            "testPlan": "Slug without a leading numeric segment renders the bare task id in heading and Task ID field (no `undefined-`, no leading `-`, no crash).",
+            "contextPrompt": "You are implementing Task 2 for \"00126-us-185-task-prompt-spec-prefix-id\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC4: While any canonical identity surface is rendered or consumed, the system shall keep the bare task id unchanged in run state keys, `--task` CLI values, evidence `taskId` fields, `SDW_TASK_ID`, and prompt/evidence filenames.\n- AC5: When the Step 3 artifact renders a Context Prompt heading for a numerically-prefixed spec slug, the system shall use the same `<specNumber>-<taskId>` identifier as the dispatched prompt.\n- AC6: The system shall pin the rendering with regression tests covering a numeric-prefixed slug, a slug without a numeric prefix, and unchanged canonical identity surfaces.\n\nArchitectural Approach:\nA dispatched task prompt must identify its spec task at a glance from the heading alone, without renaming the canonical task identity that run state, CLI commands, evidence, and filenames key on.\n\nTest Plan:\nSlug without a leading numeric segment renders the bare task id in heading and Task ID field (no `undefined-`, no leading `-`, no crash)."
+          }
+        ]
+      },
+      "artifact": ".sdw/state/00126-us-185-task-prompt-spec-prefix-id/run-1797190751036-00126-us-185-task-prompt-spec-/00126-us-185-task-prompt-spec-prefix-id-step-3.md",
+      "tasks": [
+        {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00126-us-185-task-prompt-spec-prefix-id — Test Authoring (Core Logic & Foundation)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_step_artifacts.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "A dispatched task prompt must identify its spec task at a glance from the heading alone, without renaming the canonical task identity that run state, CLI commands, evidence, and filenames key on.",
+          "testPlan": "Slug without a leading numeric segment renders the bare task id in heading and Task ID field (no `undefined-`, no leading `-`, no crash).",
+          "contextPrompt": "You are authoring tests for Task 1 of \"00126-us-185-task-prompt-spec-prefix-id\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When a task prompt is rendered for a task under a spec slug with a leading numeric segment, the system shall render the heading as `# Implementation Task Prompt: <specNumber>-<taskId> (<specSlug>)`, for example `00124-task-1-impl` for task `task-1-impl` under spec `00124-us-179-llmconfig-xhigh-max-default-effort`.\n- AC2: When a test-author or implementation task prompt is rendered under a numerically-prefixed spec slug, the system shall render the Task Context line as `- **Task ID:** <specNumber>-<taskId>`, for example `00124-task-1-test`.\n- AC3: If the spec slug has no leading numeric segment, then the system shall render the bare canonical task id in the heading and the Task ID field, with no malformed prefix and no error.\n\nArchitectural Approach:\nA dispatched task prompt must identify its spec task at a glance from the heading alone, without renaming the canonical task identity that run state, CLI commands, evidence, and filenames key on.\n\nTest Plan:\nSlug without a leading numeric segment renders the bare task id in heading and Task ID field (no `undefined-`, no leading `-`, no crash)."
+        },
+        {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00126-us-185-task-prompt-spec-prefix-id — Core Logic & Foundation",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-run/scripts/implementation_runner.cjs",
+            "skills/sdw-run/scripts/artifact_writer.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "A dispatched task prompt must identify its spec task at a glance from the heading alone, without renaming the canonical task identity that run state, CLI commands, evidence, and filenames key on.",
+          "testPlan": "Slug without a leading numeric segment renders the bare task id in heading and Task ID field (no `undefined-`, no leading `-`, no crash).",
+          "contextPrompt": "You are implementing Task 1 for \"00126-us-185-task-prompt-spec-prefix-id\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: When a task prompt is rendered for a task under a spec slug with a leading numeric segment, the system shall render the heading as `# Implementation Task Prompt: <specNumber>-<taskId> (<specSlug>)`, for example `00124-task-1-impl` for task `task-1-impl` under spec `00124-us-179-llmconfig-xhigh-max-default-effort`.\n- AC2: When a test-author or implementation task prompt is rendered under a numerically-prefixed spec slug, the system shall render the Task Context line as `- **Task ID:** <specNumber>-<taskId>`, for example `00124-task-1-test`.\n- AC3: If the spec slug has no leading numeric segment, then the system shall render the bare canonical task id in the heading and the Task ID field, with no malformed prefix and no error.\n\nArchitectural Approach:\nA dispatched task prompt must identify its spec task at a glance from the heading alone, without renaming the canonical task identity that run state, CLI commands, evidence, and filenames key on.\n\nTest Plan:\nSlug without a leading numeric segment renders the bare task id in heading and Task ID field (no `undefined-`, no leading `-`, no crash)."
+        },
+        {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00126-us-185-task-prompt-spec-prefix-id — Test Authoring (Workflows & Integration)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "level": 1,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_step_artifacts.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "A dispatched task prompt must identify its spec task at a glance from the heading alone, without renaming the canonical task identity that run state, CLI commands, evidence, and filenames key on.",
+          "testPlan": "Slug without a leading numeric segment renders the bare task id in heading and Task ID field (no `undefined-`, no leading `-`, no crash).",
+          "contextPrompt": "You are authoring tests for Task 2 of \"00126-us-185-task-prompt-spec-prefix-id\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC4: While any canonical identity surface is rendered or consumed, the system shall keep the bare task id unchanged in run state keys, `--task` CLI values, evidence `taskId` fields, `SDW_TASK_ID`, and prompt/evidence filenames.\n- AC5: When the Step 3 artifact renders a Context Prompt heading for a numerically-prefixed spec slug, the system shall use the same `<specNumber>-<taskId>` identifier as the dispatched prompt.\n- AC6: The system shall pin the rendering with regression tests covering a numeric-prefixed slug, a slug without a numeric prefix, and unchanged canonical identity surfaces.\n\nArchitectural Approach:\nA dispatched task prompt must identify its spec task at a glance from the heading alone, without renaming the canonical task identity that run state, CLI commands, evidence, and filenames key on.\n\nTest Plan:\nSlug without a leading numeric segment renders the bare task id in heading and Task ID field (no `undefined-`, no leading `-`, no crash)."
+        },
+        {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00126-us-185-task-prompt-spec-prefix-id — Workflows & Integration",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "level": 1,
+          "parallelizable": false,
+          "dependencies": [
+            "task-2-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-run/scripts/implementation_runner.cjs",
+            "skills/sdw-run/scripts/artifact_writer.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "A dispatched task prompt must identify its spec task at a glance from the heading alone, without renaming the canonical task identity that run state, CLI commands, evidence, and filenames key on.",
+          "testPlan": "Slug without a leading numeric segment renders the bare task id in heading and Task ID field (no `undefined-`, no leading `-`, no crash).",
+          "contextPrompt": "You are implementing Task 2 for \"00126-us-185-task-prompt-spec-prefix-id\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC4: While any canonical identity surface is rendered or consumed, the system shall keep the bare task id unchanged in run state keys, `--task` CLI values, evidence `taskId` fields, `SDW_TASK_ID`, and prompt/evidence filenames.\n- AC5: When the Step 3 artifact renders a Context Prompt heading for a numerically-prefixed spec slug, the system shall use the same `<specNumber>-<taskId>` identifier as the dispatched prompt.\n- AC6: The system shall pin the rendering with regression tests covering a numeric-prefixed slug, a slug without a numeric prefix, and unchanged canonical identity surfaces.\n\nArchitectural Approach:\nA dispatched task prompt must identify its spec task at a glance from the heading alone, without renaming the canonical task identity that run state, CLI commands, evidence, and filenames key on.\n\nTest Plan:\nSlug without a leading numeric segment renders the bare task id in heading and Task ID field (no `undefined-`, no leading `-`, no crash)."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-13T20:03:12.559Z",
+      "output": {
+        "tasks": {
+          "task-1-test": {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00126-us-185-task-prompt-spec-prefix-id — Test Authoring (Core Logic & Foundation)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00126-us-185-task-prompt-spec-prefix-id/run-1797190751036-00126-us-185-task-prompt-spec-/task-task-1-test.prompt.md",
+            "evidencePath": ".sdw/state/00126-us-185-task-prompt-spec-prefix-id/run-1797190751036-00126-us-185-task-prompt-spec-/task-task-1-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-13T19:39:11.083Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/mimo-v2.6-flash",
+            "effort": "default",
+            "commitSha": "1d0aab8e87f6622dea8c96a269fb9cafe2506828",
+            "checkpointTag": "sdw-checkpoint-run-1797190751036-00126-us-185-task-prompt-spec-task-1-test",
+            "filesChanged": [
+              "tests/sdw_step_artifacts.test.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "summary": "Added three tests to tests/sdw_step_artifacts.test.cjs asserting AC1 (spec-number-prefixed heading), AC2 (prefixed Task ID line), and AC3 (bare canonical id fallback for a slug without a leading numeric segment, exact values pinned). AC1 and AC2 fail against current production code as required for TDD red; AC3 passes. memo searched at session start: present, no matching prior records.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-13T19:45:25.699Z"
+          },
+          "task-1-impl": {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00126-us-185-task-prompt-spec-prefix-id — Core Logic & Foundation",
+            "status": "completed",
+            "promptPath": ".sdw/state/00126-us-185-task-prompt-spec-prefix-id/run-1797190751036-00126-us-185-task-prompt-spec-/task-task-1-impl.prompt.md",
+            "evidencePath": ".sdw/state/00126-us-185-task-prompt-spec-prefix-id/run-1797190751036-00126-us-185-task-prompt-spec-/task-task-1-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "sequence": 2,
+            "dispatchedAt": "2026-12-13T19:45:25.841Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/muse-ember-1.1-free",
+            "effort": "xhigh",
+            "commitSha": "f07da9d0fcea7f29539d0812972d31e139107239",
+            "checkpointTag": "sdw-checkpoint-run-1797190751036-00126-us-185-task-prompt-spec-task-1-impl",
+            "filesChanged": [
+              "skills/sdw-run/scripts/implementation_runner.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "summary": "Derive displayTaskId in renderTaskPrompt from the leading numeric segment of specSlug (regex ^(\\d+)(?:-|$)) and use it only for the prompt heading and Task ID field; bare canonical task.id is used when no leading numeric segment exists so no undefined-/leading-dash prefix appears. Invariants/sibling writers checked: canonical surfaces left unchanged in implementation_runner.cjs (prompt/evidence filenames task-${task.id}.* lines 50-51, evidence taskId line 253, task finish --task ${task.id} line 286, SDW_TASK_ID line 686, worktree/branch/commit ids, abandonment matching), run state taskStates keyed by bare id, and artifact_writer.cjs Context Prompt heading left for the AC5-owning task (not touched, AC5 not claimed). Differential diff count: 0 over 113 in-repo spec slugs.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-13T19:48:08.601Z"
+          },
+          "task-2-test": {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00126-us-185-task-prompt-spec-prefix-id — Test Authoring (Workflows & Integration)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00126-us-185-task-prompt-spec-prefix-id/run-1797190751036-00126-us-185-task-prompt-spec-/task-task-2-test.prompt.md",
+            "evidencePath": ".sdw/state/00126-us-185-task-prompt-spec-prefix-id/run-1797190751036-00126-us-185-task-prompt-spec-/task-task-2-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "sequence": 3,
+            "dispatchedAt": "2026-12-13T19:48:08.818Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/mimo-v2.6-flash",
+            "effort": "default",
+            "commitSha": "5ab321d35177c0876997311a469d920649ae6a42",
+            "checkpointTag": "sdw-checkpoint-run-1797190751036-00126-us-185-task-prompt-spec-task-2-test",
+            "filesChanged": [
+              "tests/sdw_step_artifacts.test.cjs"
+            ],
+            "acIds": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "summary": "Added 6 tests to tests/sdw_step_artifacts.test.cjs pinning AC4 canonical identity surfaces (run state keys, --task CLI value, evidence taskId, SDW_TASK_ID, prompt/evidence filenames) for numeric and non-numeric slugs, AC5 Step 3 Context Prompt heading cross-checked against the dispatched prompt heading (numeric slug, intended red until artifact_writer.cjs renders the prefix), and AC6 coverage of both slug shapes plus the bare-id fallback.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-13T19:58:31.267Z"
+          },
+          "task-2-impl": {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00126-us-185-task-prompt-spec-prefix-id — Workflows & Integration",
+            "status": "completed",
+            "promptPath": ".sdw/state/00126-us-185-task-prompt-spec-prefix-id/run-1797190751036-00126-us-185-task-prompt-spec-/task-task-2-impl.prompt.md",
+            "evidencePath": ".sdw/state/00126-us-185-task-prompt-spec-prefix-id/run-1797190751036-00126-us-185-task-prompt-spec-/task-task-2-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "dependencies": [
+              "task-2-test"
+            ],
+            "sequence": 4,
+            "dispatchedAt": "2026-12-13T19:58:31.405Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/muse-ember-1.1-free",
+            "effort": "xhigh",
+            "commitSha": "a44d66d4382180a6a7a8bbf92629ea720af2a665",
+            "checkpointTag": "sdw-checkpoint-run-1797190751036-00126-us-185-task-prompt-spec-task-2-impl",
+            "filesChanged": [
+              "skills/sdw-run/scripts/artifact_writer.cjs"
+            ],
+            "acIds": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "summary": "Prefixed the Step 3 artifact Context Prompt heading in writeStep3Artifact with <specNumber>-<taskId> derived from the leading numeric segment of specSlug (same /^\\d+)(?:-|$)/ regex as renderTaskPrompt), falling back to the bare id when the slug has no leading numeric segment. Invariants considered: canonical bare-id surfaces unchanged (run state keys, task finish --task value, evidence taskId, SDW_TASK_ID, prompt/evidence filenames in implementation_runner.cjs, verified by grep and AC4 tests); Step 3 Task Decomposition table and Step 5 list keep bare t.id per spec Out of Scope; legacy on-disk artifacts unchanged (new renders only). Sibling writers checked: sole Context Prompt heading producer is artifact_writer.cjs writeStep3Artifact (caller sdw_run.cjs:1701); renderTaskPrompt in implementation_runner.cjs:71-72 already prefixes heading/Task ID with identical regex, copied verbatim; no shared state file writers touched. Differential diff count: 112 of 113 in-repo spec slugs gain the prefix, 1 bare, 0 mismatches.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-13T20:01:17.249Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 115299
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-1-test": {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00126-us-185-task-prompt-spec-prefix-id — Test Authoring (Core Logic & Foundation)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00126-us-185-task-prompt-spec-prefix-id/run-1797190751036-00126-us-185-task-prompt-spec-/task-task-1-test.prompt.md",
+          "evidencePath": ".sdw/state/00126-us-185-task-prompt-spec-prefix-id/run-1797190751036-00126-us-185-task-prompt-spec-/task-task-1-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-13T19:39:11.083Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/mimo-v2.6-flash",
+          "effort": "default",
+          "commitSha": "1d0aab8e87f6622dea8c96a269fb9cafe2506828",
+          "checkpointTag": "sdw-checkpoint-run-1797190751036-00126-us-185-task-prompt-spec-task-1-test",
+          "filesChanged": [
+            "tests/sdw_step_artifacts.test.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "summary": "Added three tests to tests/sdw_step_artifacts.test.cjs asserting AC1 (spec-number-prefixed heading), AC2 (prefixed Task ID line), and AC3 (bare canonical id fallback for a slug without a leading numeric segment, exact values pinned). AC1 and AC2 fail against current production code as required for TDD red; AC3 passes. memo searched at session start: present, no matching prior records.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-13T19:45:25.699Z"
+        },
+        "task-1-impl": {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00126-us-185-task-prompt-spec-prefix-id — Core Logic & Foundation",
+          "status": "completed",
+          "promptPath": ".sdw/state/00126-us-185-task-prompt-spec-prefix-id/run-1797190751036-00126-us-185-task-prompt-spec-/task-task-1-impl.prompt.md",
+          "evidencePath": ".sdw/state/00126-us-185-task-prompt-spec-prefix-id/run-1797190751036-00126-us-185-task-prompt-spec-/task-task-1-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "sequence": 2,
+          "dispatchedAt": "2026-12-13T19:45:25.841Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/muse-ember-1.1-free",
+          "effort": "xhigh",
+          "commitSha": "f07da9d0fcea7f29539d0812972d31e139107239",
+          "checkpointTag": "sdw-checkpoint-run-1797190751036-00126-us-185-task-prompt-spec-task-1-impl",
+          "filesChanged": [
+            "skills/sdw-run/scripts/implementation_runner.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "summary": "Derive displayTaskId in renderTaskPrompt from the leading numeric segment of specSlug (regex ^(\\d+)(?:-|$)) and use it only for the prompt heading and Task ID field; bare canonical task.id is used when no leading numeric segment exists so no undefined-/leading-dash prefix appears. Invariants/sibling writers checked: canonical surfaces left unchanged in implementation_runner.cjs (prompt/evidence filenames task-${task.id}.* lines 50-51, evidence taskId line 253, task finish --task ${task.id} line 286, SDW_TASK_ID line 686, worktree/branch/commit ids, abandonment matching), run state taskStates keyed by bare id, and artifact_writer.cjs Context Prompt heading left for the AC5-owning task (not touched, AC5 not claimed). Differential diff count: 0 over 113 in-repo spec slugs.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-13T19:48:08.601Z"
+        },
+        "task-2-test": {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00126-us-185-task-prompt-spec-prefix-id — Test Authoring (Workflows & Integration)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00126-us-185-task-prompt-spec-prefix-id/run-1797190751036-00126-us-185-task-prompt-spec-/task-task-2-test.prompt.md",
+          "evidencePath": ".sdw/state/00126-us-185-task-prompt-spec-prefix-id/run-1797190751036-00126-us-185-task-prompt-spec-/task-task-2-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "sequence": 3,
+          "dispatchedAt": "2026-12-13T19:48:08.818Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/mimo-v2.6-flash",
+          "effort": "default",
+          "commitSha": "5ab321d35177c0876997311a469d920649ae6a42",
+          "checkpointTag": "sdw-checkpoint-run-1797190751036-00126-us-185-task-prompt-spec-task-2-test",
+          "filesChanged": [
+            "tests/sdw_step_artifacts.test.cjs"
+          ],
+          "acIds": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "summary": "Added 6 tests to tests/sdw_step_artifacts.test.cjs pinning AC4 canonical identity surfaces (run state keys, --task CLI value, evidence taskId, SDW_TASK_ID, prompt/evidence filenames) for numeric and non-numeric slugs, AC5 Step 3 Context Prompt heading cross-checked against the dispatched prompt heading (numeric slug, intended red until artifact_writer.cjs renders the prefix), and AC6 coverage of both slug shapes plus the bare-id fallback.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-13T19:58:31.267Z"
+        },
+        "task-2-impl": {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00126-us-185-task-prompt-spec-prefix-id — Workflows & Integration",
+          "status": "completed",
+          "promptPath": ".sdw/state/00126-us-185-task-prompt-spec-prefix-id/run-1797190751036-00126-us-185-task-prompt-spec-/task-task-2-impl.prompt.md",
+          "evidencePath": ".sdw/state/00126-us-185-task-prompt-spec-prefix-id/run-1797190751036-00126-us-185-task-prompt-spec-/task-task-2-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "dependencies": [
+            "task-2-test"
+          ],
+          "sequence": 4,
+          "dispatchedAt": "2026-12-13T19:58:31.405Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/muse-ember-1.1-free",
+          "effort": "xhigh",
+          "commitSha": "a44d66d4382180a6a7a8bbf92629ea720af2a665",
+          "checkpointTag": "sdw-checkpoint-run-1797190751036-00126-us-185-task-prompt-spec-task-2-impl",
+          "filesChanged": [
+            "skills/sdw-run/scripts/artifact_writer.cjs"
+          ],
+          "acIds": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "summary": "Prefixed the Step 3 artifact Context Prompt heading in writeStep3Artifact with <specNumber>-<taskId> derived from the leading numeric segment of specSlug (same /^\\d+)(?:-|$)/ regex as renderTaskPrompt), falling back to the bare id when the slug has no leading numeric segment. Invariants considered: canonical bare-id surfaces unchanged (run state keys, task finish --task value, evidence taskId, SDW_TASK_ID, prompt/evidence filenames in implementation_runner.cjs, verified by grep and AC4 tests); Step 3 Task Decomposition table and Step 5 list keep bare t.id per spec Out of Scope; legacy on-disk artifacts unchanged (new renders only). Sibling writers checked: sole Context Prompt heading producer is artifact_writer.cjs writeStep3Artifact (caller sdw_run.cjs:1701); renderTaskPrompt in implementation_runner.cjs:71-72 already prefixes heading/Task ID with identical regex, copied verbatim; no shared state file writers touched. Differential diff count: 112 of 113 in-repo spec slugs gain the prefix, 1 bare, 0 mismatches.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-13T20:01:17.249Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 115299
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "sequence": 4,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [],
+          "hashes": {},
+          "head": "5ab321d35177c0876997311a469d920649ae6a42"
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "completed",
+      "startedAt": "2026-12-13T20:03:15.184Z",
+      "completedAt": "2026-12-13T20:04:23.643Z",
+      "output": {
+        "score": 10,
+        "passed": true,
+        "minScore": 9,
+        "totalAcs": 6,
+        "verifiedCount": 6,
+        "failingCount": 0,
+        "verifiedAcs": [
+          {
+            "id": "AC1",
+            "text": "When a task prompt is rendered for a task under a spec slug with a leading numeric segment, the system shall render the heading as `# Implementation Task Prompt: <specNumber>-<taskId> (<specSlug>)`, for example `00124-task-1-impl` for task `task-1-impl` under spec `00124-us-179-llmconfig-xhigh-max-default-effort`.",
+            "evidence": "skills/sdw-run/scripts/implementation_runner.cjs:71-74; tests/sdw_step_artifacts.test.cjs:343-362"
+          },
+          {
+            "id": "AC2",
+            "text": "When a test-author or implementation task prompt is rendered under a numerically-prefixed spec slug, the system shall render the Task Context line as `- **Task ID:** <specNumber>-<taskId>`, for example `00124-task-1-test`.",
+            "evidence": "skills/sdw-run/scripts/implementation_runner.cjs:71-77; tests/sdw_step_artifacts.test.cjs:364-385"
+          },
+          {
+            "id": "AC3",
+            "text": "If the spec slug has no leading numeric segment, then the system shall render the bare canonical task id in the heading and the Task ID field, with no malformed prefix and no error.",
+            "evidence": "skills/sdw-run/scripts/implementation_runner.cjs:71-77; tests/sdw_step_artifacts.test.cjs:387-409"
+          },
+          {
+            "id": "AC4",
+            "text": "While any canonical identity surface is rendered or consumed, the system shall keep the bare task id unchanged in run state keys, `--task` CLI values, evidence `taskId` fields, `SDW_TASK_ID`, and prompt/evidence filenames.",
+            "evidence": "skills/sdw-run/scripts/implementation_runner.cjs:50-54,252-253,286,635-686; tests/sdw_step_artifacts.test.cjs:435-514,597-637,639-714"
+          },
+          {
+            "id": "AC5",
+            "text": "When the Step 3 artifact renders a Context Prompt heading for a numerically-prefixed spec slug, the system shall use the same `<specNumber>-<taskId>` identifier as the dispatched prompt.",
+            "evidence": "skills/sdw-run/scripts/artifact_writer.cjs:161-169; tests/sdw_step_artifacts.test.cjs:516-559"
+          },
+          {
+            "id": "AC6",
+            "text": "The system shall pin the rendering with regression tests covering a numeric-prefixed slug, a slug without a numeric prefix, and unchanged canonical identity surfaces.",
+            "evidence": "tests/sdw_step_artifacts.test.cjs:343-409,435-514,516-595,597-714"
+          }
+        ],
+        "failingAcs": [],
+        "touchedFiles": [
+          "skills/sdw-run/scripts/artifact_writer.cjs",
+          "skills/sdw-run/scripts/implementation_runner.cjs",
+          "tests/sdw_step_artifacts.test.cjs"
+        ],
+        "evidenceLinks": {},
+        "judge": {
+          "mode": "submitted",
+          "criticity": "strict",
+          "model": "opencode-go/step-5",
+          "provider": null,
+          "effort": "max",
+          "apiEndpoint": null,
+          "reportedScore": 10,
+          "scoreMismatch": false,
+          "notes": "Overall verdict: verified, 10/10. All six criteria passed. Targeted regression suite passed 14/14 on Node 22 with NODE_TEST_CONTEXT unset. Verdict file written to .sdw/state/00126-us-185-task-prompt-spec-prefix-id/run-1797190751036-00126-us-185-task-prompt-spec-/step-5-judge.verdict.json.",
+          "diffBytes": 19760,
+          "diffTruncated": false
+        },
+        "feedback": "Conformance score is 10/10 (meets or exceeds required threshold 9/10). 6/6 acceptance criteria judged verified against the diff.",
+        "verdict": {
+          "score": 10,
+          "verdicts": [
+            {
+              "id": "AC1",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/implementation_runner.cjs:71-74; tests/sdw_step_artifacts.test.cjs:343-362"
+            },
+            {
+              "id": "AC2",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/implementation_runner.cjs:71-77; tests/sdw_step_artifacts.test.cjs:364-385"
+            },
+            {
+              "id": "AC3",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/implementation_runner.cjs:71-77; tests/sdw_step_artifacts.test.cjs:387-409"
+            },
+            {
+              "id": "AC4",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/implementation_runner.cjs:50-54,252-253,286,635-686; tests/sdw_step_artifacts.test.cjs:435-514,597-637,639-714"
+            },
+            {
+              "id": "AC5",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/artifact_writer.cjs:161-169; tests/sdw_step_artifacts.test.cjs:516-559"
+            },
+            {
+              "id": "AC6",
+              "verdict": "verified",
+              "evidence": "tests/sdw_step_artifacts.test.cjs:343-409,435-514,516-595,597-714"
+            }
+          ],
+          "qualitativeFindings": {
+            "quality": "Correct display-only transformation. The numeric prefix is derived once per renderer and applied only to human-facing identifiers; canonical task ids remain the source for filenames, evidence, CLI values, environment values, and state.",
+            "simplicity": "Minimal production change with no new abstraction or configuration. The same two-line prefix calculation appears in the prompt and Step 3 writers; extracting it would add indirection without improving this small, stable rule.",
+            "performance": "Negligible overhead: one anchored regex match per prompt or Step 3 artifact render, outside per-task loops where applicable."
+          },
+          "notes": "Overall verdict: verified, 10/10. All six criteria passed. Targeted regression suite passed 14/14 on Node 22 with NODE_TEST_CONTEXT unset. Verdict file written to .sdw/state/00126-us-185-task-prompt-spec-prefix-id/run-1797190751036-00126-us-185-task-prompt-spec-/step-5-judge.verdict.json."
+        },
+        "judgeResolution": "submitted",
+        "judgePromptPath": ".sdw/state/00126-us-185-task-prompt-spec-prefix-id/run-1797190751036-00126-us-185-task-prompt-spec-/step-5-judge.prompt.md",
+        "judgeVerdictPath": ".sdw/state/00126-us-185-task-prompt-spec-prefix-id/run-1797190751036-00126-us-185-task-prompt-spec-/step-5-judge.verdict.json",
+        "judgeAcIds": [
+          "AC1",
+          "AC2",
+          "AC3",
+          "AC4",
+          "AC5",
+          "AC6"
+        ],
+        "judgedAt": "2026-12-13T20:04:23.641Z"
+      },
+      "artifact": ".sdw/state/00126-us-185-task-prompt-spec-prefix-id/run-1797190751036-00126-us-185-task-prompt-spec-/00126-us-185-task-prompt-spec-prefix-id-step-5.md"
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-13T20:04:23.976Z",
+      "completedAt": "2026-12-13T20:04:24.154Z",
+      "output": {
+        "deliveryCommit": "b92e88b120317550d2f94648cf8061cca1075796",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": null,
+      "output": {
+        "passed": true,
+        "blockingCount": 0,
+        "findings": [],
+        "summary": "Clean approval. The two render-only changes (implementation_runner.cjs heading + Task ID line; artifact_writer.cjs Step 3 Context Prompt heading) derive the <specNumber>-<taskId> display id generically via /^((d+)(?:-|$)/ with a bare-id fallback, leaving all canonical identity surfaces (prompt/evidence filenames, finish --task, evidence taskId, SDW_TASK_ID, run-state keys, Step 3 decomposition table) untouched per AC4 and Out of Scope. Grep confirms no other heading/Task-ID render sites exist. Verified empirically on repo-pinned Node 22: focused file 14/14 pass (9 new 00126 tests pin AC1-AC6), spec authoring validation PASS (6 ACs), sdw-rules doctor 0 violations, full suite 1390 pass / 0 fail / 1 skipped (1391 total). Memo bootstrap consulted (no applicable traps; search empty). The one-line regex duplicated across the two scripts was considered and accepted as-is per YAGNI (no shared helper warranted). No blocking or informational findings.",
+        "codeReview": {
+          "mode": "subagent",
+          "round": 1,
+          "maxIterations": 5,
+          "status": "completed",
+          "rounds": [
+            {
+              "round": 1,
+              "report": {
+                "passed": true,
+                "blockingCount": 0,
+                "findings": [],
+                "summary": "Clean approval. The two render-only changes (implementation_runner.cjs heading + Task ID line; artifact_writer.cjs Step 3 Context Prompt heading) derive the <specNumber>-<taskId> display id generically via /^((d+)(?:-|$)/ with a bare-id fallback, leaving all canonical identity surfaces (prompt/evidence filenames, finish --task, evidence taskId, SDW_TASK_ID, run-state keys, Step 3 decomposition table) untouched per AC4 and Out of Scope. Grep confirms no other heading/Task-ID render sites exist. Verified empirically on repo-pinned Node 22: focused file 14/14 pass (9 new 00126 tests pin AC1-AC6), spec authoring validation PASS (6 ACs), sdw-rules doctor 0 violations, full suite 1390 pass / 0 fail / 1 skipped (1391 total). Memo bootstrap consulted (no applicable traps; search empty). The one-line regex duplicated across the two scripts was considered and accepted as-is per YAGNI (no shared helper warranted). No blocking or informational findings."
+              },
+              "reportFile": ".sdw/state/00126-us-185-task-prompt-spec-prefix-id/run-1797190751036-00126-us-185-task-prompt-spec-/step-7-review-round-1.report.json"
+            }
+          ],
+          "skillsRoot": "skills"
+        }
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-13T20:14:42.710Z",
+      "completedAt": "2026-12-13T20:14:42.799Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00126-us-185-task-prompt-spec-prefix-id): implement 00126-us-185-task-prompt-spec-prefix-id",
+        "specSlug": "00126-us-185-task-prompt-spec-prefix-id",
+        "head": "feature/00126-us-185-task-prompt-spec-prefix-id",
+        "base": "master",
+        "baseCommit": "ffd348718a6f22e87db91d7ad7c3442acef1c6cd",
+        "deliveryCommit": "b92e88b120317550d2f94648cf8061cca1075796",
+        "score": 10,
+        "completedAt": "2026-12-13T20:12:07.337Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "189",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/189",
+          "head": "feature/00126-us-185-task-prompt-spec-prefix-id",
+          "base": "develop",
+          "reused": true,
+          "dryRun": false
+        },
+        "shipStatus": "delivered",
+        "pushedBranch": "feature/00126-us-185-task-prompt-spec-prefix-id",
+        "branchingSync": {
+          "status": "synced",
+          "reason": null,
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-13T20:14:38.668Z"
+        },
+        "merge": {
+          "requested": true,
+          "attempted": true,
+          "ok": true,
+          "reason": null,
+          "settled": true,
+          "result": {
+            "merged": true,
+            "dryRun": false,
+            "prNumber": 189,
+            "method": "merge",
+            "auto": true
+          },
+          "status": "merged",
+          "durationMs": 4862
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": true,
+          "rounds": 1,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 739,
+            "polls": 1
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        }
+      }
+    }
+  },
+  "errors": [],
+  "codeReviewSkillsRoot": "skills",
+  "pullRequest": {
+    "number": "189",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/189",
+    "head": "feature/00126-us-185-task-prompt-spec-prefix-id",
+    "base": "develop",
+    "reused": true,
+    "dryRun": false
+  },
+  "shipStatus": "delivered",
+  "merge": {
+    "requested": true,
+    "attempted": true,
+    "ok": true,
+    "reason": null,
+    "settled": true,
+    "result": {
+      "merged": true,
+      "dryRun": false,
+      "prNumber": 189,
+      "method": "merge",
+      "auto": true
+    },
+    "status": "merged",
+    "durationMs": 4862
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": true,
+    "rounds": 1,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": {
+      "detected": true,
+      "waitedMs": 739,
+      "polls": 1
+    },
+    "issuesFixed": [],
+    "preemptions": 0,
+    "supersededChecks": []
+  },
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1797190751036-00126-us-185-task-prompt-spec- --root \"/home/jone/source/spec-driven-workflow\"",
+  "retro": {
+    "status": "passed",
+    "reportMd": ".sdw/state/00126-us-185-task-prompt-spec-prefix-id/run-1797190751036-00126-us-185-task-prompt-spec-/run-1797190751036-00126-us-185-task-prompt-spec-.retro.md",
+    "reportJson": ".sdw/state/00126-us-185-task-prompt-spec-prefix-id/run-1797190751036-00126-us-185-task-prompt-spec-/run-1797190751036-00126-us-185-task-prompt-spec-.retro.json",
+    "error": null,
+    "ranAt": "2026-12-13T20:14:42.813Z"
+  }
+}

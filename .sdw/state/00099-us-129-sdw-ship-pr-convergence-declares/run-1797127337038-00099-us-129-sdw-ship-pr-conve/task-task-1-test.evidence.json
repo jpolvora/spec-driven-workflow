@@ -1,0 +1,25 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": [
+    "AC1"
+  ],
+  "filesChanged": [
+    "tests/sdw_ship_pr_convergence_checks.test.cjs"
+  ],
+  "tests": [
+    {
+      "name": "00099 AC1 focused convergence-checks tests (TDD red)",
+      "status": "failed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; node --test tests/sdw_ship_pr_convergence_checks.test.cjs",
+      "result": "exit 1; 3 tests, 0 pass, 3 fail: all three 00099 AC1 tests fail on the intended premature-success asserts (converged true / allPassed true)"
+    },
+    {
+      "name": "full suite (npm test)",
+      "status": "failed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; npm test",
+      "result": "970 tests, 966 pass, 3 fail, 1 skipped; the only failures are the three new 00099 tests (not ok 885-887), confirming the red tests are isolated and no existing test regressed"
+    }
+  ],
+  "summary": "Authored three failing tests for AC1 (issue #129) in a new test file, without modifying production code: late-associated failing check must block convergence, ADO empty policy list is pending not passed, and an unknown check state is not a pass. All three are red against current code for the intended reasons."
+}

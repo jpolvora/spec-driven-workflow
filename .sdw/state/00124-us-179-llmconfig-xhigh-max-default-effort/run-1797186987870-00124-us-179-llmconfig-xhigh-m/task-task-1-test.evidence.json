@@ -1,0 +1,33 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3", "AC4"],
+  "filesChanged": ["tests/sdw_effort_xhigh_max_default.test.cjs"],
+  "tests": [
+    {
+      "name": "session-start memo bootstrap (worker environment)",
+      "status": "passed",
+      "command": "memo bootstrap",
+      "result": "exit 0; brief returned (project spec-driven-workflow, 3 active decisions, 65 traps) with a truncation warning; no memo step skipped"
+    },
+    {
+      "name": "test file syntax check",
+      "status": "passed",
+      "command": "nvm use && node --check tests/sdw_effort_xhigh_max_default.test.cjs",
+      "result": "exit 0 (Node v22.23.5)"
+    },
+    {
+      "name": "TDD red run of the new 00124 effort test file",
+      "status": "failed",
+      "command": "nvm use && unset NODE_TEST_CONTEXT && node --test tests/sdw_effort_xhigh_max_default.test.cjs",
+      "result": "exit 1; 14 tests: 4 pass, 10 fail (expected red). Failures: AC1 x3 (xhigh rejected by sdw-config check for roles and defaultEffort; 'ultra' rejection error does not quote the value or list the new set), AC2 x4 (resolveLlmConfig/envelopes return null instead of xhigh/max/default; dispatch envelope clamps to 'low'), AC3 x3 (schema enums, VALID_LLM_EFFORTS/DEFAULT_SCHEMA, config_spec.md all still low|medium|high). Passing: byte-identity of both schemas, exact-fallback pins (dispatch 'low', judge null), AC4 legacy free-form x2."
+    },
+    {
+      "name": "full suite before reporting",
+      "status": "failed",
+      "command": "nvm use && unset NODE_TEST_CONTEXT && npm test",
+      "result": "exit 1; 1382 tests: 1371 pass, 10 fail, 1 skipped (pre-existing). The 10 failures are exactly the new 00124 red tests (ids 306-312, 315-317); no other test regressed."
+    }
+  ],
+  "summary": "Authored tests/sdw_effort_xhigh_max_default.test.cjs with 14 tests strictly asserting AC1-AC4 (full effort set accepted/rejected by sdw-config check with fail-closed write protection, verbatim effort in judge/reviewer/fixer and implement/test dispatch envelopes across all harness adapters with exact-fallback pins, schema/validator/config_spec.md sync plus byte-identity, and legacy free-form scoring.judgeEffort/codeReview.effort unchanged) without touching production code; 10 tests are red against the current clamped implementation as required for TDD."
+}

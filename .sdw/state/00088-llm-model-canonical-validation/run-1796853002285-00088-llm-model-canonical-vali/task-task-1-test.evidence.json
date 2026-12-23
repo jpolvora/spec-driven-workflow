@@ -1,0 +1,30 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3", "AC4", "AC5", "AC6"],
+  "filesChanged": [
+    "tests/sdw_config_models.test.cjs",
+    "tests/fixtures/models.txt"
+  ],
+  "tests": [
+    {
+      "name": "syntax check",
+      "command": "node --check tests/sdw_config_models.test.cjs",
+      "status": "passed",
+      "detail": "Test file parses under Node 22."
+    },
+    {
+      "name": "focused model-validation tests",
+      "command": "node --test tests/sdw_config_models.test.cjs",
+      "status": "failed",
+      "detail": "10 tests, 10 fail as expected in the red phase: no llm_models_canonical check exists yet; each test asserts AC1-AC6 output (named role/model/source, PASS line, skip warning) that production code does not emit."
+    },
+    {
+      "name": "full suite",
+      "command": "npm test",
+      "status": "failed",
+      "detail": "694 tests, 684 pass, 10 fail. All 10 failures are the new red-phase tests in tests/sdw_config_models.test.cjs; no pre-existing test regressed."
+    }
+  ],
+  "summary": "Added red-phase tests for canonical LLM model validation: AC1/AC3 rejection messages with role, model, and catalog source, AC2 current acceptance, AC4 --models file catalog, AC5 availableModels catalog, and AC6 no-catalog warning that preserves exit 0. Added tests/fixtures/models.txt with comments, blank lines, and an indented ID. tests/sdw_config_defaults.test.cjs was not created because AC9-AC12 are owned by task-2-test."
+}

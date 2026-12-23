@@ -1,0 +1,21 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": ["AC1"],
+  "filesChanged": ["tests/sdw_review_loop_exhaustion_recovery.test.cjs"],
+  "tests": [
+    {
+      "name": "Focused exhaustion-recovery tests (TDD red)",
+      "status": "failed",
+      "command": "node --test tests/sdw_review_loop_exhaustion_recovery.test.cjs",
+      "result": "exit 1; 7 tests, 3 pass (behavioral anchors for sdw_run/review_evaluator ceiling handling), 4 fail (AC1 documentation assertions: orchestrator Step 7 sequence and waiver guidance, batch failure/pause policy, sdw-run SKILL Step 7 pointer) as expected before implementation"
+    },
+    {
+      "name": "Full suite (npm test)",
+      "status": "failed",
+      "command": "npm test",
+      "result": "exit non-zero; 1169 tests, 1164 pass, 4 fail (only the new AC1 documentation tests), 1 skipped"
+    }
+  ],
+  "summary": "Authored failing tests for AC1: four documentation tests requiring the submit -> review_failed -> resume --review-max-iterations <higher> -> fresh reviewer at the same round -> fixer loop resumes sequence (including raise-vs-waiver guidance) in orchestrator_protocol.md Step 7, the batch failure/pause policy, and a sdw-run SKILL.md Step 7 pointer; plus three behavioral anchors pinning the existing resume ceiling overwrite, two-exhaustion sequence, and exact fallback 5 for invalid ceilings."
+}

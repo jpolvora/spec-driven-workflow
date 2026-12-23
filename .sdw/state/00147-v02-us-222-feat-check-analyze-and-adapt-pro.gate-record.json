@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "gate": "test",
+  "status": "passed",
+  "runId": "run-1797990800592-00147-v02-us-222-feat-check-an",
+  "specSlug": "00147-v02-us-222-feat-check-analyze-and-adapt-pro",
+  "treeHash": "e65d46ab3f95b96d3403325a5b8e8f00f1db211209163c7b6c75672f78b3c84f",
+  "head": "c0a74abd4f373a1bd9bc009afc99e0ad16a51dd4",
+  "generatedAt": "2026-12-23T02:46:25.319Z",
+  "evidence": {
+    "scope": "affected",
+    "fallbackReason": "shared-delta",
+    "selected": [],
+    "total": 181,
+    "durationMs": 153960,
+    "selectorMs": 126
+  }
+}

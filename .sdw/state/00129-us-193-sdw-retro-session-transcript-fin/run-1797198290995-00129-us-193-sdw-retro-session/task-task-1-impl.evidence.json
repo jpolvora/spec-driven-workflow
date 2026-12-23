@@ -1,0 +1,45 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": [
+    "AC1",
+    "AC2",
+    "AC3"
+  ],
+  "filesChanged": [
+    "skills/sdw-retro/scripts/find_session_transcript.cjs"
+  ],
+  "tests": [
+    {
+      "name": "TDD red: sdw_retro_opencode_transcript_roots before fix",
+      "status": "failed",
+      "command": "unset NODE_TEST_CONTEXT; node --test tests/sdw_retro_opencode_transcript_roots.test.cjs",
+      "result": "0 pass, 6 fail against unmodified finder (Node 22 via nvm)"
+    },
+    {
+      "name": "focused: opencode transcript roots + retro discovery after fix",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT; node --check skills/sdw-retro/scripts/find_session_transcript.cjs && node --test tests/sdw_retro_opencode_transcript_roots.test.cjs tests/sdw_retro_discovery.test.cjs",
+      "result": "exit 0; 18 pass, 0 fail"
+    },
+    {
+      "name": "differential: sibling finder suites (discovery + autonomous candidates)",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT; node --test tests/sdw_retro_discovery.test.cjs tests/sdw_retro_autonomous_candidates.test.cjs",
+      "result": "exit 0; 26 pass, 0 fail; non-OpenCode root/session behavior unchanged (diff 0)"
+    },
+    {
+      "name": "full suite",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT; npm test",
+      "result": "1405 pass, 0 fail, 1 skipped (pre-existing suite skip), 1406 total"
+    },
+    {
+      "name": "memo search (memory-first sweep)",
+      "status": "passed",
+      "command": "/home/jone/.nvm/versions/node/v26.14.0/bin/memo search \"sdw-retro transcript finder opencode roots\"",
+      "result": "exit 0; No matching records found (memo absent from Node 22 PATH, invoked via its linked binary)"
+    }
+  ],
+  "summary": "Added OpenCode data/state roots (XDG_DATA_HOME/XDG_STATE_HOME opencode subdirs, falling back to ~/.local/share and ~/.local/state opencode) ahead of generic env roots when OpenCode host markers are present, with dataLike scoring so an OpenCode session transcript scores as documented, and made --max-entries/--timeout-ms reject malformed values with a non-zero exit and a stderr message naming the option. Invariants considered: output JSON keys unchanged (found/path/score/source/sessionId/entriesScanned/elapsedMs/roots), never print transcript content, read-only/no file writes, MAX_ROOTS=6 slice with OpenCode roots promoted first, per-root entry/time budget split, score+mtime+path tie-breaks, OS-tree and filesystem-root guards, and the captured-mode fallback (.sdw/state/retro-session-{runId}.md) unchanged; sibling writers checked: the finder writes nothing, consumers are sdw-retro Step 2 (session_discovery.md, retro_protocol.md, SKILL.md) and sdw-run automatic retro, sibling suites sdw_retro_discovery and sdw_retro_autonomous_candidates AC6, and OpenCode host markers per harness_adapters; differential diff count 0 for non-OpenCode fixtures (26/26 pass). Note: session_discovery.md still claims the finder has no product-specific layout; updating that doc is outside this task scope fence (production code files only) and needs a follow-up doc change."
+}

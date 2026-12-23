@@ -1,0 +1,1 @@
+- AC1: The system shall deliver requirements for remote work item #102: sdw-run: DAG target files omit spec-named production files and documentation files required by doc ACs

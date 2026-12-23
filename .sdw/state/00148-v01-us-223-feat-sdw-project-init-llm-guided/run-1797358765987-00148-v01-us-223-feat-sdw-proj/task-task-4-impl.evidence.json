@@ -1,0 +1,51 @@
+{
+  "taskId": "task-4-impl",
+  "status": "success",
+  "acIds": ["AC10", "AC11", "AC12"],
+  "filesChanged": ["skills/sdw-project/scripts/sdw_project.cjs"],
+  "tests": [
+    {
+      "name": "TDD red reproduction: AC12 specsDir escape (before fix)",
+      "status": "failed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test --test-name-pattern=\"init never writes outside\" tests/sdw_project_constitution_core.test.cjs",
+      "result": "0 pass / 1 fail before fix: init created the specs directory outside the project root at tests/sdw_project_constitution_core.test.cjs:1631"
+    },
+    {
+      "name": "Focused AC10-AC12 tests",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test --test-name-pattern=\"00148 AC1[012]\" tests/sdw_project_constitution_core.test.cjs",
+      "result": "8 pass / 0 fail"
+    },
+    {
+      "name": "Focused test file sdw_project_constitution_core",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_project_constitution_core.test.cjs",
+      "result": "56 pass / 0 fail (baseline 55 pass / 1 fail)"
+    },
+    {
+      "name": "Sibling sdw-project suites (workflows, reconstructive gate safety, reverse-specs)",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_project_constitution_workflows.test.cjs tests/sdw_project_constitution_reconstructive_gate_safety.test.cjs tests/sdw_project_reverse_specs.test.cjs",
+      "result": "61 pass / 0 fail"
+    },
+    {
+      "name": "Syntax check",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --check skills/sdw-project/scripts/sdw_project.cjs",
+      "result": "exit 0"
+    },
+    {
+      "name": "Full test suite",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; npm test",
+      "result": "1884 tests: 1883 pass / 0 fail / 1 skipped"
+    },
+    {
+      "name": "memo bootstrap (worker determinism / memory-first)",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; memo bootstrap",
+      "result": "exit 0; bootstrap brief returned (context truncated, no active traps shown)"
+    }
+  ],
+  "summary": "AC12 containment: resolveConstitutionConfig in skills/sdw-project/scripts/sdw_project.cjs now reports 'specsDir resolves outside the project root' via the existing isInsideRoot check (lexical + symlink-resolved), mirroring constitution.file/areasDir validation; sdw-project init therefore refuses at its resolved.errors gate before creating constitution directories or writing the specs registry (previously path.join(resolved.specsDir, index.specs.md) + writeIfChanged created the escaped directory outside the root), while AC10 (--force overwrite reporting) and AC11 (no-force re-run preservation) already held and stay green. Invariants considered: disabled-constitution no-op preserved (update/bootstrap short-circuit before the errors gate, check validates first); default {projectRoot}/.sdw/specs and specsDir==root stay valid with errors []; backslash/absolute/dangling-symlink escapes rejected through existing isInsideRoot/resolveThroughSymlinks; --force init still succeeds because sdw-config init --force regenerates the default in-root config before resolution; atomic temp+rename and stdlib-only requires unchanged (AC12 static test passes, no new requires/network/LLM surface). Sibling writers checked: sdw-config cmdInit (hardcoded in-root .sdw/specs, preserves existing config without --force; its schema/check validators do not containment-check specsDir itself, left untouched as outside the tested script fence); sdw-spec spec_index writeIndex (sibling index.specs.md writer resolving specsDir from config without a containment check, noted and left untouched, not driven by the AC12 test); sdw-project bootstrap/update (write only constitution file/areasDir, both already containment-checked; specsDir read-only there and now also refused when enabled and escaping); sdw-project reverse-specs (already guards isInsideRoot before staging writes); consumers sdw-memory resolveConstitutionPaths (resolver errors map to enabled:false, safe) and sdw-ship-pr constitutionDeliveryFiles (ignores errors, filters ../ relative file/areas paths, unchanged). Differential/corpus check: no inference, mapping, parsing, or classification logic changed (config-resolution validation only); corpus = full suite 1883 pass / 0 fail / 1 skipped and focused constitution suites 56/56 and 61/61, i.e. 0 unexpected behavior diffs for in-root specsDir fixtures."
+}

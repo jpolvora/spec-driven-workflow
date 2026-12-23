@@ -1,0 +1,770 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1797153432444-00109-us-147-retro-retro-003-c",
+  "specSlug": "00109-us-147-retro-retro-003-close-verified-d",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00109-us-147-retro-retro-003-close-verified-d.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-13T09:17:13.293Z",
+  "updatedAt": "2026-12-13T10:01:06.493Z",
+  "baseCommit": "7517c52c1c78fe5b081603bc77824a12d3b5e946",
+  "refineMode": false,
+  "deliveryCommitCreated": true,
+  "branch": "feature/00109-us-147-retro-retro-003-close-verified-d",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00109-us-147-retro-retro-003-close-verified-d",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "synced",
+    "reason": null,
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-13T10:13:06.412Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": null,
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "dd963c88fc6de0ee6955a1c1d784fe83ac6a25e5",
+  "reviewCommit": "c16a6cfd39e9caaa3350f7744ca1a5fab5cd3beb",
+  "score": 10,
+  "scoreIteration": 2,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-1-test",
+      "role": "test_author",
+      "title": "Author Tests for 00109-us-147-retro-retro-003-close-verified-d",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC1"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [],
+      "status": "pending",
+      "targetFiles": [],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Retro RETRO-003: close verified-delivered tracker issues on integration-branch merge.",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are authoring tests for the feature \"00109-us-147-retro-retro-003-close-verified-d\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall deliver requirements for remote work item #147: Retro RETRO-003: close verified-delivered tracker issues on integration-branch merge\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Retro RETRO-003: close verified-delivered tracker issues on integration-branch merge.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+    },
+    {
+      "id": "task-1-impl",
+      "role": "implementation",
+      "title": "Implement 00109-us-147-retro-retro-003-close-verified-d",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC1"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        ".sdw/specs/00107-close-delivered-issues-on-integration-merge.md"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Retro RETRO-003: close verified-delivered tracker issues on integration-branch merge.",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are implementing the feature \"00109-us-147-retro-retro-003-close-verified-d\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: The system shall deliver requirements for remote work item #147: Retro RETRO-003: close verified-delivered tracker issues on integration-branch merge\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Retro RETRO-003: close verified-delivered tracker issues on integration-branch merge.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00109-us-147-retro-retro-003-close-verified-d/run-1797153432444-00109-us-147-retro-retro-003-c",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-13T09:17:13.296Z",
+      "completedAt": "2026-12-13T09:17:13.298Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-13T09:17:13.300Z",
+      "completedAt": "2026-12-13T09:17:13.306Z",
+      "output": {
+        "hasGaps": true,
+        "gaps": [
+          {
+            "dimension": "concurrency_and_ordering",
+            "question": "How should task execution ordering be scheduled?",
+            "options": [
+              "(Recommended) Execute sequentially by default, parallelizing only independent DAG tasks",
+              "Execute all tasks sequentially without parallelization",
+              "Execute all tasks concurrently with independent workers"
+            ],
+            "defaultChoice": "(Recommended) Execute sequentially by default, parallelizing only independent DAG tasks"
+          }
+        ],
+        "gapsResolved": [
+          {
+            "dimension": "concurrency_and_ordering",
+            "question": "How should task execution ordering be scheduled?",
+            "chosenOption": "(Recommended) Execute sequentially by default, parallelizing only independent DAG tasks"
+          }
+        ],
+        "blueprint": {
+          "targetFiles": [
+            ".sdw/specs/00107-close-delivered-issues-on-integration-merge.md"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Retro RETRO-003: close verified-delivered tracker issues on integration-branch merge.",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        }
+      },
+      "artifact": ".sdw/state/00109-us-147-retro-retro-003-close-verified-d/run-1797153432444-00109-us-147-retro-retro-003-c/00109-us-147-retro-retro-003-close-verified-d-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "completed",
+      "startedAt": "2026-12-13T09:17:13.308Z",
+      "completedAt": "2026-12-13T09:17:13.316Z",
+      "output": {
+        "complexity": {
+          "acCount": 1,
+          "touchpoints": [
+            "cli",
+            "state",
+            "vcs",
+            "pr",
+            "ui"
+          ],
+          "level": "low",
+          "isComplex": false
+        },
+        "execMode": "sequential",
+        "taskCount": 1,
+        "totalTasks": 2,
+        "levels": [
+          [
+            "task-1-test",
+            "task-1-impl"
+          ]
+        ],
+        "fileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [],
+          "overlappingPairs": []
+        },
+        "taskFileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ]
+          ],
+          "overlappingPairs": []
+        },
+        "tasks": [
+          {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "Author Tests for 00109-us-147-retro-retro-003-close-verified-d",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC1"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [],
+            "status": "pending",
+            "targetFiles": [],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Retro RETRO-003: close verified-delivered tracker issues on integration-branch merge.",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are authoring tests for the feature \"00109-us-147-retro-retro-003-close-verified-d\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall deliver requirements for remote work item #147: Retro RETRO-003: close verified-delivered tracker issues on integration-branch merge\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Retro RETRO-003: close verified-delivered tracker issues on integration-branch merge.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+          },
+          {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "Implement 00109-us-147-retro-retro-003-close-verified-d",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC1"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              ".sdw/specs/00107-close-delivered-issues-on-integration-merge.md"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Retro RETRO-003: close verified-delivered tracker issues on integration-branch merge.",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are implementing the feature \"00109-us-147-retro-retro-003-close-verified-d\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: The system shall deliver requirements for remote work item #147: Retro RETRO-003: close verified-delivered tracker issues on integration-branch merge\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Retro RETRO-003: close verified-delivered tracker issues on integration-branch merge.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+          }
+        ]
+      },
+      "artifact": ".sdw/state/00109-us-147-retro-retro-003-close-verified-d/run-1797153432444-00109-us-147-retro-retro-003-c/00109-us-147-retro-retro-003-close-verified-d-step-3.md",
+      "tasks": [
+        {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "Author Tests for 00109-us-147-retro-retro-003-close-verified-d",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC1"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [],
+          "status": "pending",
+          "targetFiles": [],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Retro RETRO-003: close verified-delivered tracker issues on integration-branch merge.",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are authoring tests for the feature \"00109-us-147-retro-retro-003-close-verified-d\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall deliver requirements for remote work item #147: Retro RETRO-003: close verified-delivered tracker issues on integration-branch merge\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Retro RETRO-003: close verified-delivered tracker issues on integration-branch merge.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        },
+        {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "Implement 00109-us-147-retro-retro-003-close-verified-d",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC1"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            ".sdw/specs/00107-close-delivered-issues-on-integration-merge.md"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Retro RETRO-003: close verified-delivered tracker issues on integration-branch merge.",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are implementing the feature \"00109-us-147-retro-retro-003-close-verified-d\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: The system shall deliver requirements for remote work item #147: Retro RETRO-003: close verified-delivered tracker issues on integration-branch merge\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Retro RETRO-003: close verified-delivered tracker issues on integration-branch merge.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-13T09:33:34.279Z",
+      "output": {
+        "tasks": {
+          "task-1-test": {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "Author Tests for 00109-us-147-retro-retro-003-close-verified-d",
+            "status": "completed",
+            "promptPath": ".sdw/state/00109-us-147-retro-retro-003-close-verified-d/run-1797153432444-00109-us-147-retro-retro-003-c/task-task-1-test.prompt.md",
+            "evidencePath": ".sdw/state/00109-us-147-retro-retro-003-close-verified-d/run-1797153432444-00109-us-147-retro-retro-003-c/task-task-1-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-13T09:17:13.326Z",
+            "harnessAdapter": "opencode",
+            "model": "current",
+            "effort": "low",
+            "commitSha": "8c8accf70eb8a07299364d055db1db873bd73087",
+            "checkpointTag": "sdw-checkpoint-run-1797153432444-00109-us-147-retro-retro-003-c-task-1-test",
+            "filesChanged": [
+              "tests/sdw_close_delivered_issues.test.cjs"
+            ],
+            "acIds": [
+              "AC1"
+            ],
+            "summary": "Authored red-phase tests pinning AC1: provider closeIssue for GitHub/Azure DevOps (command shape, dry-run, input rejection, failure surfacing), ship-pr report.issueClosure on observed MERGED (own merge, later maintainer merge, not-merged/local/dry-run exact skipped fallbacks, already-closed, missing, failed-then-retry, repeated-run idempotency, legacy id-only specs), and sdw-batch awaiting-merge resume closure via a recording gh stub. No production code modified.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-13T09:22:54.082Z"
+          },
+          "task-1-impl": {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "Implement 00109-us-147-retro-retro-003-close-verified-d",
+            "status": "completed",
+            "promptPath": ".sdw/state/00109-us-147-retro-retro-003-close-verified-d/run-1797153432444-00109-us-147-retro-retro-003-c/task-task-1-impl.prompt.md",
+            "evidencePath": ".sdw/state/00109-us-147-retro-retro-003-close-verified-d/run-1797153432444-00109-us-147-retro-retro-003-c/task-task-1-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "sequence": 2,
+            "dispatchedAt": "2026-12-13T09:22:54.243Z",
+            "harnessAdapter": "opencode",
+            "model": "current",
+            "effort": "high",
+            "commitSha": "e0114bdd61cd642b5b154e9f37eb764a98fef0ab",
+            "checkpointTag": "sdw-checkpoint-run-1797153432444-00109-us-147-retro-retro-003-c-task-1-impl",
+            "filesChanged": [
+              "skills/sdw-spec/scripts/providers/base.cjs",
+              "skills/sdw-spec/scripts/providers/github.cjs",
+              "skills/sdw-spec/scripts/providers/ado.cjs",
+              "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+              "skills/sdw-batch/scripts/batch_queue.cjs"
+            ],
+            "acIds": [
+              "AC1"
+            ],
+            "summary": "AC1 implemented: SCM base contract gains validated closeIssue (GitHub gh issue close with optional --repo/comment, Azure az boards work-item update --state Closed with discussion comment; dry-run never executes; validation rejects missing/non-numeric issueId, malformed repo, blank comment before any CLI call; CLI failures surface via cliFailure; base throws 'closeIssue must be implemented by provider.'). sdw-ship-pr records report.issueClosure (and Step 8 output) after Step 4.6 using only already-observed MERGED facts (own --merge observation or sync observer for a later maintainer merge): closed/already_closed with reason null, skipped with exact reasons (specification has no tracker-backed source issue / dry-run / pull request not observed as MERGED), missing/failed named without rewriting delivered status; fetch-before-close prevents duplicate closes, legacy specs close via persisted id with no invented --repo. sdw-batch awaiting-merge reconciliation records the same shape on the manifest item (skipped while open; closed via synchronous gh/az on MERGED after the work-branch sync gate), resolving the tracker link from run/item issueLink with spec-frontmatter fallback. Invariants considered: closure only on observed MERGED (never on accepted merge command), exactly-once/idempotent retry semantics, no tracker mutation on dry-run/not-merged/local, delivery success never rewritten by closure failure, legacy id-only specs, cross-repo sourceRepo, provider label normalization (github/gh, ado/azure-devops/az), ordering after merge observation and batch sync gate before persistence/completion. Sibling writers checked by grep: sdw-ship-pr is the sole writer of report.issueClosure and Step 8 issueClosure; batch_queue is the sole writer of manifest item.issueClosure; GitHub/Azure providers are the sole closeIssue implementers over the base stub; resolveIssueLink producers/consumers (PR body closing keyword, closing-reference gate) unchanged. Differential corpus diff count: 0 (103 in-repo specs checked, ship vs batch issue-link parsing agree). Note: prompt target file .sdw/specs/00107-close-delivered-issues-on-integration-merge.md does not exist in this workspace; the five production files above are exactly those exercised by the red-phase tests. No test files, spec, or run state modified; no git commit/push and no task finish run (host owns submission).",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-13T09:32:10.447Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 83820
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-1-test": {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "Author Tests for 00109-us-147-retro-retro-003-close-verified-d",
+          "status": "completed",
+          "promptPath": ".sdw/state/00109-us-147-retro-retro-003-close-verified-d/run-1797153432444-00109-us-147-retro-retro-003-c/task-task-1-test.prompt.md",
+          "evidencePath": ".sdw/state/00109-us-147-retro-retro-003-close-verified-d/run-1797153432444-00109-us-147-retro-retro-003-c/task-task-1-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-13T09:17:13.326Z",
+          "harnessAdapter": "opencode",
+          "model": "current",
+          "effort": "low",
+          "commitSha": "8c8accf70eb8a07299364d055db1db873bd73087",
+          "checkpointTag": "sdw-checkpoint-run-1797153432444-00109-us-147-retro-retro-003-c-task-1-test",
+          "filesChanged": [
+            "tests/sdw_close_delivered_issues.test.cjs"
+          ],
+          "acIds": [
+            "AC1"
+          ],
+          "summary": "Authored red-phase tests pinning AC1: provider closeIssue for GitHub/Azure DevOps (command shape, dry-run, input rejection, failure surfacing), ship-pr report.issueClosure on observed MERGED (own merge, later maintainer merge, not-merged/local/dry-run exact skipped fallbacks, already-closed, missing, failed-then-retry, repeated-run idempotency, legacy id-only specs), and sdw-batch awaiting-merge resume closure via a recording gh stub. No production code modified.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-13T09:22:54.082Z"
+        },
+        "task-1-impl": {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "Implement 00109-us-147-retro-retro-003-close-verified-d",
+          "status": "completed",
+          "promptPath": ".sdw/state/00109-us-147-retro-retro-003-close-verified-d/run-1797153432444-00109-us-147-retro-retro-003-c/task-task-1-impl.prompt.md",
+          "evidencePath": ".sdw/state/00109-us-147-retro-retro-003-close-verified-d/run-1797153432444-00109-us-147-retro-retro-003-c/task-task-1-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "sequence": 2,
+          "dispatchedAt": "2026-12-13T09:22:54.243Z",
+          "harnessAdapter": "opencode",
+          "model": "current",
+          "effort": "high",
+          "commitSha": "e0114bdd61cd642b5b154e9f37eb764a98fef0ab",
+          "checkpointTag": "sdw-checkpoint-run-1797153432444-00109-us-147-retro-retro-003-c-task-1-impl",
+          "filesChanged": [
+            "skills/sdw-spec/scripts/providers/base.cjs",
+            "skills/sdw-spec/scripts/providers/github.cjs",
+            "skills/sdw-spec/scripts/providers/ado.cjs",
+            "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+            "skills/sdw-batch/scripts/batch_queue.cjs"
+          ],
+          "acIds": [
+            "AC1"
+          ],
+          "summary": "AC1 implemented: SCM base contract gains validated closeIssue (GitHub gh issue close with optional --repo/comment, Azure az boards work-item update --state Closed with discussion comment; dry-run never executes; validation rejects missing/non-numeric issueId, malformed repo, blank comment before any CLI call; CLI failures surface via cliFailure; base throws 'closeIssue must be implemented by provider.'). sdw-ship-pr records report.issueClosure (and Step 8 output) after Step 4.6 using only already-observed MERGED facts (own --merge observation or sync observer for a later maintainer merge): closed/already_closed with reason null, skipped with exact reasons (specification has no tracker-backed source issue / dry-run / pull request not observed as MERGED), missing/failed named without rewriting delivered status; fetch-before-close prevents duplicate closes, legacy specs close via persisted id with no invented --repo. sdw-batch awaiting-merge reconciliation records the same shape on the manifest item (skipped while open; closed via synchronous gh/az on MERGED after the work-branch sync gate), resolving the tracker link from run/item issueLink with spec-frontmatter fallback. Invariants considered: closure only on observed MERGED (never on accepted merge command), exactly-once/idempotent retry semantics, no tracker mutation on dry-run/not-merged/local, delivery success never rewritten by closure failure, legacy id-only specs, cross-repo sourceRepo, provider label normalization (github/gh, ado/azure-devops/az), ordering after merge observation and batch sync gate before persistence/completion. Sibling writers checked by grep: sdw-ship-pr is the sole writer of report.issueClosure and Step 8 issueClosure; batch_queue is the sole writer of manifest item.issueClosure; GitHub/Azure providers are the sole closeIssue implementers over the base stub; resolveIssueLink producers/consumers (PR body closing keyword, closing-reference gate) unchanged. Differential corpus diff count: 0 (103 in-repo specs checked, ship vs batch issue-link parsing agree). Note: prompt target file .sdw/specs/00107-close-delivered-issues-on-integration-merge.md does not exist in this workspace; the five production files above are exactly those exercised by the red-phase tests. No test files, spec, or run state modified; no git commit/push and no task finish run (host owns submission).",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-13T09:32:10.447Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 83820
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "sequence": 2,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [],
+          "hashes": {}
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "completed",
+      "startedAt": "2026-12-13T09:33:34.488Z",
+      "completedAt": "2026-12-13T09:34:38.654Z",
+      "output": {
+        "score": 10,
+        "passed": true,
+        "minScore": 8,
+        "totalAcs": 1,
+        "verifiedCount": 1,
+        "failingCount": 0,
+        "verifiedAcs": [
+          {
+            "id": "AC1",
+            "text": "The system shall deliver requirements for remote work item #147: Retro RETRO-003: close verified-delivered tracker issues on integration-branch merge",
+            "evidence": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:227 (reconcileIssueClosure) + :298 (Step 4.7 MERGED gate via mergeAccepted||prMerged) + :270 (closeIssue with delivery comment); skills/sdw-spec/scripts/providers/github.cjs:452; skills/sdw-spec/scripts/providers/ado.cjs:354; skills/sdw-spec/scripts/providers/base.cjs:389; skills/sdw-batch/scripts/batch_queue.cjs:92 (reconcileBatchIssueClosure) + :1166/184 (MERGED close + open-PR skipped); tests/sdw_close_delivered_issues.test.cjs (red-phase coverage incl. failure paths)"
+          }
+        ],
+        "failingAcs": [],
+        "touchedFiles": [
+          "skills/sdw-batch/scripts/batch_queue.cjs",
+          "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+          "skills/sdw-spec/scripts/providers/ado.cjs",
+          "skills/sdw-spec/scripts/providers/base.cjs",
+          "skills/sdw-spec/scripts/providers/github.cjs",
+          "tests/sdw_close_delivered_issues.test.cjs"
+        ],
+        "evidenceLinks": {},
+        "judge": {
+          "mode": "submitted",
+          "criticity": "strict",
+          "model": "opencode-go/muse-spark-1.3-contributor",
+          "provider": null,
+          "effort": "high",
+          "apiEndpoint": null,
+          "reportedScore": 10,
+          "scoreMismatch": false,
+          "notes": "Diff complete (6 files visible, no truncation marker); judged on visible diff only.",
+          "diffBytes": 50788,
+          "diffTruncated": false
+        },
+        "feedback": "Conformance score is 10/10 (meets or exceeds required threshold 8/10). 1/1 acceptance criteria judged verified against the diff.",
+        "verdict": {
+          "score": 10,
+          "verdicts": [
+            {
+              "id": "AC1",
+              "verdict": "verified",
+              "evidence": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:227 (reconcileIssueClosure) + :298 (Step 4.7 MERGED gate via mergeAccepted||prMerged) + :270 (closeIssue with delivery comment); skills/sdw-spec/scripts/providers/github.cjs:452; skills/sdw-spec/scripts/providers/ado.cjs:354; skills/sdw-spec/scripts/providers/base.cjs:389; skills/sdw-batch/scripts/batch_queue.cjs:92 (reconcileBatchIssueClosure) + :1166/184 (MERGED close + open-PR skipped); tests/sdw_close_delivered_issues.test.cjs (red-phase coverage incl. failure paths)"
+            }
+          ],
+          "qualitativeFindings": {
+            "performance": "One extra pre-close fetch (gh issue view / az work-item show) per MERGED observation to guarantee exactly-once close; bounded single CLI round-trip, no loops or retries beyond next-run retry. Synchronous spawnSync in batch path matches existing readScmPullRequestState pattern.",
+            "quality": "Correct MERGED-gated closure in both ship-pr (own --merge observation or sync-observer prMerged) and batch resume paths, with exactly-once semantics (fetch-then-close, already_closed short-circuit), exact record shape {status,issueId,provider,prNumber,reason}, delivery-reference comment, dry-run/local no-op, legacy id fallback, and missing/failed recorded without rewriting the landed merge. Minor duplication: provider-label normalizer and missing-regex defined separately in sdw_ship_pr.cjs and batch_queue.cjs; justified by sync-CLI vs async-provider contexts, no new abstractions.",
+            "simplicity": "YAGNI-compliant: plain functions (reconcileIssueClosure, reconcileBatchIssueClosure, validateCloseIssueInput, closeIssue per provider), no new config keys, subcommands, or class hierarchies; surgical diffs touching only closure paths plus one red-phase test file."
+          },
+          "notes": "Diff complete (6 files visible, no truncation marker); judged on visible diff only."
+        },
+        "judgeResolution": "submitted",
+        "judgePromptPath": ".sdw/state/00109-us-147-retro-retro-003-close-verified-d/run-1797153432444-00109-us-147-retro-retro-003-c/step-5-judge.prompt.md",
+        "judgeVerdictPath": ".sdw/state/00109-us-147-retro-retro-003-close-verified-d/run-1797153432444-00109-us-147-retro-retro-003-c/step-5-judge.verdict.json",
+        "judgeAcIds": [
+          "AC1"
+        ],
+        "judgedAt": "2026-12-13T09:34:38.652Z"
+      },
+      "artifact": ".sdw/state/00109-us-147-retro-retro-003-close-verified-d/run-1797153432444-00109-us-147-retro-retro-003-c/00109-us-147-retro-retro-003-close-verified-d-step-5.md"
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-13T09:34:38.959Z",
+      "completedAt": "2026-12-13T09:34:39.156Z",
+      "output": {
+        "deliveryCommit": "dd963c88fc6de0ee6955a1c1d784fe83ac6a25e5",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": null,
+      "output": {
+        "passed": true,
+        "blockingCount": 0,
+        "findings": [
+          {
+            "id": "CR-001",
+            "defectClass": "ado-terminal-state-hardcoded-agile-only",
+            "file": "skills/sdw-spec/scripts/providers/ado.cjs",
+            "line": 481,
+            "evidence": "ADO closure is hardcoded to the Agile process terminal state: closeIssue issues `az boards work-item update --id <id> --state Closed`, and the already-closed pre-checks compare only the literal state `closed` (skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:211, skills/sdw-batch/scripts/batch_queue.cjs:773). Azure DevOps work-item state names are process-template specific: Scrum uses New/Approved/Committed/Done/Removed, so `--state Closed` is rejected there and the record becomes `failed` on every run (retried each ship/resume), while an item already `Done` is not detected as closed and is updated again. GitHub is unaffected and the failure is recorded, so delivery truth is not corrupted. Confidence on the exact Scrum rejection is medium; no ADO CLI is installed on this host, so this could not be exercised empirically.",
+            "suggestedFix": "-      this.executor(`az boards work-item update --id ${issueId} --state Closed${commentArg}`);\n+      // Verified against the project's process template states; Scrum uses Done.\n+      this.executor(`az boards work-item update --id ${issueId} --state ${processState}${commentArg}`);\n\n# skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:211\n-        if (state === 'closed') {\n+        if (state === 'closed' || state === 'done') {",
+            "otherLocations": [
+              "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:211",
+              "skills/sdw-batch/scripts/batch_queue.cjs:773",
+              "skills/sdw-batch/scripts/batch_queue.cjs:780"
+            ],
+            "severity": "info"
+          }
+        ],
+        "summary": "Round-2 review of the round-1 fix commit: all three round-1 findings are correctly resolved at the reviewed head (fetchWorkItem now takes and validates a repo coordinate and the closure pre-check passes sourceRepo; providerLabel is always the spec's tracker provider in both sdw-ship-pr and sdw-batch; the repo validation regex no longer admits shell metacharacters). Verified empirically under Node 22.23.5: tests/sdw_close_delivered_issues.test.cjs 22/22 pass, plus the focused provider/ship-pr/batch suites (27, 95, 81) and the full suite (1150 pass, 1 skip) pass. No behavior-changing defect was found in the close-on-observed-MERGED flow: dry-run, not-merged, already-closed, missing, failed-then-retried, legacy-id, cross-repo, cross-provider, and batch resume paths are all exercised and behave as the specification requires. One non-blocking info note is filed for the ADO terminal-state assumption (Agile-only `Closed`). Per the review policy, documentation drift and the duplicated closure helper between ship-pr and batch are not filed as defect threads.",
+        "codeReview": {
+          "mode": "subagent",
+          "round": 2,
+          "maxIterations": 5,
+          "status": "completed",
+          "rounds": [
+            {
+              "round": 1,
+              "report": {
+                "passed": false,
+                "blockingCount": 2,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "cross-repository-precheck-ignores-owning-repo",
+                    "file": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+                    "line": 206,
+                    "evidence": "reconcileIssueClosure() performs the already-closed pre-check with closureProvider.fetchWorkItem(issueId), but GitHubProvider.fetchWorkItem(itemId) runs `gh issue view <id> --json ...` in the current working-directory repository and accepts no repo coordinate. The very same closure path deliberately supports cross-repository items by passing `--repo <sourceRepo>` to closeIssue (skills/sdw-spec/scripts/providers/github.cjs:665), so for a spec whose sourceRepo differs from the shipping repository the state check inspects the wrong repository. Concrete failures: (a) the current repo has no issue with that number, fetchWorkItem throws 'Could not resolve...', CLOSURE_MISSING_RE matches, and the real source issue is recorded 'missing' and never closed; (b) the current repo has a same-numbered issue that is CLOSED, the record becomes 'already_closed' and the real cross-repo issue stays open. The new test suite misses this because the fake executor returns the same issue payload regardless of --repo (tests/sdw_close_delivered_issues.test.cjs:1033).",
+                    "suggestedFix": "-        const item = await closureProvider.fetchWorkItem(issueId);\n+        const item = await closureProvider.fetchWorkItem(issueId, { repo });\n\n# skills/sdw-spec/scripts/providers/github.cjs\n-  async fetchWorkItem(itemId) {\n+  async fetchWorkItem(itemId, options = {}) {\n-      const cmd = `gh issue view ${safeId} --json number,title,body,url,state,labels`;\n+      const repoArg = options.repo ? ` --repo ${options.repo}` : '';\n+      const cmd = `gh issue view ${safeId}${repoArg} --json number,title,body,url,state,labels`;",
+                    "otherLocations": [
+                      "skills/sdw-spec/scripts/providers/github.cjs:24"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-002",
+                    "defectClass": "closure-targets-configured-scm-provider-instead-of-spec-tracker",
+                    "file": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+                    "line": 190,
+                    "evidence": "The closure resolves trackerProvider from the specification's `source`, then overwrites it with the workspace SCM provider: `const providerLabel = normalizeClosureProvider(scmProviderName) || trackerProvider;` and closes through a provider created from scmProviderName (lines 197-223). With a spec whose frontmatter says `source: azure-devops`/`sourceIssue: 512` in a workspace whose config.scmProvider is `github`, providerLabel becomes 'github', closureProvider is a GitHubProvider, and the code issues `gh issue close 512` against the current repository, then records status 'closed' (false success) while the Azure Boards work item is untouched. Batch reconciliation repeats the same override (skills/sdw-batch/scripts/batch_queue.cjs:739, with the branch selection at :747/:765), so a merged batch item reports the same wrong success. trackerProvider is already computed and used for the `repo` decision, so the mismatch is visible in the code.",
+                    "suggestedFix": "-    const providerLabel = normalizeClosureProvider(scmProviderName) || trackerProvider;\n+    const providerLabel = trackerProvider;\n@@\n-        provider: providerEarly || mergeObserver || null,\n-        createProvider: () => (scmContract && typeof scmContract.createScmProvider === 'function' && scmProviderName && scmProviderName !== 'none')\n-          ? scmContract.createScmProvider(scmProviderName, { executor })\n-          : null\n+        provider: null,\n+        createProvider: (name) => (scmContract && typeof scmContract.createScmProvider === 'function' && name)\n+          ? scmContract.createScmProvider(name, { executor })\n+          : null\n\n# skills/sdw-batch/scripts/batch_queue.cjs\n-    const providerLabel = closureProviderLabel(config && config.scmProvider) || trackerProvider;\n+    const providerLabel = trackerProvider;",
+                    "otherLocations": [
+                      "skills/sdw-batch/scripts/batch_queue.cjs:739"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-003",
+                    "defectClass": "unquoted-repo-interpolation-in-shell-command",
+                    "file": "skills/sdw-spec/scripts/providers/github.cjs",
+                    "line": 665,
+                    "evidence": "repo is interpolated unquoted into a shell command executed by the provider's executor (execSync), and the only gate is validateCloseIssueInput's `/^[^\\s#/?]+\\/[^\\s#/?]+$/` test, which allows shell metacharacters. A specification frontmatter value such as `sourceRepo: \"$(id)/b\"` passes validation and produces `gh issue close 147 --repo $(id)/b`, executing a subprocess. issueId is numeric-validated and comment is escaped, so repo is the remaining unsanitized interpolation point on this path.",
+                    "suggestedFix": "# skills/sdw-spec/scripts/providers/base.cjs:102\n-    if (!/^[^\\s#/?]+\\/[^\\s#/?]+$/.test(repoValue)) {\n+    if (!/^[A-Za-z0-9_.-]+\\/[A-Za-z0-9_.-]+$/.test(repoValue)) {",
+                    "otherLocations": [
+                      "skills/sdw-spec/scripts/providers/base.cjs:102"
+                    ],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "Implementation adds closeIssue to both SCM providers, an sdw-ship-pr post-merge closure step, an sdw-batch awaiting-merge closure record, and a 16-case test file; the focused test file and the full suite (1144 pass, 1 skip) pass under Node 22. Two blocking behavior defects remain: the already-closed pre-check ignores the spec's sourceRepo so cross-repository items can be recorded missing/already_closed without being closed, and the close mutation targets the workspace SCM provider instead of the specification's tracker provider, which can close (or claim to close) the wrong tracker item. One non-blocking note: repo is interpolated unquoted into the gh command behind a permissive validation regex."
+              },
+              "reportFile": ".sdw/state/00109-us-147-retro-retro-003-close-verified-d/run-1797153432444-00109-us-147-retro-retro-003-c/step-7-review-round-1.report.json"
+            },
+            {
+              "round": 2,
+              "report": {
+                "passed": true,
+                "blockingCount": 0,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "ado-terminal-state-hardcoded-agile-only",
+                    "file": "skills/sdw-spec/scripts/providers/ado.cjs",
+                    "line": 481,
+                    "evidence": "ADO closure is hardcoded to the Agile process terminal state: closeIssue issues `az boards work-item update --id <id> --state Closed`, and the already-closed pre-checks compare only the literal state `closed` (skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:211, skills/sdw-batch/scripts/batch_queue.cjs:773). Azure DevOps work-item state names are process-template specific: Scrum uses New/Approved/Committed/Done/Removed, so `--state Closed` is rejected there and the record becomes `failed` on every run (retried each ship/resume), while an item already `Done` is not detected as closed and is updated again. GitHub is unaffected and the failure is recorded, so delivery truth is not corrupted. Confidence on the exact Scrum rejection is medium; no ADO CLI is installed on this host, so this could not be exercised empirically.",
+                    "suggestedFix": "-      this.executor(`az boards work-item update --id ${issueId} --state Closed${commentArg}`);\n+      // Verified against the project's process template states; Scrum uses Done.\n+      this.executor(`az boards work-item update --id ${issueId} --state ${processState}${commentArg}`);\n\n# skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:211\n-        if (state === 'closed') {\n+        if (state === 'closed' || state === 'done') {",
+                    "otherLocations": [
+                      "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:211",
+                      "skills/sdw-batch/scripts/batch_queue.cjs:773",
+                      "skills/sdw-batch/scripts/batch_queue.cjs:780"
+                    ],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "Round-2 review of the round-1 fix commit: all three round-1 findings are correctly resolved at the reviewed head (fetchWorkItem now takes and validates a repo coordinate and the closure pre-check passes sourceRepo; providerLabel is always the spec's tracker provider in both sdw-ship-pr and sdw-batch; the repo validation regex no longer admits shell metacharacters). Verified empirically under Node 22.23.5: tests/sdw_close_delivered_issues.test.cjs 22/22 pass, plus the focused provider/ship-pr/batch suites (27, 95, 81) and the full suite (1150 pass, 1 skip) pass. No behavior-changing defect was found in the close-on-observed-MERGED flow: dry-run, not-merged, already-closed, missing, failed-then-retried, legacy-id, cross-repo, cross-provider, and batch resume paths are all exercised and behave as the specification requires. One non-blocking info note is filed for the ADO terminal-state assumption (Agile-only `Closed`). Per the review policy, documentation drift and the duplicated closure helper between ship-pr and batch are not filed as defect threads."
+              },
+              "reportFile": ".sdw/state/00109-us-147-retro-retro-003-close-verified-d/run-1797153432444-00109-us-147-retro-retro-003-c/step-7-review-round-2.report.json"
+            }
+          ],
+          "skillsRoot": "skills"
+        }
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-13T10:13:09.531Z",
+      "completedAt": "2026-12-13T10:13:09.531Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00109-us-147-retro-retro-003-close-verified-d): implement 00109-us-147-retro-retro-003-close-verified-d",
+        "specSlug": "00109-us-147-retro-retro-003-close-verified-d",
+        "head": "feature/00109-us-147-retro-retro-003-close-verified-d",
+        "base": "master",
+        "baseCommit": "7517c52c1c78fe5b081603bc77824a12d3b5e946",
+        "deliveryCommit": "dd963c88fc6de0ee6955a1c1d784fe83ac6a25e5",
+        "score": 10,
+        "completedAt": "2026-12-13T09:58:59.172Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "164",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/164",
+          "head": "feature/00109-us-147-retro-retro-003-close-verified-d",
+          "base": "develop",
+          "reused": true,
+          "dryRun": false
+        },
+        "shipStatus": "delivered",
+        "pushedBranch": "feature/00109-us-147-retro-retro-003-close-verified-d",
+        "branchingSync": {
+          "status": "synced",
+          "reason": null,
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-13T10:13:06.412Z"
+        },
+        "merge": {
+          "requested": true,
+          "attempted": true,
+          "ok": true,
+          "reason": null,
+          "settled": true,
+          "result": {
+            "merged": true,
+            "dryRun": false,
+            "prNumber": 164,
+            "method": "merge",
+            "auto": true
+          },
+          "status": "merged",
+          "durationMs": 4539
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": true,
+          "rounds": 1,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 691,
+            "polls": 1
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        },
+        "nonBlocking": false,
+        "adaptedActivePr": false,
+        "issueClosure": {
+          "status": "closed",
+          "issueId": "147",
+          "provider": "github",
+          "prNumber": 164,
+          "reason": null
+        }
+      }
+    }
+  },
+  "errors": [],
+  "codeReviewSkillsRoot": "skills",
+  "pullRequest": {
+    "number": "164",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/164",
+    "head": "feature/00109-us-147-retro-retro-003-close-verified-d",
+    "base": "develop",
+    "reused": true,
+    "dryRun": false
+  },
+  "shipStatus": "delivered",
+  "merge": {
+    "requested": true,
+    "attempted": false,
+    "ok": null,
+    "reason": "review did not converge"
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": false,
+    "rounds": 3,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": {
+      "detected": true,
+      "waitedMs": 6217,
+      "polls": 2
+    },
+    "issuesFixed": [],
+    "preemptions": 0,
+    "supersededChecks": []
+  },
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1797153432444-00109-us-147-retro-retro-003-c --root \"/home/jone/source/spec-driven-workflow\"",
+  "retro": {
+    "status": "completed",
+    "reportJson": ".sdw/state/00109-us-147-retro-retro-003-close-verified-d/run-1797153432444-00109-us-147-retro-retro-003-c/run-1797153432444-00109-us-147-retro-retro-003-c.retro.json",
+    "reportMd": ".sdw/state/00109-us-147-retro-retro-003-close-verified-d/run-1797153432444-00109-us-147-retro-retro-003-c/run-1797153432444-00109-us-147-retro-retro-003-c.retro.md"
+  }
+}

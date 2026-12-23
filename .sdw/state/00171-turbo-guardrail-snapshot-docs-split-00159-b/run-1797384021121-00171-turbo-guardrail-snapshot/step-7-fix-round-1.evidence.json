@@ -1,0 +1,23 @@
+{
+  "runId": "run-1797384021121-00171-turbo-guardrail-snapshot",
+  "iteration": 1,
+  "modifiedFiles": [
+    "skills/sdw-run/scripts/sdw_run.cjs",
+    "skills/sdw-batch/scripts/batch_queue.cjs",
+    "tests/sdw_batch_turbo.test.cjs",
+    "tests/sdw_run_turbo.test.cjs"
+  ],
+  "findingsFixed": [
+    "CR-001"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --check skills/sdw-run/scripts/sdw_run.cjs && node --check skills/sdw-batch/scripts/batch_queue.cjs",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_batch_turbo.test.cjs tests/sdw_run_turbo.test.cjs",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_rules.test.cjs",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node skills/sdw-rules/scripts/sdw_rules.cjs doctor"
+    ]
+  },
+  "summary": "CR-001 fixed by forwarding the manifest policy's snapshotted acLimit/targetFileLimit from batch_queue invokeOrchestrator as --turbo-ac-limit/--turbo-file-limit, parsing them in sdw_run parseArgs, and resolving Step 3 (plus dry-run) limits with snapshot-over-live-config precedence while single runs stay live-config and legacy manifests delegate resolver defaults 15/6; verification passed: batch_turbo+run_turbo 50/50 tests, sdw_rules 19/19 tests, doctor 15 skills/0 violations. Re-audited neighboring writers/consumers of the fix delta: batch createManifest policy snapshot, guardrailLimitsFromPolicy legacy fallback, resolveBatchTurboDecision, modeDecision persistence/finalization, executeQueue _invoke and invokeOrchestrator run+resume forwarding, sdw_run parseArgs/cmdRun/cmdResume option propagation, printRunDryRunPlan and Step 3 turbo guardrail (pass/auto-fallback/refusal/forced bypass). Shapes considered: forced (config-on/cli-forced) and auto delegated runs both forward snapshot limits; resume of paused/failed turbo runs keeps manifest snapshot flags; _invoke seam carries turboLimits for parity; partial snapshot flags fall back to shared resolver defaults rather than live config; legacy manifests without policy limits forward 15/6; full-mode items intentionally receive no turbo flags; no storage aliases added (acLimit/targetFileLimit kept)."
+}

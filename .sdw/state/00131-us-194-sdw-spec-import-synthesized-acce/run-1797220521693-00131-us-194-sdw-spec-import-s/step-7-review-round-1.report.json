@@ -1,0 +1,50 @@
+{
+  "passed": false,
+  "blockingCount": 2,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "valid-ears-response-rewritten-by-closed-verb-lexicon",
+      "file": "skills/sdw-spec/scripts/spec_creator.cjs",
+      "line": 240,
+      "evidence": "normalizeEarsCriterion (227-241) runs already-EARS criteria through classifySketchItem, whose imperative reading requires both a head word in the closed SHALL_RESPONSE_OPENERS lexicon and a determiner after it (DETERMINER_AFTER_VERB, 197-198). Every other well-formed response is reclassified: verb-led-but-unlisted responses get 'ensure' inserted (240), verb-led-but-determiner-less responses get the scaffold suffix appended (239). Measured against the repository's own corpus, toEarsCriterion rewrites 656 of 1267 AC lines in .sdw/specs (634 gain the scaffold suffix, 21 gain 'ensure', 1 both). End-to-end createNewSpec probe on the primary authoring path: '- AC1: When a paused run resumes, the orchestrator shall restore session state from the state file.' -> same text + ' (scaffold: ambiguous sketch item, grilling required before implementation)'; '- AC3: The system shall mirror remote tracker state into the index.' -> 'The system shall ensure mirror remote tracker state into the index.'; 'The system shall never regress existing imports' -> 'The system shall ensure never regress existing imports' (the LEADING_ADVERBS skip at 186 consumes 'never' before the COPULA_OPENERS check, leaving unlisted 'regress'); 'While the queue is full, the system shall drop new items' -> '... shall ensure drop new items'. Imported issue bodies that already carry EARS ACs are corrupted the same way. All outputs still pass earsViolation, so the malformed grammar enters specs silently. This violates AC1 (repair is limited to a verbless or noun-phrase response; inserting 'ensure' before an existing verb yields a double-verb malformed shall-clause) and reintroduces the manual AC rewrite the spec's Impact section exists to remove.",
+      "suggestedFix": "-  const kind = classifySketchItem(response);\n-  if (kind === 'imperative') return value;\n-  if (kind === 'ambiguous') return `${value}${AMBIGUOUS_SCAFFOLD_SUFFIX}`;\n-  return `${prefix} ensure ${lowerFirst(response)}`;\n+  // Authored EARS input is used as written: an open-class verb cannot be\n+  // proven absent by a closed lexicon, so never prefix or flag it.\n+  return value;\n\n(Keep scaffold wrapping on the sketch path only, and update the assertions added in this delivery that pin the false positives: tests/sdw_spec_import_synthesized_ac.test.cjs:194-198, 213-217, 222-227.)",
+      "otherLocations": [
+        "skills/sdw-spec/scripts/spec_creator.cjs:180-199",
+        "skills/sdw-spec/scripts/spec_creator.cjs:133-136",
+        "skills/sdw-spec/scripts/spec_creator.cjs:243-249",
+        "tests/sdw_spec_import_synthesized_ac.test.cjs:194-227",
+        "tests/sdw_spec_import_synthesized_ac.test.cjs:34-45"
+      ],
+      "severity": "critical"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "double-verb-shall-response-for-verb-led-sketch-items",
+      "file": "skills/sdw-spec/scripts/spec_creator.cjs",
+      "line": 284,
+      "evidence": "classifySketchItem labels a sketch item 'ambiguous' whenever its head verb is known but the next token is not a determiner (198). toEarsCriterion then wraps the ambiguous item with the noun-phrase prefix at 284, producing two verbs in the shall response: 'Validate import options before writing any file' -> 'The system shall ensure validate import options before writing any file (scaffold: ambiguous sketch item, grilling required before implementation)'; 'Add spec import tests with noun-phrase fixtures' -> 'The system shall ensure add spec import tests ...'; 'Reject malformed checklist input with a descriptive error' -> 'The system shall ensure reject malformed checklist input ...'; 'Normalize trailing whitespace in AC text' -> 'The system shall ensure normalize trailing whitespace in AC text'. These items are verb-led, not verbless or noun phrases, so AC1's 'insert an operative verb before the item' repair does not apply and the output is malformed grammar rather than a well-formed shall-clause. The new tests accept every one of them because acceptableAc() returns true for any text containing 'scaffold'/'grill' (tests/sdw_spec_import_synthesized_ac.test.cjs:110-113, 164-169), so the defect is pinned as expected behavior.",
+      "suggestedFix": "  const kind = classifySketchItem(trimmed);\n  if (kind === 'imperative') {\n    return `The system shall ${lowerFirst(trimmed)}`;\n  }\n+ // Ambiguous item whose head is an operative verb: keep the verb-first\n+ // reading and flag it for grilling instead of prefixing a second verb.\n+ if (kind === 'ambiguous' && startsWithOperativeVerb(trimmed)) {\n+   return `The system shall ${lowerFirst(trimmed)}${AMBIGUOUS_SCAFFOLD_SUFFIX}`;\n+ }\n  const suffix = kind === 'ambiguous' ? AMBIGUOUS_SCAFFOLD_SUFFIX : '';\n  return `The system shall ensure ${lowerFirst(trimmed)}${suffix}`;",
+      "otherLocations": [
+        "skills/sdw-spec/scripts/spec_creator.cjs:210-216",
+        "skills/sdw-spec/scripts/spec_creator.cjs:257-258",
+        "tests/sdw_spec_import_synthesized_ac.test.cjs:164-169",
+        "tests/sdw_spec_import_synthesized_ac.test.cjs:63-67"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-003",
+      "defectClass": "dead-code-and-duplicated-lexicon",
+      "file": "skills/sdw-spec/scripts/spec_creator.cjs",
+      "line": 171,
+      "evidence": "hasOperativeVerb (171-177) is never called anywhere in the repository; grep for the identifier returns only its definition. The delivery introduces it alongside the added heuristics, so it is an orphan this change created and violates the no-speculative-abstraction and remove-your-own-orphans rules. SHALL_RESPONSE_OPENERS also repeats entries already present in IMPERATIVE_VERBS/EARS_RESPONSE_VERBS ('apply', 'keep', 'load', 'preserve', 'record', 'render', 'run'), which makes the three overlapping lexicons harder to audit.",
+      "suggestedFix": "-// True when the outcome phrase contains an operative verb, so a shall-clause\n-// reading exists without rewriting the text.\n-function hasOperativeVerb(text) {\n-  return String(text || '')\n-    .toLowerCase()\n-    .split(/[^a-z']+/)\n-    .filter(Boolean)\n-    .some((word) => SHALL_RESPONSE_OPENERS.has(word));\n-}\n-\n // Classifies a bare sketch item as 'noun', 'imperative', or 'ambiguous'.",
+      "otherLocations": [
+        "skills/sdw-spec/scripts/spec_creator.cjs:102-107"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Two blocking defects. The classifier added to spec_creator.cjs rewrites already-valid EARS criteria (656 of 1267 AC lines in .sdw/specs, plus the createNewSpec authoring path and imports) into malformed 'shall ensure <verb> ...' text or appends a spurious scaffold-grilling suffix, and verb-led checklist items with a determiner-less object get the same double-verb output. Both shapes still pass validate_spec, so the corruption is silent. One non-blocking info finding: unused hasOperativeVerb helper plus duplicated lexicon entries. Verified: npm test 1425 pass / 1 skipped / 0 fail, validate_spec authoring PASS, sdw-rules doctor PASS, sdw-config check shows canonical model names."
+}

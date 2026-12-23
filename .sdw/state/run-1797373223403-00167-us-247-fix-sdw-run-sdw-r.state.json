@@ -1,0 +1,1447 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1797373223403-00167-us-247-fix-sdw-run-sdw-r",
+  "specSlug": "00167-us-247-fix-sdw-run-sdw-rules-gate-revie",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00167-us-247-fix-sdw-run-sdw-rules-gate-revie.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-15T22:20:24.317Z",
+  "updatedAt": "2026-12-15T23:24:45.823Z",
+  "baseCommit": "4bb0465879062beffe257ed58dd984eea175bbdb",
+  "refineMode": false,
+  "mode": "full",
+  "turboForced": false,
+  "turboAuto": false,
+  "turboFallback": null,
+  "verification": {
+    "testScope": "affected",
+    "affectedTestCommandPresent": true,
+    "fullTests": false
+  },
+  "deliveryCommitCreated": true,
+  "branch": "feature/00167-us-247-fix-sdw-run-sdw-rules-gate-revie",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00167-us-247-fix-sdw-run-sdw-rules-gate-revie",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "blocked",
+    "reason": "working tree is dirty",
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-15T23:24:43.228Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": null,
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "ab9acef6c317b290fcc812c2e19251f101b8dc0e",
+  "reviewCommit": "df14ccd5c7d8d89c000f87ac21023829e5eb6de8",
+  "score": 10,
+  "scoreIteration": 2,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-1-test",
+      "role": "test_author",
+      "title": "00167-us-247-fix-sdw-run-sdw-rules-gate-revie — Test Authoring (Core Logic & Foundation)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_site.test.cjs",
+        "tests/sdw_rules.test.cjs",
+        "tests/sdw_review_fix_fence_regression_tests.test.cjs",
+        "tests/sdw_fixer_brief_evidence_schema.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "A `sdw-run` delivery should not reach Step 8 (ship) with a red full test suite caused by an earlier review-fix commit, and `sdw-rules doctor` should catch product-skill purity violations at authoring time instead of leaving them for the full suite at ship time.",
+      "testPlan": "Mismatched evidence file from another run (00152 Step 7 round 2): evidence lists `tests/sdw_site.test.cjs` from spec 00114 while the real fixer files stay dirty and the listed file is unchanged. Expected: fix-finish refuses with a binding or membership error, prints no \"Recorded fix commit\", and the round stays at 2 (the incident advanced it and needed manual commit `db9dfe8`).",
+      "contextPrompt": "You are authoring tests for Task 1 of \"00167-us-247-fix-sdw-run-sdw-rules-gate-revie\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When a review-fix commit is submitted, the system shall reject evidence that is not bound to the current run and round, execute the configured verification itself before committing, and refuse to commit when it fails, naming the failing tests.\n- AC2: When the fix delta touches `skills/**`, templates, or island inputs, the system shall run the full test suite for review-fix verification instead of an affected selection (shared-delta widening applies).\n- AC3: The `sdw-rules doctor` command shall report one violation naming the skill file and line when any `skills/*/SKILL.md` contains a root harness document token (`AGENTS.md`, `README.md`, `GLOSSARY.md`, or `FEATURES.md`).\n\nArchitectural Approach:\nA `sdw-run` delivery should not reach Step 8 (ship) with a red full test suite caused by an earlier review-fix commit, and `sdw-rules doctor` should catch product-skill purity violations at authoring time instead of leaving them for the full suite at ship time.\n\nTest Plan:\nMismatched evidence file from another run (00152 Step 7 round 2): evidence lists `tests/sdw_site.test.cjs` from spec 00114 while the real fixer files stay dirty and the listed file is unchanged. Expected: fix-finish refuses with a binding or membership error, prints no \"Recorded fix commit\", and the round stays at 2 (the incident advanced it and needed manual commit `db9dfe8`)."
+    },
+    {
+      "id": "task-1-impl",
+      "role": "implementation",
+      "title": "00167-us-247-fix-sdw-run-sdw-rules-gate-revie — Core Logic & Foundation",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-project/SKILL.md",
+        "skills/sdw-run/scripts/sdw_run.cjs",
+        "skills/sdw-rules/scripts/sdw_rules.cjs",
+        "skills/sdw-run/templates/fixer-scope-fence.md",
+        "skills/sdw-run/templates/fixer-instructions.md",
+        "scripts/build-site.cjs",
+        "skills/sdw-run/references/orchestrator_protocol.md",
+        "skills/sdw-rules/SKILL.md",
+        "sdw-rules/SKILL.md",
+        "skills/sdw-run/scripts/review_evaluator.cjs",
+        "skills/sdw-run/templates/fixer-evidence-schema.md",
+        "skills/sdw-spec/scripts/validate_spec.cjs",
+        ".sdw/specs/00167-us-247-fix-sdw-run-sdw-rules-gate-revie.md",
+        "AGENTS.md",
+        "README.md",
+        "GLOSSARY.md",
+        "FEATURES.md"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "A `sdw-run` delivery should not reach Step 8 (ship) with a red full test suite caused by an earlier review-fix commit, and `sdw-rules doctor` should catch product-skill purity violations at authoring time instead of leaving them for the full suite at ship time.",
+      "testPlan": "Mismatched evidence file from another run (00152 Step 7 round 2): evidence lists `tests/sdw_site.test.cjs` from spec 00114 while the real fixer files stay dirty and the listed file is unchanged. Expected: fix-finish refuses with a binding or membership error, prints no \"Recorded fix commit\", and the round stays at 2 (the incident advanced it and needed manual commit `db9dfe8`).",
+      "contextPrompt": "You are implementing Task 1 for \"00167-us-247-fix-sdw-run-sdw-rules-gate-revie\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: When a review-fix commit is submitted, the system shall reject evidence that is not bound to the current run and round, execute the configured verification itself before committing, and refuse to commit when it fails, naming the failing tests.\n- AC2: When the fix delta touches `skills/**`, templates, or island inputs, the system shall run the full test suite for review-fix verification instead of an affected selection (shared-delta widening applies).\n- AC3: The `sdw-rules doctor` command shall report one violation naming the skill file and line when any `skills/*/SKILL.md` contains a root harness document token (`AGENTS.md`, `README.md`, `GLOSSARY.md`, or `FEATURES.md`).\n\nArchitectural Approach:\nA `sdw-run` delivery should not reach Step 8 (ship) with a red full test suite caused by an earlier review-fix commit, and `sdw-rules doctor` should catch product-skill purity violations at authoring time instead of leaving them for the full suite at ship time.\n\nTest Plan:\nMismatched evidence file from another run (00152 Step 7 round 2): evidence lists `tests/sdw_site.test.cjs` from spec 00114 while the real fixer files stay dirty and the listed file is unchanged. Expected: fix-finish refuses with a binding or membership error, prints no \"Recorded fix commit\", and the round stays at 2 (the incident advanced it and needed manual commit `db9dfe8`)."
+    },
+    {
+      "id": "task-2-test",
+      "role": "test_author",
+      "title": "00167-us-247-fix-sdw-run-sdw-rules-gate-revie — Test Authoring (Workflows & Integration)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC4",
+        "AC5"
+      ],
+      "level": 1,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_site.test.cjs",
+        "tests/sdw_rules.test.cjs",
+        "tests/sdw_review_fix_fence_regression_tests.test.cjs",
+        "tests/sdw_fixer_brief_evidence_schema.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "A `sdw-run` delivery should not reach Step 8 (ship) with a red full test suite caused by an earlier review-fix commit, and `sdw-rules doctor` should catch product-skill purity violations at authoring time instead of leaving them for the full suite at ship time.",
+      "testPlan": "Mismatched evidence file from another run (00152 Step 7 round 2): evidence lists `tests/sdw_site.test.cjs` from spec 00114 while the real fixer files stay dirty and the listed file is unchanged. Expected: fix-finish refuses with a binding or membership error, prints no \"Recorded fix commit\", and the round stays at 2 (the incident advanced it and needed manual commit `db9dfe8`).",
+      "contextPrompt": "You are authoring tests for Task 2 of \"00167-us-247-fix-sdw-run-sdw-rules-gate-revie\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC4: The fixer prompt shall state that product skills carry no root harness document tokens, that SKILL.md changes regenerate the docs island in the same commit, and that evidence includes the purity and site test results when skill or docs text changes.\n- AC5: When a clean fix delta is submitted, the system shall commit through fix-finish with the existing commit message format and advance the review round only after a commit that contains the listed modified files.\n\nArchitectural Approach:\nA `sdw-run` delivery should not reach Step 8 (ship) with a red full test suite caused by an earlier review-fix commit, and `sdw-rules doctor` should catch product-skill purity violations at authoring time instead of leaving them for the full suite at ship time.\n\nTest Plan:\nMismatched evidence file from another run (00152 Step 7 round 2): evidence lists `tests/sdw_site.test.cjs` from spec 00114 while the real fixer files stay dirty and the listed file is unchanged. Expected: fix-finish refuses with a binding or membership error, prints no \"Recorded fix commit\", and the round stays at 2 (the incident advanced it and needed manual commit `db9dfe8`)."
+    },
+    {
+      "id": "task-2-impl",
+      "role": "implementation",
+      "title": "00167-us-247-fix-sdw-run-sdw-rules-gate-revie — Workflows & Integration",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC4",
+        "AC5"
+      ],
+      "level": 1,
+      "parallelizable": false,
+      "dependencies": [
+        "task-2-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-project/SKILL.md",
+        "skills/sdw-run/scripts/sdw_run.cjs",
+        "skills/sdw-rules/scripts/sdw_rules.cjs",
+        "skills/sdw-run/templates/fixer-scope-fence.md",
+        "skills/sdw-run/templates/fixer-instructions.md",
+        "scripts/build-site.cjs",
+        "skills/sdw-run/references/orchestrator_protocol.md",
+        "skills/sdw-rules/SKILL.md",
+        "sdw-rules/SKILL.md",
+        "skills/sdw-run/scripts/review_evaluator.cjs",
+        "skills/sdw-run/templates/fixer-evidence-schema.md",
+        "skills/sdw-spec/scripts/validate_spec.cjs",
+        ".sdw/specs/00167-us-247-fix-sdw-run-sdw-rules-gate-revie.md",
+        "AGENTS.md",
+        "README.md",
+        "GLOSSARY.md",
+        "FEATURES.md"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "A `sdw-run` delivery should not reach Step 8 (ship) with a red full test suite caused by an earlier review-fix commit, and `sdw-rules doctor` should catch product-skill purity violations at authoring time instead of leaving them for the full suite at ship time.",
+      "testPlan": "Mismatched evidence file from another run (00152 Step 7 round 2): evidence lists `tests/sdw_site.test.cjs` from spec 00114 while the real fixer files stay dirty and the listed file is unchanged. Expected: fix-finish refuses with a binding or membership error, prints no \"Recorded fix commit\", and the round stays at 2 (the incident advanced it and needed manual commit `db9dfe8`).",
+      "contextPrompt": "You are implementing Task 2 for \"00167-us-247-fix-sdw-run-sdw-rules-gate-revie\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC4: The fixer prompt shall state that product skills carry no root harness document tokens, that SKILL.md changes regenerate the docs island in the same commit, and that evidence includes the purity and site test results when skill or docs text changes.\n- AC5: When a clean fix delta is submitted, the system shall commit through fix-finish with the existing commit message format and advance the review round only after a commit that contains the listed modified files.\n\nArchitectural Approach:\nA `sdw-run` delivery should not reach Step 8 (ship) with a red full test suite caused by an earlier review-fix commit, and `sdw-rules doctor` should catch product-skill purity violations at authoring time instead of leaving them for the full suite at ship time.\n\nTest Plan:\nMismatched evidence file from another run (00152 Step 7 round 2): evidence lists `tests/sdw_site.test.cjs` from spec 00114 while the real fixer files stay dirty and the listed file is unchanged. Expected: fix-finish refuses with a binding or membership error, prints no \"Recorded fix commit\", and the round stays at 2 (the incident advanced it and needed manual commit `db9dfe8`)."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00167-us-247-fix-sdw-run-sdw-rules-gate-revie/run-1797373223403-00167-us-247-fix-sdw-run-sdw-r",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-15T22:20:24.322Z",
+      "completedAt": "2026-12-15T22:20:24.326Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-15T22:20:24.327Z",
+      "completedAt": "2026-12-15T22:20:24.341Z",
+      "output": {
+        "hasGaps": false,
+        "gaps": [],
+        "gapsResolved": [],
+        "blueprint": {
+          "targetFiles": [
+            "skills/sdw-project/SKILL.md",
+            "tests/sdw_site.test.cjs",
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-rules/scripts/sdw_rules.cjs",
+            "skills/sdw-run/templates/fixer-scope-fence.md",
+            "tests/sdw_rules.test.cjs",
+            "skills/sdw-run/templates/fixer-instructions.md",
+            "scripts/build-site.cjs",
+            "skills/sdw-run/references/orchestrator_protocol.md",
+            "skills/sdw-rules/SKILL.md",
+            "sdw-rules/SKILL.md",
+            "skills/sdw-run/scripts/review_evaluator.cjs",
+            "skills/sdw-run/templates/fixer-evidence-schema.md",
+            "tests/sdw_review_fix_fence_regression_tests.test.cjs",
+            "tests/sdw_fixer_brief_evidence_schema.test.cjs",
+            "skills/sdw-spec/scripts/validate_spec.cjs",
+            ".sdw/specs/00167-us-247-fix-sdw-run-sdw-rules-gate-revie.md"
+          ],
+          "architecturalApproach": "A `sdw-run` delivery should not reach Step 8 (ship) with a red full test suite caused by an earlier review-fix commit, and `sdw-rules doctor` should catch product-skill purity violations at authoring time instead of leaving them for the full suite at ship time.",
+          "testPlan": "Mismatched evidence file from another run (00152 Step 7 round 2): evidence lists `tests/sdw_site.test.cjs` from spec 00114 while the real fixer files stay dirty and the listed file is unchanged. Expected: fix-finish refuses with a binding or membership error, prints no \"Recorded fix commit\", and the round stays at 2 (the incident advanced it and needed manual commit `db9dfe8`)."
+        }
+      },
+      "artifact": ".sdw/state/00167-us-247-fix-sdw-run-sdw-rules-gate-revie/run-1797373223403-00167-us-247-fix-sdw-run-sdw-r/00167-us-247-fix-sdw-run-sdw-rules-gate-revie-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "completed",
+      "startedAt": "2026-12-15T22:20:24.343Z",
+      "completedAt": "2026-12-15T22:20:24.363Z",
+      "output": {
+        "complexity": {
+          "acCount": 5,
+          "touchpoints": [
+            "cli",
+            "state",
+            "vcs",
+            "pr",
+            "ui"
+          ],
+          "level": "standard",
+          "isComplex": false
+        },
+        "execMode": "sequential",
+        "taskCount": 2,
+        "totalTasks": 4,
+        "levels": [
+          [
+            "task-1-test",
+            "task-1-impl"
+          ],
+          [
+            "task-2-test",
+            "task-2-impl"
+          ]
+        ],
+        "fileDisjointness": {
+          "disjoint": false,
+          "disjointPairs": [],
+          "overlappingPairs": [
+            [
+              "task-1-impl",
+              "task-2-impl"
+            ]
+          ]
+        },
+        "taskFileDisjointness": {
+          "disjoint": false,
+          "disjointPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ],
+            [
+              "task-1-test",
+              "task-2-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-2-test"
+            ],
+            [
+              "task-2-test",
+              "task-2-impl"
+            ]
+          ],
+          "overlappingPairs": [
+            [
+              "task-1-test",
+              "task-2-test"
+            ],
+            [
+              "task-1-impl",
+              "task-2-impl"
+            ]
+          ]
+        },
+        "tasks": [
+          {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00167-us-247-fix-sdw-run-sdw-rules-gate-revie — Test Authoring (Core Logic & Foundation)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_site.test.cjs",
+              "tests/sdw_rules.test.cjs",
+              "tests/sdw_review_fix_fence_regression_tests.test.cjs",
+              "tests/sdw_fixer_brief_evidence_schema.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "A `sdw-run` delivery should not reach Step 8 (ship) with a red full test suite caused by an earlier review-fix commit, and `sdw-rules doctor` should catch product-skill purity violations at authoring time instead of leaving them for the full suite at ship time.",
+            "testPlan": "Mismatched evidence file from another run (00152 Step 7 round 2): evidence lists `tests/sdw_site.test.cjs` from spec 00114 while the real fixer files stay dirty and the listed file is unchanged. Expected: fix-finish refuses with a binding or membership error, prints no \"Recorded fix commit\", and the round stays at 2 (the incident advanced it and needed manual commit `db9dfe8`).",
+            "contextPrompt": "You are authoring tests for Task 1 of \"00167-us-247-fix-sdw-run-sdw-rules-gate-revie\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When a review-fix commit is submitted, the system shall reject evidence that is not bound to the current run and round, execute the configured verification itself before committing, and refuse to commit when it fails, naming the failing tests.\n- AC2: When the fix delta touches `skills/**`, templates, or island inputs, the system shall run the full test suite for review-fix verification instead of an affected selection (shared-delta widening applies).\n- AC3: The `sdw-rules doctor` command shall report one violation naming the skill file and line when any `skills/*/SKILL.md` contains a root harness document token (`AGENTS.md`, `README.md`, `GLOSSARY.md`, or `FEATURES.md`).\n\nArchitectural Approach:\nA `sdw-run` delivery should not reach Step 8 (ship) with a red full test suite caused by an earlier review-fix commit, and `sdw-rules doctor` should catch product-skill purity violations at authoring time instead of leaving them for the full suite at ship time.\n\nTest Plan:\nMismatched evidence file from another run (00152 Step 7 round 2): evidence lists `tests/sdw_site.test.cjs` from spec 00114 while the real fixer files stay dirty and the listed file is unchanged. Expected: fix-finish refuses with a binding or membership error, prints no \"Recorded fix commit\", and the round stays at 2 (the incident advanced it and needed manual commit `db9dfe8`)."
+          },
+          {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00167-us-247-fix-sdw-run-sdw-rules-gate-revie — Core Logic & Foundation",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-project/SKILL.md",
+              "skills/sdw-run/scripts/sdw_run.cjs",
+              "skills/sdw-rules/scripts/sdw_rules.cjs",
+              "skills/sdw-run/templates/fixer-scope-fence.md",
+              "skills/sdw-run/templates/fixer-instructions.md",
+              "scripts/build-site.cjs",
+              "skills/sdw-run/references/orchestrator_protocol.md",
+              "skills/sdw-rules/SKILL.md",
+              "sdw-rules/SKILL.md",
+              "skills/sdw-run/scripts/review_evaluator.cjs",
+              "skills/sdw-run/templates/fixer-evidence-schema.md",
+              "skills/sdw-spec/scripts/validate_spec.cjs",
+              ".sdw/specs/00167-us-247-fix-sdw-run-sdw-rules-gate-revie.md",
+              "AGENTS.md",
+              "README.md",
+              "GLOSSARY.md",
+              "FEATURES.md"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "A `sdw-run` delivery should not reach Step 8 (ship) with a red full test suite caused by an earlier review-fix commit, and `sdw-rules doctor` should catch product-skill purity violations at authoring time instead of leaving them for the full suite at ship time.",
+            "testPlan": "Mismatched evidence file from another run (00152 Step 7 round 2): evidence lists `tests/sdw_site.test.cjs` from spec 00114 while the real fixer files stay dirty and the listed file is unchanged. Expected: fix-finish refuses with a binding or membership error, prints no \"Recorded fix commit\", and the round stays at 2 (the incident advanced it and needed manual commit `db9dfe8`).",
+            "contextPrompt": "You are implementing Task 1 for \"00167-us-247-fix-sdw-run-sdw-rules-gate-revie\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: When a review-fix commit is submitted, the system shall reject evidence that is not bound to the current run and round, execute the configured verification itself before committing, and refuse to commit when it fails, naming the failing tests.\n- AC2: When the fix delta touches `skills/**`, templates, or island inputs, the system shall run the full test suite for review-fix verification instead of an affected selection (shared-delta widening applies).\n- AC3: The `sdw-rules doctor` command shall report one violation naming the skill file and line when any `skills/*/SKILL.md` contains a root harness document token (`AGENTS.md`, `README.md`, `GLOSSARY.md`, or `FEATURES.md`).\n\nArchitectural Approach:\nA `sdw-run` delivery should not reach Step 8 (ship) with a red full test suite caused by an earlier review-fix commit, and `sdw-rules doctor` should catch product-skill purity violations at authoring time instead of leaving them for the full suite at ship time.\n\nTest Plan:\nMismatched evidence file from another run (00152 Step 7 round 2): evidence lists `tests/sdw_site.test.cjs` from spec 00114 while the real fixer files stay dirty and the listed file is unchanged. Expected: fix-finish refuses with a binding or membership error, prints no \"Recorded fix commit\", and the round stays at 2 (the incident advanced it and needed manual commit `db9dfe8`)."
+          },
+          {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00167-us-247-fix-sdw-run-sdw-rules-gate-revie — Test Authoring (Workflows & Integration)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC4",
+              "AC5"
+            ],
+            "level": 1,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_site.test.cjs",
+              "tests/sdw_rules.test.cjs",
+              "tests/sdw_review_fix_fence_regression_tests.test.cjs",
+              "tests/sdw_fixer_brief_evidence_schema.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "A `sdw-run` delivery should not reach Step 8 (ship) with a red full test suite caused by an earlier review-fix commit, and `sdw-rules doctor` should catch product-skill purity violations at authoring time instead of leaving them for the full suite at ship time.",
+            "testPlan": "Mismatched evidence file from another run (00152 Step 7 round 2): evidence lists `tests/sdw_site.test.cjs` from spec 00114 while the real fixer files stay dirty and the listed file is unchanged. Expected: fix-finish refuses with a binding or membership error, prints no \"Recorded fix commit\", and the round stays at 2 (the incident advanced it and needed manual commit `db9dfe8`).",
+            "contextPrompt": "You are authoring tests for Task 2 of \"00167-us-247-fix-sdw-run-sdw-rules-gate-revie\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC4: The fixer prompt shall state that product skills carry no root harness document tokens, that SKILL.md changes regenerate the docs island in the same commit, and that evidence includes the purity and site test results when skill or docs text changes.\n- AC5: When a clean fix delta is submitted, the system shall commit through fix-finish with the existing commit message format and advance the review round only after a commit that contains the listed modified files.\n\nArchitectural Approach:\nA `sdw-run` delivery should not reach Step 8 (ship) with a red full test suite caused by an earlier review-fix commit, and `sdw-rules doctor` should catch product-skill purity violations at authoring time instead of leaving them for the full suite at ship time.\n\nTest Plan:\nMismatched evidence file from another run (00152 Step 7 round 2): evidence lists `tests/sdw_site.test.cjs` from spec 00114 while the real fixer files stay dirty and the listed file is unchanged. Expected: fix-finish refuses with a binding or membership error, prints no \"Recorded fix commit\", and the round stays at 2 (the incident advanced it and needed manual commit `db9dfe8`)."
+          },
+          {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00167-us-247-fix-sdw-run-sdw-rules-gate-revie — Workflows & Integration",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC4",
+              "AC5"
+            ],
+            "level": 1,
+            "parallelizable": false,
+            "dependencies": [
+              "task-2-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-project/SKILL.md",
+              "skills/sdw-run/scripts/sdw_run.cjs",
+              "skills/sdw-rules/scripts/sdw_rules.cjs",
+              "skills/sdw-run/templates/fixer-scope-fence.md",
+              "skills/sdw-run/templates/fixer-instructions.md",
+              "scripts/build-site.cjs",
+              "skills/sdw-run/references/orchestrator_protocol.md",
+              "skills/sdw-rules/SKILL.md",
+              "sdw-rules/SKILL.md",
+              "skills/sdw-run/scripts/review_evaluator.cjs",
+              "skills/sdw-run/templates/fixer-evidence-schema.md",
+              "skills/sdw-spec/scripts/validate_spec.cjs",
+              ".sdw/specs/00167-us-247-fix-sdw-run-sdw-rules-gate-revie.md",
+              "AGENTS.md",
+              "README.md",
+              "GLOSSARY.md",
+              "FEATURES.md"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "A `sdw-run` delivery should not reach Step 8 (ship) with a red full test suite caused by an earlier review-fix commit, and `sdw-rules doctor` should catch product-skill purity violations at authoring time instead of leaving them for the full suite at ship time.",
+            "testPlan": "Mismatched evidence file from another run (00152 Step 7 round 2): evidence lists `tests/sdw_site.test.cjs` from spec 00114 while the real fixer files stay dirty and the listed file is unchanged. Expected: fix-finish refuses with a binding or membership error, prints no \"Recorded fix commit\", and the round stays at 2 (the incident advanced it and needed manual commit `db9dfe8`).",
+            "contextPrompt": "You are implementing Task 2 for \"00167-us-247-fix-sdw-run-sdw-rules-gate-revie\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC4: The fixer prompt shall state that product skills carry no root harness document tokens, that SKILL.md changes regenerate the docs island in the same commit, and that evidence includes the purity and site test results when skill or docs text changes.\n- AC5: When a clean fix delta is submitted, the system shall commit through fix-finish with the existing commit message format and advance the review round only after a commit that contains the listed modified files.\n\nArchitectural Approach:\nA `sdw-run` delivery should not reach Step 8 (ship) with a red full test suite caused by an earlier review-fix commit, and `sdw-rules doctor` should catch product-skill purity violations at authoring time instead of leaving them for the full suite at ship time.\n\nTest Plan:\nMismatched evidence file from another run (00152 Step 7 round 2): evidence lists `tests/sdw_site.test.cjs` from spec 00114 while the real fixer files stay dirty and the listed file is unchanged. Expected: fix-finish refuses with a binding or membership error, prints no \"Recorded fix commit\", and the round stays at 2 (the incident advanced it and needed manual commit `db9dfe8`)."
+          }
+        ]
+      },
+      "artifact": ".sdw/state/00167-us-247-fix-sdw-run-sdw-rules-gate-revie/run-1797373223403-00167-us-247-fix-sdw-run-sdw-r/00167-us-247-fix-sdw-run-sdw-rules-gate-revie-step-3.md",
+      "tasks": [
+        {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00167-us-247-fix-sdw-run-sdw-rules-gate-revie — Test Authoring (Core Logic & Foundation)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_site.test.cjs",
+            "tests/sdw_rules.test.cjs",
+            "tests/sdw_review_fix_fence_regression_tests.test.cjs",
+            "tests/sdw_fixer_brief_evidence_schema.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "A `sdw-run` delivery should not reach Step 8 (ship) with a red full test suite caused by an earlier review-fix commit, and `sdw-rules doctor` should catch product-skill purity violations at authoring time instead of leaving them for the full suite at ship time.",
+          "testPlan": "Mismatched evidence file from another run (00152 Step 7 round 2): evidence lists `tests/sdw_site.test.cjs` from spec 00114 while the real fixer files stay dirty and the listed file is unchanged. Expected: fix-finish refuses with a binding or membership error, prints no \"Recorded fix commit\", and the round stays at 2 (the incident advanced it and needed manual commit `db9dfe8`).",
+          "contextPrompt": "You are authoring tests for Task 1 of \"00167-us-247-fix-sdw-run-sdw-rules-gate-revie\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When a review-fix commit is submitted, the system shall reject evidence that is not bound to the current run and round, execute the configured verification itself before committing, and refuse to commit when it fails, naming the failing tests.\n- AC2: When the fix delta touches `skills/**`, templates, or island inputs, the system shall run the full test suite for review-fix verification instead of an affected selection (shared-delta widening applies).\n- AC3: The `sdw-rules doctor` command shall report one violation naming the skill file and line when any `skills/*/SKILL.md` contains a root harness document token (`AGENTS.md`, `README.md`, `GLOSSARY.md`, or `FEATURES.md`).\n\nArchitectural Approach:\nA `sdw-run` delivery should not reach Step 8 (ship) with a red full test suite caused by an earlier review-fix commit, and `sdw-rules doctor` should catch product-skill purity violations at authoring time instead of leaving them for the full suite at ship time.\n\nTest Plan:\nMismatched evidence file from another run (00152 Step 7 round 2): evidence lists `tests/sdw_site.test.cjs` from spec 00114 while the real fixer files stay dirty and the listed file is unchanged. Expected: fix-finish refuses with a binding or membership error, prints no \"Recorded fix commit\", and the round stays at 2 (the incident advanced it and needed manual commit `db9dfe8`)."
+        },
+        {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00167-us-247-fix-sdw-run-sdw-rules-gate-revie — Core Logic & Foundation",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-project/SKILL.md",
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-rules/scripts/sdw_rules.cjs",
+            "skills/sdw-run/templates/fixer-scope-fence.md",
+            "skills/sdw-run/templates/fixer-instructions.md",
+            "scripts/build-site.cjs",
+            "skills/sdw-run/references/orchestrator_protocol.md",
+            "skills/sdw-rules/SKILL.md",
+            "sdw-rules/SKILL.md",
+            "skills/sdw-run/scripts/review_evaluator.cjs",
+            "skills/sdw-run/templates/fixer-evidence-schema.md",
+            "skills/sdw-spec/scripts/validate_spec.cjs",
+            ".sdw/specs/00167-us-247-fix-sdw-run-sdw-rules-gate-revie.md",
+            "AGENTS.md",
+            "README.md",
+            "GLOSSARY.md",
+            "FEATURES.md"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "A `sdw-run` delivery should not reach Step 8 (ship) with a red full test suite caused by an earlier review-fix commit, and `sdw-rules doctor` should catch product-skill purity violations at authoring time instead of leaving them for the full suite at ship time.",
+          "testPlan": "Mismatched evidence file from another run (00152 Step 7 round 2): evidence lists `tests/sdw_site.test.cjs` from spec 00114 while the real fixer files stay dirty and the listed file is unchanged. Expected: fix-finish refuses with a binding or membership error, prints no \"Recorded fix commit\", and the round stays at 2 (the incident advanced it and needed manual commit `db9dfe8`).",
+          "contextPrompt": "You are implementing Task 1 for \"00167-us-247-fix-sdw-run-sdw-rules-gate-revie\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: When a review-fix commit is submitted, the system shall reject evidence that is not bound to the current run and round, execute the configured verification itself before committing, and refuse to commit when it fails, naming the failing tests.\n- AC2: When the fix delta touches `skills/**`, templates, or island inputs, the system shall run the full test suite for review-fix verification instead of an affected selection (shared-delta widening applies).\n- AC3: The `sdw-rules doctor` command shall report one violation naming the skill file and line when any `skills/*/SKILL.md` contains a root harness document token (`AGENTS.md`, `README.md`, `GLOSSARY.md`, or `FEATURES.md`).\n\nArchitectural Approach:\nA `sdw-run` delivery should not reach Step 8 (ship) with a red full test suite caused by an earlier review-fix commit, and `sdw-rules doctor` should catch product-skill purity violations at authoring time instead of leaving them for the full suite at ship time.\n\nTest Plan:\nMismatched evidence file from another run (00152 Step 7 round 2): evidence lists `tests/sdw_site.test.cjs` from spec 00114 while the real fixer files stay dirty and the listed file is unchanged. Expected: fix-finish refuses with a binding or membership error, prints no \"Recorded fix commit\", and the round stays at 2 (the incident advanced it and needed manual commit `db9dfe8`)."
+        },
+        {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00167-us-247-fix-sdw-run-sdw-rules-gate-revie — Test Authoring (Workflows & Integration)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC4",
+            "AC5"
+          ],
+          "level": 1,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_site.test.cjs",
+            "tests/sdw_rules.test.cjs",
+            "tests/sdw_review_fix_fence_regression_tests.test.cjs",
+            "tests/sdw_fixer_brief_evidence_schema.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "A `sdw-run` delivery should not reach Step 8 (ship) with a red full test suite caused by an earlier review-fix commit, and `sdw-rules doctor` should catch product-skill purity violations at authoring time instead of leaving them for the full suite at ship time.",
+          "testPlan": "Mismatched evidence file from another run (00152 Step 7 round 2): evidence lists `tests/sdw_site.test.cjs` from spec 00114 while the real fixer files stay dirty and the listed file is unchanged. Expected: fix-finish refuses with a binding or membership error, prints no \"Recorded fix commit\", and the round stays at 2 (the incident advanced it and needed manual commit `db9dfe8`).",
+          "contextPrompt": "You are authoring tests for Task 2 of \"00167-us-247-fix-sdw-run-sdw-rules-gate-revie\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC4: The fixer prompt shall state that product skills carry no root harness document tokens, that SKILL.md changes regenerate the docs island in the same commit, and that evidence includes the purity and site test results when skill or docs text changes.\n- AC5: When a clean fix delta is submitted, the system shall commit through fix-finish with the existing commit message format and advance the review round only after a commit that contains the listed modified files.\n\nArchitectural Approach:\nA `sdw-run` delivery should not reach Step 8 (ship) with a red full test suite caused by an earlier review-fix commit, and `sdw-rules doctor` should catch product-skill purity violations at authoring time instead of leaving them for the full suite at ship time.\n\nTest Plan:\nMismatched evidence file from another run (00152 Step 7 round 2): evidence lists `tests/sdw_site.test.cjs` from spec 00114 while the real fixer files stay dirty and the listed file is unchanged. Expected: fix-finish refuses with a binding or membership error, prints no \"Recorded fix commit\", and the round stays at 2 (the incident advanced it and needed manual commit `db9dfe8`)."
+        },
+        {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00167-us-247-fix-sdw-run-sdw-rules-gate-revie — Workflows & Integration",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC4",
+            "AC5"
+          ],
+          "level": 1,
+          "parallelizable": false,
+          "dependencies": [
+            "task-2-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-project/SKILL.md",
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-rules/scripts/sdw_rules.cjs",
+            "skills/sdw-run/templates/fixer-scope-fence.md",
+            "skills/sdw-run/templates/fixer-instructions.md",
+            "scripts/build-site.cjs",
+            "skills/sdw-run/references/orchestrator_protocol.md",
+            "skills/sdw-rules/SKILL.md",
+            "sdw-rules/SKILL.md",
+            "skills/sdw-run/scripts/review_evaluator.cjs",
+            "skills/sdw-run/templates/fixer-evidence-schema.md",
+            "skills/sdw-spec/scripts/validate_spec.cjs",
+            ".sdw/specs/00167-us-247-fix-sdw-run-sdw-rules-gate-revie.md",
+            "AGENTS.md",
+            "README.md",
+            "GLOSSARY.md",
+            "FEATURES.md"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "A `sdw-run` delivery should not reach Step 8 (ship) with a red full test suite caused by an earlier review-fix commit, and `sdw-rules doctor` should catch product-skill purity violations at authoring time instead of leaving them for the full suite at ship time.",
+          "testPlan": "Mismatched evidence file from another run (00152 Step 7 round 2): evidence lists `tests/sdw_site.test.cjs` from spec 00114 while the real fixer files stay dirty and the listed file is unchanged. Expected: fix-finish refuses with a binding or membership error, prints no \"Recorded fix commit\", and the round stays at 2 (the incident advanced it and needed manual commit `db9dfe8`).",
+          "contextPrompt": "You are implementing Task 2 for \"00167-us-247-fix-sdw-run-sdw-rules-gate-revie\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC4: The fixer prompt shall state that product skills carry no root harness document tokens, that SKILL.md changes regenerate the docs island in the same commit, and that evidence includes the purity and site test results when skill or docs text changes.\n- AC5: When a clean fix delta is submitted, the system shall commit through fix-finish with the existing commit message format and advance the review round only after a commit that contains the listed modified files.\n\nArchitectural Approach:\nA `sdw-run` delivery should not reach Step 8 (ship) with a red full test suite caused by an earlier review-fix commit, and `sdw-rules doctor` should catch product-skill purity violations at authoring time instead of leaving them for the full suite at ship time.\n\nTest Plan:\nMismatched evidence file from another run (00152 Step 7 round 2): evidence lists `tests/sdw_site.test.cjs` from spec 00114 while the real fixer files stay dirty and the listed file is unchanged. Expected: fix-finish refuses with a binding or membership error, prints no \"Recorded fix commit\", and the round stays at 2 (the incident advanced it and needed manual commit `db9dfe8`)."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-15T22:49:28.766Z",
+      "output": {
+        "tasks": {
+          "task-1-test": {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00167-us-247-fix-sdw-run-sdw-rules-gate-revie — Test Authoring (Core Logic & Foundation)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00167-us-247-fix-sdw-run-sdw-rules-gate-revie/run-1797373223403-00167-us-247-fix-sdw-run-sdw-r/task-task-1-test.prompt.md",
+            "evidencePath": ".sdw/state/00167-us-247-fix-sdw-run-sdw-rules-gate-revie/run-1797373223403-00167-us-247-fix-sdw-run-sdw-r/task-task-1-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-15T22:20:39.640Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/hy4-flash",
+            "effort": "default",
+            "commitSha": "d5dc2ebfbaeba7e81b10427777b97aae4223b557",
+            "checkpointTag": "sdw-checkpoint-run-1797373223403-00167-us-247-fix-sdw-run-sdw-r-task-1-test",
+            "filesChanged": [
+              "tests/sdw_rules.test.cjs",
+              "tests/sdw_review_fix_fence_regression_tests.test.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "summary": "Add-only TDD tests for assigned AC1/AC2/AC3. AC1 binds fix evidence to run/round/findings and requires fix-finish to self-execute verification and refuse a red suite; AC2 pins shared-delta full-suite widening (skills/**, templates, docs island) and the narrow affected fallback; AC3 pins the sdw-rules doctor purity violation with skill file and 1-based line, matching the named tests/sdw_rules.test.cjs producer. New tests are intentionally red against the unfixed production code; all pre-existing tests in both files still pass. No production code or run state was modified.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-15T22:26:15.810Z"
+          },
+          "task-1-impl": {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00167-us-247-fix-sdw-run-sdw-rules-gate-revie — Core Logic & Foundation",
+            "status": "completed",
+            "promptPath": ".sdw/state/00167-us-247-fix-sdw-run-sdw-rules-gate-revie/run-1797373223403-00167-us-247-fix-sdw-run-sdw-r/task-task-1-impl.prompt.md",
+            "evidencePath": ".sdw/state/00167-us-247-fix-sdw-run-sdw-rules-gate-revie/run-1797373223403-00167-us-247-fix-sdw-run-sdw-r/task-task-1-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "sequence": 2,
+            "dispatchedAt": "2026-12-15T22:26:31.988Z",
+            "harnessAdapter": "dsh",
+            "model": "current",
+            "effort": "high",
+            "commitSha": "ab526d82f860d083bd9a115c50d1cd696010ea4b",
+            "checkpointTag": "sdw-checkpoint-run-1797373223403-00167-us-247-fix-sdw-run-sdw-r-task-1-impl",
+            "filesChanged": [
+              "skills/sdw-run/scripts/sdw_run.cjs",
+              "skills/sdw-rules/scripts/sdw_rules.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "summary": "AC3: cmdDoctor in skills/sdw-rules/scripts/sdw_rules.cjs now scans each SKILL.md with the producer regex /\\b(AGENTS|README|GLOSSARY|FEATURES)\\.md\\b/i and pushes one harness_document_reference violation per match carrying skill, 1-based line, and file path. AC1: cmdReviewFixFinish in skills/sdw-run/scripts/sdw_run.cjs rejects evidence whose runId/iteration do not match state.runId/codeReviewState.round (||1 fallback preserved; legacy unbound evidence refused naming the field) and whose findingsFixed is not a subset of current-round finding ids, before scope validation. AC1/AC2: new runReviewFixVerification executes the configured verification itself after scope+security checks and before committing, printing captured stdout/stderr (naming failing tests) and refusing on non-zero exit leaving the round at awaiting_review_fix; scope resolution reuses resolveVerificationTestScope/recordedVerificationOf/testSelection.selectAffectedTests, widens to full testCommand for shared deltas via isReviewFixSharedDeltaFile (skills/**, .agents/skills/**, any templates/ segment, docs/** island inputs incl. docs/index.html, scripts/build-site.cjs), --full-tests/recorded full override, or fail-closed fallbacks (no-affected-command/empty-selection/selector-error/shared-delta), honors a non-empty selected subset even when the selector reports selection-too-broad (AC2 narrow case; selector itself untouched), skips only when enableTestingFeatures is false mirroring runVerificationGates, and inserts one placeholder argv slot only for node -e/--eval affected templates so {files} keeps the standard argv.slice(2) position (non-eval templates such as node --test {files} unchanged). Invariants/sibling writers checked by grep: cmdReviewSubmit is the sole writer of priorOutput.findings and codeReviewState.round consumed here (finding ids collected from production priorOutput.findings and fixture codeReviewState.findings, not historical rounds); reviewEvaluator.validateFixScope/formatFixCommitMessage, stageAndCommitOnly, runVerificationGates, and testSelection.selectAffectedTests/resolveTestScope unchanged; cmdReviewFixFinish remains sole producer of the fix commit and round advance; existing early guards (verification.passed, awaiting_review_fix) still precede binding so sdw_fresh_context_code_review cases hold; AC5 stageAndCommitOnly result check and AC4 prompt-template wording deliberately untouched per task boundary. Differential/corpus check: doctor regex is the identical expression to tests/sdw_rules.test.cjs producer, diff count 0 over the current 15-skill tree (doctor exits 0, purity test passes); AC2 fixture corpus matched expectation (3 wide deltas ran full, 1 narrow delta ran affected with tests/alpha.test.cjs, 0 mismatches). memo is present on PATH; memory hints were supplied in the task prompt context.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-15T22:30:51.406Z"
+          },
+          "task-2-test": {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00167-us-247-fix-sdw-run-sdw-rules-gate-revie — Test Authoring (Workflows & Integration)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00167-us-247-fix-sdw-run-sdw-rules-gate-revie/run-1797373223403-00167-us-247-fix-sdw-run-sdw-r/task-task-2-test.prompt.md",
+            "evidencePath": ".sdw/state/00167-us-247-fix-sdw-run-sdw-rules-gate-revie/run-1797373223403-00167-us-247-fix-sdw-run-sdw-r/task-task-2-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC4",
+              "AC5"
+            ],
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "sequence": 3,
+            "dispatchedAt": "2026-12-15T22:31:06.534Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/hy4-flash",
+            "effort": "low",
+            "commitSha": "76ffd4057357bca9e651f7c6b43d8d4c90b4c635",
+            "checkpointTag": "sdw-checkpoint-run-1797373223403-00167-us-247-fix-sdw-run-sdw-r-task-2-test",
+            "filesChanged": [
+              "tests/sdw_fixer_brief_evidence_schema.test.cjs",
+              "tests/sdw_review_fix_fence_regression_tests.test.cjs"
+            ],
+            "acIds": [
+              "AC4",
+              "AC5"
+            ],
+            "summary": "Add-only TDD tests for assigned AC4 and AC5. AC4 pins the three rules in the rendered fixer brief and in the two named fixer template producers (product-skill purity, docs-island regeneration in the same commit, purity and site test results in evidence). AC5 pins fix-finish's existing formatFixCommitMessage commit, round advance only after a commit containing a listed modified file (including the 00152 unchanged-file incident, retry after refusal, failure-after-success, read-only evidence, and the exact round-1 fallback). All 6 reds are deliberate against unimplemented AC4/AC5 surfaces; no production code, run state, .sdw/config.json, or other task files were modified.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-15T22:35:12.866Z"
+          },
+          "task-2-impl": {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00167-us-247-fix-sdw-run-sdw-rules-gate-revie — Workflows & Integration",
+            "status": "completed",
+            "promptPath": ".sdw/state/00167-us-247-fix-sdw-run-sdw-rules-gate-revie/run-1797373223403-00167-us-247-fix-sdw-run-sdw-r/task-task-2-impl.prompt.md",
+            "evidencePath": ".sdw/state/00167-us-247-fix-sdw-run-sdw-rules-gate-revie/run-1797373223403-00167-us-247-fix-sdw-run-sdw-r/task-task-2-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC4",
+              "AC5"
+            ],
+            "dependencies": [
+              "task-2-test"
+            ],
+            "sequence": 4,
+            "dispatchedAt": "2026-12-15T22:35:27.215Z",
+            "harnessAdapter": "dsh",
+            "model": "current",
+            "effort": "high",
+            "commitSha": "50cfc17c8292340f6995a89422ef451f079624ea",
+            "checkpointTag": "sdw-checkpoint-run-1797373223403-00167-us-247-fix-sdw-run-sdw-r-task-2-impl",
+            "filesChanged": [
+              "skills/sdw-run/scripts/sdw_run.cjs",
+              "skills/sdw-run/templates/fixer-instructions.md",
+              "skills/sdw-run/templates/fixer-evidence-schema.md",
+              "skills/sdw-rules/SKILL.md",
+              "skills/sdw-run/references/orchestrator_protocol.md",
+              "docs/index.html"
+            ],
+            "acIds": [
+              "AC4",
+              "AC5"
+            ],
+            "summary": "AC5: cmdReviewFixFinish now captures the stageAndCommitOnly result, refuses (exit 1, no 'Recorded fix commit', no round advance, working tree intact) when committed is false, and refuses to advance when the recorded commit (checked via git show --name-only, falling back to result.files) contains none of the listed modifiedFiles; clean commits keep the existing formatFixCommitMessage format and advance exactly once, with the round||1 legacy fallback preserved. AC4: both named fixer template producers (fixer-instructions.md, fixer-evidence-schema.md, rendered by buildFixerPrompt) state as single paragraphs that product skills carry no root harness document tokens, that a skills/*/SKILL.md change regenerates the docs island with node scripts/build-site.cjs in the same fix commit, and that evidence verification includes purity and site test results when skill or docs text changes; orchestrator_protocol.md Step 7 and the sdw-rules SKILL.md doctor description document the same gate, and docs/index.html was regenerated via scripts/build-site.cjs for the SKILL.md change. Invariants considered: cmdReviewFixFinish is the sole producer of the fix commit and round transition; membership is checked against the recorded commit, not the working tree or stageAndCommitOnly's stageable list (which includes unchanged listed files); evidence binding/round fallback (codeReviewState.round||1) and the existing formatFixCommitMessage(slug, round) are preserved; a refused attempt leaves Step 7 awaiting_review_fix with no state save and no reset/clean, and a committed commit is never rolled back by a later refusal. Sibling writers checked: stageAndCommitOnly has other callers (checkpointTask, delivery, build/test-fix loops, pre-PR delta); its semantics were deliberately not changed, only its result is now consumed in cmdReviewFixFinish. Differential/corpus check: not applicable (no inference, mapping, parsing, or classification logic changed; diff count n/a).",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-15T22:38:27.456Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 183107,
+            "scope": "affected",
+            "fallbackReason": "shared-delta",
+            "selected": [],
+            "total": 120,
+            "selectorMs": 156
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-1-test": {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00167-us-247-fix-sdw-run-sdw-rules-gate-revie — Test Authoring (Core Logic & Foundation)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00167-us-247-fix-sdw-run-sdw-rules-gate-revie/run-1797373223403-00167-us-247-fix-sdw-run-sdw-r/task-task-1-test.prompt.md",
+          "evidencePath": ".sdw/state/00167-us-247-fix-sdw-run-sdw-rules-gate-revie/run-1797373223403-00167-us-247-fix-sdw-run-sdw-r/task-task-1-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-15T22:20:39.640Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/hy4-flash",
+          "effort": "default",
+          "commitSha": "d5dc2ebfbaeba7e81b10427777b97aae4223b557",
+          "checkpointTag": "sdw-checkpoint-run-1797373223403-00167-us-247-fix-sdw-run-sdw-r-task-1-test",
+          "filesChanged": [
+            "tests/sdw_rules.test.cjs",
+            "tests/sdw_review_fix_fence_regression_tests.test.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "summary": "Add-only TDD tests for assigned AC1/AC2/AC3. AC1 binds fix evidence to run/round/findings and requires fix-finish to self-execute verification and refuse a red suite; AC2 pins shared-delta full-suite widening (skills/**, templates, docs island) and the narrow affected fallback; AC3 pins the sdw-rules doctor purity violation with skill file and 1-based line, matching the named tests/sdw_rules.test.cjs producer. New tests are intentionally red against the unfixed production code; all pre-existing tests in both files still pass. No production code or run state was modified.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-15T22:26:15.810Z"
+        },
+        "task-1-impl": {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00167-us-247-fix-sdw-run-sdw-rules-gate-revie — Core Logic & Foundation",
+          "status": "completed",
+          "promptPath": ".sdw/state/00167-us-247-fix-sdw-run-sdw-rules-gate-revie/run-1797373223403-00167-us-247-fix-sdw-run-sdw-r/task-task-1-impl.prompt.md",
+          "evidencePath": ".sdw/state/00167-us-247-fix-sdw-run-sdw-rules-gate-revie/run-1797373223403-00167-us-247-fix-sdw-run-sdw-r/task-task-1-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "sequence": 2,
+          "dispatchedAt": "2026-12-15T22:26:31.988Z",
+          "harnessAdapter": "dsh",
+          "model": "current",
+          "effort": "high",
+          "commitSha": "ab526d82f860d083bd9a115c50d1cd696010ea4b",
+          "checkpointTag": "sdw-checkpoint-run-1797373223403-00167-us-247-fix-sdw-run-sdw-r-task-1-impl",
+          "filesChanged": [
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-rules/scripts/sdw_rules.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "summary": "AC3: cmdDoctor in skills/sdw-rules/scripts/sdw_rules.cjs now scans each SKILL.md with the producer regex /\\b(AGENTS|README|GLOSSARY|FEATURES)\\.md\\b/i and pushes one harness_document_reference violation per match carrying skill, 1-based line, and file path. AC1: cmdReviewFixFinish in skills/sdw-run/scripts/sdw_run.cjs rejects evidence whose runId/iteration do not match state.runId/codeReviewState.round (||1 fallback preserved; legacy unbound evidence refused naming the field) and whose findingsFixed is not a subset of current-round finding ids, before scope validation. AC1/AC2: new runReviewFixVerification executes the configured verification itself after scope+security checks and before committing, printing captured stdout/stderr (naming failing tests) and refusing on non-zero exit leaving the round at awaiting_review_fix; scope resolution reuses resolveVerificationTestScope/recordedVerificationOf/testSelection.selectAffectedTests, widens to full testCommand for shared deltas via isReviewFixSharedDeltaFile (skills/**, .agents/skills/**, any templates/ segment, docs/** island inputs incl. docs/index.html, scripts/build-site.cjs), --full-tests/recorded full override, or fail-closed fallbacks (no-affected-command/empty-selection/selector-error/shared-delta), honors a non-empty selected subset even when the selector reports selection-too-broad (AC2 narrow case; selector itself untouched), skips only when enableTestingFeatures is false mirroring runVerificationGates, and inserts one placeholder argv slot only for node -e/--eval affected templates so {files} keeps the standard argv.slice(2) position (non-eval templates such as node --test {files} unchanged). Invariants/sibling writers checked by grep: cmdReviewSubmit is the sole writer of priorOutput.findings and codeReviewState.round consumed here (finding ids collected from production priorOutput.findings and fixture codeReviewState.findings, not historical rounds); reviewEvaluator.validateFixScope/formatFixCommitMessage, stageAndCommitOnly, runVerificationGates, and testSelection.selectAffectedTests/resolveTestScope unchanged; cmdReviewFixFinish remains sole producer of the fix commit and round advance; existing early guards (verification.passed, awaiting_review_fix) still precede binding so sdw_fresh_context_code_review cases hold; AC5 stageAndCommitOnly result check and AC4 prompt-template wording deliberately untouched per task boundary. Differential/corpus check: doctor regex is the identical expression to tests/sdw_rules.test.cjs producer, diff count 0 over the current 15-skill tree (doctor exits 0, purity test passes); AC2 fixture corpus matched expectation (3 wide deltas ran full, 1 narrow delta ran affected with tests/alpha.test.cjs, 0 mismatches). memo is present on PATH; memory hints were supplied in the task prompt context.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-15T22:30:51.406Z"
+        },
+        "task-2-test": {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00167-us-247-fix-sdw-run-sdw-rules-gate-revie — Test Authoring (Workflows & Integration)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00167-us-247-fix-sdw-run-sdw-rules-gate-revie/run-1797373223403-00167-us-247-fix-sdw-run-sdw-r/task-task-2-test.prompt.md",
+          "evidencePath": ".sdw/state/00167-us-247-fix-sdw-run-sdw-rules-gate-revie/run-1797373223403-00167-us-247-fix-sdw-run-sdw-r/task-task-2-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC4",
+            "AC5"
+          ],
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "sequence": 3,
+          "dispatchedAt": "2026-12-15T22:31:06.534Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/hy4-flash",
+          "effort": "low",
+          "commitSha": "76ffd4057357bca9e651f7c6b43d8d4c90b4c635",
+          "checkpointTag": "sdw-checkpoint-run-1797373223403-00167-us-247-fix-sdw-run-sdw-r-task-2-test",
+          "filesChanged": [
+            "tests/sdw_fixer_brief_evidence_schema.test.cjs",
+            "tests/sdw_review_fix_fence_regression_tests.test.cjs"
+          ],
+          "acIds": [
+            "AC4",
+            "AC5"
+          ],
+          "summary": "Add-only TDD tests for assigned AC4 and AC5. AC4 pins the three rules in the rendered fixer brief and in the two named fixer template producers (product-skill purity, docs-island regeneration in the same commit, purity and site test results in evidence). AC5 pins fix-finish's existing formatFixCommitMessage commit, round advance only after a commit containing a listed modified file (including the 00152 unchanged-file incident, retry after refusal, failure-after-success, read-only evidence, and the exact round-1 fallback). All 6 reds are deliberate against unimplemented AC4/AC5 surfaces; no production code, run state, .sdw/config.json, or other task files were modified.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-15T22:35:12.866Z"
+        },
+        "task-2-impl": {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00167-us-247-fix-sdw-run-sdw-rules-gate-revie — Workflows & Integration",
+          "status": "completed",
+          "promptPath": ".sdw/state/00167-us-247-fix-sdw-run-sdw-rules-gate-revie/run-1797373223403-00167-us-247-fix-sdw-run-sdw-r/task-task-2-impl.prompt.md",
+          "evidencePath": ".sdw/state/00167-us-247-fix-sdw-run-sdw-rules-gate-revie/run-1797373223403-00167-us-247-fix-sdw-run-sdw-r/task-task-2-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC4",
+            "AC5"
+          ],
+          "dependencies": [
+            "task-2-test"
+          ],
+          "sequence": 4,
+          "dispatchedAt": "2026-12-15T22:35:27.215Z",
+          "harnessAdapter": "dsh",
+          "model": "current",
+          "effort": "high",
+          "commitSha": "50cfc17c8292340f6995a89422ef451f079624ea",
+          "checkpointTag": "sdw-checkpoint-run-1797373223403-00167-us-247-fix-sdw-run-sdw-r-task-2-impl",
+          "filesChanged": [
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-run/templates/fixer-instructions.md",
+            "skills/sdw-run/templates/fixer-evidence-schema.md",
+            "skills/sdw-rules/SKILL.md",
+            "skills/sdw-run/references/orchestrator_protocol.md",
+            "docs/index.html"
+          ],
+          "acIds": [
+            "AC4",
+            "AC5"
+          ],
+          "summary": "AC5: cmdReviewFixFinish now captures the stageAndCommitOnly result, refuses (exit 1, no 'Recorded fix commit', no round advance, working tree intact) when committed is false, and refuses to advance when the recorded commit (checked via git show --name-only, falling back to result.files) contains none of the listed modifiedFiles; clean commits keep the existing formatFixCommitMessage format and advance exactly once, with the round||1 legacy fallback preserved. AC4: both named fixer template producers (fixer-instructions.md, fixer-evidence-schema.md, rendered by buildFixerPrompt) state as single paragraphs that product skills carry no root harness document tokens, that a skills/*/SKILL.md change regenerates the docs island with node scripts/build-site.cjs in the same fix commit, and that evidence verification includes purity and site test results when skill or docs text changes; orchestrator_protocol.md Step 7 and the sdw-rules SKILL.md doctor description document the same gate, and docs/index.html was regenerated via scripts/build-site.cjs for the SKILL.md change. Invariants considered: cmdReviewFixFinish is the sole producer of the fix commit and round transition; membership is checked against the recorded commit, not the working tree or stageAndCommitOnly's stageable list (which includes unchanged listed files); evidence binding/round fallback (codeReviewState.round||1) and the existing formatFixCommitMessage(slug, round) are preserved; a refused attempt leaves Step 7 awaiting_review_fix with no state save and no reset/clean, and a committed commit is never rolled back by a later refusal. Sibling writers checked: stageAndCommitOnly has other callers (checkpointTask, delivery, build/test-fix loops, pre-PR delta); its semantics were deliberately not changed, only its result is now consumed in cmdReviewFixFinish. Differential/corpus check: not applicable (no inference, mapping, parsing, or classification logic changed; diff count n/a).",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-15T22:38:27.456Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 183107,
+          "scope": "affected",
+          "fallbackReason": "shared-delta",
+          "selected": [],
+          "total": 120,
+          "selectorMs": 156
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "sequence": 4,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [
+            ".sdw/config.json"
+          ],
+          "hashes": {
+            ".sdw/config.json": "7609a4535fedd162da692b4b75e8d07a145881935e5933ced7890a464b43b154"
+          },
+          "head": "76ffd4057357bca9e651f7c6b43d8d4c90b4c635"
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "completed",
+      "startedAt": "2026-12-15T22:49:28.836Z",
+      "completedAt": "2026-12-15T22:55:46.649Z",
+      "output": {
+        "score": 10,
+        "passed": true,
+        "minScore": 9,
+        "totalAcs": 5,
+        "verifiedCount": 5,
+        "failingCount": 0,
+        "verifiedAcs": [
+          {
+            "id": "AC1",
+            "text": "When a review-fix commit is submitted, the system shall reject evidence that is not bound to the current run and round, execute the configured verification itself before committing, and refuse to commit when it fails, naming the failing tests.",
+            "evidence": "skills/sdw-run/scripts/sdw_run.cjs:5558-5583,5432-5508,5611 (evidence runId/iteration/findingsFixed subset rejection before scope validation; runReviewFixVerification executes configured verification, prints captured stdout/stderr naming failing tests, returns refusal with round left at awaiting_review_fix)"
+          },
+          {
+            "id": "AC2",
+            "text": "When the fix delta touches `skills/**`, templates, or island inputs, the system shall run the full test suite for review-fix verification instead of an affected selection (shared-delta widening applies).",
+            "evidence": "skills/sdw-run/scripts/sdw_run.cjs:5423-5456,5466-5488 (isReviewFixSharedDeltaFile widens skills/**, .agents/skills/**, templates, docs/** and scripts/build-site.cjs to full testCommand; narrow deltas use affected selection, fail-closed on empty/error)"
+          },
+          {
+            "id": "AC3",
+            "text": "The `sdw-rules doctor` command shall report one violation naming the skill file and line when any `skills/*/SKILL.md` contains a root harness document token (`AGENTS.md`, `README.md`, `GLOSSARY.md`, or `FEATURES.md`).",
+            "evidence": "skills/sdw-rules/scripts/sdw_rules.cjs:146-157 (cmdDoctor scans skills/*/SKILL.md with /\\b(AGENTS|README|GLOSSARY|FEATURES)\\.md\\b/gi and pushes one harness_document_reference violation per match naming skills/<skill>/SKILL.md and 1-based line; doctor exits 0 on current tree)"
+          },
+          {
+            "id": "AC4",
+            "text": "The fixer prompt shall state that product skills carry no root harness document tokens, that SKILL.md changes regenerate the docs island in the same commit, and that evidence includes the purity and site test results when skill or docs text changes.",
+            "evidence": "skills/sdw-run/templates/fixer-instructions.md:6-10 and skills/sdw-run/templates/fixer-evidence-schema.md:11-15, both rendered by buildFixerPrompt (skills/sdw-run/scripts/review_evaluator.cjs:548-560); rendered-prompt diff vs base 4bb0465 is only these 6 added lines per template and golden hash pin updated in tests/sdw_run_prompt_templates.test.cjs:114"
+          },
+          {
+            "id": "AC5",
+            "text": "When a clean fix delta is submitted, the system shall commit through fix-finish with the existing commit message format and advance the review round only after a commit that contains the listed modified files.",
+            "evidence": "skills/sdw-run/scripts/sdw_run.cjs:5615-5655 (uses existing reviewEvaluator.formatFixCommitMessage, captures stageAndCommitOnly result, refuses when committed is false, verifies git show --name-only intersection with listed modifiedFiles before advancing codeReviewState.round)"
+          }
+        ],
+        "failingAcs": [],
+        "touchedFiles": [
+          ".sdw/config.json",
+          "docs/index.html",
+          "skills/sdw-rules/SKILL.md",
+          "skills/sdw-rules/scripts/sdw_rules.cjs",
+          "skills/sdw-run/references/orchestrator_protocol.md",
+          "skills/sdw-run/scripts/sdw_run.cjs",
+          "skills/sdw-run/templates/fixer-evidence-schema.md",
+          "skills/sdw-run/templates/fixer-instructions.md",
+          "tests/sdw_fixer_brief_evidence_schema.test.cjs",
+          "tests/sdw_review_fix_fence_regression_tests.test.cjs",
+          "tests/sdw_rules.test.cjs",
+          "tests/sdw_run_prompt_templates.test.cjs"
+        ],
+        "evidenceLinks": {},
+        "judge": {
+          "mode": "submitted",
+          "criticity": "strict",
+          "model": "opencode-go/deepseek-v4.1-flash",
+          "provider": null,
+          "effort": "high",
+          "apiEndpoint": null,
+          "reportedScore": 10,
+          "scoreMismatch": false,
+          "notes": "All 5 ACs verified with strict criticity. Independently ran on Node 22.23.5 with NODE_TEST_CONTEXT unset: focused suites (sdw_rules, sdw_review_fix_fence_regression_tests, sdw_fixer_brief_evidence_schema, sdw_run_prompt_templates, sdw_site, sdw_site_interactions) and full npm test (1931 tests, 1930 pass, 1 skipped, 0 fail); sdw-rules doctor exits 0 (15 skills, 0 violations); spec authoring validation exits 0. Checkpoint b1720f9 golden-hash reconciliation independently confirmed: base rendered prompt hash f7a4b13f... matches prior pin, HEAD hash 96878a75... matches new pin, and rendered-prompt diff vs 4bb0465 adds only the 6 AC4 lines per template. Diff is not truncated in the uncapped source and all 5 criteria were judged directly.",
+          "diffBytes": 137840,
+          "diffTruncated": true
+        },
+        "feedback": "Conformance score is 10/10 (meets or exceeds required threshold 9/10). 5/5 acceptance criteria judged verified against the diff.",
+        "verdict": {
+          "score": 10,
+          "verdicts": [
+            {
+              "id": "AC1",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sdw_run.cjs:5558-5583,5432-5508,5611 (evidence runId/iteration/findingsFixed subset rejection before scope validation; runReviewFixVerification executes configured verification, prints captured stdout/stderr naming failing tests, returns refusal with round left at awaiting_review_fix)"
+            },
+            {
+              "id": "AC2",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sdw_run.cjs:5423-5456,5466-5488 (isReviewFixSharedDeltaFile widens skills/**, .agents/skills/**, templates, docs/** and scripts/build-site.cjs to full testCommand; narrow deltas use affected selection, fail-closed on empty/error)"
+            },
+            {
+              "id": "AC3",
+              "verdict": "verified",
+              "evidence": "skills/sdw-rules/scripts/sdw_rules.cjs:146-157 (cmdDoctor scans skills/*/SKILL.md with /\\b(AGENTS|README|GLOSSARY|FEATURES)\\.md\\b/gi and pushes one harness_document_reference violation per match naming skills/<skill>/SKILL.md and 1-based line; doctor exits 0 on current tree)"
+            },
+            {
+              "id": "AC4",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/templates/fixer-instructions.md:6-10 and skills/sdw-run/templates/fixer-evidence-schema.md:11-15, both rendered by buildFixerPrompt (skills/sdw-run/scripts/review_evaluator.cjs:548-560); rendered-prompt diff vs base 4bb0465 is only these 6 added lines per template and golden hash pin updated in tests/sdw_run_prompt_templates.test.cjs:114"
+            },
+            {
+              "id": "AC5",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sdw_run.cjs:5615-5655 (uses existing reviewEvaluator.formatFixCommitMessage, captures stageAndCommitOnly result, refuses when committed is false, verifies git show --name-only intersection with listed modifiedFiles before advancing codeReviewState.round)"
+            }
+          ],
+          "qualitativeFindings": {
+            "quality": "Implementation is correct and well-guarded: binding checks precede scope validation, verification failure leaves Step 7 retryable and the tree untouched, round advancement requires a real commit containing a listed file, and round fallback uses round || 1 consistently. Minor non-AC gap: the fixer evidence schema example in render (review_evaluator.cjs:551-560) still shows only modifiedFiles/findingsFixed/verification/summary and does not list the newly required evidence.runId and evidence.iteration fields, so a fixer following the schema literally would need the brief header context to satisfy the binding gate.",
+            "simplicity": "Reasonable scope enclosure: one doctor regex block, one isReviewFixSharedDeltaFile predicate, one runReviewFixVerification helper; reuses existing resolveVerificationTestScope, recordedVerificationOf, testSelection.selectAffectedTests, validateFixScope, formatFixCommitMessage, and stageAndCommitOnly without changing their contracts. No new dependencies or speculative abstractions.",
+            "performance": "No meaningful overhead: doctor adds one linear regex scan per SKILL.md; fix-finish adds one configured verification command per commit attempt and one git show call after a commit; shared-delta deltas correctly choose the full command without extra selection work."
+          },
+          "notes": "All 5 ACs verified with strict criticity. Independently ran on Node 22.23.5 with NODE_TEST_CONTEXT unset: focused suites (sdw_rules, sdw_review_fix_fence_regression_tests, sdw_fixer_brief_evidence_schema, sdw_run_prompt_templates, sdw_site, sdw_site_interactions) and full npm test (1931 tests, 1930 pass, 1 skipped, 0 fail); sdw-rules doctor exits 0 (15 skills, 0 violations); spec authoring validation exits 0. Checkpoint b1720f9 golden-hash reconciliation independently confirmed: base rendered prompt hash f7a4b13f... matches prior pin, HEAD hash 96878a75... matches new pin, and rendered-prompt diff vs 4bb0465 adds only the 6 AC4 lines per template. Diff is not truncated in the uncapped source and all 5 criteria were judged directly."
+        },
+        "judgeResolution": "submitted",
+        "judgePromptPath": ".sdw/state/00167-us-247-fix-sdw-run-sdw-rules-gate-revie/run-1797373223403-00167-us-247-fix-sdw-run-sdw-r/step-5-judge.prompt.md",
+        "judgeVerdictPath": ".sdw/state/00167-us-247-fix-sdw-run-sdw-rules-gate-revie/run-1797373223403-00167-us-247-fix-sdw-run-sdw-r/step-5-judge.verdict.json",
+        "judgeUncappedDiffPath": ".sdw/state/00167-us-247-fix-sdw-run-sdw-rules-gate-revie/run-1797373223403-00167-us-247-fix-sdw-run-sdw-r/step-5-judge-uncapped.diff.txt",
+        "judgeAcIds": [
+          "AC1",
+          "AC2",
+          "AC3",
+          "AC4",
+          "AC5"
+        ],
+        "judgedAt": "2026-12-15T22:55:46.646Z"
+      },
+      "artifact": ".sdw/state/00167-us-247-fix-sdw-run-sdw-rules-gate-revie/run-1797373223403-00167-us-247-fix-sdw-run-sdw-r/00167-us-247-fix-sdw-run-sdw-rules-gate-revie-step-5.md"
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-15T22:55:47.136Z",
+      "completedAt": "2026-12-15T22:55:47.474Z",
+      "output": {
+        "deliveryCommit": "ab9acef6c317b290fcc812c2e19251f101b8dc0e",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": null,
+      "output": {
+        "passed": true,
+        "blockingCount": 0,
+        "findings": [
+          {
+            "id": "CR-001",
+            "defectClass": "unowned-working-tree-change-outside-delivery",
+            "file": ".sdw/config.json",
+            "line": 1,
+            "evidence": "The working tree carries an uncommitted modification of .sdw/config.json (model/effort reassignments including reviewer set to opencode-go/claude-haiku-5-5, key reordering, and a changed end-of-file newline). The change is not in any branch commit (git diff develop...HEAD and git log develop..HEAD list no entry for it) and is unrelated to spec 00167. It does not ship unless staged; Step 6 and sdw-ship-pr stage only accepted filesChanged plus index.specs.md. It is unowned WIP and must be left untouched, neither staged nor reverted.",
+            "suggestedFix": "No code change for this delivery. Leave the file out of every delivery commit and do not revert it (zero unowned work loss, AGENTS.md section 2.4).",
+            "otherLocations": [],
+            "severity": "info"
+          },
+          {
+            "id": "CR-002",
+            "defectClass": "refusal-message-does-not-name-failing-tests",
+            "file": "skills/sdw-run/scripts/sdw_run.cjs",
+            "line": 5504,
+            "evidence": "AC1 asks that a red verification refuse the commit naming the failing tests. runReviewFixVerification prints the raw runner output and the command, then the message reads 'Failing test output above'. The failing test names appear only inside the runner output (for example TAP 'not ok' lines), not in the refusal line itself. The behavior is acceptable because the runner output does name them, so this is informational.",
+            "suggestedFix": "Optional: extract the TAP 'not ok' names into the refusal message in a later change. Not required for this round.",
+            "otherLocations": [
+              "skills/sdw-run/scripts/sdw_run.cjs:5432"
+            ],
+            "severity": "info"
+          },
+          {
+            "id": "CR-003",
+            "defectClass": "verification-skipped-when-testing-disabled",
+            "file": "skills/sdw-run/scripts/sdw_run.cjs",
+            "line": 5437,
+            "evidence": "runReviewFixVerification returns true without running any command when enableTestingFeatures is false. This matches the existing gate contract (test gates skip exactly as before, per the spec Step 4 wording), so AC1 holds for the configured-testing case. Noted only so the behavior is explicit.",
+            "suggestedFix": "None required. Keep as documented behavior.",
+            "otherLocations": [],
+            "severity": "info"
+          },
+          {
+            "id": "CR-004",
+            "defectClass": "pre-existing-commit-sweeps-foreign-index-entries",
+            "file": "skills/sdw-run/scripts/sdw_run.cjs",
+            "line": 555,
+            "evidence": "stageAndCommitOnly runs a bare 'git commit -m' after 'git add' of the listed files, so any file a human already staged in the index would be swept into the fix commit. This predates spec 00167 and is outside its scope. Verified only by reading the code.",
+            "suggestedFix": "Out of scope for 00167. Consider a follow-up spec that commits with a pathspec or checks the index is empty first.",
+            "otherLocations": [],
+            "severity": "info"
+          }
+        ],
+        "summary": "Round 3 review: approve. Round 2 blocker CR-001 (FEATURES.md doctor sync) is verified fixed in commit df14ccd: FEATURES.md now documents the purity rule. Verified: node 22.23.5 'sdw-rules doctor' exits 0 with 0 violations over 15 skills; the four touched test files pass (70/70); the full npm test suite passes on a clean archive of HEAD (1930 pass, 1 skipped, 0 fail; the only git-dependent test fails only in the archive without .git and passes in the real repo, 54/54 across rename-guard and site tests). AC1 (run/round binding, findingsFixed subset check, verification before commit), AC2 (shared-delta widening for skills/templates/docs), AC3 (doctor purity scan with file and line), AC4 (fixer template rules), and AC5 (commit-membership check against the recorded commit before round advance) are satisfied in code. No critical or warning findings. The only working-tree change (.sdw/config.json) is unowned and not part of the branch commits; it must not be staged or reverted. Reviewer made no file changes except this report.",
+        "codeReview": {
+          "mode": "subagent",
+          "round": 3,
+          "maxIterations": 5,
+          "status": "completed",
+          "rounds": [
+            {
+              "round": 1,
+              "report": {
+                "passed": false,
+                "blockingCount": 1,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "evidence-binding-schema-mismatch",
+                    "file": "skills/sdw-run/scripts/review_evaluator.cjs",
+                    "line": 551,
+                    "evidence": "buildFixerPrompt renders the evidence example (evidenceExample at lines 551-559) with only modifiedFiles, findingsFixed, verification, and summary. It omits runId and iteration. The AC1 binding gate in cmdReviewFixFinish (skills/sdw-run/scripts/sdw_run.cjs, around lines 5556-5563) refuses any evidence whose runId is not state.runId or whose iteration is not the current round, and it refuses evidence with no iteration. A fixer that follows the rendered schema therefore produces evidence that fix-finish always rejects, so every Step 7 review-fix round fails at fix-finish. The tests do not catch this: tests/sdw_fixer_brief_evidence_schema.test.cjs:20-21 injects runId and iteration into its own fixture, not into the rendered prompt, and no test asserts that the rendered brief's evidence example contains them.",
+                    "suggestedFix": "In skills/sdw-run/scripts/review_evaluator.cjs buildFixerPrompt, the options destructuring at line 488-489 already provides runId and iteration. Add them to the example:\n  const evidenceExample = {\n+   runId,\n+   iteration,\n    modifiedFiles: ['path/to/modified-file.js'],\n    findingsFixed: exampleFindingIds.length > 0 ? exampleFindingIds : ['CR-001'],\n    verification: {\n      passed: true,\n      commands: ['<exact verification command you ran>']\n    },\n    summary: '<one-sentence remediation summary>'\n  };\nAdd a regression test that renders buildFixerPrompt for a runId and iteration 2 and asserts the rendered fixer-evidence-schema JSON contains both fields with those values.",
+                    "otherLocations": [
+                      "skills/sdw-run/templates/fixer-evidence-schema.md:4",
+                      "skills/sdw-run/scripts/sdw_run.cjs:5556",
+                      "tests/sdw_fixer_brief_evidence_schema.test.cjs:20"
+                    ],
+                    "severity": "critical"
+                  },
+                  {
+                    "id": "CR-002",
+                    "defectClass": "unowned-working-tree-change",
+                    "file": ".sdw/config.json",
+                    "line": 92,
+                    "evidence": "The working tree has an uncommitted modification to .sdw/config.json: model and effort reordering in the step blocks, reverted values (for example implement, test, reviewer, ship, retro), and a changed end-of-file newline. It is not part of commit ab526d8, 76ffd40, 50cfc17, b1720f9, or ab9acef, and spec 00167 does not list it in scope. It is unowned WIP and must not be staged or committed in the delivery (AGENTS.md section 2.4, surgical commits). It is not a defect in the committed code.",
+                    "suggestedFix": "Leave the file unstaged. Ship by path with `sdw_ship_pr.cjs` (or stage only the spec 00167 files). Stash or preserve the change with `git stash push -- .sdw/config.json` if the tree must be clean, and report it to the operator.",
+                    "otherLocations": [],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "Reviewed spec 00167 commits ab526d8, 76ffd40, 50cfc17, b1720f9. Verified: sdw-rules doctor passes with 0 violations on the current tree and the purity scan is in place (AC3). fix-finish runs the configured verification before committing and refuses on red (AC1 verification part), applies shared-delta widening to full (AC2), captures the stageAndCommitOnly result and checks membership before advancing the round (AC5), and the purity, fixer-prompt, fence-regression, and site tests pass (69/69 focused, 51/51 site, Node 22.23.5). Blocking: CR-001. The fixer evidence schema rendered to fixers omits runId and iteration, so the new binding gate refuses every conforming fixer evidence file. Non-blocking: CR-002, an unowned uncommitted .sdw/config.json change that must stay out of the delivery."
+              },
+              "reportFile": ".sdw/state/00167-us-247-fix-sdw-run-sdw-rules-gate-revie/run-1797373223403-00167-us-247-fix-sdw-run-sdw-r/step-7-review-round-1.report.json"
+            },
+            {
+              "round": 2,
+              "report": {
+                "passed": false,
+                "blockingCount": 1,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "doc-sync-feature-description",
+                    "file": "FEATURES.md",
+                    "line": 108,
+                    "evidence": "The sdw-rules doctor now also enforces product-skill purity (spec 00167 AC3: no AGENTS.md, README.md, GLOSSARY.md, or FEATURES.md tokens in skills/*/SKILL.md), but the FEATURES.md entry still states that doctor only audits line budgets and the sdw-rules cross-reference. AGENTS.md section 7 requires FEATURES.md to stay in sync when features change.",
+                    "suggestedFix": "- - **Deterministic Compliance Doctor (`doctor`):** Audits installed skills for context line budgets (≤ 120 lines) and requires every skill except `sdw-rules` to reference it.\n+ - **Deterministic Compliance Doctor (`doctor`):** Audits installed skills for context line budgets (≤ 120 lines), requires every skill except `sdw-rules` to reference it, and rejects root harness document tokens (`AGENTS.md`, `README.md`, `GLOSSARY.md`, `FEATURES.md`) in `skills/*/SKILL.md` (product-skill purity).",
+                    "otherLocations": [
+                      "README.md:249",
+                      "tests/sdw_rules.test.cjs:247"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-002",
+                    "defectClass": "evidence-binding-empty-finding-set",
+                    "file": "skills/sdw-run/scripts/sdw_run.cjs",
+                    "line": 5581,
+                    "evidence": "The findingsFixed subset check passes vacuously when evidence.findingsFixed is an empty array, so fix-finish can record a fix commit and advance the round while claiming zero fixed findings. Spec 00167 AC1 requires binding to the current round, and the fixer schema requires listing the finding ids fixed. Impact is limited because the next review round re-evaluates the code, so this is informational.",
+                    "suggestedFix": "Optional hardening: reject an empty findingsFixed array before the subset check, for example `if (!Array.isArray(evidence.findingsFixed) || evidence.findingsFixed.length === 0 || ...)`.",
+                    "otherLocations": [
+                      "skills/sdw-run/templates/fixer-evidence-schema.md:12"
+                    ],
+                    "severity": "info"
+                  },
+                  {
+                    "id": "CR-003",
+                    "defectClass": "verification-scope-divergence",
+                    "file": "skills/sdw-run/scripts/sdw_run.cjs",
+                    "line": 5474,
+                    "evidence": "runReviewFixVerification runs the affected subset when the selector returns selection-too-broad with a non-empty selection. The Step 4 gate (sdw_run.cjs around line 1000) runs the full command for any non-affected selection mode. The code comment documents this as deliberate under AC2, so the review-fix gate is narrower than Step 4 for non-shared deltas.",
+                    "suggestedFix": "Keep as is if the narrower gate is intended, and note it in the orchestrator protocol. Otherwise align with Step 4 by falling back to the full command on any non-affected selection.",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/test_selection.cjs:578"
+                    ],
+                    "severity": "info"
+                  },
+                  {
+                    "id": "CR-004",
+                    "defectClass": "golden-hash-repin-scope",
+                    "file": "tests/sdw_run_prompt_templates.test.cjs",
+                    "line": 114,
+                    "evidence": "The 'fixer prompt hash matches the pre-refactor golden' hash was re-pinned twice (commit b1720f9 for AC4 template text, and commit 19fcf5d for the runId/iteration evidence example). Both re-pins follow intended prompt changes, and the suite is green. The change is not a suppression, but the re-pin should be explicitly authorized in the delivery record.",
+                    "suggestedFix": "No code change. Record the re-pin rationale in the delivery report.",
+                    "otherLocations": [],
+                    "severity": "info"
+                  },
+                  {
+                    "id": "CR-005",
+                    "defectClass": "unowned-working-tree-change",
+                    "file": ".sdw/config.json",
+                    "line": 92,
+                    "evidence": "The working tree has an uncommitted, unowned change to .sdw/config.json. It reorders the llmConfig model entries, reassigns reviewer to opencode-go/claude-haiku-5-5, changes implement, test, and judge settings, and removes the trailing newline. The spec 00167 commits do not include it. It is not part of the delivery and must not be staged by sdw-ship-pr or the delivery commit (AGENTS.md section 2.4, zero unowned work loss).",
+                    "suggestedFix": "Leave it unstaged. Stage delivery files by path only, and let the human decide whether to keep this change.",
+                    "otherLocations": [],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "Round 2 verifies the CR-001 fix. evidenceExample in review_evaluator.cjs now carries runId and iteration, fixer-evidence-schema.md documents both fields, and regression tests bind the example to the active run and round. fix-finish gates evidence binding, self-executes verification (full on shared deltas per AC2), and advances the round only after a commit containing a listed file (AC5). Node 22 full suite: 1932 tests, 1931 pass, 0 fail, 1 skipped (manual post-deploy AC14). sdw-rules doctor passes with 0 violations. The docs/index.html island is in sync with a fresh build-site run from HEAD skills. One warning, CR-001 (FEATURES.md doctor description not updated for the purity scan), blocks approval until fixed. The four info items are non-blocking. Memo was not checked in this review run. The round-1 work was checked, the diff contains no code defect, and no file was modified."
+              },
+              "reportFile": ".sdw/state/00167-us-247-fix-sdw-run-sdw-rules-gate-revie/run-1797373223403-00167-us-247-fix-sdw-run-sdw-r/step-7-review-round-2.report.json"
+            },
+            {
+              "round": 3,
+              "report": {
+                "passed": true,
+                "blockingCount": 0,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "unowned-working-tree-change-outside-delivery",
+                    "file": ".sdw/config.json",
+                    "line": 1,
+                    "evidence": "The working tree carries an uncommitted modification of .sdw/config.json (model/effort reassignments including reviewer set to opencode-go/claude-haiku-5-5, key reordering, and a changed end-of-file newline). The change is not in any branch commit (git diff develop...HEAD and git log develop..HEAD list no entry for it) and is unrelated to spec 00167. It does not ship unless staged; Step 6 and sdw-ship-pr stage only accepted filesChanged plus index.specs.md. It is unowned WIP and must be left untouched, neither staged nor reverted.",
+                    "suggestedFix": "No code change for this delivery. Leave the file out of every delivery commit and do not revert it (zero unowned work loss, AGENTS.md section 2.4).",
+                    "otherLocations": [],
+                    "severity": "info"
+                  },
+                  {
+                    "id": "CR-002",
+                    "defectClass": "refusal-message-does-not-name-failing-tests",
+                    "file": "skills/sdw-run/scripts/sdw_run.cjs",
+                    "line": 5504,
+                    "evidence": "AC1 asks that a red verification refuse the commit naming the failing tests. runReviewFixVerification prints the raw runner output and the command, then the message reads 'Failing test output above'. The failing test names appear only inside the runner output (for example TAP 'not ok' lines), not in the refusal line itself. The behavior is acceptable because the runner output does name them, so this is informational.",
+                    "suggestedFix": "Optional: extract the TAP 'not ok' names into the refusal message in a later change. Not required for this round.",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/sdw_run.cjs:5432"
+                    ],
+                    "severity": "info"
+                  },
+                  {
+                    "id": "CR-003",
+                    "defectClass": "verification-skipped-when-testing-disabled",
+                    "file": "skills/sdw-run/scripts/sdw_run.cjs",
+                    "line": 5437,
+                    "evidence": "runReviewFixVerification returns true without running any command when enableTestingFeatures is false. This matches the existing gate contract (test gates skip exactly as before, per the spec Step 4 wording), so AC1 holds for the configured-testing case. Noted only so the behavior is explicit.",
+                    "suggestedFix": "None required. Keep as documented behavior.",
+                    "otherLocations": [],
+                    "severity": "info"
+                  },
+                  {
+                    "id": "CR-004",
+                    "defectClass": "pre-existing-commit-sweeps-foreign-index-entries",
+                    "file": "skills/sdw-run/scripts/sdw_run.cjs",
+                    "line": 555,
+                    "evidence": "stageAndCommitOnly runs a bare 'git commit -m' after 'git add' of the listed files, so any file a human already staged in the index would be swept into the fix commit. This predates spec 00167 and is outside its scope. Verified only by reading the code.",
+                    "suggestedFix": "Out of scope for 00167. Consider a follow-up spec that commits with a pathspec or checks the index is empty first.",
+                    "otherLocations": [],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "Round 3 review: approve. Round 2 blocker CR-001 (FEATURES.md doctor sync) is verified fixed in commit df14ccd: FEATURES.md now documents the purity rule. Verified: node 22.23.5 'sdw-rules doctor' exits 0 with 0 violations over 15 skills; the four touched test files pass (70/70); the full npm test suite passes on a clean archive of HEAD (1930 pass, 1 skipped, 0 fail; the only git-dependent test fails only in the archive without .git and passes in the real repo, 54/54 across rename-guard and site tests). AC1 (run/round binding, findingsFixed subset check, verification before commit), AC2 (shared-delta widening for skills/templates/docs), AC3 (doctor purity scan with file and line), AC4 (fixer template rules), and AC5 (commit-membership check against the recorded commit before round advance) are satisfied in code. No critical or warning findings. The only working-tree change (.sdw/config.json) is unowned and not part of the branch commits; it must not be staged or reverted. Reviewer made no file changes except this report."
+              },
+              "reportFile": ".sdw/state/00167-us-247-fix-sdw-run-sdw-rules-gate-revie/run-1797373223403-00167-us-247-fix-sdw-run-sdw-r/step-7-review-round-3.report.json"
+            }
+          ],
+          "skillsRoot": "skills"
+        }
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-15T23:24:45.597Z",
+      "completedAt": "2026-12-15T23:24:45.609Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00167-us-247-fix-sdw-run-sdw-rules-gate-revie): implement 00167-us-247-fix-sdw-run-sdw-rules-gate-revie",
+        "specSlug": "00167-us-247-fix-sdw-run-sdw-rules-gate-revie",
+        "head": "feature/00167-us-247-fix-sdw-run-sdw-rules-gate-revie",
+        "base": "master",
+        "baseCommit": "4bb0465879062beffe257ed58dd984eea175bbdb",
+        "deliveryCommit": "ab9acef6c317b290fcc812c2e19251f101b8dc0e",
+        "score": 10,
+        "mode": "full",
+        "completedAt": "2026-12-15T23:17:57.783Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "253",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/253",
+          "head": "feature/00167-us-247-fix-sdw-run-sdw-rules-gate-revie",
+          "base": "develop",
+          "reused": false,
+          "dryRun": false
+        },
+        "shipStatus": "awaiting_merge",
+        "pushedBranch": "feature/00167-us-247-fix-sdw-run-sdw-rules-gate-revie",
+        "branchingSync": {
+          "status": "blocked",
+          "reason": "working tree is dirty",
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-15T23:24:43.228Z"
+        },
+        "merge": {
+          "requested": true,
+          "attempted": true,
+          "ok": false,
+          "reason": null,
+          "settled": true,
+          "status": "awaiting_merge",
+          "error": "GitHub mergePullRequest failed: failed to run git: error: Your local changes to the following files would be overwritten by checkout:\n\t.sdw/config.json\nPlease commit your changes or stash them before you switch branches.\nAborting",
+          "durationMs": 4341,
+          "branchCleanup": {
+            "enabled": true,
+            "remoteDeleted": false,
+            "localDeleted": false,
+            "skippedReason": "branch sync did not succeed (status: blocked)"
+          }
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": true,
+          "rounds": 2,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 6312,
+            "polls": 2
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        }
+      }
+    }
+  },
+  "errors": [],
+  "harnessReload": {
+    "previousSlug": "00165-us-243-fix-sdw-config-publish-retro-can",
+    "changedFiles": [
+      "skills/sdw-config/references/config.schema.json"
+    ],
+    "atHead": "4bb0465879062beffe257ed58dd984eea175bbdb"
+  },
+  "codeReviewSkillsRoot": "skills",
+  "pullRequest": {
+    "number": "253",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/253",
+    "head": "feature/00167-us-247-fix-sdw-run-sdw-rules-gate-revie",
+    "base": "develop",
+    "reused": false,
+    "dryRun": false
+  },
+  "shipStatus": "awaiting_merge",
+  "merge": {
+    "requested": true,
+    "attempted": true,
+    "ok": false,
+    "reason": null,
+    "settled": true,
+    "status": "awaiting_merge",
+    "error": "GitHub mergePullRequest failed: failed to run git: error: Your local changes to the following files would be overwritten by checkout:\n\t.sdw/config.json\nPlease commit your changes or stash them before you switch branches.\nAborting",
+    "durationMs": 4341,
+    "branchCleanup": {
+      "enabled": true,
+      "remoteDeleted": false,
+      "localDeleted": false,
+      "skippedReason": "branch sync did not succeed (status: blocked)"
+    }
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": true,
+    "rounds": 2,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": {
+      "detected": true,
+      "waitedMs": 6312,
+      "polls": 2
+    },
+    "issuesFixed": [],
+    "preemptions": 0,
+    "supersededChecks": []
+  },
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1797373223403-00167-us-247-fix-sdw-run-sdw-r --root \"/home/jone/source/spec-driven-workflow\"",
+  "retro": {
+    "status": "passed",
+    "reportMd": ".sdw/state/00167-us-247-fix-sdw-run-sdw-rules-gate-revie/run-1797373223403-00167-us-247-fix-sdw-run-sdw-r/run-1797373223403-00167-us-247-fix-sdw-run-sdw-r.retro.md",
+    "reportJson": ".sdw/state/00167-us-247-fix-sdw-run-sdw-rules-gate-revie/run-1797373223403-00167-us-247-fix-sdw-run-sdw-r/run-1797373223403-00167-us-247-fix-sdw-run-sdw-r.retro.json",
+    "error": null,
+    "ranAt": "2026-12-15T23:24:45.626Z"
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "specSlug": "00093-sdw-run-sandbox-promote",
+  "runId": "run-1797037340880-00093-sdw-run-sandbox-promote",
+  "round": 2,
+  "role": "review_fixer",
+  "status": "success",
+  "verification": { "passed": true, "result": "sandbox.cjs syntax check passed; tests/sdw_sandbox.test.cjs 61/61 passed (4 new CR-001..CR-004 tests); npm test 853 pass, 0 fail, 1 skipped (854 total); sdw-rules doctor exit 0 (15 skills, 0 violations)" },
+  "summary": "Fixed all four Step 7 round-2 findings surgically inside the scope fence. CR-001: the stale judge verdict and its promote-judge.verdict-tip.txt sidecar are discarded in the else branch before re-emitting the envelope and pausing exit 5, so a fresh verdict for a moved tip is accepted on the next run instead of looping forever. CR-002: promote-judge.envelope.json now overrides promptFile/verdictFile to the promote-eval artifacts and submitCommand to the sandbox promote resume command; promote-review.envelope.json likewise overrides promptFile/reportFile/submitCommand, and promote now writes a real promote-review.prompt.md via buildReviewerPrompt so the reviewer envelope prompt exists. CR-003: a promote-review.tip.txt sidecar binds the review report to the tip it was dispatched for and to the tip on validation; a report bound to another tip is discarded on resume. CR-004: post-merge gate resolution in both evaluatePromotedResult and the dry-run plan now mirrors Step 4 (requiredBuild/runAllTests fall back to npm run build / npm test). Protocol text updated to state that a moved tip invalidates the bound verdict/report. Added four regression tests covering the subagent judge envelope plus stale-verdict discard after a fixer commit, the subagent review envelope plus stale-report discard after a manual tip move, dry-run default gate planning, and runAllTests default test gate execution.",
+  "findingsAddressed": ["CR-001", "CR-002", "CR-003", "CR-004"],
+  "filesChanged": [
+    "skills/sdw-run/scripts/sandbox.cjs",
+    "skills/sdw-run/references/orchestrator_protocol.md",
+    "tests/sdw_sandbox.test.cjs"
+  ],
+  "notes": [
+    "Dispatch binding strengthening beyond the suggested diffs: when promote pauses exit 5 for a verdict/report, it now binds the pending evaluation to the tip it was dispatched for (judge via bindVerdictTip, review via promote-review.tip.txt). A verdict/report written for that tip is still accepted on resume at the same tip; a tip move in between makes it stale and it is discarded, matching the protocol promise that a moved tip requires a fresh verdict/report.",
+    "CR-004 applied at both cited locations (evaluatePromotedResult gates and the dry-run plannedGates), not only the run path shown in the suggested diff.",
+    "Test fixture note: resolveJudgeConfig forces command mode whenever a judgeCommand is configured, so the new subagent-judge test clears judgeCommand (null) alongside judgeMode subagent; the command-mode review script gained a commit-once mode that lands one fixer commit to move the tip."
+  ],
+  "tests": [
+    {
+      "name": "sandbox.cjs syntax check",
+      "status": "passed",
+      "command": "node --check skills/sdw-run/scripts/sandbox.cjs",
+      "result": "exit 0 (SYNTAX_OK)"
+    },
+    {
+      "name": "round-2 regression tests (CR-001..CR-004)",
+      "status": "passed",
+      "command": "node --test --test-name-pattern \"CR-00\" tests/sdw_sandbox.test.cjs",
+      "result": "4 pass, 0 fail"
+    },
+    {
+      "name": "sandbox promote unit/integration suite (spec 00093)",
+      "status": "passed",
+      "command": "node --test tests/sdw_sandbox.test.cjs",
+      "result": "61 pass, 0 fail (57 pre-existing + 4 new)"
+    },
+    {
+      "name": "full test suite",
+      "status": "passed",
+      "command": "npm test",
+      "result": "853 pass, 0 fail, 1 skipped, 854 total"
+    },
+    {
+      "name": "sdw-rules doctor",
+      "status": "passed",
+      "command": "node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "exit 0; 15 skills verified, 0 violations"
+    }
+  ]
+}

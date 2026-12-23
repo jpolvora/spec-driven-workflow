@@ -1,0 +1,76 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": [
+    "AC1",
+    "AC2",
+    "AC3"
+  ],
+  "filesChanged": [
+    "tests/sdw_site.test.cjs",
+    "tests/sdw_site_interactions.test.cjs"
+  ],
+  "tests": [
+    {
+      "name": "syntax check: tests/sdw_site.test.cjs",
+      "status": "passed",
+      "command": "node --check tests/sdw_site.test.cjs",
+      "result": "exit 0: syntax OK (Node v22.23.5)"
+    },
+    {
+      "name": "syntax check: tests/sdw_site_interactions.test.cjs",
+      "status": "passed",
+      "command": "node --check tests/sdw_site_interactions.test.cjs",
+      "result": "exit 0: syntax OK (Node v22.23.5)"
+    },
+    {
+      "name": "focused TDD run of all new 00174 tests",
+      "status": "failed",
+      "command": "node --test --test-name-pattern='00174' tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs",
+      "result": "exit 1 (TDD red as intended): 6 tests, 1 pass, 5 fail. The 5 failures are the missing catalog/contract assertions; the 1 pass is the generator-regeneration guard."
+    },
+    {
+      "name": "00174 AC1: a single role brief catalog exists at the documented path and is keyed by all ten dispatch role ids",
+      "status": "failed",
+      "command": "node --test --test-name-pattern='00174' tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs",
+      "result": "exit 1 (TDD red): 'skills/sdw-run/references/role_briefs.md must exist (single role brief catalog)' - the catalog file does not exist yet; AC1 id coverage and the orchestrator_protocol.md role_briefs.md pointer are also unverified."
+    },
+    {
+      "name": "00174 AC2: the brief-placement contract is documented across sdw-run protocol, skill, FEATURES, and site copy",
+      "status": "failed",
+      "command": "node --test --test-name-pattern='00174' tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs",
+      "result": "exit 1 (TDD red): 'skills/sdw-run/references/orchestrator_protocol.md must state the brief precedes the environment and scope sections' - no surface documents brief-at-top/before-environment-and-scope yet."
+    },
+    {
+      "name": "00174 AC3: the dispatch-identity contract is documented across sdw-run protocol, skill, FEATURES, and site copy",
+      "status": "failed",
+      "command": "node --test --test-name-pattern='00174' tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs",
+      "result": "exit 1 (TDD red): 'skills/sdw-run/references/orchestrator_protocol.md must name the effective effort' - provider/model/effort/harness/effective/requested/deviation wording is not documented on any surface yet."
+    },
+    {
+      "name": "00174 AC2/AC3: the committed skills-data island embeds the brief-placement and dispatch-identity contract for sdw-run",
+      "status": "failed",
+      "command": "node --test tests/sdw_site.test.cjs",
+      "result": "exit 1 (TDD red): 'docs/index.html skills-data island sdw-run entry must state the brief is placed at the top of the prompt' - island not regenerated from contract-bearing sdw-run text yet."
+    },
+    {
+      "name": "00174 AC1/AC2/AC3: committed skills-data island carries the sdw-run role brief contract",
+      "status": "failed",
+      "command": "node --test tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs",
+      "result": "exit 1 (TDD red): 'sdw-run island entry must carry the role brief contract' - committed island lacks role-brief/identity/deviation tokens."
+    },
+    {
+      "name": "00174 AC1/AC2/AC3: generator embeds an updated sdw-run role brief contract verbatim in the island (regeneration, not hand edit)",
+      "status": "passed",
+      "command": "node --test --test-name-pattern='00174' tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs",
+      "result": "exit 0: scratch fixture with an appended sdw-run role-brief contract is regenerated and the contract appears verbatim in the skills-data island; production generator untouched."
+    },
+    {
+      "name": "full run of both touched test files (no regressions)",
+      "status": "failed",
+      "command": "node --test tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs",
+      "result": "exit 1 (expected while TDD red): 72 tests, 66 pass, 5 fail (only the new 00174 tests), 1 skipped (pre-existing 00173 AC14 manual). All 66 pre-existing tests remain green."
+    }
+  ],
+  "summary": "Authored 6 TDD tests in the two assigned site test files: AC1 pins the single role_briefs.md catalog keyed by all ten dispatch role ids; AC2/AC3 pin the brief-placement and dispatch-identity (provider/model/effective effort/harness/deviation) contract in orchestrator_protocol.md, sdw-run SKILL.md, FEATURES.md and site copy, plus the regenerated skills-data island. Five tests are red against the unwired pipeline and one regeneration guard is green; no production or non-test file was modified. Hash-reconciliation obligation for the impl/host: adding a brief to rendered prompts will break the five golden prompt hashes in tests/sdw_run_prompt_templates.test.cjs (AC3 implementation/judge/reviewer/fixer pins at lines 76/87/99/114 and the 00130 AC1 pin at line 182); those hashes must be recomputed and updated through the intentional-diff path, not hand-edited, by a task that owns that test file."
+}

@@ -1,0 +1,23 @@
+{
+  "passed": true,
+  "blockingCount": 0,
+  "findings": [
+    {
+      "id": "CR-005",
+      "defectClass": "spec-invariant-ordering-mismatch",
+      "file": ".sdw/specs/00161-us-234-feat-sdw-run-parallel-dag-dispat.md",
+      "line": 117,
+      "evidence": "Round-1 info CR-005 was reconciled in the behavior docs but not in the spec. Fix commit 9d0fb50 updated orchestrator_protocol.md, SKILL.md, FEATURES.md, README.md, and GLOSSARY.md to state that parallel wave integration is serialized one cherry-pick at a time in finish-invocation order. The spec still says at :104 AC5 'serialize cherry-pick integration plus checkpoint tagging in deterministic order' and at :117 'tasks inside a wave integrate in the planner's deterministic task order (the order recorded in levels)'. cmdTaskFinish integrates whichever active task the host finishes first, so the spec invariant contradicts the documented and implemented order. Because admitted wave tasks are file- and AC-disjoint, the final tree is order-independent, so this has no correctness or safety impact; it is residual non-blocking documentation drift.",
+      "suggestedFix": "Reconcile spec 00161 :104 and :117 to state that integration is serialized in finish-invocation order and that wave disjointness makes the final tree order-independent, or enforce planner-level order at the join point.",
+      "otherLocations": [
+        ".sdw/specs/00161-us-234-feat-sdw-run-parallel-dag-dispat.md:104",
+        "skills/sdw-run/references/orchestrator_protocol.md:219",
+        "skills/sdw-run/SKILL.md:100",
+        "GLOSSARY.md:48",
+        "FEATURES.md:475"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Verdict: passed, 0 blocking findings. All three round-1 blocking warnings are fixed and independently verified against the actual diff of fix commit 9d0fb50 (based on delivery 1a6b65c): (CR-001) authoritative docs now describe enableParallelDAG/parallelDagMinAcs, execMode parallel/sequential, named fallbacks, active-task set, and parallel-DAG worktrees; docs/index.html regenerated with node scripts/build-site.cjs and byte-identical to a fresh generator run in a clean copy, so the island is not hand-edited. (CR-002) cmdTaskFinish now deletes the branch actually created (recorded worktreeBranch or task/{runId}/{taskId}) in both the integrated and no-change paths and records that same value in state.worktrees; createTaskWorktree (implementation_runner.cjs:431) creates exactly that branch. (CR-003) partial parallel worktree creation failure now force-removes each created worktree, deletes each created task branch, records state.parallelDag.worktreeCleanup, and falls back sequentially with worktree-creation-failed. Cleanup safety: git branch -D is applied only to run-owned task/{runId}/{taskId} branches (or the recorded worktreeBranch) and git worktree remove --force only to worktrees created moments earlier in the same dispatch; no unowned or long-lived branch/worktree is targeted. Regressions in tests/sdw_00161_parallel_dag_worktree_cleanup.test.cjs exercise both flows in isolated temp git repos and pass 2/2. Verified gates (pinned Node 22.23.5, NODE_TEST_CONTEXT unset): focused 2 pass/0 fail; site tests 79 pass/0 fail/1 skip; full npm test 2256 pass/0 fail/1 skip in a git-enabled copy of HEAD; spec authoring validation PASS (12 ACs); sdw-config check exit 0; sdw-rules doctor 15 skills, 0 violations. A full run in a git-archive copy initially showed 1 failure only because that copy lacked .git and sdw_rename_guard.test.cjs AC12 calls git ls-files; the git-enabled copy passes. One residual info finding (CR-005): the spec still encodes planner-level deterministic integration order while docs and implementation use finish-invocation order; no impact because wave tasks are disjoint. No new cleanup defect found; all 12 ACs still hold."
+}

@@ -1,0 +1,34 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3"],
+  "filesChanged": ["tests/sdw_run_implementation.test.cjs"],
+  "exactFileWaivers": [
+    {
+      "path": "tests/sdw_run_evidence_schema.test.cjs",
+      "reason": "This file is in the task write set but its scope is the Evidence Schema block; AC1-AC3 concern the terminal submission section, the Report Contract, and their agreement per dispatch mode. The new black-box tests render prompts through both real sdw_run.cjs call sites and live in tests/sdw_run_implementation.test.cjs, so this file was intentionally left unchanged and not token-edited."
+    }
+  ],
+  "noChange": false,
+  "tests": [
+    {
+      "name": "syntax check: touched test file",
+      "status": "passed",
+      "command": "node --check tests/sdw_run_implementation.test.cjs",
+      "result": "exit 0: no syntax errors; Node v22.23.5 via nvm use (default v26 not used); NODE_TEST_CONTEXT unset"
+    },
+    {
+      "name": "00190 AC1/AC2/AC3: focused TDD red run of the new prompt-ownership tests",
+      "status": "failed",
+      "command": "node --test --test-name-pattern='00190' tests/sdw_run_implementation.test.cjs",
+      "result": "exit 1 (TDD red): 5 tests, 0 pass, 5 fail. AC1 no-runnable-command: subagent prompt still contains a runnable `task finish --run-id` line. AC1 host-submits: terminal section does not state who submits. AC2: command-mode terminal section does not state who submits. AC3 subagent and command: Report Contract names parentHost but terminal section names no submitter. All five fail for the intended reason; no existing assertions were modified."
+    },
+    {
+      "name": "memo query (worker environment determinism)",
+      "status": "passed",
+      "command": "memo search \"00190 generated task prompt finish ownership subagent\"",
+      "result": "memo is linked under the default Node v26 and absent under the repo-pinned Node v22; the CLI-only query ran under v26 and returned 'No matching records found.', so no skip is needed. No NODE_TEST_CONTEXT was inherited."
+    }
+  ],
+  "summary": "Added five failing-first black-box tests to tests/sdw_run_implementation.test.cjs that render prompts through both real call sites: subagent prompts must carry no worker-addressed runnable `task finish` and must state the parent/host submits from the evidence path after the worker report, command-mode prompts must name the owning submitter explicitly, and both modes must keep the Report Contract and terminal submission section on the same submitter and next action. Production code and pre-existing assertions are untouched; tests are red by design."
+}

@@ -1,0 +1,6 @@
+{
+  "passed": true,
+  "blockingCount": 0,
+  "findings": [],
+  "summary": "Verified CR-709 (looksLikeProjectPath paren/quote validity) and CR-710 (as-reference-only prose-only family) fixes against round-9 tests and full suite: 2580 pass, 1 skip on Node 22. Re-evaluated extraction ingresses, prose-only/prohibition clause logic, candidate validity, fence awareness, and Exact-files assignment isolation; no new defects found in the updated diff."
+}

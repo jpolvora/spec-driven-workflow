@@ -1,0 +1,28 @@
+{
+  "runId": "run-1797970630352-00202-us-327-fix-sdw-run-dag-p",
+  "iteration": 4,
+  "modifiedFiles": [
+    "skills/sdw-run/scripts/dag_planner.cjs",
+    "skills/sdw-run/scripts/spec_grilling.cjs",
+    "tests/sdw_dag_review_fix_round4.test.cjs"
+  ],
+  "findingsFixed": [
+    "CR-401",
+    "CR-402",
+    "CR-403",
+    "CR-404",
+    "CR-405",
+    "CR-406"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; hash -r; node --check skills/sdw-run/scripts/dag_planner.cjs && node --check skills/sdw-run/scripts/spec_grilling.cjs",
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; hash -r; unset NODE_TEST_CONTEXT; node --test tests/sdw_dag_review_fix_round4.test.cjs",
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; hash -r; unset NODE_TEST_CONTEXT; node --test tests/sdw_00169_write_set_coverage.test.cjs tests/sdw_dag_review_fix_round4.test.cjs tests/sdw_dag_review_fix_round3.test.cjs",
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; hash -r; unset NODE_TEST_CONTEXT; files=$(grep -rl \"dag_planner\\|spec_grilling\" tests --include='*.test.cjs' | sort); node --test $files",
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; hash -r; unset NODE_TEST_CONTEXT; node --test tests/*.test.cjs"
+    ]
+  },
+  "summary": "Round 4 fixes move shared fence/indented-code/heading/prohibition/prose-only helpers into spec_grilling and apply them across extractTargetFiles, extractDeclaredNewFiles, extractSpecReferencedTargetFiles, extractFallbackTargetFiles, parseAcceptanceCriteria, parseOrderedSteps, and extractExactFiles, guard declared-new-files blueprint/opts ingress via declaredNewIngressAllowed, enforce project-relative non-glob candidates in isValidCandidatePath and normalizeExactFilePath, gate Exact label/list declarations under descriptive sections (preserving the legacy Validation commands label declaration required by 00196 AC3), and strip pre-seeded test files from sibling test-author tasks plus pre-carried files from sibling complex units during exact assignment; re-checked neighboring writers/consumers generateRefinementBlueprint, resolveDeclaredTargetFiles, generateDagPlan ingress/fallback/declared-new union, extractSpecNamedTargetFiles, parseOrderedSteps/extractOrderedStepFiles, ordered coverage, and exact-file coverage, and the bounded same-class sweep considered blockquote/four-backtick/mismatched fences, indented code lines, Exact heading/label/list shapes, conjunction/passive/imperative/adverb/excerpt prohibition and prose lexicons, clause boundaries after fresh verbs, pre-seeded/pre-carried Exact isolation, and parent-traversal/absolute/glob candidates (out-of-fence note: extractTestPlan heading scan does not strip fences, not a path-target scan); memo was absent from PATH under pinned Node 22 (skip recorded); Node 22 full suite passed 2560 tests with 0 failures and 1 skip."
+}

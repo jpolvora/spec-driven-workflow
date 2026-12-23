@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "gate": "test",
+  "status": "passed",
+  "runId": "run-1797541348059-00186-us-293-fix-sdw-run-turbo",
+  "specSlug": "00186-us-293-fix-sdw-run-turbo-target-file-re",
+  "treeHash": "f04c512fc1d539e99759146efc63632d7acd57f9e69ede6c4a195840497b55ed",
+  "head": "cb47b0c6dc7f5d69002f72ff51435126c60975d1",
+  "generatedAt": "2026-12-17T21:14:04.888Z",
+  "evidence": {
+    "scope": "affected",
+    "fallbackReason": "shared-delta",
+    "selected": [],
+    "total": 164,
+    "durationMs": 172507,
+    "selectorMs": 107
+  }
+}

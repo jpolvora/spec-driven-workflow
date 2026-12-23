@@ -1,0 +1,21 @@
+{
+  "passed": true,
+  "blockingCount": 0,
+  "findings": [
+    {
+      "id": "CR-006",
+      "defectClass": "evidence-fence-not-applied-to-command-mode-path",
+      "file": "skills/sdw-run/scripts/sdw_run.cjs",
+      "line": 1803,
+      "evidence": "Task-finish fence (CR-003) is fixed, but the command-mode acceptance path in the same step validates subprocess evidence without assignedAcIds: the validateEvidenceFile call at lines 1803-1810 passes expectedTaskId/specAcs/taskRole only, and evidence_validator.cjs:125-127 treats undefined assignedAcIds as no fence. Probe: validateEvidence with assignedAcIds undefined accepts a claim for foreign AC3, while assignedAcIds ['AC1','AC2'] rejects it and [] rejects every claim. AC22 literally scopes task finish (fixed and verified), and command-mode prompts are already limited to assigned ACs, so this sibling path is defense-in-depth only, hence info. Related pin gap: no executable test covers completed-task re-citation or the empty fence; tests/sdw_dag_workflows.test.cjs:639 pins pending-foreign and mixed claims only, so the CR-003 completed-task hole is verified here by direct probe and code inspection (sdw_run.cjs:3699) rather than by a regression test.",
+      "suggestedFix": "-        const evValidation = evidenceValidator.validateEvidenceFile(rendered.evidenceFileAbs, {\n-          expectedTaskId: task.id,\n-          specAcs,\n+        const evValidation = evidenceValidator.validateEvidenceFile(rendered.evidenceFileAbs, {\n+          expectedTaskId: task.id,\n+          specAcs,\n+          assignedAcIds: Array.isArray(task.coveredAcs) ? task.coveredAcs : [],\n           projectRoot: targetRoot,\nAlso extend the AC22 test in tests/sdw_dag_workflows.test.cjs: complete task-1, dispatch the next task, claim a completed task's AC via task finish, and expect rejection with the task still dispatched; add a validator unit case for assignedAcIds: [].",
+      "otherLocations": [
+        "skills/sdw-run/scripts/evidence_validator.cjs:125",
+        "tests/sdw_dag_workflows.test.cjs:639",
+        "skills/sdw-run/scripts/sdw_run.cjs:3699"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Passed: 0 blocking (critical 0, warning 0, info 1). CR-001 resolved: dag_planner.cjs:109 requires acs.length >= 7 for touchpoint escalation (probe: 6 ACs/3 touchpoints=standard, 7/3=complex, 7/2=standard, 4=low, 5 and 10=standard, 11=complex); deviation comment removed. CR-002 resolved: dag_planner.cjs:221 clamps unitCount to at least 3 before the cap (probe: 7 ACs/3 touchpoints at 0 files and at 3 files and 10 ACs touchpoint-complex all emit 3 units; 26 ACs still refused with tasks-needed=6; 25 ACs emit 5). CR-003 resolved on the task-finish path: sdw_run.cjs:3696-3699 passes only the dispatched task's coveredAcs (completed union removed), evidence_validator.cjs:124-127 treats [] as an empty fence, orchestrator_protocol.md:165 drops the re-cite allowance (probe: own AC accepted, completed/foreign and mixed claims rejected, [] rejects every claim, undefined legacy caller still accepts). CR-004 resolved: dag_planner.cjs:255-261 advancing-offset slicing (probe: 11 ACs/6 files=3,2,1; 11/4=2,1,1; 25/7=3,1,1,1,1; sweep over 7-25 ACs x 0-15 files found no partition, order, cap, or empty-unit violations). CR-005 resolved: dag_planner.cjs:372-393 adds taskFileDisjointness over all task targetFiles (segregated 11-AC probe: unit disjoint=true, task disjoint=false with the three test-test overlapping pairs). Fix commit 224590f is surgical (7 files) and no regressions or new blocking defects were found in the feature diff (develop...HEAD). Verification: direct planner/validator probes plus Node v22.23.5 targeted suites pass (tests/sdw_dag_micro.test.cjs 13/13; tests/sdw_dag_workflows.test.cjs + tests/sdw_run_dispatch.test.cjs + tests/sdw_run.test.cjs 47/47), working tree clean after runs. Residual info CR-006 only: command-mode validation at sdw_run.cjs:1803 does not pass assignedAcIds and no test pins completed re-citation; non-blocking because AC22 scopes task finish, which is fixed and verified."
+}

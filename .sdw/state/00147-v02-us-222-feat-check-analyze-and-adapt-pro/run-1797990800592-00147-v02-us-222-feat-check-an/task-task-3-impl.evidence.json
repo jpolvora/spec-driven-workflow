@@ -1,0 +1,82 @@
+{
+  "taskId": "task-3-impl",
+  "status": "success",
+  "acIds": [],
+  "filesChanged": [
+    "AGENTS.md",
+    "FEATURES.md",
+    "README.md"
+  ],
+  "exactFileWaivers": [
+    {
+      "path": "docs/index.html",
+      "reason": "Regenerated with `node scripts/build-site.cjs` after the README/FEATURES/AGENTS edits; output stayed byte-identical because the static copy and the skills-data island already carry the widened Node.js 22.20+ wording from task-1-impl/task-2-impl and the generator consumes only skills/*/SKILL.md, package.json, and constitution sources, not README/FEATURES/AGENTS."
+    },
+    {
+      "path": "skills/sdw-rules/SKILL.md",
+      "reason": "Directive 7 already states Node.js 22.20+ standard library from task-1-impl; stale-claim grep and the 00147 AC5 site tests pass with no further change needed."
+    },
+    {
+      "path": "skills/sdw-rules/references/product_guarantees.md",
+      "reason": "The Node.js guarantee rows already state Node.js 22.20+ and CommonJS from task-1-impl; the AC5/AC6 site assertions pass with no stale claims remaining."
+    },
+    {
+      "path": "skills/sdw-security-checks/SKILL.md",
+      "reason": "Already widened to Node.js 22.20+ standard library by task-2-impl; stale-claim grep and the AC5 site sweep pass with no further change needed."
+    },
+    {
+      "path": "skills/sdw-code-review/scripts/sdw_code_review.cjs",
+      "reason": "Helper-rewrite text already names Node.js 22.20+ CommonJS from task-2-impl; stale-claim grep and the AC5 site sweep pass with no further change needed."
+    },
+    {
+      "path": "skills/sdw-run/templates/worker-environment.md",
+      "reason": "Already names a supported Node (>=22.20.0) with .nvmrc/nvm use as the recommended developer default from task-1-impl; the 00147 AC5 prompt-wiring test passes without change."
+    },
+    {
+      "path": "skills/sdw-run/references/orchestrator_protocol.md",
+      "reason": "Worker-environment determinism paragraph already names a supported Node (>=22.20.0) with .nvmrc/nvm use as the recommended developer default from task-1-impl; the 00147 AC5 prompt-wiring test passes without change."
+    }
+  ],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "noChangeReason": "",
+  "tests": [
+    {
+      "name": "regenerate site with node scripts/build-site.cjs",
+      "status": "passed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; hash -r; node scripts/build-site.cjs",
+      "result": "exit 0; generated 15 skill cards across 6 groups and stamped version 0.16.9 in docs/index.html; docs/index.html and docs/constitution.html remained byte-identical (git status shows only AGENTS.md, FEATURES.md, README.md modified)"
+    },
+    {
+      "name": "site tests (tests/sdw_site.test.cjs + tests/sdw_site_interactions.test.cjs)",
+      "status": "failed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; hash -r; unset NODE_TEST_CONTEXT; node --test tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs",
+      "result": "exit 1; 94 tests: 91 pass, 2 fail, 1 skipped. All in-fence claims pass; remaining failures are out-of-fence: (1) test 62 now fails only on package.json:7 engines.node \"<23\" ceiling (task-4-impl), and (2) test 64 fails on .sdw/specs/constitution*.md stack lines and docs/constitution.html still carrying Node.js >=22.20.0 <23 (task-4-impl + sdw-project update)."
+    },
+    {
+      "name": "sdw-rules doctor",
+      "status": "passed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; hash -r; unset NODE_TEST_CONTEXT; node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "exit 0; sdw-rules doctor passed: 15 skills verified with 0 violations"
+    },
+    {
+      "name": "in-fence stale-claim grep sweep",
+      "status": "passed",
+      "command": "grep -rnE \"22\\.20\\.0 <23|Node\\.js 22 (standard|CommonJS)|Node 22 standard|pinned Node 22|targets Node\\.js 22|Node\\.js 22 \\(pinned\" README.md FEATURES.md AGENTS.md docs/index.html skills/sdw-rules/SKILL.md skills/sdw-rules/references/product_guarantees.md skills/sdw-security-checks/SKILL.md skills/sdw-code-review/scripts/sdw_code_review.cjs skills/sdw-run/templates/worker-environment.md skills/sdw-run/references/orchestrator_protocol.md",
+      "result": "exit 0 with no matches; zero stale live Node-22-only or <23 claims remain across the task write set"
+    },
+    {
+      "name": "spec validation grep sweep across live docs/config/constitution",
+      "status": "failed",
+      "command": "grep -rnE \"22\\.20\\.0 <23|Node\\.js 22 (standard|CommonJS)|Node 22 standard\" package.json .nvmrc README.md FEATURES.md AGENTS.md docs/index.html skills .github/workflows .sdw/specs/constitution",
+      "result": "matches remain only in out-of-fence files: package.json:7 engines.node \">=22.20.0 <23\" (and package-lock.json engines mirror), plus .sdw/specs/constitution.md and area-*.md stack/AC lines still using Node.js >=22.20.0 <23; all in-fence files (README.md, FEATURES.md, AGENTS.md, docs/index.html, skills, .github/workflows) are clean"
+    },
+    {
+      "name": "memo step skipped (memo absent)",
+      "status": "skipped",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; hash -r; command -v memo || echo MEMO_ABSENT",
+      "result": "exit 0; printed MEMO_ABSENT; memo step recorded as skipped because memo is not on PATH under Node 22"
+    }
+  ],
+  "summary": "Synced the remaining in-fence live Node claims for ordered step 4: README.md now states Node.js 22.20+ standard-library/CommonJS and suite Node.js 22.20+ support with .nvmrc Node 22 as recommended default, FEATURES.md states Node.js 22.20+ in its runtime and security rows, and AGENTS.md states Node.js 22.20 or later prerequisites plus >=22.20.0 support with .nvmrc Node 22 recommended default; docs/index.html was regenerated byte-identically via node scripts/build-site.cjs and the already-widened skill surfaces were verified and waived. Invariants considered: .nvmrc stays 22 as recommended default, package.json engines.node remains the sole declared range producer (task-4 pending), zero runtime dependencies and standard-library .cjs scripts preserved, no per-major branching/config, generated docs/index.html island/footer untouched by hand; sibling writers checked: scripts/build-site.cjs is sole writer of docs/index.html generated regions and docs/constitution.html, skill docs feed the island, task-4 owns package.json/package-lock/constitution sources; differential diff count n/a (no inference, mapping, parsing, or classification logic changed). Blockers outside this task's write set: package.json and package-lock.json still declare >=22.20.0 <23, .sdw/specs/constitution*.md and generated docs/constitution.html still carry <23, docs/tutorial.html line 35 still says 'Node 22 standard library only', and scripts/build-site.cjs line 6 comment still says 'Node 22 CommonJS, standard library only'."
+}

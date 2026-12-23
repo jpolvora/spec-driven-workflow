@@ -1,0 +1,51 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3", "AC4", "AC5", "AC6", "AC7", "AC8", "AC9", "AC10", "AC11", "AC12", "AC13"],
+  "filesChanged": ["skills/sdw-run/scripts/dag_planner.cjs"],
+  "tests": [
+    {
+      "name": "sdw_dag_micro focused suite before implementation (red baseline)",
+      "status": "failed",
+      "command": "node --test tests/sdw_dag_micro.test.cjs",
+      "result": "exit 1; 13 tests, 3 pass, 10 fail"
+    },
+    {
+      "name": "dag_planner syntax check",
+      "status": "passed",
+      "command": "node --check skills/sdw-run/scripts/dag_planner.cjs",
+      "result": "exit 0"
+    },
+    {
+      "name": "sdw_dag_micro focused suite after implementation",
+      "status": "passed",
+      "command": "node --test tests/sdw_dag_micro.test.cjs",
+      "result": "exit 0; 13 tests, 13 pass, 0 fail"
+    },
+    {
+      "name": "related planner suites (target files, sdw_run, refinement gates)",
+      "status": "passed",
+      "command": "node --test tests/sdw_dag_target_files.test.cjs tests/sdw_run.test.cjs tests/sdw_refinement_gates.test.cjs",
+      "result": "exit 0; 32 tests, 32 pass, 0 fail"
+    },
+    {
+      "name": "segregation and testing-features suites",
+      "status": "passed",
+      "command": "node --test tests/my_test.test.cjs tests/sdw_enable_testing_features.test.cjs",
+      "result": "exit 0; 28 tests, 28 pass, 0 fail"
+    },
+    {
+      "name": "dispatch and branch-guard suites",
+      "status": "failed",
+      "command": "node --test tests/sdw_run_dispatch.test.cjs tests/sdw_run_branch_guard.test.cjs",
+      "result": "exit 1; 19 tests, 17 pass, 2 fail (legacy sdw_run_dispatch fixtures)"
+    },
+    {
+      "name": "full test suite",
+      "status": "failed",
+      "command": "npm test",
+      "result": "exit 1; 921 tests, 915 pass, 5 fail, 1 skipped (2 legacy dispatch fixtures, 2 branch-worktree fixtures, 1 pre-existing retro zstd failure also present on the unmodified baseline)"
+    }
+  ],
+  "summary": "Three-tier complexity classifier (low/standard/complex) and complexity-gated unit decomposition in dag_planner.cjs: low emits one unit, standard two foundation-plus-integration units, complex chunks criteria by five and production files by three up to five units, refusing decompositions over the cap."
+}

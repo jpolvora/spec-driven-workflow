@@ -1,0 +1,56 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3", "AC4", "AC5"],
+  "filesChanged": [
+    "scripts/validate_evals.cjs",
+    "scripts/verify_skills.cjs",
+    "skills/sdw-batch/evals/evals.json",
+    "skills/sdw-changelog/evals/evals.json",
+    "skills/sdw-code-review/evals/evals.json",
+    "skills/sdw-config/evals/evals.json",
+    "skills/sdw-doctor/evals/evals.json",
+    "skills/sdw-fixer/evals/evals.json",
+    "skills/sdw-memory/evals/evals.json",
+    "skills/sdw-retro/evals/evals.json",
+    "skills/sdw-router/evals/evals.json",
+    "skills/sdw-rules/evals/evals.json",
+    "skills/sdw-run/evals/evals.json",
+    "skills/sdw-security-checks/evals/evals.json",
+    "skills/sdw-ship-pr/evals/evals.json",
+    "skills/sdw-spec/evals/evals.json"
+  ],
+  "tests": [
+    {
+      "name": "focused eval and packaging suites",
+      "command": "node --test tests/sdw_evals.test.cjs tests/sdw_packaging.test.cjs",
+      "status": "passed",
+      "detail": "59 tests, 59 passed, 0 failed"
+    },
+    {
+      "name": "validate_evals CLI on live tree",
+      "command": "node scripts/validate_evals.cjs",
+      "status": "passed",
+      "detail": "Printed: Validated 14 eval files across 14 skills"
+    },
+    {
+      "name": "verify_skills verify on live tree",
+      "command": "node scripts/verify_skills.cjs verify",
+      "status": "passed",
+      "detail": "Printed eval validation line (14 files, 14 skills) and PASS"
+    },
+    {
+      "name": "script syntax checks",
+      "command": "node --check scripts/validate_evals.cjs && node --check scripts/verify_skills.cjs",
+      "status": "passed",
+      "detail": "Both CommonJS scripts parsed without syntax errors"
+    },
+    {
+      "name": "full test suite",
+      "command": "npm test",
+      "status": "passed",
+      "detail": "674 tests, 674 passed, 0 failed, 0 skipped"
+    }
+  ],
+  "summary": "Moved eval validation into exported verifySkills() so it appends every eval violation and reports eval file/skill counts. Taught scripts/validate_evals.cjs to require invocation-name mentions, dispatch-envelope assertions for the six dispatching skills, and assertable second-case assertions, then repaired all eval content to satisfy those rules."
+}

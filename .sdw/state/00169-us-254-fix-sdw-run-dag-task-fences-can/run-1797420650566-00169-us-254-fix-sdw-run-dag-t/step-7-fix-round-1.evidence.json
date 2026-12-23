@@ -1,0 +1,30 @@
+{
+  "runId": "run-1797420650566-00169-us-254-fix-sdw-run-dag-t",
+  "iteration": 1,
+  "modifiedFiles": [
+    "skills/sdw-run/scripts/sdw_run.cjs",
+    "skills/sdw-run/scripts/dag_planner.cjs",
+    "skills/sdw-run/scripts/artifact_writer.cjs",
+    "tests/sdw_00169_task_write_set.test.cjs",
+    "tests/sdw_00169_dag_config_fixture.test.cjs",
+    "tests/sdw_fault_injection_governance.test.cjs",
+    "tests/sdw_run_branch_guard.test.cjs",
+    "tests/fixtures/config_schema_sync.cjs"
+  ],
+  "findingsFixed": [
+    "CR-001",
+    "CR-002",
+    "CR-003",
+    "CR-004"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --check skills/sdw-run/scripts/sdw_run.cjs && node --check skills/sdw-run/scripts/dag_planner.cjs && node --check skills/sdw-run/scripts/artifact_writer.cjs && node --check tests/fixtures/config_schema_sync.cjs && node --check tests/sdw_00169_dag_config_fixture.test.cjs && node --check tests/sdw_00169_task_write_set.test.cjs && node --check tests/sdw_fault_injection_governance.test.cjs && node --check tests/sdw_run_branch_guard.test.cjs && echo SYNTAX_OK",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_00169_dag_config_fixture.test.cjs tests/sdw_00169_task_write_set.test.cjs tests/sdw_fault_injection_governance.test.cjs tests/sdw_run_branch_guard.test.cjs tests/sdw_00169_write_set_coverage.test.cjs",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; npm test"
+    ]
+  },
+  "summary": "Cleared stale rejection-only markers (writeSetViolations, exactFileFlags, branchGuard) on successful task completion while preserving honest rejection records, removed the unreachable Step 3 waiver/advisory branches with fail-closed refusal as the sole live AC2 posture stated in code, persisted coverage in run state and wrote a failed-status Step 3 artifact on exact-files-uncovered refusal, and replaced the tautological AC4 schema-sync test with the shared real 00116 AC8 checker exercised by the governance suite; re-audited sibling writers/consumers (cmdTaskFinish dispatch/task-record writers and completion spread, Step 3 generateDagPlan callers and dag preview, refuseDagPlan/updateStepState/artifact_writer, task-finish evidence and state coverage waiver readers, config schema-sync helper consumers, and branch-guard refusal/retry flows) and swept shapes considered (stale writeSetViolations/exactFileFlags/branchGuard on success, abandonedAt/abandonmentReason kept as lifecycle audit history, steps[4].securityGate kept as step-level scan record rather than task-record claim, and the top-level state.exactFileCoverage read now fed by Step 3 writes); the out-of-fence orchestrator_protocol.md wording still mentioning Step 3 waivers was left untouched per the write fence."
+}

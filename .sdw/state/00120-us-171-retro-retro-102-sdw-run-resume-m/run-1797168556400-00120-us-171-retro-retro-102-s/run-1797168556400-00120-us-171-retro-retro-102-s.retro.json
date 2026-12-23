@@ -1,0 +1,315 @@
+{
+  "runId": "run-1797168556400-00120-us-171-retro-retro-102-s",
+  "specSlug": "00120-us-171-retro-retro-102-sdw-run-resume-m",
+  "status": "completed",
+  "statePath": ".sdw/state/run-1797168556400-00120-us-171-retro-retro-102-s.state.json",
+  "artifactsDir": ".sdw/state/00120-us-171-retro-retro-102-sdw-run-resume-m/run-1797168556400-00120-us-171-retro-retro-102-s",
+  "generatedAt": "2026-12-13T14:11:06.078Z",
+  "transcriptMode": "host",
+  "inputs": [
+    ".sdw/state/00120-us-171-retro-retro-102-sdw-run-resume-m/run-1797168556400-00120-us-171-retro-retro-102-s/00120-us-171-retro-retro-102-sdw-run-resume-m-step-2.md",
+    ".sdw/state/00120-us-171-retro-retro-102-sdw-run-resume-m/run-1797168556400-00120-us-171-retro-retro-102-s/00120-us-171-retro-retro-102-sdw-run-resume-m-step-3.md",
+    ".sdw/state/00120-us-171-retro-retro-102-sdw-run-resume-m/run-1797168556400-00120-us-171-retro-retro-102-s/00120-us-171-retro-retro-102-sdw-run-resume-m-step-5.md",
+    ".sdw/state/00120-us-171-retro-retro-102-sdw-run-resume-m/run-1797168556400-00120-us-171-retro-retro-102-s/task-task-1-test.prompt.md",
+    ".sdw/state/00120-us-171-retro-retro-102-sdw-run-resume-m/run-1797168556400-00120-us-171-retro-retro-102-s/task-task-1-test.evidence.json",
+    ".sdw/state/00120-us-171-retro-retro-102-sdw-run-resume-m/run-1797168556400-00120-us-171-retro-retro-102-s/task-task-1-impl.prompt.md",
+    ".sdw/state/00120-us-171-retro-retro-102-sdw-run-resume-m/run-1797168556400-00120-us-171-retro-retro-102-s/task-task-1-impl.evidence.json",
+    ".sdw/state/00120-us-171-retro-retro-102-sdw-run-resume-m/run-1797168556400-00120-us-171-retro-retro-102-s/step-5-judge.prompt.md",
+    ".sdw/state/00120-us-171-retro-retro-102-sdw-run-resume-m/run-1797168556400-00120-us-171-retro-retro-102-s/step-5-judge.verdict.json"
+  ],
+  "transcripts": [],
+  "excludedInputs": [],
+  "artifacts": [
+    {
+      "path": ".sdw/state/00120-us-171-retro-retro-102-sdw-run-resume-m/run-1797168556400-00120-us-171-retro-retro-102-s/00120-us-171-retro-retro-102-sdw-run-resume-m-step-2.md",
+      "expectedBy": "steps.2.artifact",
+      "exists": true,
+      "bytes": 6584,
+      "lines": 123
+    },
+    {
+      "path": ".sdw/state/00120-us-171-retro-retro-102-sdw-run-resume-m/run-1797168556400-00120-us-171-retro-retro-102-s/00120-us-171-retro-retro-102-sdw-run-resume-m-step-3.md",
+      "expectedBy": "steps.3.artifact",
+      "exists": true,
+      "bytes": 1990,
+      "lines": 38
+    },
+    {
+      "path": ".sdw/state/00120-us-171-retro-retro-102-sdw-run-resume-m/run-1797168556400-00120-us-171-retro-retro-102-s/00120-us-171-retro-retro-102-sdw-run-resume-m-step-5.md",
+      "expectedBy": "steps.5.artifact",
+      "exists": true,
+      "bytes": 1317,
+      "lines": 40
+    },
+    {
+      "path": ".sdw/state/00120-us-171-retro-retro-102-sdw-run-resume-m/run-1797168556400-00120-us-171-retro-retro-102-s/task-task-1-test.prompt.md",
+      "expectedBy": "steps.4.tasks.task-1-test.promptPath",
+      "exists": true,
+      "bytes": 6894,
+      "lines": 101
+    },
+    {
+      "path": ".sdw/state/00120-us-171-retro-retro-102-sdw-run-resume-m/run-1797168556400-00120-us-171-retro-retro-102-s/task-task-1-test.evidence.json",
+      "expectedBy": "steps.4.tasks.task-1-test.evidencePath",
+      "exists": true,
+      "bytes": 2064,
+      "lines": 32
+    },
+    {
+      "path": ".sdw/state/00120-us-171-retro-retro-102-sdw-run-resume-m/run-1797168556400-00120-us-171-retro-retro-102-s/task-task-1-impl.prompt.md",
+      "expectedBy": "steps.4.tasks.task-1-impl.promptPath",
+      "exists": true,
+      "bytes": 7975,
+      "lines": 113
+    },
+    {
+      "path": ".sdw/state/00120-us-171-retro-retro-102-sdw-run-resume-m/run-1797168556400-00120-us-171-retro-retro-102-s/task-task-1-impl.evidence.json",
+      "expectedBy": "steps.4.tasks.task-1-impl.evidencePath",
+      "exists": true,
+      "bytes": 3368,
+      "lines": 44
+    },
+    {
+      "path": ".sdw/state/00120-us-171-retro-retro-102-sdw-run-resume-m/run-1797168556400-00120-us-171-retro-retro-102-s/step-5-judge.prompt.md",
+      "expectedBy": "steps.5.output.judgePromptPath",
+      "exists": true,
+      "bytes": 26429,
+      "lines": 553
+    },
+    {
+      "path": ".sdw/state/00120-us-171-retro-retro-102-sdw-run-resume-m/run-1797168556400-00120-us-171-retro-retro-102-s/step-5-judge.verdict.json",
+      "expectedBy": "steps.5.output.judgeVerdictPath",
+      "exists": true,
+      "bytes": 1287,
+      "lines": 1
+    }
+  ],
+  "inspection": {
+    "artifacts": [
+      {
+        "path": ".sdw/state/00120-us-171-retro-retro-102-sdw-run-resume-m/run-1797168556400-00120-us-171-retro-retro-102-s/00120-us-171-retro-retro-102-sdw-run-resume-m-step-2.md",
+        "expectedBy": "steps.2.artifact",
+        "exists": true,
+        "bytes": 6584,
+        "lines": 123
+      },
+      {
+        "path": ".sdw/state/00120-us-171-retro-retro-102-sdw-run-resume-m/run-1797168556400-00120-us-171-retro-retro-102-s/00120-us-171-retro-retro-102-sdw-run-resume-m-step-3.md",
+        "expectedBy": "steps.3.artifact",
+        "exists": true,
+        "bytes": 1990,
+        "lines": 38
+      },
+      {
+        "path": ".sdw/state/00120-us-171-retro-retro-102-sdw-run-resume-m/run-1797168556400-00120-us-171-retro-retro-102-s/00120-us-171-retro-retro-102-sdw-run-resume-m-step-5.md",
+        "expectedBy": "steps.5.artifact",
+        "exists": true,
+        "bytes": 1317,
+        "lines": 40
+      },
+      {
+        "path": ".sdw/state/00120-us-171-retro-retro-102-sdw-run-resume-m/run-1797168556400-00120-us-171-retro-retro-102-s/task-task-1-test.prompt.md",
+        "expectedBy": "steps.4.tasks.task-1-test.promptPath",
+        "exists": true,
+        "bytes": 6894,
+        "lines": 101
+      },
+      {
+        "path": ".sdw/state/00120-us-171-retro-retro-102-sdw-run-resume-m/run-1797168556400-00120-us-171-retro-retro-102-s/task-task-1-test.evidence.json",
+        "expectedBy": "steps.4.tasks.task-1-test.evidencePath",
+        "exists": true,
+        "bytes": 2064,
+        "lines": 32
+      },
+      {
+        "path": ".sdw/state/00120-us-171-retro-retro-102-sdw-run-resume-m/run-1797168556400-00120-us-171-retro-retro-102-s/task-task-1-impl.prompt.md",
+        "expectedBy": "steps.4.tasks.task-1-impl.promptPath",
+        "exists": true,
+        "bytes": 7975,
+        "lines": 113
+      },
+      {
+        "path": ".sdw/state/00120-us-171-retro-retro-102-sdw-run-resume-m/run-1797168556400-00120-us-171-retro-retro-102-s/task-task-1-impl.evidence.json",
+        "expectedBy": "steps.4.tasks.task-1-impl.evidencePath",
+        "exists": true,
+        "bytes": 3368,
+        "lines": 44
+      },
+      {
+        "path": ".sdw/state/00120-us-171-retro-retro-102-sdw-run-resume-m/run-1797168556400-00120-us-171-retro-retro-102-s/step-5-judge.prompt.md",
+        "expectedBy": "steps.5.output.judgePromptPath",
+        "exists": true,
+        "bytes": 26429,
+        "lines": 553
+      },
+      {
+        "path": ".sdw/state/00120-us-171-retro-retro-102-sdw-run-resume-m/run-1797168556400-00120-us-171-retro-retro-102-s/step-5-judge.verdict.json",
+        "expectedBy": "steps.5.output.judgeVerdictPath",
+        "exists": true,
+        "bytes": 1287,
+        "lines": 1
+      }
+    ],
+    "missingArtifacts": [],
+    "excludedInputs": [],
+    "inputs": [
+      ".sdw/state/00120-us-171-retro-retro-102-sdw-run-resume-m/run-1797168556400-00120-us-171-retro-retro-102-s/00120-us-171-retro-retro-102-sdw-run-resume-m-step-2.md",
+      ".sdw/state/00120-us-171-retro-retro-102-sdw-run-resume-m/run-1797168556400-00120-us-171-retro-retro-102-s/00120-us-171-retro-retro-102-sdw-run-resume-m-step-3.md",
+      ".sdw/state/00120-us-171-retro-retro-102-sdw-run-resume-m/run-1797168556400-00120-us-171-retro-retro-102-s/00120-us-171-retro-retro-102-sdw-run-resume-m-step-5.md",
+      ".sdw/state/00120-us-171-retro-retro-102-sdw-run-resume-m/run-1797168556400-00120-us-171-retro-retro-102-s/task-task-1-test.prompt.md",
+      ".sdw/state/00120-us-171-retro-retro-102-sdw-run-resume-m/run-1797168556400-00120-us-171-retro-retro-102-s/task-task-1-test.evidence.json",
+      ".sdw/state/00120-us-171-retro-retro-102-sdw-run-resume-m/run-1797168556400-00120-us-171-retro-retro-102-s/task-task-1-impl.prompt.md",
+      ".sdw/state/00120-us-171-retro-retro-102-sdw-run-resume-m/run-1797168556400-00120-us-171-retro-retro-102-s/task-task-1-impl.evidence.json",
+      ".sdw/state/00120-us-171-retro-retro-102-sdw-run-resume-m/run-1797168556400-00120-us-171-retro-retro-102-s/step-5-judge.prompt.md",
+      ".sdw/state/00120-us-171-retro-retro-102-sdw-run-resume-m/run-1797168556400-00120-us-171-retro-retro-102-s/step-5-judge.verdict.json"
+    ]
+  },
+  "signals": {
+    "runId": "run-1797168556400-00120-us-171-retro-retro-102-s",
+    "timestamps": {
+      "createdAt": "2026-12-13T13:29:17.168Z",
+      "updatedAt": "2026-12-13T14:11:05.952Z",
+      "durationMs": 2508784,
+      "steps": [
+        {
+          "step": 1,
+          "name": "derivation",
+          "status": "skipped",
+          "startedAt": "2026-12-13T13:29:17.171Z",
+          "completedAt": "2026-12-13T13:29:17.174Z"
+        },
+        {
+          "step": 2,
+          "name": "refinement",
+          "status": "completed",
+          "startedAt": "2026-12-13T13:29:17.175Z",
+          "completedAt": "2026-12-13T13:29:17.182Z"
+        },
+        {
+          "step": 3,
+          "name": "dag_generation",
+          "status": "completed",
+          "startedAt": "2026-12-13T13:29:17.183Z",
+          "completedAt": "2026-12-13T13:29:17.192Z"
+        },
+        {
+          "step": 4,
+          "name": "implementation",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": "2026-12-13T13:39:57.204Z"
+        },
+        {
+          "step": 5,
+          "name": "scoring",
+          "status": "completed",
+          "startedAt": "2026-12-13T13:39:57.371Z",
+          "completedAt": "2026-12-13T13:40:37.230Z"
+        },
+        {
+          "step": 6,
+          "name": "delivery_commit",
+          "status": "completed",
+          "startedAt": "2026-12-13T13:40:37.532Z",
+          "completedAt": "2026-12-13T13:40:37.708Z"
+        },
+        {
+          "step": 7,
+          "name": "code_review",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": null
+        },
+        {
+          "step": 8,
+          "name": "pr_preparation",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": "2026-12-13T14:11:05.943Z"
+        }
+      ]
+    },
+    "retries": {
+      "scoreIterations": 2,
+      "reviewIterations": 0,
+      "reviewRounds": 1,
+      "dispatchAbandonments": 0,
+      "total": 3
+    },
+    "abandonedDispatches": [],
+    "scoreIterations": {
+      "score": 10,
+      "minScore": 9,
+      "passed": true,
+      "judgeScore": 10,
+      "iteration": 2,
+      "ref": "#steps.5.output"
+    },
+    "gateRepairs": [],
+    "reviewFindings": {
+      "total": 1,
+      "open": 0,
+      "bySeverity": {
+        "info": 1
+      },
+      "blockingCount": 0,
+      "findings": [
+        {
+          "id": "CR-001",
+          "severity": "info",
+          "path": null,
+          "line": 260,
+          "status": null,
+          "ref": "#steps.7.output.findings[0]"
+        }
+      ]
+    },
+    "unresolvedThreads": {
+      "available": true,
+      "active": 0,
+      "resolved": 0,
+      "pending": []
+    },
+    "missingArtifacts": [],
+    "leftover_run": [],
+    "repeated_run_invocation": [],
+    "transcript_unreadable": []
+  },
+  "candidates": [],
+  "candidateContract": {
+    "fields": [
+      "id",
+      "title",
+      "severity",
+      "category",
+      "evidence",
+      "proposedChange"
+    ],
+    "severity": [
+      "critical",
+      "high",
+      "medium",
+      "low"
+    ],
+    "category": [
+      "memory",
+      "harness-directive",
+      "reviewer-standard",
+      "automated-check",
+      "navigation-pointer",
+      "no-op-deletion"
+    ],
+    "targetScope": [
+      "upstream",
+      "consumer"
+    ]
+  },
+  "candidateMode": null,
+  "suggestedSpecifications": [],
+  "upstreamIssues": [],
+  "warnings": [],
+  "outputs": {
+    "markdown": ".sdw/state/00120-us-171-retro-retro-102-sdw-run-resume-m/run-1797168556400-00120-us-171-retro-retro-102-s/run-1797168556400-00120-us-171-retro-retro-102-s.retro.md",
+    "json": ".sdw/state/00120-us-171-retro-retro-102-sdw-run-resume-m/run-1797168556400-00120-us-171-retro-retro-102-s/run-1797168556400-00120-us-171-retro-retro-102-s.retro.json"
+  }
+}

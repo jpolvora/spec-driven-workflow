@@ -1,0 +1,460 @@
+# Conformance judge — 00129-us-193-sdw-retro-session-transcript-fin
+
+You are an independent acceptance-criteria judge. Decide, for every criterion below, whether the provided diff satisfies it.
+
+## Worker Environment Determinism
+- Run commands on the repo-pinned Node 22: source nvm and run `nvm use` (via `.nvmrc`, `NVM_DIR`/`nvm.sh` where present). Never use the newest installed Node.
+- For nested test invocations, strip the inherited `NODE_TEST_CONTEXT` (unset it) so an outer `node --test` runner cannot corrupt nested runs.
+- If `memo` is absent (missing or not on PATH), record a skip for the memo step instead of silently skipping it; a silent skip is never acceptable.
+
+## Criticity: strict
+A criterion passes only when the diff contains the behaviour the criterion demands, including its failure path.
+
+## Acceptance criteria (3)
+- AC1: When the host is OpenCode, the system shall include the OpenCode data directory roots in transcript-finder search roots ahead of generic environment-variable roots.
+- AC2: When the current OpenCode session transcript exists under the searched roots, the system shall return found:true with its path, source, sessionId, and score, and shall print no transcript content.
+- AC3: When no transcript matches within the configured bounds, the system shall return found:false with roots, entriesScanned, and elapsedMs, and shall write no files.
+
+## Code diff (2 file(s), 17062 byte(s))
+
+### Touched files
+- skills/sdw-retro/scripts/find_session_transcript.cjs
+- tests/sdw_retro_opencode_transcript_roots.test.cjs
+
+```diff
+diff --git a/skills/sdw-retro/scripts/find_session_transcript.cjs b/skills/sdw-retro/scripts/find_session_transcript.cjs
+index 72b534c..351381d 100644
+--- a/skills/sdw-retro/scripts/find_session_transcript.cjs
++++ b/skills/sdw-retro/scripts/find_session_transcript.cjs
+@@ -42,17 +42,21 @@ function parseArgs(argv) {
+     } else if (arg === '--json') {
+       options.json = true;
+     } else if (arg === '--max-entries') {
+-      const value = Number(argv[index + 1]);
+-      if (Number.isInteger(value) && value > 0) {
+-        options.maxEntries = value;
+-        index += 1;
++      const raw = argv[index + 1];
++      const value = Number(raw);
++      if (raw === undefined || raw.trim() === '' || !Number.isInteger(value) || value <= 0) {
++        throw new Error(`--max-entries requires a positive integer (got "${raw === undefined ? '' : raw}")`);
+       }
++      options.maxEntries = value;
++      index += 1;
+     } else if (arg === '--timeout-ms') {
+-      const value = Number(argv[index + 1]);
+-      if (Number.isInteger(value) && value >= 0) {
+-        options.timeoutMs = value;
+-        index += 1;
++      const raw = argv[index + 1];
++      const value = Number(raw);
++      if (raw === undefined || raw.trim() === '' || !Number.isInteger(value) || value < 0) {
++        throw new Error(`--timeout-ms requires a non-negative integer (got "${raw === undefined ? '' : raw}")`);
+       }
++      options.timeoutMs = value;
++      index += 1;
+     }
+   }
+   return options;
+@@ -135,6 +139,53 @@ function isInsideOsTree(absolute, osDirs) {
+   });
+ }
+ 
++function isOpenCodeHost(env) {
++  return Boolean(
++    env.OPENCODE_RUN
++    || env.OPENCODE_SESSION_ID
++    || env.OPENCODE
++    || (typeof env.AI_AGENT === 'string' && env.AI_AGENT.toLowerCase() === 'opencode')
++  );
++}
++
++// OpenCode stores session data under the XDG data/state homes (falling back
++// to ~/.local/share and ~/.local/state); those roots precede generic roots.
++function collectOpenCodeRoots(env, rootsByPath, osDirs) {
++  if (!isOpenCodeHost(env)) return [];
++  const dataBase = env.XDG_DATA_HOME || (env.HOME ? path.join(env.HOME, '.local', 'share') : null);
++  const stateBase = env.XDG_STATE_HOME || (env.HOME ? path.join(env.HOME, '.local', 'state') : null);
++  const candidates = [];
++  if (dataBase) {
++    candidates.push({ path: path.resolve(path.join(dataBase, 'opencode')), variable: 'OPENCODE_DATA_DIR' });
++  }
++  if (stateBase) {
++    candidates.push({ path: path.resolve(path.join(stateBase, 'opencode')), variable: 'OPENCODE_STATE_DIR' });
++  }
++  const added = [];
++  for (const candidate of candidates) {
++    if (added.some((root) => root.path === candidate.path)) continue;
++    if (path.parse(candidate.path).root === candidate.path) continue;
++    if (isInsideOsTree(candidate.path, osDirs)) continue;
++    if (rootsByPath.has(candidate.path)) {
++      const existing = rootsByPath.get(candidate.path);
++      existing.dataLike = true;
++      added.push(existing);
++      continue;
++    }
++    let stat;
++    try {
++      stat = fs.statSync(candidate.path);
++    } catch {
++      continue;
++    }
++    if (!stat.isDirectory()) continue;
++    const root = { path: candidate.path, variable: candidate.variable, dataLike: true };
++    rootsByPath.set(candidate.path, root);
++    added.push(root);
++  }
++  return added;
++}
++
+ function collectFacts(env) {
+   const rootsByPath = new Map();
+   const filesByPath = new Map();
+@@ -181,13 +232,15 @@ function collectFacts(env) {
+     }
+   }
+ 
++  const openCodeRoots = collectOpenCodeRoots(env, rootsByPath, osDirs);
++  const openCodePaths = new Set(openCodeRoots.map((root) => root.path));
+   const roots = [...rootsByPath.values()];
+-  const preferred = roots.filter((root) => PREFERRED_ROOT.test(root.variable));
+-  const rest = roots.filter((root) => !PREFERRED_ROOT.test(root.variable));
++  const preferred = roots.filter((root) => !openCodePaths.has(root.path) && PREFERRED_ROOT.test(root.variable));
++  const rest = roots.filter((root) => !openCodePaths.has(root.path) && !PREFERRED_ROOT.test(root.variable));
+ 
+   return {
+     sessionId,
+-    roots: preferred.concat(rest).slice(0, MAX_ROOTS),
++    roots: openCodeRoots.concat(preferred, rest).slice(0, MAX_ROOTS),
+     files: [...filesByPath.values()]
+   };
+ }
+@@ -276,7 +329,14 @@ function reportPath(absolute, projectRoot) {
+ 
+ function main(argv) {
+   const startedAt = Date.now();
+-  const options = parseArgs(argv);
++  let options;
++  try {
++    options = parseArgs(argv);
++  } catch (error) {
++    process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
++    process.exitCode = 1;
++    return;
++  }
+   const facts = collectFacts(process.env);
+   const discovered = searchRoots(facts.roots, facts.sessionId, options, startedAt);
+   const candidates = facts.files.concat(discovered.candidates);
+diff --git a/tests/sdw_retro_opencode_transcript_roots.test.cjs b/tests/sdw_retro_opencode_transcript_roots.test.cjs
+new file mode 100644
+index 0000000..1b0d337
+--- /dev/null
++++ b/tests/sdw_retro_opencode_transcript_roots.test.cjs
+@@ -0,0 +1,270 @@
++'use strict';
++
++// Spec 00129 (issue 193): the sdw-retro transcript finder misses the current
++// OpenCode session because its roots exclude the OpenCode data directory.
++// These tests pin the fix contract: OpenCode data/state roots (XDG data home
++// `opencode` paths) are first-class search roots ahead of generic
++// environment-variable roots, a session transcript under them is returned
++// with found/path/source/sessionId/score and no transcript content, and a
++// no-match run returns the exact not-found fallback and writes nothing.
++// The preload clears the environment the platform injects into the child,
++// so only the fixture facts below reach the finder.
++
++const test = require('node:test');
++const assert = require('node:assert/strict');
++const fs = require('fs');
++const os = require('os');
++const path = require('path');
++const crypto = require('crypto');
++const { spawnSync } = require('child_process');
++
++const REPO_ROOT = path.resolve(__dirname, '..');
++const FINDER = path.join(REPO_ROOT, 'skills', 'sdw-retro', 'scripts', 'find_session_transcript.cjs');
++const SESSION_ID = 'ses_a1b2c3d4e5f60718293a4b5c';
++const MARKER = 'SECRET_TRANSCRIPT_BODY_OPCODE_00129';
++
++function makeDir(t, prefix) {
++  const dir = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
++  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
++  return dir;
++}
++
++function writeFile(file, content) {
++  fs.mkdirSync(path.dirname(file), { recursive: true });
++  fs.writeFileSync(file, content, 'utf8');
++}
++
++function snapshotTree(root) {
++  const entries = [];
++  const walk = (dir) => {
++    const children = fs.readdirSync(dir, { withFileTypes: true })
++      .sort((left, right) => (left.name < right.name ? -1 : 1));
++    for (const child of children) {
++      const absolute = path.join(dir, child.name);
++      const stat = fs.statSync(absolute);
++      entries.push({
++        path: path.relative(root, absolute).split(path.sep).join('/'),
++        type: child.isDirectory() ? 'dir' : 'file',
++        size: stat.size,
++        mtimeMs: stat.mtimeMs,
++        sha256: child.isFile()
++          ? crypto.createHash('sha256').update(fs.readFileSync(absolute)).digest('hex')
++          : null
++      });
++      if (child.isDirectory()) walk(absolute);
++    }
++  };
++  walk(root);
++  return entries;
++}
++
++function runFinder(env, args = [], cwd = REPO_ROOT) {
++  const preload = path.join(os.tmpdir(), `sdw-finder-env-${process.pid}-${crypto.randomUUID()}.cjs`);
++  fs.writeFileSync(preload, [
++    "'use strict';",
++    'const supplied = JSON.parse(process.env.SDW_FINDER_ENV);',
++    'for (const key of Object.keys(process.env)) delete process.env[key];',
++    'Object.assign(process.env, supplied);',
++    ''
++  ].join('\n'), 'utf8');
++
++  const childEnv = { SDW_FINDER_ENV: JSON.stringify(env) };
++  if (process.platform === 'win32') {
++    childEnv.SystemRoot = process.env.SystemRoot;
++    childEnv.WINDIR = process.env.WINDIR;
++  }
++
++  try {
++    return spawnSync(process.execPath, ['--require', preload, FINDER, ...args], {
++      cwd,
++      encoding: 'utf8',
++      env: childEnv
++    });
++  } finally {
++    fs.rmSync(preload, { force: true });
++  }
++}
++
++function parseResult(run) {
++  assert.equal(run.signal, null);
++  assert.equal(run.status, 0, run.stderr);
++  const stdout = run.stdout.trim();
++  assert.ok(stdout, 'the finder prints one JSON object');
++  assert.equal(stdout.split(/\r?\n/).length, 1, 'stdout is exactly one JSON object');
++  return JSON.parse(stdout);
++}
++
++function opencodeHostEnv(overrides = {}) {
++  return {
++    OPENCODE: '1',
++    OPENCODE_RUN: '1',
++    OPENCODE_SESSION_ID: SESSION_ID,
++    AI_AGENT: 'opencode',
++    ...overrides
++  };
++}
++
++function buildXdgFixture(t) {
++  const root = makeDir(t, 'sdw-retro-opencode-xdg-');
++  const genericHome = path.join(root, 'home');
++  const xdgData = path.join(root, 'xdg-data');
++  const xdgState = path.join(root, 'xdg-state');
++  const opencodeData = path.join(xdgData, 'opencode');
++  const opencodeState = path.join(xdgState, 'opencode');
++  fs.mkdirSync(path.join(genericHome, '.local', 'share', 'opencode'), { recursive: true });
++  fs.mkdirSync(opencodeData, { recursive: true });
++  fs.mkdirSync(opencodeState, { recursive: true });
++  const env = opencodeHostEnv({
++    HOME: genericHome,
++    XDG_DATA_HOME: xdgData,
++    XDG_STATE_HOME: xdgState
++  });
++  return { root, genericHome, xdgData, xdgState, opencodeData, opencodeState, env };
++}
++
++function buildHomeFixture(t) {
++  const root = makeDir(t, 'sdw-retro-opencode-home-');
++  const home = path.join(root, 'home');
++  const transcript = path.join(home, '.local', 'share', 'opencode', 'projects', SESSION_ID, 'messages.jsonl');
++  writeFile(transcript, `user: ${MARKER}\nassistant: fixture reply\n`);
++  // Flood entries that sort ahead of `.local`: a bounded breadth-first scan
++  // of the generic HOME root exhausts its budget on these before it ever
++  // descends into `.local/share/opencode`, which is the live-session miss.
++  for (let index = 0; index < 40; index += 1) {
++    const dir = path.join(home, `.flood${String(index).padStart(2, '0')}`);
++    for (let file = 0; file < 5; file += 1) {
++      writeFile(path.join(dir, `flood-${file}.txt`), 'user: flood fixture\n');
++    }
++  }
++  const env = opencodeHostEnv({ HOME: home });
++  return { root, home, transcript, env };
++}
++
++test('AC1: OpenCode data and state roots precede generic environment roots', (t) => {
++  const fixture = buildXdgFixture(t);
++
++  const output = parseResult(runFinder(fixture.env, [], fixture.root));
++
++  assert.equal(output.found, false);
++  assert.equal(output.sessionId, SESSION_ID);
++  const rootPaths = output.roots.map((entry) => entry.path);
++  const genericIndex = rootPaths.indexOf(fixture.genericHome);
++  assert.ok(genericIndex >= 0, `generic HOME root reported, roots=${JSON.stringify(rootPaths)}`);
++  const dataIndex = rootPaths.indexOf(fixture.opencodeData);
++  const stateIndex = rootPaths.indexOf(fixture.opencodeState);
++  assert.ok(dataIndex >= 0, `OpenCode data root ${fixture.opencodeData} reported, roots=${JSON.stringify(rootPaths)}`);
++  assert.ok(stateIndex >= 0, `OpenCode state root ${fixture.opencodeState} reported, roots=${JSON.stringify(rootPaths)}`);
++  assert.ok(dataIndex < genericIndex, `data root ahead of generic HOME root: data=${dataIndex} generic=${genericIndex}`);
++  assert.ok(stateIndex < genericIndex, `state root ahead of generic HOME root: state=${stateIndex} generic=${genericIndex}`);
++});
++
++test('AC2: the current OpenCode session transcript under the data root is found without printing content', (t) => {
++  const fixture = buildHomeFixture(t);
++
++  const run = runFinder(fixture.env, ['--root', fixture.root, '--max-entries', '60'], fixture.root);
++  const output = parseResult(run);
++
++  assert.equal(output.found, true);
++  assert.equal(output.path, `home/.local/share/opencode/projects/${SESSION_ID}/messages.jsonl`);
++  assert.equal(path.resolve(fixture.root, output.path), fixture.transcript);
++  assert.equal(output.source, 'search-root');
++  assert.equal(output.sessionId, SESSION_ID);
++  assert.equal(output.score, 100);
++  assert.equal(run.stdout.includes(MARKER), false);
++  assert.equal(run.stderr.includes(MARKER), false);
++});
++
++test('AC2: repeated finder invocations are idempotent and read-only', (t) => {
++  const fixture = buildHomeFixture(t);
++  const before = snapshotTree(fixture.root);
++  const args = ['--root', fixture.root, '--max-entries', '60'];
++
++  const first = parseResult(runFinder(fixture.env, args, fixture.root));
++  const second = parseResult(runFinder(fixture.env, args, fixture.root));
++
++  assert.equal(first.found, true);
++  assert.equal(second.found, first.found);
++  assert.equal(second.path, first.path);
++  assert.equal(second.source, first.source);
++  assert.equal(second.sessionId, first.sessionId);
++  assert.equal(second.score, first.score);
++  assert.equal(second.entriesScanned, first.entriesScanned);
++  assert.deepEqual(snapshotTree(fixture.root), before);
++});
++
++test('AC3: no match returns the exact not-found fallback within bounds and writes no files', (t) => {
++  const fixture = buildXdgFixture(t);
++  for (let index = 0; index < 20; index += 1) {
++    writeFile(path.join(fixture.genericHome, `flood-${String(index).padStart(2, '0')}.txt`), 'user: flood fixture\n');
++  }
++  const legacy = path.join(fixture.root, '.sdw', 'state', 'retro-session-run-fixture.md');
++  writeFile(legacy, 'captured fallback fixture\n');
++  const before = snapshotTree(fixture.root);
++
++  const output = parseResult(runFinder(fixture.env, [], fixture.root));
++
++  assert.equal(output.found, false);
++  assert.equal(output.path, null);
++  assert.equal(output.source, null);
++  assert.equal(output.score, 0);
++  assert.equal(output.sessionId, SESSION_ID);
++  assert.ok(Number.isInteger(output.entriesScanned) && output.entriesScanned >= 0);
++  assert.ok(Number.isInteger(output.elapsedMs) && output.elapsedMs >= 0);
++  const rootPaths = output.roots.map((entry) => entry.path);
++  const dataIndex = rootPaths.indexOf(fixture.opencodeData);
++  const genericIndex = rootPaths.indexOf(fixture.genericHome);
++  assert.ok(dataIndex >= 0, `OpenCode data root reported on no-match, roots=${JSON.stringify(rootPaths)}`);
++  assert.ok(dataIndex < genericIndex, `data root ahead of generic HOME root: data=${dataIndex} generic=${genericIndex}`);
++  assert.deepEqual(snapshotTree(fixture.root), before);
++
++  const bounded = parseResult(runFinder(fixture.env, ['--max-entries', '3'], fixture.root));
++  assert.equal(bounded.found, false);
++  assert.equal(bounded.path, null);
++  assert.equal(bounded.source, null);
++  assert.equal(bounded.score, 0);
++  assert.equal(bounded.entriesScanned, 3);
++  assert.ok(Number.isInteger(bounded.elapsedMs) && bounded.elapsedMs >= 0);
++  assert.deepEqual(snapshotTree(fixture.root), before);
++});
++
++test('consumer contract: sdw-retro Step 2 finds the session under the OpenCode root and reads every documented JSON key', (t) => {
++  // Derived from the named consumer outside this spec's files: sdw-retro
++  // Step 2 (skills/sdw-retro/references/session_discovery.md) parses the
++  // documented JSON object and forwards `path` to `--transcript`.
++  const fixture = buildHomeFixture(t);
++
++  const output = parseResult(runFinder(fixture.env, ['--root', fixture.root, '--max-entries', '60'], fixture.root));
++
++  const doc = fs.readFileSync(
++    path.join(REPO_ROOT, 'skills', 'sdw-retro', 'references', 'session_discovery.md'),
++    'utf8'
++  );
++  const block = doc.match(/prints one JSON object:\s*```json\s*([\s\S]*?)```/);
++  assert.ok(block, 'session_discovery.md documents the finder JSON object');
++  const documentedKeys = Object.keys(JSON.parse(block[1]));
++  assert.ok(documentedKeys.length > 0);
++  for (const key of documentedKeys) {
++    assert.ok(
++      Object.hasOwn(output, key),
++      `consumer key "${key}" missing from finder output, keys=${JSON.stringify(Object.keys(output))}`
++    );
++  }
++
++  assert.equal(output.found, true);
++  assert.equal(output.path, `home/.local/share/opencode/projects/${SESSION_ID}/messages.jsonl`);
++  assert.equal(path.resolve(fixture.root, output.path), fixture.transcript);
++  assert.equal(output.source, 'search-root');
++  assert.equal(output.sessionId, SESSION_ID);
++});
++
++test('input rejection: a malformed --max-entries value exits non-zero with a descriptive message', (t) => {
++  // Spec negative/failing scenario: malformed options must be rejected with a
++  // descriptive error instead of silently falling back to the default bound.
++  const fixture = buildXdgFixture(t);
++
++  const run = runFinder(fixture.env, ['--max-entries', 'many'], fixture.root);
++
++  assert.notEqual(run.status, 0, `expected a non-zero exit, stderr=${JSON.stringify(run.stderr)}`);
++  assert.ok(run.stderr.trim().length > 0, 'the rejection is described on stderr');
++  assert.match(run.stderr, /max-entries/, 'the message names the offending option');
++});
+
+```
+
+## Qualitative evaluation instructions (sdw-rules harness)
+Load and apply the `sdw-rules` skill (located at `skills/sdw-rules/SKILL.md` or `.agents/skills/sdw-rules/SKILL.md`) and its anti-patterns reference (`skills/sdw-rules/references/anti_patterns.md`).
+Conduct an in-depth qualitative evaluation across the following dimensions:
+1. Strict Acceptance Criteria verification against actual diff and touched files (verify each criterion independently with concrete file and diff citations).
+2. Code quality, correctness, and implementation soundness.
+3. Best practices, idioms, and design consistency.
+4. Performance efficiency and unnecessary computational overhead.
+5. Redundancy, duplicated logic, and repeated function calls.
+6. Simplicity and anti-overengineering (enforce YAGNI; flag excessive abstractions or single-use patterns per sdw-rules).
+7. File organization and modular structure.
+
+## Output contract
+Reply with JSON only, no prose around it:
+```json
+{
+  "score": 0,
+  "verdicts": [
+    { "id": "AC1", "verdict": "verified", "evidence": "path/to/file:line" }
+  ],
+  "qualitativeFindings": {
+    "quality": "assessment of code quality and correctness",
+    "simplicity": "YAGNI compliance assessment",
+    "performance": "efficiency assessment"
+  },
+  "notes": "optional short justification"
+}
+```
+
+## Rules
+- `score` is an integer from 0 to 10 and must equal round(verified criteria / total criteria * 10).
+- Every criterion above appears exactly once in `verdicts`, with `verdict` set to `verified` or `failed`.
+- `evidence` cites a file path from the diff; when failing, state the missing behaviour instead.
+- Judge the criteria and the diff only. Never assume work that is not visible in the diff.
+- When the diff is truncated, judge only what is visible and say so in `notes`.

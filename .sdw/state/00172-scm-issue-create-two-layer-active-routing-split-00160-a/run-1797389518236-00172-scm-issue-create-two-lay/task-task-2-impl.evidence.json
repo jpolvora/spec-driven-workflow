@@ -1,0 +1,55 @@
+{
+  "taskId": "task-2-impl",
+  "status": "success",
+  "acIds": [
+    "AC4",
+    "AC5"
+  ],
+  "filesChanged": [
+    "skills/sdw-spec/scripts/providers/base.cjs",
+    "skills/sdw-spec/scripts/providers/github.cjs",
+    "skills/sdw-spec/scripts/providers/ado.cjs",
+    "skills/sdw-spec/scripts/scm_provider_contract.cjs",
+    "skills/sdw-router/scripts/sdw_router.cjs",
+    "skills/sdw-router/references/routing_table.md"
+  ],
+  "tests": [
+    {
+      "name": "TDD red baseline (AC4/AC5 checkpoint tests)",
+      "status": "failed",
+      "command": "node --test tests/sdw_scm_provider.test.cjs tests/sdw_router_issue_default.test.cjs",
+      "result": "before fix: 30 pass, 6 fail (base/GitHub/ADO createWorkItem missing, router active helper/routing missing)"
+    },
+    {
+      "name": "syntax check of touched scripts",
+      "status": "passed",
+      "command": "node --check skills/sdw-spec/scripts/providers/base.cjs && node --check skills/sdw-spec/scripts/providers/github.cjs && node --check skills/sdw-spec/scripts/providers/ado.cjs && node --check skills/sdw-spec/scripts/scm_provider_contract.cjs && node --check skills/sdw-router/scripts/sdw_router.cjs",
+      "result": "exit 0, SYNTAX_OK"
+    },
+    {
+      "name": "AC4+AC5 focused checkpoint tests after fix",
+      "status": "passed",
+      "command": "node --test tests/sdw_scm_provider.test.cjs tests/sdw_router_issue_default.test.cjs",
+      "result": "exit 0, 36 pass, 0 fail"
+    },
+    {
+      "name": "existing router regression suites",
+      "status": "passed",
+      "command": "node --test tests/sdw_router_issue_default.test.cjs tests/sdw_router.test.cjs tests/sdw_spec_bugfix_type_and_router_intent.test.cjs",
+      "result": "exit 0, 24 pass, 0 fail; unpinned diagnostic routing creates no real issue (verified no new GitHub issues appeared)"
+    },
+    {
+      "name": "related dual-layer/import/SCM suites (AC1-AC3 providers consumers)",
+      "status": "passed",
+      "command": "node --test tests/sdw_spec_dual_layer_areas.test.cjs tests/sdw_spec_dual_layer_workflows.test.cjs tests/sdw_spec_issue_roundtrip.test.cjs tests/sdw_scm_check_fallback.test.cjs tests/sdw_close_delivered_issues.test.cjs",
+      "result": "exit 0, 76 pass, 0 fail"
+    },
+    {
+      "name": "memo bootstrap (memory step)",
+      "status": "passed",
+      "command": "memo bootstrap",
+      "result": "bootstrap brief returned for spec-driven-workflow (no matching active trap for this subsystem)"
+    }
+  ],
+  "summary": "AC4: ScmProvider base declares async createWorkItem throwing 'createWorkItem must be implemented by provider.'; GitHub implements gh issue create --title/--body-file/[--label] returning normalized {id,title,url,state:open}; Azure DevOps implements az boards work-item create --type/--title/--description returning normalized {id,title,url,state} (lowercased System.State, web _links.html.href); createScmProvider refuses none/unsupported with a named reason while resolveScmProvider keeps its existing disabled-resolution contract for none. AC5: sdw-router exports read-only isRunOrBatchActive(config) scanning {stateDir} *.state.json (terminal completed/failed per sdw-run findOpenRunsForSpec) and batch-*.json (manifest in_progress/paused/halted or item in_progress/awaiting_implementation/awaiting_judgment/failed per sdw-batch), missing/unreadable/terminal = inactive; a pinned-workspace authoring route with active work + configured + authenticated SCM creates only the remote issue (router is builtin-only, so it mirrors provider argv synchronously) and reports id/url with no local spec/registry/state writes, otherwise falls back local with a named notice and never logs in interactively; routing_table.md gained the wiring entries. Invariants considered: producers (base/GitHub/ADO createWorkItem, synthesizeCanonicalSpec via spec_creator.createRemoteIssue consumer which awaits the same contract, router sync mirror); consumers checked (spec_creator importRemoteSpec/createRemoteIssue, sdw-ship-pr createScmProvider call sites which already guard disabled providers and already received a throw for none before this change, router routePrompt callers in existing tests); sibling writers of shared state checked and left untouched (sdw-run state_manager/findOpenRunsForSpec, sdw-batch saveManifest - helper is read-only and order-independent over manifests, so batch mtime ordering does not affect the boolean); legacy data (missing-status/corrupt/missing state dir = inactive, absent scmProvider = none, legacy run records drive activity from status alone); sdw-router builtin-only invariant preserved (only child_process builtin added, AC13 stays green); differential/corpus diff: n/a, no general parser/mapping/inference logic changed (router intent rules unchanged, SCM default gated to pinned-workspace authoring routes so unpinned diagnostic routing is byte-identical in behavior)."
+}

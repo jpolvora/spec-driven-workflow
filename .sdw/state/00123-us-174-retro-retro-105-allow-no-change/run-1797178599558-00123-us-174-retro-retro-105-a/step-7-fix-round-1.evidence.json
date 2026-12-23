@@ -1,0 +1,27 @@
+{
+  "modifiedFiles": [
+    "skills/sdw-run/scripts/evidence_validator.cjs",
+    "skills/sdw-run/scripts/sdw_run.cjs",
+    "skills/sdw-run/references/orchestrator_protocol.md",
+    "skills/sdw-run/SKILL.md",
+    "tests/sdw_run_no_change_finish.test.cjs"
+  ],
+  "findingsFixed": [
+    "CR-001",
+    "CR-002",
+    "CR-003",
+    "CR-004"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "env -u NODE_TEST_CONTEXT node --test tests/sdw_run_no_change_finish.test.cjs  (13/13 pass)",
+      "env -u NODE_TEST_CONTEXT node --test tests/sdw_run_evidence_schema.test.cjs tests/sdw_run_refine.test.cjs tests/sdw_run_implementation.test.cjs tests/sdw_run_dispatch.test.cjs  (36/36 pass)",
+      "node skills/sdw-rules/scripts/sdw_rules.cjs doctor  (exit 0)",
+      "node scripts/build-site.cjs  (island regenerated after SKILL.md edit)",
+      "env -u NODE_TEST_CONTEXT node --test tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs  (45 pass, 1 skipped)",
+      "env -u NODE_TEST_CONTEXT node --test tests/*.test.cjs  (1316 pass, 0 fail, 1 pre-existing skip, Node v22.23.5)"
+    ]
+  },
+  "summary": "CR-001: noChangeStatusOk now requires an explicit 'success' status (missing/null/empty reject, case/whitespace still normalized), and both no-change consumers (Step 4 commandNoChange, cmdTaskFinish noChangeCompletion) re-check status explicitly instead of relying on the validator alone; CR-002: new exported cleanupNoChangeTaskWorktree removes the task worktree+branch (or records prune_required_no_change when git refuses, never force-discarding uncommitted work) and records removed_no_change/prune_required_no_change under state.worktrees in both the Step 4 command-mode path and cmdTaskFinish, in all modes that created a worktree (subagent mode never creates one); CR-003: orchestrator_protocol.md (filesChanged rule, Change Corroboration, checkpoint-save note) and SKILL.md (Step 4 description and Done-when) now document the noChange/noChangeReason allowance with the conditional filesChanged requirement in sync; CR-004: the source-regex consumer-contract test was kept and strengthened with behavioral coverage: validator regressions for missing/null/empty status, a unit test for the cleanup helper, and end-to-end task finish tests (no-change acceptance cleans up worktree+branch and records state; missing-status rejection keeps the task dispatched and preserves the worktree). Post-fix re-audit re-checked sibling writers/consumers: validateEvidenceFile (unparseable JSON already fails closed), the allowEmptyFilesChanged producer at cmdTaskFinish (evidenceNoChange peek still gated by validator), cmdTaskAbandon (returns task to pending, worktree intentionally preserved for re-dispatch), integration-conflict path (worktree preserved intentionally with isConflict error), security-gate rejection (task stays dispatched, no cleanup so retry can still integrate), and the refine second-pass path (noChangeCompletion excluded from checkpoint). Shapes-considered for the fail-open sweep: status undefined/null/empty-string/whitespace/'SUCCESS '/'Success' (accepted via normalization)/partial/failed/blocked (rejected); tests missing/[]/entry without name/entry with empty name/entry status wrong case or non-allowed; filesChanged missing/non-array/[]/entries non-string/empty/absolute/traversal/.git/nonexistent; noChangeReason missing/whitespace/non-string; acIds empty/unknown/out-of-fence; evidence file missing/unparseable JSON (both fail closed). Out-of-fence suspicion noted only: cmdTaskAbandon never removes a task worktree/branch for an abandoned command-mode task (task returns to pending and re-dispatch reuses or recreates it; createTaskWorktree may fail on the existing path) — not fixed, outside the fence. SKILL.md edit required regenerating the site island via node scripts/build-site.cjs; docs/index.html is the generated artifact and site tests pass."
+}

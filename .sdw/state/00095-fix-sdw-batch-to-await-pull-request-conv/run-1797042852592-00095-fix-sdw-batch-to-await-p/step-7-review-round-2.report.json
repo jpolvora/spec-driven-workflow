@@ -1,0 +1,45 @@
+{
+  "passed": false,
+  "blockingCount": 1,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "missing-pr-state-recording",
+      "file": "skills/sdw-batch/scripts/batch_queue.cjs",
+      "line": 1004,
+      "evidence": "AC5 requires advancing on run completion while recording the open pull request number AND state, but all pull-request observation sits inside the `if (resolveAutoMerge(config, options, manifest))` block (lines 1004-1057). With autoMerge disabled the batch never calls observePullRequest/readScmPullRequestState, and applyRunState -> recordPullRequest (line 540) can only copy state fields that the run state carries. In production sdw-ship-pr writes `pullRequest` as {number,url,head,base,reused,dryRun} with no state/merged (skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:1394-1401), so the item ends up with prNumber but no prState/prMerged. Reproduced with runBatch, autoMerge:false, a stubbed `gh` on PATH and the exact ship-pr PR shape: exit 0, item completed, {prNumber:122, prState:null, merged:null, ghQueried:false} - the SCM CLI was not called even though it was available and would have reported MERGED. The AC5 tests hide this because they write openPr()/mergedPr() into the run state (tests/sdw_batch_awaiting_merge.test.cjs:1743, 1773, 1802), a shape the product never produces. batch_protocol.md:25 likewise only promises 'recording the open pull request', so the accepted criterion is silently weakened.",
+      "suggestedFix": "Hoist the observation/recording out of the resolveAutoMerge guard so every completing item records its PR state, keeping the recorded-state fast path and the pause/sync decisions inside the guard:\n-      if (resolveAutoMerge(config, options, manifest)) {\n-        let effectivePr = finalState.pullRequest || null;\n-        let liveObserved = null;\n-        if (effectivePr) { ...observe when no recorded state... }\n+      let effectivePr = finalState.pullRequest || null;\n+      let liveObserved = null;\n+      if (effectivePr) {\n+        liveObserved = observePullRequest(options, item, finalState)\n+          || readScmPullRequestState(config, prNumberOf(effectivePr));\n+        if (liveObserved) { effectivePr = { ...effectivePr, ...liveObserved }; recordPullRequest(item, liveObserved); }\n+        else recordPullRequest(item, { ...effectivePr, state: finalState.merge && finalState.merge.ok === true ? 'MERGED' : 'OPEN' });\n+      }\n+      if (resolveAutoMerge(config, options, manifest)) {",
+      "otherLocations": [
+        "skills/sdw-batch/references/batch_protocol.md:25",
+        "tests/sdw_batch_awaiting_merge.test.cjs:1743",
+        "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:1394"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "unsafe-checkout-during-sync",
+      "file": "skills/sdw-batch/scripts/batch_queue.cjs",
+      "line": 755,
+      "evidence": "syncWorkBranchAfterMerge runs `git checkout <workBranch>` when the current branch is not the work lane and never restores the previous branch. With a dirty tree whose touched paths are identical on both lanes, checkout succeeds and carries unowned modifications onto the work branch (verified in a scratch repository: on feature/x with an unstaged edit identical in both trees, `git checkout develop` exits 0, prints `M a.txt`, and leaves HEAD on develop). The established sibling implementation blocks on a dirty tree before any switch (skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:858-871) and restores the original branch when the fast-forward fails (897-905); the batch copy has neither guard nor restore, so an autonomous `sdw-batch resume` can relocate the operator's uncommitted work and change the checked-out branch. The existing `update-ref` fallback (line 758) already performs the fast-forward without touching the checkout, so the checkout path adds risk without needing to.",
+      "suggestedFix": "Prefer the ref-only fast-forward that the fallback already uses, after the ancestry check, and skip/block on a dirty tree instead of switching branches:\n-  const currentBranch = runGit(config, ['branch', '--show-current']).stdout;\n-  let syncResult;\n-  if (currentBranch === workBranch) {\n-    syncResult = runGit(config, ['merge', '--ff-only', targetRef]);\n-  } else {\n-    const checkout = runGit(config, ['checkout', workBranch]);\n-    syncResult = checkout.ok ? runGit(config, ['merge', '--ff-only', targetRef]) : runGit(config, ['update-ref', workRef, targetSha]);\n-  }\n+  const dirty = runGit(config, ['status', '--porcelain']).stdout;\n+  const syncResult = dirty\n+    ? { ok: false, stdout: '', stderr: 'working tree is dirty; refusing to switch branches' }\n+    : runGit(config, ['update-ref', workRef, targetSha]);\nAlternatively reuse sdw-ship-pr's syncWorkBranchAfterMerge (export it) so both skills share one guarded implementation.",
+      "otherLocations": [
+        "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:858"
+      ],
+      "severity": "info"
+    },
+    {
+      "id": "CR-003",
+      "defectClass": "dead-assignment",
+      "file": "skills/sdw-run/scripts/sdw_run.cjs",
+      "line": 3099,
+      "evidence": "`state.merge = shipResult.merge` in the Step 8 block is discarded: updateStepState (line 3118) reloads the run state from disk (state_manager.cjs:209) and replaces the in-memory object, and sdw-ship-pr does not persist a top-level merge field (sdw_ship_pr.cjs:1997-2000). Only the re-apply at line 3123 persists the merge outcome, so the first assignment is dead weight in the new AC6 code.",
+      "suggestedFix": "-          if (shipResult.merge) {\n-            state.merge = shipResult.merge;\n-            prPayload.merge = shipResult.merge;\n-          }\n+          if (shipResult.merge) {\n+            prPayload.merge = shipResult.merge;\n+          }",
+      "otherLocations": [
+        "skills/sdw-run/scripts/sdw_run.cjs:3123"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Round-1 blockers are fixed: resume now observes the awaited pull request in production (synchronous gh/az query, recorded facts as offline fallback) and one seam remains; FEATURES.md and the counts are synced. Verified end-to-end through the real sdw-batch CLI with a stubbed gh: observed MERGED clears the item without re-execution and exits 0 (prState MERGED), observed OPEN keeps awaiting_merge and exits 1 naming PR #122 plus the recorded failing check and refused merge, and an unavailable SCM CLI falls back to recorded facts. awaiting_merge suite 19/19 passes; full npm test 903 tests, 902 pass, 0 fail, 1 skipped. One blocking gap remains: with autoMerge disabled the completion path never observes or records the pull request state, and the production ship-pr PR record carries no state, so AC5's 'number and state' is only half met (prNumber recorded, prState absent); the AC5 tests mask it by injecting state into the run state. Info: the batch's work-branch sync can check out the work lane with a dirty tree and never restores, unlike the guarded ship-pr helper; and the Step 8 `state.merge` assignment is dead because updateStepState reloads from disk."
+}

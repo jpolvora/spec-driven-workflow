@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "gate": "test",
+  "status": "passed",
+  "runId": "run-1797622363551-00193-us-312-fix-sdw-ship-pr-a",
+  "specSlug": "00193-us-312-fix-sdw-ship-pr-already-merged-o",
+  "treeHash": "b2fe561ac5c5a5db4b4a5a567de3a997e4858f4087917941bc9feb133eae1436",
+  "head": "d766e95042f91a4ae86d189d81190cf084002c6d",
+  "generatedAt": "2026-12-18T20:02:26.603Z",
+  "evidence": {
+    "scope": "affected",
+    "fallbackReason": "shared-delta",
+    "selected": [],
+    "total": 164,
+    "durationMs": 161611,
+    "selectorMs": 203
+  }
+}

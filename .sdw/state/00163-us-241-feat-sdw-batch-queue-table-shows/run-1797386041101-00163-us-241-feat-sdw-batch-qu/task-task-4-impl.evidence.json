@@ -1,0 +1,41 @@
+{
+  "taskId": "task-4-impl",
+  "status": "success",
+  "acIds": ["AC6"],
+  "filesChanged": [
+    "skills/sdw-batch/scripts/batch_queue.cjs"
+  ],
+  "tests": [
+    {
+      "name": "00163 AC6 checkpointed tests before fix (TDD red)",
+      "status": "failed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test --test-name-pattern \"00163 AC6\" tests/sdw_batch.test.cjs",
+      "result": "3 fail, 1 pass: first-delegation stamp, failed-item end-clear, and legacy first-delegation stamp assertions failed; rendering-purity test already green"
+    },
+    {
+      "name": "batch_queue.cjs syntax check",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --check skills/sdw-batch/scripts/batch_queue.cjs",
+      "result": "exit 0"
+    },
+    {
+      "name": "00163 AC6 checkpointed tests after fix",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test --test-name-pattern \"00163 AC6\" tests/sdw_batch.test.cjs",
+      "result": "exit 0; 4 pass, 0 fail (startedAt stamped once at first delegation and preserved across pause/resume, failed item re-delegated keeps startedAt and clears endedAt, legacy unstamped item stamped on first post-upgrade delegation, formatStatus/status CLI never write the manifest)"
+    },
+    {
+      "name": "00163 AC1-AC5 regression tests",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test --test-name-pattern \"00163 AC[1-5]\" tests/sdw_batch.test.cjs",
+      "result": "exit 0; 19 pass, 0 fail"
+    },
+    {
+      "name": "full sdw_batch test file",
+      "status": "failed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_batch.test.cjs",
+      "result": "exit 1; 57 pass, 14 fail: exactly the 14 superseded 00146 Duration-column pins owned by later tasks, no new failures from this change"
+    }
+  ],
+  "summary": "In executeQueue's actual delegation branch (skills/sdw-batch/scripts/batch_queue.cjs, before invoke), stamp item.startedAt from the delegation start time only when missing (null or legacy-undefined), clear item.endedAt so a re-delegated failed item shows running, and force the existing pre-delegation saveManifest when either changed so the stamp persists before delegation; resume preserves the original stamp and formatStatus is unchanged and pure. Invariants considered: ordering keys (index/currentIndex/total, mtime manifest discovery) untouched and timestamps never select or order work; resumeBatch writes only manifest status; awaiting_merge reconciliation and the completed-run reconcile branch bypass the delegation branch so they neither restamp nor clear ends; createManifest and appendFollowUpQueueEntry keep initializing startedAt/endedAt to null; durationMs accumulation untouched; legacy items with deleted timing fields are stamped at first post-upgrade delegation with no migration. Sibling writers checked: grep over skills/ for startedAt/endedAt/saveManifest/manifest paths shows only skills/sdw-batch/scripts/batch_queue.cjs writes the batch manifest (sdw-run writes run state only); consumers are the pure formatStatus renderer and the sdw_batch.cjs status/--json read paths. Differential check: not applicable (no inference, mapping, or parsing logic changed), diff count 0. No test files were modified."
+}

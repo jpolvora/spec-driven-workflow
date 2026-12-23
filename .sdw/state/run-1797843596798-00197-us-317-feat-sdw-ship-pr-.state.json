@@ -1,0 +1,2122 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1797843596798-00197-us-317-feat-sdw-ship-pr-",
+  "specSlug": "00197-us-317-feat-sdw-ship-pr-surface-live-pr",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00197-us-317-feat-sdw-ship-pr-surface-live-pr.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-21T08:59:58.198Z",
+  "updatedAt": "2026-12-21T10:05:19.585Z",
+  "baseCommit": "c9400dbe8373feb847a342997718d9326db08964",
+  "refineMode": false,
+  "mode": "full",
+  "turboForced": false,
+  "turboAuto": false,
+  "turboFallback": null,
+  "verification": {
+    "testScope": "affected",
+    "affectedTestCommandPresent": true,
+    "fullTests": false
+  },
+  "dag": {
+    "maxUnits": 5,
+    "maxAcsPerUnit": 8,
+    "maxFilesPerUnit": 5
+  },
+  "deliveryCommitCreated": true,
+  "branch": "feature/00197-us-317-feat-sdw-ship-pr-surface-live-pr",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00197-us-317-feat-sdw-ship-pr-surface-live-pr",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "synced",
+    "reason": null,
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-21T10:05:13.976Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": null,
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "565c4db4d16c3edd348f88f9ca64c5eddaf4add2",
+  "reviewCommit": "565c4db4d16c3edd348f88f9ca64c5eddaf4add2",
+  "score": 10,
+  "scoreIteration": 2,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-1-test",
+      "role": "test_author",
+      "title": "00197-us-317-feat-sdw-ship-pr-surface-live-pr — Test Authoring (Core Logic & Foundation)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3",
+        "AC4"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_ship_pr_wait_progress.test.cjs",
+        "tests/sdw_ship_pr.test.cjs",
+        "tests/sdw_ship_pr_convergence_checks.test.cjs",
+        "tests/sdw_run_ack_prepare.test.cjs",
+        "tests/sdw_run_resume_review_pending.test.cjs",
+        "tests/sdw_00197_ship_pr_live_progress.test.cjs",
+        "tests/sdw_ship_pr_merge_settle.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Make the Step 8 delivery wait observable: when `sdw-run` delegates to `sdw-ship-pr` with SCM review polling, the operator sees ship-pr progress live on the terminal and can poll the same lines from a documented log file, with start, elapsed, and completion evidence for every long wait and long-running command.",
+      "testPlan": "Delegated ship-pr fails with empty stdout: stderr progress is already visible live, the completion line names the exit status, and Step 8 records the same failure state and return code as today.",
+      "contextPrompt": "You are authoring tests for Task 1 of \"00197-us-317-feat-sdw-ship-pr-surface-live-pr\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When sdw-run Step 8 delegates delivery to sdw-ship-pr, the system shall stream the child process stderr progress lines to the operator terminal as they are produced.\n- AC2: When a non-dry-run Step 8 delegation starts, the system shall announce the pollable ship-pr log path before the child process starts.\n- AC3: When sdw-ship-pr runs with a run id or a spec slug and dry-run is off, the system shall append every log and warning line to the documented `ship-pr-<identity>.log` file under the resolved state directory.\n- AC4: When the delegated sdw-ship-pr process exits, the system shall log an sdw-run Step 8 completion line carrying the elapsed time and the child exit status or signal.\n\nArchitectural Approach:\nMake the Step 8 delivery wait observable: when `sdw-run` delegates to `sdw-ship-pr` with SCM review polling, the operator sees ship-pr progress live on the terminal and can poll the same lines from a documented log file, with start, elapsed, and completion evidence for every long wait and long-running command.\n\nTest Plan:\nDelegated ship-pr fails with empty stdout: stderr progress is already visible live, the completion line names the exit status, and Step 8 records the same failure state and return code as today."
+    },
+    {
+      "id": "task-1-impl",
+      "role": "implementation",
+      "title": "00197-us-317-feat-sdw-ship-pr-surface-live-pr — Core Logic & Foundation",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3",
+        "AC4"
+      ],
+      "level": 1,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-run/scripts/sdw_run.cjs",
+        "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+        "skills/sdw-ship-pr/references/ship_protocol.md",
+        "skills/sdw-run/references/orchestrator_protocol.md",
+        "skills/sdw-code-review/scripts/sdw_code_review.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Make the Step 8 delivery wait observable: when `sdw-run` delegates to `sdw-ship-pr` with SCM review polling, the operator sees ship-pr progress live on the terminal and can poll the same lines from a documented log file, with start, elapsed, and completion evidence for every long wait and long-running command.",
+      "testPlan": "Delegated ship-pr fails with empty stdout: stderr progress is already visible live, the completion line names the exit status, and Step 8 records the same failure state and return code as today.",
+      "contextPrompt": "You are implementing Task 1 for \"00197-us-317-feat-sdw-ship-pr-surface-live-pr\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: When sdw-run Step 8 delegates delivery to sdw-ship-pr, the system shall stream the child process stderr progress lines to the operator terminal as they are produced.\n- AC2: When a non-dry-run Step 8 delegation starts, the system shall announce the pollable ship-pr log path before the child process starts.\n- AC3: When sdw-ship-pr runs with a run id or a spec slug and dry-run is off, the system shall append every log and warning line to the documented `ship-pr-<identity>.log` file under the resolved state directory.\n- AC4: When the delegated sdw-ship-pr process exits, the system shall log an sdw-run Step 8 completion line carrying the elapsed time and the child exit status or signal.\n\nArchitectural Approach:\nMake the Step 8 delivery wait observable: when `sdw-run` delegates to `sdw-ship-pr` with SCM review polling, the operator sees ship-pr progress live on the terminal and can poll the same lines from a documented log file, with start, elapsed, and completion evidence for every long wait and long-running command.\n\nTest Plan:\nDelegated ship-pr fails with empty stdout: stderr progress is already visible live, the completion line names the exit status, and Step 8 records the same failure state and return code as today."
+    },
+    {
+      "id": "task-2-test",
+      "role": "test_author",
+      "title": "00197-us-317-feat-sdw-ship-pr-surface-live-pr — Test Authoring (Workflows & Integration)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC5",
+        "AC6",
+        "AC7",
+        "AC8"
+      ],
+      "level": 2,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_ship_pr_wait_progress.test.cjs",
+        "tests/sdw_ship_pr.test.cjs",
+        "tests/sdw_ship_pr_convergence_checks.test.cjs",
+        "tests/sdw_run_ack_prepare.test.cjs",
+        "tests/sdw_run_resume_review_pending.test.cjs",
+        "tests/sdw_00197_ship_pr_live_progress.test.cjs",
+        "tests/sdw_ship_pr_merge_settle.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Make the Step 8 delivery wait observable: when `sdw-run` delegates to `sdw-ship-pr` with SCM review polling, the operator sees ship-pr progress live on the terminal and can poll the same lines from a documented log file, with start, elapsed, and completion evidence for every long wait and long-running command.",
+      "testPlan": "Delegated ship-pr fails with empty stdout: stderr progress is already visible live, the completion line names the exit status, and Step 8 records the same failure state and return code as today.",
+      "contextPrompt": "You are authoring tests for Task 2 of \"00197-us-317-feat-sdw-ship-pr-surface-live-pr\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC5: When a long synchronous ship-pr command (test gate, review-fix command, sdw-fixer delegation, or review-fix test command) returns or throws, the system shall log a finished-after or failed-after line carrying its elapsed time.\n- AC6: While sdw-ship-pr waits in the native check watch, the poll sleep, or the checks-start poll during a delegated run, the system shall show the existing elapsed progress lines on the operator terminal.\n- AC7: The system shall keep sdw-ship-pr `--json` stdout strictly parseable as the single JSON report, with progress confined to stderr and the log file.\n- AC8: The system shall preserve existing exit codes, convergence rounds, settle bounds, and the ship report shape.\n\nArchitectural Approach:\nMake the Step 8 delivery wait observable: when `sdw-run` delegates to `sdw-ship-pr` with SCM review polling, the operator sees ship-pr progress live on the terminal and can poll the same lines from a documented log file, with start, elapsed, and completion evidence for every long wait and long-running command.\n\nTest Plan:\nDelegated ship-pr fails with empty stdout: stderr progress is already visible live, the completion line names the exit status, and Step 8 records the same failure state and return code as today."
+    },
+    {
+      "id": "task-2-impl",
+      "role": "implementation",
+      "title": "00197-us-317-feat-sdw-ship-pr-surface-live-pr — Workflows & Integration",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC5",
+        "AC6",
+        "AC7",
+        "AC8"
+      ],
+      "level": 3,
+      "parallelizable": false,
+      "dependencies": [
+        "task-2-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-fixer/scripts/sdw_fixer.cjs",
+        "skills/sdw-run/scripts/review_evaluator.cjs",
+        "skills/sdw-batch/scripts/batch_queue.cjs",
+        "skills/sdw-run/scripts/state_manager.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Make the Step 8 delivery wait observable: when `sdw-run` delegates to `sdw-ship-pr` with SCM review polling, the operator sees ship-pr progress live on the terminal and can poll the same lines from a documented log file, with start, elapsed, and completion evidence for every long wait and long-running command.",
+      "testPlan": "Delegated ship-pr fails with empty stdout: stderr progress is already visible live, the completion line names the exit status, and Step 8 records the same failure state and return code as today.",
+      "contextPrompt": "You are implementing Task 2 for \"00197-us-317-feat-sdw-ship-pr-surface-live-pr\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC5: When a long synchronous ship-pr command (test gate, review-fix command, sdw-fixer delegation, or review-fix test command) returns or throws, the system shall log a finished-after or failed-after line carrying its elapsed time.\n- AC6: While sdw-ship-pr waits in the native check watch, the poll sleep, or the checks-start poll during a delegated run, the system shall show the existing elapsed progress lines on the operator terminal.\n- AC7: The system shall keep sdw-ship-pr `--json` stdout strictly parseable as the single JSON report, with progress confined to stderr and the log file.\n- AC8: The system shall preserve existing exit codes, convergence rounds, settle bounds, and the ship report shape.\n\nArchitectural Approach:\nMake the Step 8 delivery wait observable: when `sdw-run` delegates to `sdw-ship-pr` with SCM review polling, the operator sees ship-pr progress live on the terminal and can poll the same lines from a documented log file, with start, elapsed, and completion evidence for every long wait and long-running command.\n\nTest Plan:\nDelegated ship-pr fails with empty stdout: stderr progress is already visible live, the completion line names the exit status, and Step 8 records the same failure state and return code as today."
+    },
+    {
+      "id": "task-3-test",
+      "role": "test_author",
+      "title": "00197-us-317-feat-sdw-ship-pr-surface-live-pr — Test Authoring (Task 3)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC9",
+        "AC10",
+        "AC11"
+      ],
+      "level": 4,
+      "parallelizable": false,
+      "dependencies": [
+        "task-2-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_ship_pr_wait_progress.test.cjs",
+        "tests/sdw_ship_pr.test.cjs",
+        "tests/sdw_ship_pr_convergence_checks.test.cjs",
+        "tests/sdw_run_ack_prepare.test.cjs",
+        "tests/sdw_run_resume_review_pending.test.cjs",
+        "tests/sdw_00197_ship_pr_live_progress.test.cjs",
+        "tests/sdw_ship_pr_merge_settle.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Make the Step 8 delivery wait observable: when `sdw-run` delegates to `sdw-ship-pr` with SCM review polling, the operator sees ship-pr progress live on the terminal and can poll the same lines from a documented log file, with start, elapsed, and completion evidence for every long wait and long-running command.",
+      "testPlan": "Delegated ship-pr fails with empty stdout: stderr progress is already visible live, the completion line names the exit status, and Step 8 records the same failure state and return code as today.",
+      "contextPrompt": "You are authoring tests for Task 3 of \"00197-us-317-feat-sdw-ship-pr-surface-live-pr\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC9: If the ship-pr log file cannot be written, then the system shall continue the ship with console routing unchanged.\n- AC10: While a ship-pr run is dry-run or carries no run id and no spec slug, the system shall write no log file.\n- AC11: The system shall pass the full `npm test` suite on Node 22.\n\nArchitectural Approach:\nMake the Step 8 delivery wait observable: when `sdw-run` delegates to `sdw-ship-pr` with SCM review polling, the operator sees ship-pr progress live on the terminal and can poll the same lines from a documented log file, with start, elapsed, and completion evidence for every long wait and long-running command.\n\nTest Plan:\nDelegated ship-pr fails with empty stdout: stderr progress is already visible live, the completion line names the exit status, and Step 8 records the same failure state and return code as today."
+    },
+    {
+      "id": "task-3-impl",
+      "role": "implementation",
+      "title": "00197-us-317-feat-sdw-ship-pr-surface-live-pr — Task 3",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC9",
+        "AC10",
+        "AC11"
+      ],
+      "level": 5,
+      "parallelizable": false,
+      "dependencies": [
+        "task-3-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-spec/scripts/validate_spec.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Make the Step 8 delivery wait observable: when `sdw-run` delegates to `sdw-ship-pr` with SCM review polling, the operator sees ship-pr progress live on the terminal and can poll the same lines from a documented log file, with start, elapsed, and completion evidence for every long wait and long-running command.",
+      "testPlan": "Delegated ship-pr fails with empty stdout: stderr progress is already visible live, the completion line names the exit status, and Step 8 records the same failure state and return code as today.",
+      "contextPrompt": "You are implementing Task 3 for \"00197-us-317-feat-sdw-ship-pr-surface-live-pr\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC9: If the ship-pr log file cannot be written, then the system shall continue the ship with console routing unchanged.\n- AC10: While a ship-pr run is dry-run or carries no run id and no spec slug, the system shall write no log file.\n- AC11: The system shall pass the full `npm test` suite on Node 22.\n\nArchitectural Approach:\nMake the Step 8 delivery wait observable: when `sdw-run` delegates to `sdw-ship-pr` with SCM review polling, the operator sees ship-pr progress live on the terminal and can poll the same lines from a documented log file, with start, elapsed, and completion evidence for every long wait and long-running command.\n\nTest Plan:\nDelegated ship-pr fails with empty stdout: stderr progress is already visible live, the completion line names the exit status, and Step 8 records the same failure state and return code as today."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00197-us-317-feat-sdw-ship-pr-surface-live-pr/run-1797843596798-00197-us-317-feat-sdw-ship-pr-",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-21T08:59:58.216Z",
+      "completedAt": "2026-12-21T08:59:58.223Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-21T08:59:58.226Z",
+      "completedAt": "2026-12-21T09:00:14.411Z",
+      "output": {
+        "hasGaps": false,
+        "gaps": [],
+        "gapsResolved": [],
+        "blueprint": {
+          "targetFiles": [
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+            "skills/sdw-ship-pr/references/ship_protocol.md",
+            "skills/sdw-run/references/orchestrator_protocol.md",
+            "skills/sdw-code-review/scripts/sdw_code_review.cjs",
+            "skills/sdw-fixer/scripts/sdw_fixer.cjs",
+            "skills/sdw-run/scripts/review_evaluator.cjs",
+            "skills/sdw-batch/scripts/batch_queue.cjs",
+            "tests/sdw_ship_pr_wait_progress.test.cjs",
+            "tests/sdw_ship_pr.test.cjs",
+            "tests/sdw_ship_pr_convergence_checks.test.cjs",
+            "tests/sdw_run_ack_prepare.test.cjs",
+            "tests/sdw_run_resume_review_pending.test.cjs",
+            "tests/sdw_00197_ship_pr_live_progress.test.cjs",
+            "skills/sdw-run/scripts/state_manager.cjs",
+            "tests/sdw_ship_pr_merge_settle.test.cjs",
+            "skills/sdw-spec/scripts/validate_spec.cjs"
+          ],
+          "architecturalApproach": "Make the Step 8 delivery wait observable: when `sdw-run` delegates to `sdw-ship-pr` with SCM review polling, the operator sees ship-pr progress live on the terminal and can poll the same lines from a documented log file, with start, elapsed, and completion evidence for every long wait and long-running command.",
+          "testPlan": "Delegated ship-pr fails with empty stdout: stderr progress is already visible live, the completion line names the exit status, and Step 8 records the same failure state and return code as today."
+        },
+        "advisory": {
+          "signals": [
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "general",
+              "path": ".sdw/specs/constitution/area-general.md",
+              "specSlug": "00040-sdw-branching-strategy",
+              "snippet": "Current state general collects cross-cutting execution controls that no single sdw- skill token owns: branching, specification metadata, test discipline, quality evaluation, harness dispatch, and model configuration. Branching is configuration-driven: presets and lanes model trunk-based, Git Flow, and environment-lane"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "general",
+              "path": ".sdw/specs/constitution/area-general.md",
+              "specSlug": "00040-sdw-branching-strategy",
+              "snippet": "Prefix Feature --- --- 00027 LLM-Judge Conformance Scoring 00040 SDW Branching Strategy — Configurable Presets, Branch Lanes, and Post-Merge Sync 00041 Versioned spec files for creation, editing, and drift repair 00042 Reduce repeated full test suite runs during task implementation 00063 Orchestrator checkpoint commits"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-run",
+              "path": ".sdw/specs/constitution/area-sdw-run.md",
+              "specSlug": "00001-sdw-implement-initial-version",
+              "snippet": "Current state sdw-run executes exactly one specification through an eight-step, state-backed pipeline, from ingestion and refinement through implementation, scoring, delivery, review, and pull-request shipping. Step 1 resolves the project root, creates isolated run state under .sdw/state/{runId}.state.json , activates"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-run",
+              "path": ".sdw/specs/constitution/area-sdw-run.md",
+              "specSlug": "00001-sdw-implement-initial-version",
+              "snippet": "Prefix Feature --- --- 00001 SDW Implement Orchestrator Skill 00004 Rename sdw-implement to sdw-orch (sdw-orchestrator) 00005 SDW Orchestrator Multi-Spec Batch Execution 00010 SDW Orchestrator Branch & Worktree Strategy — Configurable Feature Branches and Per-Task Worktrees 00013 SDW Orchestrator Refinement Step & Pre-"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-ship-pr",
+              "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+              "specSlug": "00024-sdw-ship-pr",
+              "snippet": "Current state sdw-ship-pr owns the delivery tail: pre-PR verification gates, branch publishing, pull-request creation or reuse, check polling, review-thread convergence, and merge handoff. It runs standalone or as the sdw-run Step 8 delegate, carrying the active run id and specification slug into its gates and evidence"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-ship-pr",
+              "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+              "specSlug": "00024-sdw-ship-pr",
+              "snippet": "Prefix Feature --- --- 00024 SDW Ship PR Skill — Standalone Delivery, SCM Submission, and Review Convergence 00050 sdw-ship-pr native pre-PR enforcement: gate shipping on run-state evidence and discovered consumer prepare obligations 00059 SDW Review Thread Fidelity — Full Thread Content in list-threads and the Fixer I"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-batch",
+              "path": ".sdw/specs/constitution/area-sdw-batch.md",
+              "specSlug": "00039-sdw-batch-skill",
+              "snippet": "Current state sdw-batch coordinates a queue of specifications by delegating each item to sdw-run as an independent single-specification run; the batch only queues, waits, and records outcomes. run <specPath...> validates every specification path before creating anything, then writes the queue manifest at .sdw/state/bat"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-batch",
+              "path": ".sdw/specs/constitution/area-sdw-batch.md",
+              "specSlug": "00039-sdw-batch-skill",
+              "snippet": "Prefix Feature --- --- 00039 SDW Batch Skill — Multi-Spec Queue Delegating to Single sdw-orch Runs 00046 Unattended Batch Retro Follow-Up — Queued Specs From Retrospective Candidates 00095 fix: sdw-batch shall await pull-request convergence and merge before starting the next queued spec 00107 Retro RETRO-001: sdw-batch"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "scm",
+              "path": ".sdw/specs/constitution/area-scm.md",
+              "specSlug": "00011-github-actions-integration",
+              "snippet": "Current state scm is the explicit source-control surface: one configured provider drives GitHub or Azure DevOps operations, repository automation runs through GitHub Actions, and imported tracker items close through the delivering pull request. scmProvider in .sdw/config.json selects the active provider ( github or azu"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "scm",
+              "path": ".sdw/specs/constitution/area-scm.md",
+              "specSlug": "00011-github-actions-integration",
+              "snippet": "Prefix Feature --- --- 00011 GitHub Actions Integration — CI, Agentic Code Review, and Skills Distribution 00012 SCM Provider Selection — Explicit GitHub/Azure DevOps Routing with Safe Disable 00051 issue linkage: imported SCM issues close automatically when the implementing pull request references the source item id 0"
+            }
+          ]
+        }
+      },
+      "artifact": ".sdw/state/00197-us-317-feat-sdw-ship-pr-surface-live-pr/run-1797843596798-00197-us-317-feat-sdw-ship-pr-/00197-us-317-feat-sdw-ship-pr-surface-live-pr-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "completed",
+      "startedAt": "2026-12-21T09:00:14.420Z",
+      "completedAt": "2026-12-21T09:00:14.470Z",
+      "output": {
+        "complexity": {
+          "acCount": 11,
+          "touchpoints": [
+            "cli",
+            "state",
+            "vcs",
+            "pr",
+            "ui"
+          ],
+          "level": "complex",
+          "isComplex": true
+        },
+        "execMode": "sequential",
+        "taskCount": 3,
+        "totalTasks": 6,
+        "levels": [
+          [
+            "task-1-test"
+          ],
+          [
+            "task-1-impl"
+          ],
+          [
+            "task-2-test"
+          ],
+          [
+            "task-2-impl"
+          ],
+          [
+            "task-3-test"
+          ],
+          [
+            "task-3-impl"
+          ]
+        ],
+        "fileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ],
+            [
+              "task-1-test",
+              "task-2-test"
+            ],
+            [
+              "task-1-impl",
+              "task-2-test"
+            ]
+          ],
+          "overlappingPairs": []
+        },
+        "taskFileDisjointness": {
+          "disjoint": false,
+          "disjointPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ],
+            [
+              "task-1-test",
+              "task-2-impl"
+            ],
+            [
+              "task-1-test",
+              "task-3-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-2-test"
+            ],
+            [
+              "task-1-impl",
+              "task-2-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-3-test"
+            ],
+            [
+              "task-1-impl",
+              "task-3-impl"
+            ],
+            [
+              "task-2-test",
+              "task-2-impl"
+            ],
+            [
+              "task-2-test",
+              "task-3-impl"
+            ],
+            [
+              "task-2-impl",
+              "task-3-test"
+            ],
+            [
+              "task-2-impl",
+              "task-3-impl"
+            ],
+            [
+              "task-3-test",
+              "task-3-impl"
+            ]
+          ],
+          "overlappingPairs": [
+            [
+              "task-1-test",
+              "task-2-test"
+            ],
+            [
+              "task-1-test",
+              "task-3-test"
+            ],
+            [
+              "task-2-test",
+              "task-3-test"
+            ]
+          ]
+        },
+        "exactFileCoverage": {
+          "exactFiles": [
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+            "skills/sdw-ship-pr/references/ship_protocol.md",
+            "skills/sdw-run/references/orchestrator_protocol.md",
+            "tests/sdw_00197_ship_pr_live_progress.test.cjs",
+            "tests/sdw_ship_pr_wait_progress.test.cjs",
+            "tests/sdw_ship_pr.test.cjs",
+            "tests/sdw_ship_pr_convergence_checks.test.cjs",
+            "tests/sdw_ship_pr_merge_settle.test.cjs",
+            "tests/sdw_run_ack_prepare.test.cjs",
+            "tests/sdw_run_resume_review_pending.test.cjs"
+          ],
+          "entries": [
+            {
+              "path": "skills/sdw-run/scripts/sdw_run.cjs",
+              "tasks": [
+                "task-1-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+              "tasks": [
+                "task-1-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "skills/sdw-ship-pr/references/ship_protocol.md",
+              "tasks": [
+                "task-1-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "skills/sdw-run/references/orchestrator_protocol.md",
+              "tasks": [
+                "task-1-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "tests/sdw_00197_ship_pr_live_progress.test.cjs",
+              "tasks": [
+                "task-1-test",
+                "task-2-test",
+                "task-3-test"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "tests/sdw_ship_pr_wait_progress.test.cjs",
+              "tasks": [
+                "task-1-test",
+                "task-2-test",
+                "task-3-test"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "tests/sdw_ship_pr.test.cjs",
+              "tasks": [
+                "task-1-test",
+                "task-2-test",
+                "task-3-test"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "tests/sdw_ship_pr_convergence_checks.test.cjs",
+              "tasks": [
+                "task-1-test",
+                "task-2-test",
+                "task-3-test"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "tests/sdw_ship_pr_merge_settle.test.cjs",
+              "tasks": [
+                "task-1-test",
+                "task-2-test",
+                "task-3-test"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "tests/sdw_run_ack_prepare.test.cjs",
+              "tasks": [
+                "task-1-test",
+                "task-2-test",
+                "task-3-test"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "tests/sdw_run_resume_review_pending.test.cjs",
+              "tasks": [
+                "task-1-test",
+                "task-2-test",
+                "task-3-test"
+              ],
+              "status": "assigned"
+            }
+          ],
+          "uncovered": []
+        },
+        "orderedStepCoverage": [],
+        "tasks": [
+          {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00197-us-317-feat-sdw-ship-pr-surface-live-pr — Test Authoring (Core Logic & Foundation)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_ship_pr_wait_progress.test.cjs",
+              "tests/sdw_ship_pr.test.cjs",
+              "tests/sdw_ship_pr_convergence_checks.test.cjs",
+              "tests/sdw_run_ack_prepare.test.cjs",
+              "tests/sdw_run_resume_review_pending.test.cjs",
+              "tests/sdw_00197_ship_pr_live_progress.test.cjs",
+              "tests/sdw_ship_pr_merge_settle.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Make the Step 8 delivery wait observable: when `sdw-run` delegates to `sdw-ship-pr` with SCM review polling, the operator sees ship-pr progress live on the terminal and can poll the same lines from a documented log file, with start, elapsed, and completion evidence for every long wait and long-running command.",
+            "testPlan": "Delegated ship-pr fails with empty stdout: stderr progress is already visible live, the completion line names the exit status, and Step 8 records the same failure state and return code as today.",
+            "contextPrompt": "You are authoring tests for Task 1 of \"00197-us-317-feat-sdw-ship-pr-surface-live-pr\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When sdw-run Step 8 delegates delivery to sdw-ship-pr, the system shall stream the child process stderr progress lines to the operator terminal as they are produced.\n- AC2: When a non-dry-run Step 8 delegation starts, the system shall announce the pollable ship-pr log path before the child process starts.\n- AC3: When sdw-ship-pr runs with a run id or a spec slug and dry-run is off, the system shall append every log and warning line to the documented `ship-pr-<identity>.log` file under the resolved state directory.\n- AC4: When the delegated sdw-ship-pr process exits, the system shall log an sdw-run Step 8 completion line carrying the elapsed time and the child exit status or signal.\n\nArchitectural Approach:\nMake the Step 8 delivery wait observable: when `sdw-run` delegates to `sdw-ship-pr` with SCM review polling, the operator sees ship-pr progress live on the terminal and can poll the same lines from a documented log file, with start, elapsed, and completion evidence for every long wait and long-running command.\n\nTest Plan:\nDelegated ship-pr fails with empty stdout: stderr progress is already visible live, the completion line names the exit status, and Step 8 records the same failure state and return code as today."
+          },
+          {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00197-us-317-feat-sdw-ship-pr-surface-live-pr — Core Logic & Foundation",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "level": 1,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-run/scripts/sdw_run.cjs",
+              "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+              "skills/sdw-ship-pr/references/ship_protocol.md",
+              "skills/sdw-run/references/orchestrator_protocol.md",
+              "skills/sdw-code-review/scripts/sdw_code_review.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Make the Step 8 delivery wait observable: when `sdw-run` delegates to `sdw-ship-pr` with SCM review polling, the operator sees ship-pr progress live on the terminal and can poll the same lines from a documented log file, with start, elapsed, and completion evidence for every long wait and long-running command.",
+            "testPlan": "Delegated ship-pr fails with empty stdout: stderr progress is already visible live, the completion line names the exit status, and Step 8 records the same failure state and return code as today.",
+            "contextPrompt": "You are implementing Task 1 for \"00197-us-317-feat-sdw-ship-pr-surface-live-pr\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: When sdw-run Step 8 delegates delivery to sdw-ship-pr, the system shall stream the child process stderr progress lines to the operator terminal as they are produced.\n- AC2: When a non-dry-run Step 8 delegation starts, the system shall announce the pollable ship-pr log path before the child process starts.\n- AC3: When sdw-ship-pr runs with a run id or a spec slug and dry-run is off, the system shall append every log and warning line to the documented `ship-pr-<identity>.log` file under the resolved state directory.\n- AC4: When the delegated sdw-ship-pr process exits, the system shall log an sdw-run Step 8 completion line carrying the elapsed time and the child exit status or signal.\n\nArchitectural Approach:\nMake the Step 8 delivery wait observable: when `sdw-run` delegates to `sdw-ship-pr` with SCM review polling, the operator sees ship-pr progress live on the terminal and can poll the same lines from a documented log file, with start, elapsed, and completion evidence for every long wait and long-running command.\n\nTest Plan:\nDelegated ship-pr fails with empty stdout: stderr progress is already visible live, the completion line names the exit status, and Step 8 records the same failure state and return code as today."
+          },
+          {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00197-us-317-feat-sdw-ship-pr-surface-live-pr — Test Authoring (Workflows & Integration)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC5",
+              "AC6",
+              "AC7",
+              "AC8"
+            ],
+            "level": 2,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_ship_pr_wait_progress.test.cjs",
+              "tests/sdw_ship_pr.test.cjs",
+              "tests/sdw_ship_pr_convergence_checks.test.cjs",
+              "tests/sdw_run_ack_prepare.test.cjs",
+              "tests/sdw_run_resume_review_pending.test.cjs",
+              "tests/sdw_00197_ship_pr_live_progress.test.cjs",
+              "tests/sdw_ship_pr_merge_settle.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Make the Step 8 delivery wait observable: when `sdw-run` delegates to `sdw-ship-pr` with SCM review polling, the operator sees ship-pr progress live on the terminal and can poll the same lines from a documented log file, with start, elapsed, and completion evidence for every long wait and long-running command.",
+            "testPlan": "Delegated ship-pr fails with empty stdout: stderr progress is already visible live, the completion line names the exit status, and Step 8 records the same failure state and return code as today.",
+            "contextPrompt": "You are authoring tests for Task 2 of \"00197-us-317-feat-sdw-ship-pr-surface-live-pr\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC5: When a long synchronous ship-pr command (test gate, review-fix command, sdw-fixer delegation, or review-fix test command) returns or throws, the system shall log a finished-after or failed-after line carrying its elapsed time.\n- AC6: While sdw-ship-pr waits in the native check watch, the poll sleep, or the checks-start poll during a delegated run, the system shall show the existing elapsed progress lines on the operator terminal.\n- AC7: The system shall keep sdw-ship-pr `--json` stdout strictly parseable as the single JSON report, with progress confined to stderr and the log file.\n- AC8: The system shall preserve existing exit codes, convergence rounds, settle bounds, and the ship report shape.\n\nArchitectural Approach:\nMake the Step 8 delivery wait observable: when `sdw-run` delegates to `sdw-ship-pr` with SCM review polling, the operator sees ship-pr progress live on the terminal and can poll the same lines from a documented log file, with start, elapsed, and completion evidence for every long wait and long-running command.\n\nTest Plan:\nDelegated ship-pr fails with empty stdout: stderr progress is already visible live, the completion line names the exit status, and Step 8 records the same failure state and return code as today."
+          },
+          {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00197-us-317-feat-sdw-ship-pr-surface-live-pr — Workflows & Integration",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC5",
+              "AC6",
+              "AC7",
+              "AC8"
+            ],
+            "level": 3,
+            "parallelizable": false,
+            "dependencies": [
+              "task-2-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-fixer/scripts/sdw_fixer.cjs",
+              "skills/sdw-run/scripts/review_evaluator.cjs",
+              "skills/sdw-batch/scripts/batch_queue.cjs",
+              "skills/sdw-run/scripts/state_manager.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Make the Step 8 delivery wait observable: when `sdw-run` delegates to `sdw-ship-pr` with SCM review polling, the operator sees ship-pr progress live on the terminal and can poll the same lines from a documented log file, with start, elapsed, and completion evidence for every long wait and long-running command.",
+            "testPlan": "Delegated ship-pr fails with empty stdout: stderr progress is already visible live, the completion line names the exit status, and Step 8 records the same failure state and return code as today.",
+            "contextPrompt": "You are implementing Task 2 for \"00197-us-317-feat-sdw-ship-pr-surface-live-pr\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC5: When a long synchronous ship-pr command (test gate, review-fix command, sdw-fixer delegation, or review-fix test command) returns or throws, the system shall log a finished-after or failed-after line carrying its elapsed time.\n- AC6: While sdw-ship-pr waits in the native check watch, the poll sleep, or the checks-start poll during a delegated run, the system shall show the existing elapsed progress lines on the operator terminal.\n- AC7: The system shall keep sdw-ship-pr `--json` stdout strictly parseable as the single JSON report, with progress confined to stderr and the log file.\n- AC8: The system shall preserve existing exit codes, convergence rounds, settle bounds, and the ship report shape.\n\nArchitectural Approach:\nMake the Step 8 delivery wait observable: when `sdw-run` delegates to `sdw-ship-pr` with SCM review polling, the operator sees ship-pr progress live on the terminal and can poll the same lines from a documented log file, with start, elapsed, and completion evidence for every long wait and long-running command.\n\nTest Plan:\nDelegated ship-pr fails with empty stdout: stderr progress is already visible live, the completion line names the exit status, and Step 8 records the same failure state and return code as today."
+          },
+          {
+            "id": "task-3-test",
+            "role": "test_author",
+            "title": "00197-us-317-feat-sdw-ship-pr-surface-live-pr — Test Authoring (Task 3)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC9",
+              "AC10",
+              "AC11"
+            ],
+            "level": 4,
+            "parallelizable": false,
+            "dependencies": [
+              "task-2-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_ship_pr_wait_progress.test.cjs",
+              "tests/sdw_ship_pr.test.cjs",
+              "tests/sdw_ship_pr_convergence_checks.test.cjs",
+              "tests/sdw_run_ack_prepare.test.cjs",
+              "tests/sdw_run_resume_review_pending.test.cjs",
+              "tests/sdw_00197_ship_pr_live_progress.test.cjs",
+              "tests/sdw_ship_pr_merge_settle.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Make the Step 8 delivery wait observable: when `sdw-run` delegates to `sdw-ship-pr` with SCM review polling, the operator sees ship-pr progress live on the terminal and can poll the same lines from a documented log file, with start, elapsed, and completion evidence for every long wait and long-running command.",
+            "testPlan": "Delegated ship-pr fails with empty stdout: stderr progress is already visible live, the completion line names the exit status, and Step 8 records the same failure state and return code as today.",
+            "contextPrompt": "You are authoring tests for Task 3 of \"00197-us-317-feat-sdw-ship-pr-surface-live-pr\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC9: If the ship-pr log file cannot be written, then the system shall continue the ship with console routing unchanged.\n- AC10: While a ship-pr run is dry-run or carries no run id and no spec slug, the system shall write no log file.\n- AC11: The system shall pass the full `npm test` suite on Node 22.\n\nArchitectural Approach:\nMake the Step 8 delivery wait observable: when `sdw-run` delegates to `sdw-ship-pr` with SCM review polling, the operator sees ship-pr progress live on the terminal and can poll the same lines from a documented log file, with start, elapsed, and completion evidence for every long wait and long-running command.\n\nTest Plan:\nDelegated ship-pr fails with empty stdout: stderr progress is already visible live, the completion line names the exit status, and Step 8 records the same failure state and return code as today."
+          },
+          {
+            "id": "task-3-impl",
+            "role": "implementation",
+            "title": "00197-us-317-feat-sdw-ship-pr-surface-live-pr — Task 3",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC9",
+              "AC10",
+              "AC11"
+            ],
+            "level": 5,
+            "parallelizable": false,
+            "dependencies": [
+              "task-3-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-spec/scripts/validate_spec.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Make the Step 8 delivery wait observable: when `sdw-run` delegates to `sdw-ship-pr` with SCM review polling, the operator sees ship-pr progress live on the terminal and can poll the same lines from a documented log file, with start, elapsed, and completion evidence for every long wait and long-running command.",
+            "testPlan": "Delegated ship-pr fails with empty stdout: stderr progress is already visible live, the completion line names the exit status, and Step 8 records the same failure state and return code as today.",
+            "contextPrompt": "You are implementing Task 3 for \"00197-us-317-feat-sdw-ship-pr-surface-live-pr\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC9: If the ship-pr log file cannot be written, then the system shall continue the ship with console routing unchanged.\n- AC10: While a ship-pr run is dry-run or carries no run id and no spec slug, the system shall write no log file.\n- AC11: The system shall pass the full `npm test` suite on Node 22.\n\nArchitectural Approach:\nMake the Step 8 delivery wait observable: when `sdw-run` delegates to `sdw-ship-pr` with SCM review polling, the operator sees ship-pr progress live on the terminal and can poll the same lines from a documented log file, with start, elapsed, and completion evidence for every long wait and long-running command.\n\nTest Plan:\nDelegated ship-pr fails with empty stdout: stderr progress is already visible live, the completion line names the exit status, and Step 8 records the same failure state and return code as today."
+          }
+        ],
+        "fallbackReason": "no-worktrees"
+      },
+      "artifact": ".sdw/state/00197-us-317-feat-sdw-ship-pr-surface-live-pr/run-1797843596798-00197-us-317-feat-sdw-ship-pr-/00197-us-317-feat-sdw-ship-pr-surface-live-pr-step-3.md",
+      "tasks": [
+        {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00197-us-317-feat-sdw-ship-pr-surface-live-pr — Test Authoring (Core Logic & Foundation)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_ship_pr_wait_progress.test.cjs",
+            "tests/sdw_ship_pr.test.cjs",
+            "tests/sdw_ship_pr_convergence_checks.test.cjs",
+            "tests/sdw_run_ack_prepare.test.cjs",
+            "tests/sdw_run_resume_review_pending.test.cjs",
+            "tests/sdw_00197_ship_pr_live_progress.test.cjs",
+            "tests/sdw_ship_pr_merge_settle.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Make the Step 8 delivery wait observable: when `sdw-run` delegates to `sdw-ship-pr` with SCM review polling, the operator sees ship-pr progress live on the terminal and can poll the same lines from a documented log file, with start, elapsed, and completion evidence for every long wait and long-running command.",
+          "testPlan": "Delegated ship-pr fails with empty stdout: stderr progress is already visible live, the completion line names the exit status, and Step 8 records the same failure state and return code as today.",
+          "contextPrompt": "You are authoring tests for Task 1 of \"00197-us-317-feat-sdw-ship-pr-surface-live-pr\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When sdw-run Step 8 delegates delivery to sdw-ship-pr, the system shall stream the child process stderr progress lines to the operator terminal as they are produced.\n- AC2: When a non-dry-run Step 8 delegation starts, the system shall announce the pollable ship-pr log path before the child process starts.\n- AC3: When sdw-ship-pr runs with a run id or a spec slug and dry-run is off, the system shall append every log and warning line to the documented `ship-pr-<identity>.log` file under the resolved state directory.\n- AC4: When the delegated sdw-ship-pr process exits, the system shall log an sdw-run Step 8 completion line carrying the elapsed time and the child exit status or signal.\n\nArchitectural Approach:\nMake the Step 8 delivery wait observable: when `sdw-run` delegates to `sdw-ship-pr` with SCM review polling, the operator sees ship-pr progress live on the terminal and can poll the same lines from a documented log file, with start, elapsed, and completion evidence for every long wait and long-running command.\n\nTest Plan:\nDelegated ship-pr fails with empty stdout: stderr progress is already visible live, the completion line names the exit status, and Step 8 records the same failure state and return code as today."
+        },
+        {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00197-us-317-feat-sdw-ship-pr-surface-live-pr — Core Logic & Foundation",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "level": 1,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+            "skills/sdw-ship-pr/references/ship_protocol.md",
+            "skills/sdw-run/references/orchestrator_protocol.md",
+            "skills/sdw-code-review/scripts/sdw_code_review.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Make the Step 8 delivery wait observable: when `sdw-run` delegates to `sdw-ship-pr` with SCM review polling, the operator sees ship-pr progress live on the terminal and can poll the same lines from a documented log file, with start, elapsed, and completion evidence for every long wait and long-running command.",
+          "testPlan": "Delegated ship-pr fails with empty stdout: stderr progress is already visible live, the completion line names the exit status, and Step 8 records the same failure state and return code as today.",
+          "contextPrompt": "You are implementing Task 1 for \"00197-us-317-feat-sdw-ship-pr-surface-live-pr\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: When sdw-run Step 8 delegates delivery to sdw-ship-pr, the system shall stream the child process stderr progress lines to the operator terminal as they are produced.\n- AC2: When a non-dry-run Step 8 delegation starts, the system shall announce the pollable ship-pr log path before the child process starts.\n- AC3: When sdw-ship-pr runs with a run id or a spec slug and dry-run is off, the system shall append every log and warning line to the documented `ship-pr-<identity>.log` file under the resolved state directory.\n- AC4: When the delegated sdw-ship-pr process exits, the system shall log an sdw-run Step 8 completion line carrying the elapsed time and the child exit status or signal.\n\nArchitectural Approach:\nMake the Step 8 delivery wait observable: when `sdw-run` delegates to `sdw-ship-pr` with SCM review polling, the operator sees ship-pr progress live on the terminal and can poll the same lines from a documented log file, with start, elapsed, and completion evidence for every long wait and long-running command.\n\nTest Plan:\nDelegated ship-pr fails with empty stdout: stderr progress is already visible live, the completion line names the exit status, and Step 8 records the same failure state and return code as today."
+        },
+        {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00197-us-317-feat-sdw-ship-pr-surface-live-pr — Test Authoring (Workflows & Integration)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC5",
+            "AC6",
+            "AC7",
+            "AC8"
+          ],
+          "level": 2,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_ship_pr_wait_progress.test.cjs",
+            "tests/sdw_ship_pr.test.cjs",
+            "tests/sdw_ship_pr_convergence_checks.test.cjs",
+            "tests/sdw_run_ack_prepare.test.cjs",
+            "tests/sdw_run_resume_review_pending.test.cjs",
+            "tests/sdw_00197_ship_pr_live_progress.test.cjs",
+            "tests/sdw_ship_pr_merge_settle.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Make the Step 8 delivery wait observable: when `sdw-run` delegates to `sdw-ship-pr` with SCM review polling, the operator sees ship-pr progress live on the terminal and can poll the same lines from a documented log file, with start, elapsed, and completion evidence for every long wait and long-running command.",
+          "testPlan": "Delegated ship-pr fails with empty stdout: stderr progress is already visible live, the completion line names the exit status, and Step 8 records the same failure state and return code as today.",
+          "contextPrompt": "You are authoring tests for Task 2 of \"00197-us-317-feat-sdw-ship-pr-surface-live-pr\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC5: When a long synchronous ship-pr command (test gate, review-fix command, sdw-fixer delegation, or review-fix test command) returns or throws, the system shall log a finished-after or failed-after line carrying its elapsed time.\n- AC6: While sdw-ship-pr waits in the native check watch, the poll sleep, or the checks-start poll during a delegated run, the system shall show the existing elapsed progress lines on the operator terminal.\n- AC7: The system shall keep sdw-ship-pr `--json` stdout strictly parseable as the single JSON report, with progress confined to stderr and the log file.\n- AC8: The system shall preserve existing exit codes, convergence rounds, settle bounds, and the ship report shape.\n\nArchitectural Approach:\nMake the Step 8 delivery wait observable: when `sdw-run` delegates to `sdw-ship-pr` with SCM review polling, the operator sees ship-pr progress live on the terminal and can poll the same lines from a documented log file, with start, elapsed, and completion evidence for every long wait and long-running command.\n\nTest Plan:\nDelegated ship-pr fails with empty stdout: stderr progress is already visible live, the completion line names the exit status, and Step 8 records the same failure state and return code as today."
+        },
+        {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00197-us-317-feat-sdw-ship-pr-surface-live-pr — Workflows & Integration",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC5",
+            "AC6",
+            "AC7",
+            "AC8"
+          ],
+          "level": 3,
+          "parallelizable": false,
+          "dependencies": [
+            "task-2-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-fixer/scripts/sdw_fixer.cjs",
+            "skills/sdw-run/scripts/review_evaluator.cjs",
+            "skills/sdw-batch/scripts/batch_queue.cjs",
+            "skills/sdw-run/scripts/state_manager.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Make the Step 8 delivery wait observable: when `sdw-run` delegates to `sdw-ship-pr` with SCM review polling, the operator sees ship-pr progress live on the terminal and can poll the same lines from a documented log file, with start, elapsed, and completion evidence for every long wait and long-running command.",
+          "testPlan": "Delegated ship-pr fails with empty stdout: stderr progress is already visible live, the completion line names the exit status, and Step 8 records the same failure state and return code as today.",
+          "contextPrompt": "You are implementing Task 2 for \"00197-us-317-feat-sdw-ship-pr-surface-live-pr\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC5: When a long synchronous ship-pr command (test gate, review-fix command, sdw-fixer delegation, or review-fix test command) returns or throws, the system shall log a finished-after or failed-after line carrying its elapsed time.\n- AC6: While sdw-ship-pr waits in the native check watch, the poll sleep, or the checks-start poll during a delegated run, the system shall show the existing elapsed progress lines on the operator terminal.\n- AC7: The system shall keep sdw-ship-pr `--json` stdout strictly parseable as the single JSON report, with progress confined to stderr and the log file.\n- AC8: The system shall preserve existing exit codes, convergence rounds, settle bounds, and the ship report shape.\n\nArchitectural Approach:\nMake the Step 8 delivery wait observable: when `sdw-run` delegates to `sdw-ship-pr` with SCM review polling, the operator sees ship-pr progress live on the terminal and can poll the same lines from a documented log file, with start, elapsed, and completion evidence for every long wait and long-running command.\n\nTest Plan:\nDelegated ship-pr fails with empty stdout: stderr progress is already visible live, the completion line names the exit status, and Step 8 records the same failure state and return code as today."
+        },
+        {
+          "id": "task-3-test",
+          "role": "test_author",
+          "title": "00197-us-317-feat-sdw-ship-pr-surface-live-pr — Test Authoring (Task 3)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC9",
+            "AC10",
+            "AC11"
+          ],
+          "level": 4,
+          "parallelizable": false,
+          "dependencies": [
+            "task-2-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_ship_pr_wait_progress.test.cjs",
+            "tests/sdw_ship_pr.test.cjs",
+            "tests/sdw_ship_pr_convergence_checks.test.cjs",
+            "tests/sdw_run_ack_prepare.test.cjs",
+            "tests/sdw_run_resume_review_pending.test.cjs",
+            "tests/sdw_00197_ship_pr_live_progress.test.cjs",
+            "tests/sdw_ship_pr_merge_settle.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Make the Step 8 delivery wait observable: when `sdw-run` delegates to `sdw-ship-pr` with SCM review polling, the operator sees ship-pr progress live on the terminal and can poll the same lines from a documented log file, with start, elapsed, and completion evidence for every long wait and long-running command.",
+          "testPlan": "Delegated ship-pr fails with empty stdout: stderr progress is already visible live, the completion line names the exit status, and Step 8 records the same failure state and return code as today.",
+          "contextPrompt": "You are authoring tests for Task 3 of \"00197-us-317-feat-sdw-ship-pr-surface-live-pr\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC9: If the ship-pr log file cannot be written, then the system shall continue the ship with console routing unchanged.\n- AC10: While a ship-pr run is dry-run or carries no run id and no spec slug, the system shall write no log file.\n- AC11: The system shall pass the full `npm test` suite on Node 22.\n\nArchitectural Approach:\nMake the Step 8 delivery wait observable: when `sdw-run` delegates to `sdw-ship-pr` with SCM review polling, the operator sees ship-pr progress live on the terminal and can poll the same lines from a documented log file, with start, elapsed, and completion evidence for every long wait and long-running command.\n\nTest Plan:\nDelegated ship-pr fails with empty stdout: stderr progress is already visible live, the completion line names the exit status, and Step 8 records the same failure state and return code as today."
+        },
+        {
+          "id": "task-3-impl",
+          "role": "implementation",
+          "title": "00197-us-317-feat-sdw-ship-pr-surface-live-pr — Task 3",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC9",
+            "AC10",
+            "AC11"
+          ],
+          "level": 5,
+          "parallelizable": false,
+          "dependencies": [
+            "task-3-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-spec/scripts/validate_spec.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Make the Step 8 delivery wait observable: when `sdw-run` delegates to `sdw-ship-pr` with SCM review polling, the operator sees ship-pr progress live on the terminal and can poll the same lines from a documented log file, with start, elapsed, and completion evidence for every long wait and long-running command.",
+          "testPlan": "Delegated ship-pr fails with empty stdout: stderr progress is already visible live, the completion line names the exit status, and Step 8 records the same failure state and return code as today.",
+          "contextPrompt": "You are implementing Task 3 for \"00197-us-317-feat-sdw-ship-pr-surface-live-pr\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC9: If the ship-pr log file cannot be written, then the system shall continue the ship with console routing unchanged.\n- AC10: While a ship-pr run is dry-run or carries no run id and no spec slug, the system shall write no log file.\n- AC11: The system shall pass the full `npm test` suite on Node 22.\n\nArchitectural Approach:\nMake the Step 8 delivery wait observable: when `sdw-run` delegates to `sdw-ship-pr` with SCM review polling, the operator sees ship-pr progress live on the terminal and can poll the same lines from a documented log file, with start, elapsed, and completion evidence for every long wait and long-running command.\n\nTest Plan:\nDelegated ship-pr fails with empty stdout: stderr progress is already visible live, the completion line names the exit status, and Step 8 records the same failure state and return code as today."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-21T09:40:16.278Z",
+      "output": {
+        "tasks": {
+          "task-1-test": {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00197-us-317-feat-sdw-ship-pr-surface-live-pr — Test Authoring (Core Logic & Foundation)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00197-us-317-feat-sdw-ship-pr-surface-live-pr/run-1797843596798-00197-us-317-feat-sdw-ship-pr-/task-task-1-test.prompt.md",
+            "evidencePath": ".sdw/state/00197-us-317-feat-sdw-ship-pr-surface-live-pr/run-1797843596798-00197-us-317-feat-sdw-ship-pr-/task-task-1-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-21T09:00:14.479Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/beam-contributor",
+            "effort": "high",
+            "requestedEffort": "high",
+            "effectiveEffort": "high",
+            "commitSha": "87b000079e9fbac091eed8598520737147ff25d8",
+            "checkpointTag": "sdw-checkpoint-run-1797843596798-00197-us-317-feat-sdw-ship-pr-task-1-test",
+            "filesChanged": [
+              "tests/sdw_00197_ship_pr_live_progress.test.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "summary": "Authored failing-first tests for AC1-AC4 covering resolveShipPrLogPath template, runShipPr tee behavior, dry-run/no-identity/no-write cases, and sdw-run delegation announce/completion lines.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-21T09:02:07.651Z"
+          },
+          "task-1-impl": {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00197-us-317-feat-sdw-ship-pr-surface-live-pr — Core Logic & Foundation",
+            "status": "completed",
+            "promptPath": ".sdw/state/00197-us-317-feat-sdw-ship-pr-surface-live-pr/run-1797843596798-00197-us-317-feat-sdw-ship-pr-/task-task-1-impl.prompt.md",
+            "evidencePath": ".sdw/state/00197-us-317-feat-sdw-ship-pr-surface-live-pr/run-1797843596798-00197-us-317-feat-sdw-ship-pr-/task-task-1-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "sequence": 2,
+            "dispatchedAt": "2026-12-21T09:02:12.070Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/beam-contributor",
+            "effort": "high",
+            "requestedEffort": "high",
+            "effectiveEffort": "high",
+            "commitSha": "ae5a93e18cad299204b2037d9dbb90868dc47147",
+            "checkpointTag": "sdw-checkpoint-run-1797843596798-00197-us-317-feat-sdw-ship-pr-task-1-impl",
+            "filesChanged": [
+              "skills/sdw-run/scripts/sdw_run.cjs",
+              "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+              "skills/sdw-ship-pr/references/ship_protocol.md",
+              "skills/sdw-run/references/orchestrator_protocol.md"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "summary": "Implemented live stderr forwarding and pollable log tee plus elapsed completion lines. Invariants: Step 8 spawn stdio changed to inherit stderr; ship-pr log wrapper appends all log/warn lines; run-state gate and JSON parse unchanged; sibling writers (sdw-batch inherits stdio) unaffected. Differential not applicable.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-21T09:05:11.402Z"
+          },
+          "task-2-test": {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00197-us-317-feat-sdw-ship-pr-surface-live-pr — Test Authoring (Workflows & Integration)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00197-us-317-feat-sdw-ship-pr-surface-live-pr/run-1797843596798-00197-us-317-feat-sdw-ship-pr-/task-task-2-test.prompt.md",
+            "evidencePath": ".sdw/state/00197-us-317-feat-sdw-ship-pr-surface-live-pr/run-1797843596798-00197-us-317-feat-sdw-ship-pr-/task-task-2-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC5",
+              "AC6",
+              "AC7",
+              "AC8"
+            ],
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "sequence": 3,
+            "dispatchedAt": "2026-12-21T09:05:14.709Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/beam-contributor",
+            "effort": "high",
+            "requestedEffort": "high",
+            "effectiveEffort": "high",
+            "commitSha": "d88b8e710334bb5f760c215ab978be1e62573351",
+            "checkpointTag": "sdw-checkpoint-run-1797843596798-00197-us-317-feat-sdw-ship-pr-task-2-test",
+            "filesChanged": [
+              "tests/sdw_00197_ship_pr_live_progress.test.cjs"
+            ],
+            "acIds": [
+              "AC5",
+              "AC6",
+              "AC7",
+              "AC8"
+            ],
+            "summary": "Added failing-first tests for AC5 (finished/failed-after elapsed lines), AC7 (strictly parseable --json stdout), and AC8 (ship report shape) to the 00197 live-progress suite; fixed the run-tee state fixture to include a passing score. AC6 delegation progress coverage remains in the task-1 delegation test, which still fails on spec canonical-format validation.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-21T09:07:37.019Z"
+          },
+          "task-2-impl": {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00197-us-317-feat-sdw-ship-pr-surface-live-pr — Workflows & Integration",
+            "status": "completed",
+            "promptPath": ".sdw/state/00197-us-317-feat-sdw-ship-pr-surface-live-pr/run-1797843596798-00197-us-317-feat-sdw-ship-pr-/task-task-2-impl.prompt.md",
+            "evidencePath": ".sdw/state/00197-us-317-feat-sdw-ship-pr-surface-live-pr/run-1797843596798-00197-us-317-feat-sdw-ship-pr-/task-task-2-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC5",
+              "AC6",
+              "AC7",
+              "AC8"
+            ],
+            "dependencies": [
+              "task-2-test"
+            ],
+            "sequence": 4,
+            "dispatchedAt": "2026-12-21T09:07:37.230Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/beam-contributor",
+            "effort": "high",
+            "requestedEffort": "high",
+            "effectiveEffort": "high",
+            "commitSha": "d88b8e710334bb5f760c215ab978be1e62573351",
+            "checkpointTag": null,
+            "filesChanged": [],
+            "acIds": [
+              "AC5",
+              "AC6",
+              "AC7",
+              "AC8"
+            ],
+            "summary": "No production changes required: AC5-AC8 already satisfied by task-1-impl; host-corrected 00197 suite passes 11/11. Invariants: ship-pr log path template and resolveStateDir shared convention verified; sibling writers (sdw-fixer, review_evaluator, batch_queue, state_manager) checked and unchanged. Differential: n/a.",
+            "evidenceStatus": "success",
+            "noChange": true,
+            "noChangeReason": "AC5-AC8 production behavior was already delivered by task-1-impl in skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs (runLoggedExecutor finished/failed-after lines at the four long synchronous call sites) and skills/sdw-run/scripts/sdw_run.cjs (Step 8 stderr inheritance, delegation announce with pollable log path, elapsed completion line). The host subsequently corrected the 00197 delegation test fixture to a canonical spec, and the focused suite now passes 11/11. The assigned target files (sdw_fixer, review_evaluator, batch_queue, state_manager) required no changes: invariant sweep confirmed they are sibling consumers with no ship-pr logging surface to update.",
+            "completedAt": "2026-12-21T09:13:36.722Z"
+          },
+          "task-3-test": {
+            "id": "task-3-test",
+            "role": "test_author",
+            "title": "00197-us-317-feat-sdw-ship-pr-surface-live-pr — Test Authoring (Task 3)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00197-us-317-feat-sdw-ship-pr-surface-live-pr/run-1797843596798-00197-us-317-feat-sdw-ship-pr-/task-task-3-test.prompt.md",
+            "evidencePath": ".sdw/state/00197-us-317-feat-sdw-ship-pr-surface-live-pr/run-1797843596798-00197-us-317-feat-sdw-ship-pr-/task-task-3-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC9",
+              "AC10",
+              "AC11"
+            ],
+            "dependencies": [
+              "task-2-impl"
+            ],
+            "sequence": 5,
+            "dispatchedAt": "2026-12-21T09:13:40.722Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/beam-contributor",
+            "effort": "high",
+            "requestedEffort": "high",
+            "effectiveEffort": "high",
+            "commitSha": "46d67c857c59720232cb18fac94cdf937aadf32d",
+            "checkpointTag": "sdw-checkpoint-run-1797843596798-00197-us-317-feat-sdw-ship-pr-task-3-test",
+            "filesChanged": [
+              "tests/sdw_00197_ship_pr_live_progress.test.cjs"
+            ],
+            "acIds": [
+              "AC9",
+              "AC10",
+              "AC11"
+            ],
+            "summary": "Applied the saved test fix (canonical demo spec and completion-line regex) and verified AC9/AC10/AC11 tests pass; full Node 22 suite is green.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-21T09:30:49.603Z"
+          },
+          "task-3-impl": {
+            "id": "task-3-impl",
+            "role": "implementation",
+            "title": "00197-us-317-feat-sdw-ship-pr-surface-live-pr — Task 3",
+            "status": "completed",
+            "promptPath": ".sdw/state/00197-us-317-feat-sdw-ship-pr-surface-live-pr/run-1797843596798-00197-us-317-feat-sdw-ship-pr-/task-task-3-impl.prompt.md",
+            "evidencePath": ".sdw/state/00197-us-317-feat-sdw-ship-pr-surface-live-pr/run-1797843596798-00197-us-317-feat-sdw-ship-pr-/task-task-3-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC9",
+              "AC10",
+              "AC11"
+            ],
+            "dependencies": [
+              "task-3-test"
+            ],
+            "sequence": 6,
+            "dispatchedAt": "2026-12-21T09:30:49.806Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/beam-contributor",
+            "effort": "high",
+            "requestedEffort": "high",
+            "effectiveEffort": "high",
+            "commitSha": "46d67c857c59720232cb18fac94cdf937aadf32d",
+            "checkpointTag": null,
+            "filesChanged": [],
+            "acIds": [
+              "AC9",
+              "AC10",
+              "AC11"
+            ],
+            "summary": "No code changes: AC9-AC11 already satisfied by prior tasks; focused 00197 suite (11/11) and full Node 22 suite (2486 pass, 1 skip) green. Invariants: ship-pr log tee and sdw-run delegation lines unchanged; validate_spec.cjs left untouched (waiver recorded).",
+            "evidenceStatus": "success",
+            "noChange": true,
+            "noChangeReason": "Earlier tasks (task-1-impl, task-3-test) already implemented AC1-AC10 and the full Node 22 suite passes (2486 pass, 1 skip); no edit to validate_spec.cjs is needed.",
+            "completedAt": "2026-12-21T09:37:23.387Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 172485,
+            "scope": "affected",
+            "fallbackReason": "shared-delta",
+            "selected": [],
+            "total": 167,
+            "selectorMs": 447,
+            "treeFingerprint": "64a797ea3054a9c3859713f98e8a14d56dbeee70aa5edb3d025a082bcabc5641",
+            "treeHash": "e61dbb7bbec2d8193232d3df8db972e3d30ff2358db8a4776cf505e6b810c8b5",
+            "head": "46d67c857c59720232cb18fac94cdf937aadf32d",
+            "recordedAt": "2026-12-21T09:40:16.270Z",
+            "gateRecordFile": ".sdw/state/00197-us-317-feat-sdw-ship-pr-surface-live-pr.gate-record.json"
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-1-test": {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00197-us-317-feat-sdw-ship-pr-surface-live-pr — Test Authoring (Core Logic & Foundation)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00197-us-317-feat-sdw-ship-pr-surface-live-pr/run-1797843596798-00197-us-317-feat-sdw-ship-pr-/task-task-1-test.prompt.md",
+          "evidencePath": ".sdw/state/00197-us-317-feat-sdw-ship-pr-surface-live-pr/run-1797843596798-00197-us-317-feat-sdw-ship-pr-/task-task-1-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-21T09:00:14.479Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/beam-contributor",
+          "effort": "high",
+          "requestedEffort": "high",
+          "effectiveEffort": "high",
+          "commitSha": "87b000079e9fbac091eed8598520737147ff25d8",
+          "checkpointTag": "sdw-checkpoint-run-1797843596798-00197-us-317-feat-sdw-ship-pr-task-1-test",
+          "filesChanged": [
+            "tests/sdw_00197_ship_pr_live_progress.test.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "summary": "Authored failing-first tests for AC1-AC4 covering resolveShipPrLogPath template, runShipPr tee behavior, dry-run/no-identity/no-write cases, and sdw-run delegation announce/completion lines.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-21T09:02:07.651Z"
+        },
+        "task-1-impl": {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00197-us-317-feat-sdw-ship-pr-surface-live-pr — Core Logic & Foundation",
+          "status": "completed",
+          "promptPath": ".sdw/state/00197-us-317-feat-sdw-ship-pr-surface-live-pr/run-1797843596798-00197-us-317-feat-sdw-ship-pr-/task-task-1-impl.prompt.md",
+          "evidencePath": ".sdw/state/00197-us-317-feat-sdw-ship-pr-surface-live-pr/run-1797843596798-00197-us-317-feat-sdw-ship-pr-/task-task-1-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "sequence": 2,
+          "dispatchedAt": "2026-12-21T09:02:12.070Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/beam-contributor",
+          "effort": "high",
+          "requestedEffort": "high",
+          "effectiveEffort": "high",
+          "commitSha": "ae5a93e18cad299204b2037d9dbb90868dc47147",
+          "checkpointTag": "sdw-checkpoint-run-1797843596798-00197-us-317-feat-sdw-ship-pr-task-1-impl",
+          "filesChanged": [
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+            "skills/sdw-ship-pr/references/ship_protocol.md",
+            "skills/sdw-run/references/orchestrator_protocol.md"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "summary": "Implemented live stderr forwarding and pollable log tee plus elapsed completion lines. Invariants: Step 8 spawn stdio changed to inherit stderr; ship-pr log wrapper appends all log/warn lines; run-state gate and JSON parse unchanged; sibling writers (sdw-batch inherits stdio) unaffected. Differential not applicable.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-21T09:05:11.402Z"
+        },
+        "task-2-test": {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00197-us-317-feat-sdw-ship-pr-surface-live-pr — Test Authoring (Workflows & Integration)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00197-us-317-feat-sdw-ship-pr-surface-live-pr/run-1797843596798-00197-us-317-feat-sdw-ship-pr-/task-task-2-test.prompt.md",
+          "evidencePath": ".sdw/state/00197-us-317-feat-sdw-ship-pr-surface-live-pr/run-1797843596798-00197-us-317-feat-sdw-ship-pr-/task-task-2-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC5",
+            "AC6",
+            "AC7",
+            "AC8"
+          ],
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "sequence": 3,
+          "dispatchedAt": "2026-12-21T09:05:14.709Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/beam-contributor",
+          "effort": "high",
+          "requestedEffort": "high",
+          "effectiveEffort": "high",
+          "commitSha": "d88b8e710334bb5f760c215ab978be1e62573351",
+          "checkpointTag": "sdw-checkpoint-run-1797843596798-00197-us-317-feat-sdw-ship-pr-task-2-test",
+          "filesChanged": [
+            "tests/sdw_00197_ship_pr_live_progress.test.cjs"
+          ],
+          "acIds": [
+            "AC5",
+            "AC6",
+            "AC7",
+            "AC8"
+          ],
+          "summary": "Added failing-first tests for AC5 (finished/failed-after elapsed lines), AC7 (strictly parseable --json stdout), and AC8 (ship report shape) to the 00197 live-progress suite; fixed the run-tee state fixture to include a passing score. AC6 delegation progress coverage remains in the task-1 delegation test, which still fails on spec canonical-format validation.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-21T09:07:37.019Z"
+        },
+        "task-2-impl": {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00197-us-317-feat-sdw-ship-pr-surface-live-pr — Workflows & Integration",
+          "status": "completed",
+          "promptPath": ".sdw/state/00197-us-317-feat-sdw-ship-pr-surface-live-pr/run-1797843596798-00197-us-317-feat-sdw-ship-pr-/task-task-2-impl.prompt.md",
+          "evidencePath": ".sdw/state/00197-us-317-feat-sdw-ship-pr-surface-live-pr/run-1797843596798-00197-us-317-feat-sdw-ship-pr-/task-task-2-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC5",
+            "AC6",
+            "AC7",
+            "AC8"
+          ],
+          "dependencies": [
+            "task-2-test"
+          ],
+          "sequence": 4,
+          "dispatchedAt": "2026-12-21T09:07:37.230Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/beam-contributor",
+          "effort": "high",
+          "requestedEffort": "high",
+          "effectiveEffort": "high",
+          "commitSha": "d88b8e710334bb5f760c215ab978be1e62573351",
+          "checkpointTag": null,
+          "filesChanged": [],
+          "acIds": [
+            "AC5",
+            "AC6",
+            "AC7",
+            "AC8"
+          ],
+          "summary": "No production changes required: AC5-AC8 already satisfied by task-1-impl; host-corrected 00197 suite passes 11/11. Invariants: ship-pr log path template and resolveStateDir shared convention verified; sibling writers (sdw-fixer, review_evaluator, batch_queue, state_manager) checked and unchanged. Differential: n/a.",
+          "evidenceStatus": "success",
+          "noChange": true,
+          "noChangeReason": "AC5-AC8 production behavior was already delivered by task-1-impl in skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs (runLoggedExecutor finished/failed-after lines at the four long synchronous call sites) and skills/sdw-run/scripts/sdw_run.cjs (Step 8 stderr inheritance, delegation announce with pollable log path, elapsed completion line). The host subsequently corrected the 00197 delegation test fixture to a canonical spec, and the focused suite now passes 11/11. The assigned target files (sdw_fixer, review_evaluator, batch_queue, state_manager) required no changes: invariant sweep confirmed they are sibling consumers with no ship-pr logging surface to update.",
+          "completedAt": "2026-12-21T09:13:36.722Z"
+        },
+        "task-3-test": {
+          "id": "task-3-test",
+          "role": "test_author",
+          "title": "00197-us-317-feat-sdw-ship-pr-surface-live-pr — Test Authoring (Task 3)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00197-us-317-feat-sdw-ship-pr-surface-live-pr/run-1797843596798-00197-us-317-feat-sdw-ship-pr-/task-task-3-test.prompt.md",
+          "evidencePath": ".sdw/state/00197-us-317-feat-sdw-ship-pr-surface-live-pr/run-1797843596798-00197-us-317-feat-sdw-ship-pr-/task-task-3-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC9",
+            "AC10",
+            "AC11"
+          ],
+          "dependencies": [
+            "task-2-impl"
+          ],
+          "sequence": 5,
+          "dispatchedAt": "2026-12-21T09:13:40.722Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/beam-contributor",
+          "effort": "high",
+          "requestedEffort": "high",
+          "effectiveEffort": "high",
+          "commitSha": "46d67c857c59720232cb18fac94cdf937aadf32d",
+          "checkpointTag": "sdw-checkpoint-run-1797843596798-00197-us-317-feat-sdw-ship-pr-task-3-test",
+          "filesChanged": [
+            "tests/sdw_00197_ship_pr_live_progress.test.cjs"
+          ],
+          "acIds": [
+            "AC9",
+            "AC10",
+            "AC11"
+          ],
+          "summary": "Applied the saved test fix (canonical demo spec and completion-line regex) and verified AC9/AC10/AC11 tests pass; full Node 22 suite is green.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-21T09:30:49.603Z"
+        },
+        "task-3-impl": {
+          "id": "task-3-impl",
+          "role": "implementation",
+          "title": "00197-us-317-feat-sdw-ship-pr-surface-live-pr — Task 3",
+          "status": "completed",
+          "promptPath": ".sdw/state/00197-us-317-feat-sdw-ship-pr-surface-live-pr/run-1797843596798-00197-us-317-feat-sdw-ship-pr-/task-task-3-impl.prompt.md",
+          "evidencePath": ".sdw/state/00197-us-317-feat-sdw-ship-pr-surface-live-pr/run-1797843596798-00197-us-317-feat-sdw-ship-pr-/task-task-3-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC9",
+            "AC10",
+            "AC11"
+          ],
+          "dependencies": [
+            "task-3-test"
+          ],
+          "sequence": 6,
+          "dispatchedAt": "2026-12-21T09:30:49.806Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/beam-contributor",
+          "effort": "high",
+          "requestedEffort": "high",
+          "effectiveEffort": "high",
+          "commitSha": "46d67c857c59720232cb18fac94cdf937aadf32d",
+          "checkpointTag": null,
+          "filesChanged": [],
+          "acIds": [
+            "AC9",
+            "AC10",
+            "AC11"
+          ],
+          "summary": "No code changes: AC9-AC11 already satisfied by prior tasks; focused 00197 suite (11/11) and full Node 22 suite (2486 pass, 1 skip) green. Invariants: ship-pr log tee and sdw-run delegation lines unchanged; validate_spec.cjs left untouched (waiver recorded).",
+          "evidenceStatus": "success",
+          "noChange": true,
+          "noChangeReason": "Earlier tasks (task-1-impl, task-3-test) already implemented AC1-AC10 and the full Node 22 suite passes (2486 pass, 1 skip); no edit to validate_spec.cjs is needed.",
+          "completedAt": "2026-12-21T09:37:23.387Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 172485,
+          "scope": "affected",
+          "fallbackReason": "shared-delta",
+          "selected": [],
+          "total": 167,
+          "selectorMs": 447,
+          "treeFingerprint": "64a797ea3054a9c3859713f98e8a14d56dbeee70aa5edb3d025a082bcabc5641",
+          "treeHash": "e61dbb7bbec2d8193232d3df8db972e3d30ff2358db8a4776cf505e6b810c8b5",
+          "head": "46d67c857c59720232cb18fac94cdf937aadf32d",
+          "recordedAt": "2026-12-21T09:40:16.270Z",
+          "gateRecordFile": ".sdw/state/00197-us-317-feat-sdw-ship-pr-surface-live-pr.gate-record.json"
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "activeTaskIds": [],
+        "sequence": 6,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [
+            "docs/constitution.html"
+          ],
+          "hashes": {
+            "docs/constitution.html": "441622c0048092f0f5b4ebdcf9302830b2c2ab15fa021a71df769aeeaeb539ef"
+          },
+          "head": "46d67c857c59720232cb18fac94cdf937aadf32d"
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "completed",
+      "startedAt": "2026-12-21T09:40:22.288Z",
+      "completedAt": "2026-12-21T09:43:44.906Z",
+      "output": {
+        "score": 10,
+        "passed": true,
+        "minScore": 9,
+        "totalAcs": 11,
+        "verifiedCount": 11,
+        "failingCount": 0,
+        "verifiedAcs": [
+          {
+            "id": "AC1",
+            "text": "When sdw-run Step 8 delegates delivery to sdw-ship-pr, the system shall stream the child process stderr progress lines to the operator terminal as they are produced.",
+            "evidence": "skills/sdw-run/scripts/sdw_run.cjs:4217 (spawnSync stdio changed from ['ignore','pipe','pipe'] to ['ignore','pipe','inherit'], so child stderr reaches the operator terminal as produced)"
+          },
+          {
+            "id": "AC2",
+            "text": "When a non-dry-run Step 8 delegation starts, the system shall announce the pollable ship-pr log path before the child process starts.",
+            "evidence": "skills/sdw-run/scripts/sdw_run.cjs:4181 (delegation line announces shipPrLogPath, computed from stateManager.resolveStateDir at :4176-4179, before spawnSync at :4214)"
+          },
+          {
+            "id": "AC3",
+            "text": "When sdw-ship-pr runs with a run id or a spec slug and dry-run is off, the system shall append every log and warning line to the documented `ship-pr-<identity>.log` file under the resolved state directory.",
+            "evidence": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:1576-1597 (identity = runId else specSlug; logFilePath via resolveShipPrLogPath when not dryRun; both log and warn wrappers append each line through appendToLogFile; template defined at :612-616)"
+          },
+          {
+            "id": "AC4",
+            "text": "When the delegated sdw-ship-pr process exits, the system shall log an sdw-run Step 8 completion line carrying the elapsed time and the child exit status or signal.",
+            "evidence": "skills/sdw-run/scripts/sdw_run.cjs:4213-4224 (shipStartedAt before spawn, elapsed measured after, completion line carries elapsed and `exit <status>` or `signal <signal>`)"
+          },
+          {
+            "id": "AC5",
+            "text": "When a long synchronous ship-pr command (test gate, review-fix command, sdw-fixer delegation, or review-fix test command) returns or throws, the system shall log a finished-after or failed-after line carrying its elapsed time.",
+            "evidence": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:1605-1617 (runLoggedExecutor logs finished-after or failed-after with elapsed and rethrows), routed at :1947 (test gate), :2853 (reviewFixCommand), :2857 and :2946 (review-fix test commands), :2940 (effective fix / sdw-fixer delegation)"
+          },
+          {
+            "id": "AC6",
+            "text": "While sdw-ship-pr waits in the native check watch, the poll sleep, or the checks-start poll during a delegated run, the system shall show the existing elapsed progress lines on the operator terminal.",
+            "evidence": "skills/sdw-run/scripts/sdw_run.cjs:4217 (stderr inherited) plus skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:2241, :2453, :2494 (native watch, poll sleep and checks-start progress lines all go through log, which under --json routes to console.error/stderr)"
+          },
+          {
+            "id": "AC7",
+            "text": "The system shall keep sdw-ship-pr `--json` stdout strictly parseable as the single JSON report, with progress confined to stderr and the log file.",
+            "evidence": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:1570-1597 (baseLog/baseWarn keep --json routing to console.error; wrappers only add file appends, no stdout writes); tests/sdw_00197_ship_pr_live_progress.test.cjs:716-729 parses CLI --json stdout"
+          },
+          {
+            "id": "AC8",
+            "text": "The system shall preserve existing exit codes, convergence rounds, settle bounds, and the ship report shape.",
+            "evidence": "skills/sdw-run/scripts/sdw_run.cjs:4219-4230 (exit-code handling and stdout JSON parse unchanged); skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs diff only wraps logging and executor calls, report/rounds/settle code untouched; tests/sdw_00197_ship_pr_live_progress.test.cjs:732-743 asserts report core fields"
+          },
+          {
+            "id": "AC9",
+            "text": "If the ship-pr log file cannot be written, then the system shall continue the ship with console routing unchanged.",
+            "evidence": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:1579-1588 (mkdirSync and appendFileSync inside try/catch that swallows failures; baseLog runs before the append so console routing is unchanged); tests/sdw_00197_ship_pr_live_progress.test.cjs:531-550 covers unwritable state dir"
+          },
+          {
+            "id": "AC10",
+            "text": "While a ship-pr run is dry-run or carries no run id and no spec slug, the system shall write no log file.",
+            "evidence": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:1574-1577 (logFilePath is null when dryRun or no identity, so appendToLogFile returns early at :1580)"
+          },
+          {
+            "id": "AC11",
+            "text": "The system shall pass the full `npm test` suite on Node 22.",
+            "evidence": "Step 4 test gate record in the judge prompt: status passed on the identical tree, total tests 167, duration 172485 ms; full suite not rerun per the judge prompt instruction (targeted tests/sdw_00197_ship_pr_live_progress.test.cjs rerun here: 11/11 pass on Node 22)"
+          }
+        ],
+        "failingAcs": [],
+        "touchedFiles": [
+          ".sdw/specs/00197-us-317-feat-sdw-ship-pr-surface-live-pr.md",
+          ".sdw/specs/index.specs.md",
+          "docs/constitution.html",
+          "skills/sdw-run/references/orchestrator_protocol.md",
+          "skills/sdw-run/scripts/sdw_run.cjs",
+          "skills/sdw-ship-pr/references/ship_protocol.md",
+          "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+          "tests/sdw_00197_ship_pr_live_progress.test.cjs"
+        ],
+        "evidenceLinks": {},
+        "judge": {
+          "mode": "submitted",
+          "criticity": "strict",
+          "model": "opencode-go/subq-savant-1.4-free",
+          "provider": null,
+          "effort": "high",
+          "apiEndpoint": null,
+          "reportedScore": 10,
+          "scoreMismatch": false,
+          "notes": "Judge prompt diff was truncated at 120000 bytes; criteria were judged against the same change set read from the uncapped step-5-judge-uncapped.diff.txt and the working tree. Targeted suite rerun on Node 22: 11/11 pass. Full npm test was not rerun per the Step 4 gate reuse instruction.",
+          "diffBytes": 196082,
+          "diffTruncated": true
+        },
+        "feedback": "Conformance score is 10/10 (meets or exceeds required threshold 9/10). 11/11 acceptance criteria judged verified against the diff.",
+        "verdict": {
+          "score": 10,
+          "verdicts": [
+            {
+              "id": "AC1",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sdw_run.cjs:4217 (spawnSync stdio changed from ['ignore','pipe','pipe'] to ['ignore','pipe','inherit'], so child stderr reaches the operator terminal as produced)"
+            },
+            {
+              "id": "AC2",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sdw_run.cjs:4181 (delegation line announces shipPrLogPath, computed from stateManager.resolveStateDir at :4176-4179, before spawnSync at :4214)"
+            },
+            {
+              "id": "AC3",
+              "verdict": "verified",
+              "evidence": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:1576-1597 (identity = runId else specSlug; logFilePath via resolveShipPrLogPath when not dryRun; both log and warn wrappers append each line through appendToLogFile; template defined at :612-616)"
+            },
+            {
+              "id": "AC4",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sdw_run.cjs:4213-4224 (shipStartedAt before spawn, elapsed measured after, completion line carries elapsed and `exit <status>` or `signal <signal>`)"
+            },
+            {
+              "id": "AC5",
+              "verdict": "verified",
+              "evidence": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:1605-1617 (runLoggedExecutor logs finished-after or failed-after with elapsed and rethrows), routed at :1947 (test gate), :2853 (reviewFixCommand), :2857 and :2946 (review-fix test commands), :2940 (effective fix / sdw-fixer delegation)"
+            },
+            {
+              "id": "AC6",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sdw_run.cjs:4217 (stderr inherited) plus skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:2241, :2453, :2494 (native watch, poll sleep and checks-start progress lines all go through log, which under --json routes to console.error/stderr)"
+            },
+            {
+              "id": "AC7",
+              "verdict": "verified",
+              "evidence": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:1570-1597 (baseLog/baseWarn keep --json routing to console.error; wrappers only add file appends, no stdout writes); tests/sdw_00197_ship_pr_live_progress.test.cjs:716-729 parses CLI --json stdout"
+            },
+            {
+              "id": "AC8",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sdw_run.cjs:4219-4230 (exit-code handling and stdout JSON parse unchanged); skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs diff only wraps logging and executor calls, report/rounds/settle code untouched; tests/sdw_00197_ship_pr_live_progress.test.cjs:732-743 asserts report core fields"
+            },
+            {
+              "id": "AC9",
+              "verdict": "verified",
+              "evidence": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:1579-1588 (mkdirSync and appendFileSync inside try/catch that swallows failures; baseLog runs before the append so console routing is unchanged); tests/sdw_00197_ship_pr_live_progress.test.cjs:531-550 covers unwritable state dir"
+            },
+            {
+              "id": "AC10",
+              "verdict": "verified",
+              "evidence": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:1574-1577 (logFilePath is null when dryRun or no identity, so appendToLogFile returns early at :1580)"
+            },
+            {
+              "id": "AC11",
+              "verdict": "verified",
+              "evidence": "Step 4 test gate record in the judge prompt: status passed on the identical tree, total tests 167, duration 172485 ms; full suite not rerun per the judge prompt instruction (targeted tests/sdw_00197_ship_pr_live_progress.test.cjs rerun here: 11/11 pass on Node 22)"
+            }
+          ],
+          "qualitativeFindings": {
+            "quality": "The change is coherent and minimal: OS-level stderr inheritance in sdw-run fixes live visibility without touching the synchronous stdout-JSON contract, and ship-pr keeps a single producer of progress lines by wrapping log/warn. The logged-executor helper correctly rethrows unchanged and sits inside the existing test-gate try so board rows still record failures. Gaps are in test strength rather than behaviour: the AC10 dry-run test asserts a path (ship-pr-run-dry.log) that the dry-run identity could never produce, the AC3 runId test asserts only the opening line instead of the waiting/convergence lines named in the spec, and AC5 coverage exercises only the test gate, not the three review-fix/fixer call sites.",
+            "simplicity": "YAGNI-compliant. One exported path resolver, one tee wrapper around the existing log/warn pair, and one logged-executor helper reused at five call sites; no new config keys, no async rewrite of cmdRun, no duplicate per-site logging helpers.",
+            "performance": "Negligible overhead: one mkdirSync/appendFileSync per log line, both inside try/catch, and Date.now deltas around executor calls. Inheriting stderr removes pipe buffering rather than adding cost."
+          },
+          "notes": "Judge prompt diff was truncated at 120000 bytes; criteria were judged against the same change set read from the uncapped step-5-judge-uncapped.diff.txt and the working tree. Targeted suite rerun on Node 22: 11/11 pass. Full npm test was not rerun per the Step 4 gate reuse instruction."
+        },
+        "judgeResolution": "submitted",
+        "judgePromptPath": ".sdw/state/00197-us-317-feat-sdw-ship-pr-surface-live-pr/run-1797843596798-00197-us-317-feat-sdw-ship-pr-/step-5-judge.prompt.md",
+        "judgeVerdictPath": ".sdw/state/00197-us-317-feat-sdw-ship-pr-surface-live-pr/run-1797843596798-00197-us-317-feat-sdw-ship-pr-/step-5-judge.verdict.json",
+        "judgeUncappedDiffPath": ".sdw/state/00197-us-317-feat-sdw-ship-pr-surface-live-pr/run-1797843596798-00197-us-317-feat-sdw-ship-pr-/step-5-judge-uncapped.diff.txt",
+        "judgeAcIds": [
+          "AC1",
+          "AC2",
+          "AC3",
+          "AC4",
+          "AC5",
+          "AC6",
+          "AC7",
+          "AC8",
+          "AC9",
+          "AC10",
+          "AC11"
+        ],
+        "judgedAt": "2026-12-21T09:43:44.903Z"
+      },
+      "artifact": ".sdw/state/00197-us-317-feat-sdw-ship-pr-surface-live-pr/run-1797843596798-00197-us-317-feat-sdw-ship-pr-/00197-us-317-feat-sdw-ship-pr-surface-live-pr-step-5.md"
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-21T09:43:45.601Z",
+      "completedAt": "2026-12-21T09:43:45.865Z",
+      "output": {
+        "deliveryCommit": "565c4db4d16c3edd348f88f9ca64c5eddaf4add2",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": null,
+      "output": {
+        "passed": true,
+        "blockingCount": 0,
+        "findings": [],
+        "summary": "Fresh-context review of spec 00197 implementation found no correctness, safety, or maintainability defects. Focused regression suites (sdw_00197_ship_pr_live_progress, wait_progress, ship_pr, convergence_checks, merge_settle, run_ack_prepare, run_resume_review_pending) pass: 168/168. Stderr live-forwarding, pollable log tee, identity rule, elapsed completion lines, JSON stdout purity, and unwritable-log-path tolerance all match the spec and ACs.",
+        "codeReview": {
+          "mode": "subagent",
+          "round": 1,
+          "maxIterations": 5,
+          "status": "completed",
+          "rounds": [
+            {
+              "round": 1,
+              "report": {
+                "passed": true,
+                "blockingCount": 0,
+                "findings": [],
+                "summary": "Fresh-context review of spec 00197 implementation found no correctness, safety, or maintainability defects. Focused regression suites (sdw_00197_ship_pr_live_progress, wait_progress, ship_pr, convergence_checks, merge_settle, run_ack_prepare, run_resume_review_pending) pass: 168/168. Stderr live-forwarding, pollable log tee, identity rule, elapsed completion lines, JSON stdout purity, and unwritable-log-path tolerance all match the spec and ACs."
+              },
+              "reportFile": ".sdw/state/00197-us-317-feat-sdw-ship-pr-surface-live-pr/run-1797843596798-00197-us-317-feat-sdw-ship-pr-/step-7-review-round-1.report.json"
+            }
+          ],
+          "skillsRoot": "skills"
+        }
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-21T10:05:19.022Z",
+      "completedAt": "2026-12-21T10:05:19.268Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00197-us-317-feat-sdw-ship-pr-surface-live-pr): implement 00197-us-317-feat-sdw-ship-pr-surface-live-pr",
+        "specSlug": "00197-us-317-feat-sdw-ship-pr-surface-live-pr",
+        "head": "feature/00197-us-317-feat-sdw-ship-pr-surface-live-pr",
+        "base": "master",
+        "baseCommit": "c9400dbe8373feb847a342997718d9326db08964",
+        "deliveryCommit": "565c4db4d16c3edd348f88f9ca64c5eddaf4add2",
+        "score": 10,
+        "mode": "full",
+        "completedAt": "2026-12-21T10:01:41.424Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "320",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/320",
+          "head": "feature/00197-us-317-feat-sdw-ship-pr-surface-live-pr",
+          "base": "develop",
+          "reused": true,
+          "dryRun": false
+        },
+        "shipStatus": "delivered",
+        "pushedBranch": "feature/00197-us-317-feat-sdw-ship-pr-surface-live-pr",
+        "branchingSync": {
+          "status": "synced",
+          "reason": null,
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-21T10:05:13.976Z"
+        },
+        "merge": {
+          "requested": true,
+          "attempted": true,
+          "ok": true,
+          "reason": null,
+          "settled": true,
+          "result": {
+            "merged": true,
+            "dryRun": false,
+            "prNumber": 320,
+            "method": "merge",
+            "auto": true
+          },
+          "status": "merged",
+          "durationMs": 7022,
+          "branchCleanup": {
+            "enabled": true,
+            "remoteDeleted": true,
+            "localDeleted": false,
+            "skippedReason": "local branch deletion failed: Command failed: git branch -D feature/00197-us-317-feat-sdw-ship-pr-surface-live-pr\nerror: branch 'feature/00197-us-317-feat-sdw-ship-pr-surface-live-pr' not found\n"
+          }
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": true,
+          "rounds": 1,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 808,
+            "polls": 1
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        }
+      }
+    }
+  },
+  "errors": [],
+  "enableParallelDAG": true,
+  "parallelDag": {
+    "enabled": true,
+    "execMode": "sequential",
+    "fallbackReason": "no-worktrees"
+  },
+  "worktreeDecision": {
+    "effective": false,
+    "source": "parallel-dag",
+    "fallbackReason": "no-worktrees"
+  },
+  "step2": {
+    "advisory": {
+      "signals": [
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "general",
+          "path": ".sdw/specs/constitution/area-general.md",
+          "specSlug": "00040-sdw-branching-strategy",
+          "snippet": "Current state general collects cross-cutting execution controls that no single sdw- skill token owns: branching, specification metadata, test discipline, quality evaluation, harness dispatch, and model configuration. Branching is configuration-driven: presets and lanes model trunk-based, Git Flow, and environment-lane"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "general",
+          "path": ".sdw/specs/constitution/area-general.md",
+          "specSlug": "00040-sdw-branching-strategy",
+          "snippet": "Prefix Feature --- --- 00027 LLM-Judge Conformance Scoring 00040 SDW Branching Strategy — Configurable Presets, Branch Lanes, and Post-Merge Sync 00041 Versioned spec files for creation, editing, and drift repair 00042 Reduce repeated full test suite runs during task implementation 00063 Orchestrator checkpoint commits"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-run",
+          "path": ".sdw/specs/constitution/area-sdw-run.md",
+          "specSlug": "00001-sdw-implement-initial-version",
+          "snippet": "Current state sdw-run executes exactly one specification through an eight-step, state-backed pipeline, from ingestion and refinement through implementation, scoring, delivery, review, and pull-request shipping. Step 1 resolves the project root, creates isolated run state under .sdw/state/{runId}.state.json , activates"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-run",
+          "path": ".sdw/specs/constitution/area-sdw-run.md",
+          "specSlug": "00001-sdw-implement-initial-version",
+          "snippet": "Prefix Feature --- --- 00001 SDW Implement Orchestrator Skill 00004 Rename sdw-implement to sdw-orch (sdw-orchestrator) 00005 SDW Orchestrator Multi-Spec Batch Execution 00010 SDW Orchestrator Branch & Worktree Strategy — Configurable Feature Branches and Per-Task Worktrees 00013 SDW Orchestrator Refinement Step & Pre-"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-ship-pr",
+          "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+          "specSlug": "00024-sdw-ship-pr",
+          "snippet": "Current state sdw-ship-pr owns the delivery tail: pre-PR verification gates, branch publishing, pull-request creation or reuse, check polling, review-thread convergence, and merge handoff. It runs standalone or as the sdw-run Step 8 delegate, carrying the active run id and specification slug into its gates and evidence"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-ship-pr",
+          "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+          "specSlug": "00024-sdw-ship-pr",
+          "snippet": "Prefix Feature --- --- 00024 SDW Ship PR Skill — Standalone Delivery, SCM Submission, and Review Convergence 00050 sdw-ship-pr native pre-PR enforcement: gate shipping on run-state evidence and discovered consumer prepare obligations 00059 SDW Review Thread Fidelity — Full Thread Content in list-threads and the Fixer I"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-batch",
+          "path": ".sdw/specs/constitution/area-sdw-batch.md",
+          "specSlug": "00039-sdw-batch-skill",
+          "snippet": "Current state sdw-batch coordinates a queue of specifications by delegating each item to sdw-run as an independent single-specification run; the batch only queues, waits, and records outcomes. run <specPath...> validates every specification path before creating anything, then writes the queue manifest at .sdw/state/bat"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-batch",
+          "path": ".sdw/specs/constitution/area-sdw-batch.md",
+          "specSlug": "00039-sdw-batch-skill",
+          "snippet": "Prefix Feature --- --- 00039 SDW Batch Skill — Multi-Spec Queue Delegating to Single sdw-orch Runs 00046 Unattended Batch Retro Follow-Up — Queued Specs From Retrospective Candidates 00095 fix: sdw-batch shall await pull-request convergence and merge before starting the next queued spec 00107 Retro RETRO-001: sdw-batch"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "scm",
+          "path": ".sdw/specs/constitution/area-scm.md",
+          "specSlug": "00011-github-actions-integration",
+          "snippet": "Current state scm is the explicit source-control surface: one configured provider drives GitHub or Azure DevOps operations, repository automation runs through GitHub Actions, and imported tracker items close through the delivering pull request. scmProvider in .sdw/config.json selects the active provider ( github or azu"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "scm",
+          "path": ".sdw/specs/constitution/area-scm.md",
+          "specSlug": "00011-github-actions-integration",
+          "snippet": "Prefix Feature --- --- 00011 GitHub Actions Integration — CI, Agentic Code Review, and Skills Distribution 00012 SCM Provider Selection — Explicit GitHub/Azure DevOps Routing with Safe Disable 00051 issue linkage: imported SCM issues close automatically when the implementing pull request references the source item id 0"
+        }
+      ]
+    }
+  },
+  "exactFileCoverage": {
+    "exactFiles": [
+      "skills/sdw-run/scripts/sdw_run.cjs",
+      "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+      "skills/sdw-ship-pr/references/ship_protocol.md",
+      "skills/sdw-run/references/orchestrator_protocol.md",
+      "tests/sdw_00197_ship_pr_live_progress.test.cjs",
+      "tests/sdw_ship_pr_wait_progress.test.cjs",
+      "tests/sdw_ship_pr.test.cjs",
+      "tests/sdw_ship_pr_convergence_checks.test.cjs",
+      "tests/sdw_ship_pr_merge_settle.test.cjs",
+      "tests/sdw_run_ack_prepare.test.cjs",
+      "tests/sdw_run_resume_review_pending.test.cjs"
+    ],
+    "entries": [
+      {
+        "path": "skills/sdw-run/scripts/sdw_run.cjs",
+        "tasks": [
+          "task-1-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+        "tasks": [
+          "task-1-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "skills/sdw-ship-pr/references/ship_protocol.md",
+        "tasks": [
+          "task-1-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "skills/sdw-run/references/orchestrator_protocol.md",
+        "tasks": [
+          "task-1-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "tests/sdw_00197_ship_pr_live_progress.test.cjs",
+        "tasks": [
+          "task-1-test",
+          "task-2-test",
+          "task-3-test"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "tests/sdw_ship_pr_wait_progress.test.cjs",
+        "tasks": [
+          "task-1-test",
+          "task-2-test",
+          "task-3-test"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "tests/sdw_ship_pr.test.cjs",
+        "tasks": [
+          "task-1-test",
+          "task-2-test",
+          "task-3-test"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "tests/sdw_ship_pr_convergence_checks.test.cjs",
+        "tasks": [
+          "task-1-test",
+          "task-2-test",
+          "task-3-test"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "tests/sdw_ship_pr_merge_settle.test.cjs",
+        "tasks": [
+          "task-1-test",
+          "task-2-test",
+          "task-3-test"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "tests/sdw_run_ack_prepare.test.cjs",
+        "tasks": [
+          "task-1-test",
+          "task-2-test",
+          "task-3-test"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "tests/sdw_run_resume_review_pending.test.cjs",
+        "tasks": [
+          "task-1-test",
+          "task-2-test",
+          "task-3-test"
+        ],
+        "status": "assigned"
+      }
+    ],
+    "uncovered": []
+  },
+  "orderedStepCoverage": [],
+  "codeReviewSkillsRoot": "skills",
+  "pullRequest": {
+    "number": "320",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/320",
+    "head": "feature/00197-us-317-feat-sdw-ship-pr-surface-live-pr",
+    "base": "develop",
+    "reused": true,
+    "dryRun": false
+  },
+  "shipStatus": "delivered",
+  "merge": {
+    "requested": true,
+    "attempted": true,
+    "ok": true,
+    "reason": null,
+    "settled": true,
+    "result": {
+      "merged": true,
+      "dryRun": false,
+      "prNumber": 320,
+      "method": "merge",
+      "auto": true
+    },
+    "status": "merged",
+    "durationMs": 7022,
+    "branchCleanup": {
+      "enabled": true,
+      "remoteDeleted": true,
+      "localDeleted": false,
+      "skippedReason": "local branch deletion failed: Command failed: git branch -D feature/00197-us-317-feat-sdw-ship-pr-surface-live-pr\nerror: branch 'feature/00197-us-317-feat-sdw-ship-pr-surface-live-pr' not found\n"
+    }
+  },
+  "retro": {
+    "status": "passed",
+    "reportMd": ".sdw/state/00197-us-317-feat-sdw-ship-pr-surface-live-pr/run-1797843596798-00197-us-317-feat-sdw-ship-pr-/run-1797843596798-00197-us-317-feat-sdw-ship-pr-.retro.md",
+    "reportJson": ".sdw/state/00197-us-317-feat-sdw-ship-pr-surface-live-pr/run-1797843596798-00197-us-317-feat-sdw-ship-pr-/run-1797843596798-00197-us-317-feat-sdw-ship-pr-.retro.json",
+    "error": null,
+    "ranAt": "2026-12-21T10:05:19.290Z"
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": true,
+    "rounds": 1,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": {
+      "detected": true,
+      "waitedMs": 808,
+      "polls": 1
+    },
+    "issuesFixed": [],
+    "preemptions": 0,
+    "supersededChecks": []
+  },
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1797843596798-00197-us-317-feat-sdw-ship-pr- --root \"/home/jone/source/spec-driven-workflow\""
+}

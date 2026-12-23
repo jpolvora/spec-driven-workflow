@@ -1,0 +1,15 @@
+- AC1: The system shall define a top-level `activeProfile` string property with default `"default"` in `.sdw/config.schema.json`, `skills/sdw-config/references/config.schema.json`, and `DEFAULT_SCHEMA`.
+- AC2: The system shall define a top-level `profiles` object property in all three schema copies with schema defaults for `default`, `opencode`, and `antigravity` plus `additionalProperties` accepting custom 9-role profile objects.
+- AC3: While the `default` profile preset is active without overrides, the system shall set all 9 roles (`orch`, `implement`, `test`, `judge`, `reviewer`, `fixer`, `ship`, `retro`, `refine`) to `"current"`.
+- AC4: While the `opencode` profile preset is active without overrides, the system shall resolve `orch` to `current`, `judge` to `opencode-go/subq-savant-1.4-free` (`high`), `refine` to `opencode-go/subq-savant-1.4-free` (`default`), and the remaining 6 roles to `opencode-go/beam-contributor` (`high`).
+- AC5: While the `antigravity` profile preset is active without overrides, the system shall resolve `orch` to `current` and resolve verified `gemini-helium-*` and `gemini-4-hydrogen-*` canonical models across the remaining 8 roles.
+- AC6: When `sdw-config init` or `sdw-config sync` runs, the system shall materialize `activeProfile` and the `default`, `opencode`, and `antigravity` entries under `profiles` from the schema defaults without overwriting existing operator values.
+- AC7: When `activeProfile` selects a profile present in `profiles` and `llmConfig.<role>` is absent, `null`, or `"current"`, the system shall return the model and effort configured in `profiles[activeProfile][role]` from `resolveLlmConfig()`.
+- AC8: When `llmConfig.<role>` specifies a non-`"current"` model override, the system shall prefer `llmConfig.<role>` over `profiles[activeProfile][role]` in `resolveLlmConfig()`.
+- AC9: If `activeProfile` is empty, non-string, or names a profile key absent from `profiles`, then the system shall fail `validateConfigSchema()` naming `activeProfile`.
+- AC10: If any profile in `profiles` contains an unknown role key, an empty model string, or an invalid `effort` value, then the system shall fail `validateConfigSchema()` naming `profiles.<profileName>.<role>`.
+- AC11: When `sdw-config check` validates canonical model names against a catalog, the system shall validate models from the active profile, explicit `llmConfig` overrides, and legacy model keys while skipping inactive profiles.
+- AC12: When `activeProfile` or `profiles` changes in `.sdw/config.json` during an active `sdw-run` session, the system shall apply the updated profile resolution on the next dispatch via `resolveDispatchConfig()`.
+- AC13: The system shall update `.sdw/config.json` with `activeProfile`, the `default`, `opencode`, and `antigravity` profiles, and baseline `"current"` `llmConfig` entries.
+- AC14: The system shall synchronize `sdw-config` docs, `GLOSSARY.md`, `README.md`, `FEATURES.md`, and `docs/index.html` with the `activeProfile` and `profiles` contract.
+- AC15: The system shall pass `node skills/sdw-rules/scripts/sdw_rules.cjs doctor` and `npm test` without modifying existing test assertions.

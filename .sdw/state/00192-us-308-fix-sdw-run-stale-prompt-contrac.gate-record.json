@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "gate": "test",
+  "status": "passed",
+  "runId": "run-1797616247916-00192-us-308-fix-sdw-run-stale",
+  "specSlug": "00192-us-308-fix-sdw-run-stale-prompt-contrac",
+  "treeHash": "8ed13ff5c35cf3420c3af520bc3fc9e22320d9e9c7e7127208cce19c880c7d7d",
+  "head": "3f3000c70f51bd03034305efe04c62a517f08e91",
+  "generatedAt": "2026-12-18T18:19:34.371Z",
+  "evidence": {
+    "scope": "affected",
+    "fallbackReason": "shared-delta",
+    "selected": [],
+    "total": 164,
+    "durationMs": 229120,
+    "selectorMs": 263
+  }
+}

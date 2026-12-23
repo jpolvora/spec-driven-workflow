@@ -1,0 +1,48 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3", "AC4", "AC5"],
+  "filesChanged": [
+    "skills/sdw-batch/scripts/batch_queue.cjs",
+    "skills/sdw-batch/scripts/sdw_batch.cjs"
+  ],
+  "tests": [
+    {
+      "name": "baseline focused sdw_batch before fix (TDD red)",
+      "status": "failed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_batch.test.cjs",
+      "result": "exit non-zero; 26 tests, 22 pass / 4 fail / 0 skipped (failures exactly 00146 AC1, AC1 adversarial, AC2, AC3)"
+    },
+    {
+      "name": "syntax check plus focused sdw_batch after fix",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --check skills/sdw-batch/scripts/batch_queue.cjs && node --check skills/sdw-batch/scripts/sdw_batch.cjs && node --test tests/sdw_batch.test.cjs",
+      "result": "exit 0; 26 tests, 26 pass / 0 fail (00146 AC1-AC5 all green)"
+    },
+    {
+      "name": "related batch test files first run after initial header-first render",
+      "status": "failed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_batch_awaiting_merge.test.cjs tests/sdw_batch_retro.test.cjs tests/sdw_batch_resume_reconcile.test.cjs tests/sdw_batch_turbo.test.cjs",
+      "result": "exit non-zero; 54 tests, 53 pass / 1 fail: sdw_batch_awaiting_merge AC7 status test finds the first awaiting_merge line, which the new header sentence displaced from the queue row carrying PR #122 OPEN; fixed by placing the state sentence after the table"
+    },
+    {
+      "name": "focused plus related batch test files after reorder",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_batch.test.cjs tests/sdw_batch_awaiting_merge.test.cjs tests/sdw_batch_retro.test.cjs tests/sdw_batch_resume_reconcile.test.cjs tests/sdw_batch_turbo.test.cjs",
+      "result": "exit 0; 80 tests, 80 pass / 0 fail"
+    },
+    {
+      "name": "manual formatStatus fixture check across manifest states",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node /tmp/opencode/check146.cjs",
+      "result": "exit 0; 8 cases (paused, in_progress, halted, completed, completed_with_errors, long-slug ellipsis, legacy no-index, none), mismatches=0, table pipe alignment verified"
+    },
+    {
+      "name": "full test suite before reporting",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; npm test",
+      "result": "exit 0; 1700 tests, 1699 pass / 0 fail / 1 skipped (baseline was 1695 pass / 4 fail / 1 skipped)"
+    }
+  ],
+  "summary": "Reworked formatStatus in batch_queue.cjs into an aligned #, Spec (40-char bounded, ellipsis past it), Status, Mode (mode:basis or -), PR (#n STATE via prNumberOf or -), Duration (humanized durationMs or -) table with a state sentence derived from manifest status plus the first non-completed item (paused at item N/total (slug: status) with the exact sdw-batch resume command, in progress, halted with error, completed, completed with errors), and reworked the sdw_batch.cjs status case so no manifest without an explicit id prints No batch running guidance with sdw-batch run <specPath...> to stdout and exits 0, while an explicit unknown --batch-id exits 1 naming that id; --json raw manifest output and read-only status behavior are unchanged (AC4/AC5 preserved). Invariants considered: producers are run/resume through createManifest/saveManifest/executeQueue/resumeBatch/applyRetroFollowUp checkpoints (all saveManifest sibling writers checked by grep, none modified and none added on the status path, so status stays a non-producer); consumers checked are the sdw_batch status caller (only formatStatus caller), printSummary and its retro follow-ups block (untouched, later AC8 owns unification), the awaiting_merge status test whose first awaiting_merge line must be the queue row carrying PR number and state (drove placing the state sentence after the table), and --json consumers (byte-identical). Ordering keys unchanged: loadManifest newest batch-*.json by mtime without an id, then manifest item order with array-position fallback when a legacy item lacks index, header keyed on the first item that is neither completed nor already_implemented (first failed item for halted). Legacy manifests need no migration and no new persisted fields: missing modeDecision, PR fields, durationMs, or runId render as - placeholders. Differential check: the 8-case manual fixture script over paused/in_progress/halted/completed/completed_with_errors/long-slug/legacy/none renders reported mismatches=0, and the sibling batch test files as corpus found exactly 1 first-line regression, fixed and re-verified at 80/80."
+}

@@ -1,0 +1,72 @@
+{
+  "taskId": "task-2-impl",
+  "status": "success",
+  "acIds": ["AC4", "AC5", "AC6"],
+  "filesChanged": [
+    "skills/sdw-run/scripts/implementation_runner.cjs",
+    "skills/sdw-run/templates/evidence-notes.md"
+  ],
+  "exactFileWaivers": [
+    {
+      "path": "skills/sdw-run/scripts/sdw_run.cjs",
+      "reason": "Consumer already accepts noChange/noChangeReason and exactFileWaivers; the AC6 source assertions (Step 3 coverage from orchestrator state, no evidenceData.exactFileCoverage) already hold. This task is documentation-only in the prompt producer; changing finish logic is out of scope and would alter coverage semantics."
+    },
+    {
+      "path": "skills/sdw-run/references/orchestrator_protocol.md",
+      "reason": "The noChange/noChangeReason evidence contract is already documented at line 184; the documented contract text did not change, only the generated prompt schema. Spec scope limits protocol edits to cases where that contract text changes."
+    },
+    {
+      "path": "skills/sdw-run/scripts/evidence_validator.cjs",
+      "reason": "Read-only audit input. It already reads turbo acEvidence; AC5 requires that behavior be retained unchanged, so no production edit is needed or permitted for this task."
+    },
+    {
+      "path": "skills/sdw-spec/scripts/validate_spec.cjs",
+      "reason": "Unrelated to AC4/AC5/AC6 (prompt evidence schema). No finish-read field or evidence contract lives here; editing it would be a drive-by change outside the assigned criteria."
+    }
+  ],
+  "tests": [
+    {
+      "name": "Baseline AC4/AC5/AC6 focused suite (pre-fix, red by design)",
+      "status": "failed",
+      "command": "node --test tests/sdw_run_evidence_schema.test.cjs",
+      "result": "exit 1; 10 pass / 2 fail before fix: AC4 noChange/noChangeReason guidance test and AC6 schema-completeness guard both missing noChange/noChangeReason. Expected red baseline."
+    },
+    {
+      "name": "AC4/AC5/AC6 evidence schema contract suite (post-fix)",
+      "status": "passed",
+      "command": "node --test tests/sdw_run_evidence_schema.test.cjs",
+      "result": "exit 0; 12 pass / 0 fail. AC4 noChange eligibility, host-only waiver exclusion, AC5 conditional acEvidence + deterministic non-turbo, AC6 source-derived completeness guard all green."
+    },
+    {
+      "name": "sdw-run implementation suite (AC2/AC3/AC4 end-to-end fixtures)",
+      "status": "passed",
+      "command": "node --test tests/sdw_run_implementation.test.cjs",
+      "result": "exit 0; 15 pass / 0 fail, including 00189 AC2 waiver acceptance, AC3 rejection paths, and AC4 prompt-documented no-change completion."
+    },
+    {
+      "name": "No-change finish adjacent suite",
+      "status": "passed",
+      "command": "node --test tests/sdw_run_no_change_finish.test.cjs",
+      "result": "exit 0; 28 pass / 0 fail. Existing no-change completion behavior retained."
+    },
+    {
+      "name": "Syntax check of changed producer",
+      "status": "passed",
+      "command": "node --check skills/sdw-run/scripts/implementation_runner.cjs",
+      "result": "exit 0; OK."
+    },
+    {
+      "name": "Prompt-template golden hash pins (adjacent suite)",
+      "status": "failed",
+      "command": "node --test tests/sdw_run_prompt_templates.test.cjs",
+      "result": "exit 1; 29 pass / 2 fail. Only the two byte-exact implementation-prompt hash pins changed (db2ef774... -> 452be176...) because documenting noChange/noChangeReason changes rendered prompt bytes. Expected pending host reconciliation in a dedicated commit (repo precedent bcc5b29). Test file was not edited."
+    },
+    {
+      "name": "spec-memo bootstrap (mandatory memory step)",
+      "status": "skipped",
+      "command": "memo bootstrap",
+      "result": "Skipped: memo is absent from PATH on this host (command -v memo returned nothing). Per prompt rule, a silent skip is not acceptable, so it is recorded here explicitly."
+    }
+  ],
+  "summary": "Documented the two remaining worker-actionable finish fields noChange/noChangeReason in the generated Evidence Schema by adding them to the evidenceExample JSON in implementation_runner.cjs and adding an eligibility bullet to evidence-notes.md, so a prompt-following worker can discover the honest no-work completion path; host-only Step 3 coverage waivers and turbo-only acEvidence rendering were left unchanged. Invariants considered: renderTaskPrompt is the sole schema-text producer (evidenceExample + evidence-notes template), cmdTaskFinish/validateEvidence are the sole consumers, the fixed field order/golden byte pins shift only as expected, and legacy alias/waiver forms stay valid. Sibling writers checked: no shared state file is written by this documentation-only change; the no-change and waiver finish consumers were exercised end to end and stayed green. Differential diff count is N/A (0 inference/mapping/parsing/classification logic changes)."
+}

@@ -1,0 +1,27 @@
+{
+  "taskId": "task-2-test",
+  "status": "success",
+  "acIds": ["AC4", "AC5", "AC6"],
+  "filesChanged": ["tests/sdw_site.test.cjs"],
+  "tests": [
+    {
+      "name": "syntax check of touched test file",
+      "status": "passed",
+      "command": "node --check tests/sdw_site.test.cjs",
+      "result": "exit 0; no syntax errors"
+    },
+    {
+      "name": "focused new AC4/AC5/AC6 tests",
+      "status": "passed",
+      "command": "node --test --test-name-pattern='00174 (AC4|AC5|AC6)' tests/sdw_site.test.cjs",
+      "result": "exit 0; 8 pass, 0 fail (exact unresolved markers per field, unknown/no-role marker, continued dispatch, catalog agnosticism lint, identity-block-only vendor/model, no AC/scope/evidence restatement)"
+    },
+    {
+      "name": "full touched test file (regression check)",
+      "status": "passed",
+      "command": "node --test tests/sdw_site.test.cjs",
+      "result": "exit 0; 55 pass, 0 fail, 0 skipped"
+    }
+  ],
+  "summary": "Added 8 tests to tests/sdw_site.test.cjs covering AC4 (exact named unresolved markers for role/model/effort/provider/harness, unknown/no-role brief, dispatch continues via prependRoleBrief), AC5 (catalog-body agnosticism lint over vendor/model/harness/command/capability tokens; vendor/model confined to rendered identity block), and AC6 (no acceptance-criteria, scope-fence, or evidence-contract restatement). All pass against task-1's renderer and catalog. Gap reported, not fixed: no prompt builder calls prependRoleBrief/renderRoleBriefBlock, so the brief is not yet injected into generated dispatch prompts (end-to-end wiring belongs to AC2/integration)."
+}

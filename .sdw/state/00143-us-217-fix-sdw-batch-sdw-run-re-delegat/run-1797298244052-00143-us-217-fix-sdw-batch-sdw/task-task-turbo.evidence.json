@@ -1,0 +1,66 @@
+{
+  "taskId": "task-turbo",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3", "AC4", "AC5"],
+  "filesChanged": [
+    "skills/sdw-batch/scripts/batch_queue.cjs",
+    "skills/sdw-run/scripts/sdw_run.cjs",
+    "skills/sdw-batch/references/batch_protocol.md",
+    "skills/sdw-run/SKILL.md",
+    "skills/sdw-run/references/orchestrator_protocol.md",
+    "tests/sdw_turbo_reentry_217.test.cjs",
+    "docs/index.html"
+  ],
+  "acEvidence": {
+    "AC1": "tests/sdw_turbo_reentry_217.test.cjs::AC1/AC5: sdw-batch resume delegates a failed turbo run via sdw-run resume and re-drives Step 8",
+    "AC2": "tests/sdw_turbo_reentry_217.test.cjs::AC2/AC3/AC5: sdw-run run --run-id <existing turbo run> neither regenerates the DAG nor dispatches the judge",
+    "AC3": "tests/sdw_turbo_reentry_217.test.cjs::AC2/AC3: a corrupted legacy turbo state (Step 3 completed, Step 5 awaiting) is repaired by the lock on re-entry",
+    "AC4": "tests/sdw_turbo_reentry_217.test.cjs::AC4: a failed full-mode run keeps the existing re-delegation (fresh run, recorded runId, never already_implemented)",
+    "AC5": "tests/sdw_turbo_reentry_217.test.cjs::AC1/AC5: sdw-batch resume delegates a failed turbo run via sdw-run resume and re-drives Step 8"
+  },
+  "tests": [
+    {
+      "name": "red check: new re-entry tests against HEAD production copies in isolated /tmp copy",
+      "status": "failed",
+      "command": "node --test /tmp/opencode/redcheck217/tests/sdw_turbo_reentry_217.test.cjs",
+      "result": "TAP summary: tests 4, pass 1, fail 3 (AC1 batch-resume and both AC2 re-entry tests fail pre-fix; AC4 preservation passes)"
+    },
+    {
+      "name": "new turbo re-entry regression tests",
+      "status": "passed",
+      "command": "node --test tests/sdw_turbo_reentry_217.test.cjs",
+      "result": "exit 0; tests 4, pass 4, fail 0 (Node v22.23.5, NODE_TEST_CONTEXT unset)"
+    },
+    {
+      "name": "focused existing turbo/batch suites",
+      "status": "passed",
+      "command": "node --test tests/sdw_run_turbo.test.cjs tests/sdw_batch_turbo.test.cjs tests/sdw_batch_resume_reconcile.test.cjs tests/sdw_batch.test.cjs",
+      "result": "exit 0; tests 46, pass 46, fail 0"
+    },
+    {
+      "name": "sdw-rules doctor",
+      "status": "passed",
+      "command": "node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "exit 0; 15 skills verified, 0 violations"
+    },
+    {
+      "name": "full suite before site island regeneration",
+      "status": "failed",
+      "command": "npm test",
+      "result": "exit 1; tests 1505, pass 1502, fail 2 (sdw_site freshness and skills-data island stale after the sdw-run SKILL.md edit), skipped 1; fixed by node scripts/build-site.cjs regeneration"
+    },
+    {
+      "name": "site tests plus new tests after island regeneration",
+      "status": "passed",
+      "command": "node --test tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs tests/sdw_turbo_reentry_217.test.cjs",
+      "result": "exit 0; tests 50, pass 49, skipped 1, fail 0"
+    },
+    {
+      "name": "full suite on final tree",
+      "status": "passed",
+      "command": "npm test",
+      "result": "exit 0; tests 1505, pass 1504, skipped 1, fail 0"
+    }
+  ],
+  "summary": "Batch now delegates a failed turbo run via sdw-run resume (failed full-mode runs keep the fresh-run re-delegation), and sdw-run keys Steps 3/5/7 turbo skips on the locked state.mode so re-entry never regenerates the DAG or dispatches a judge that score submit would refuse; docs and the regenerated site island were synced."
+}

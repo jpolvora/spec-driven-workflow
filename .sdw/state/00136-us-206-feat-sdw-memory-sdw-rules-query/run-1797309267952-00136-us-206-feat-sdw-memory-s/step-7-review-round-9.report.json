@@ -1,0 +1,49 @@
+{
+  "passed": true,
+  "blockingCount": 0,
+  "findings": [
+    {
+      "id": "CR-008",
+      "defectClass": "history redaction boundary shapes beyond agreed round-8 grammar: spaced second trailing >, bare \\u0020 internal separators, mixed whitespace/underscore separators, >-leading/interleaved and 4+ separator runs survive by design trade-off (info only)",
+      "file": "skills/sdw-memory/scripts/sdw_memory.cjs",
+      "line": 477,
+      "evidence": "Info only, not blocking per round-9 scope discipline (agreed boundary: separator runs length 1-3 of leading ':'/'=' with a single trailing '>', whitespace-run or single [_-] internal key separators, claimed lexicon). Exact leaked reproductions with sentinel SECR9LEAK98765, all idempotent: (1) spaced second trailing '>': 'password:> >\"SECR9LEAK98765\"' -> unchanged, 'password:> >[\"SECR9LEAK98765\"]' -> unchanged, 'password=> >\"SECR9LEAK98765\"' -> unchanged, 'Authorization:> >\"SECR9LEAK98765\"' -> unchanged (quoted/composite values only; bare values and contiguous ':>>'/'::=>>' redact, single spaced '>' redacts in all forms). 12/30 multi-gt probes leak, all in this spaced-second-> class. (2) Alphabet sweep over {':','=','>'} strings length 1-4 x keys password/Authorization/api_key x bare/quoted/array values: 876/1440 leak, ZERO in the fixer grammar ^[:=]{1,3}>*$ (all leaks are 4+ runs, >-leading, or >-interleaved inventions such as 'password>SEC...', 'password>=SEC...', 'password=>=SEC...', 'password::::SEC...', explicitly out of scope). (3) Bare \\u0020 as internal separator: 'api\\u0020key: SECR9LEAK98765' and 'api\\u0020\\u0020key: \"SECR9LEAK98765\"' survive verbatim in the bare layer, while the decoded JSON layer redacts ('{\"api\\u0020\\u0020key\":\"SECR9LEAK98765\"}' -> '{\"api\\u0020\\u0020key\":\"[redacted]\"}'); 'password\\u003a SECR9LEAK98765' likewise survives. (4) Mixed internal separators: 'api _key: SECR9LEAK98765', 'api\\t_key: SECR9LEAK98765', 'api_ key: SECR9LEAK98765', 'api-_key: SECR9LEAK98765' all survive verbatim. None of these is a whitespace run inside the claimed api+key phrase, a length 1-3 leading :/= run, or a single trailing '>' (incl. its spaced form), so none meets the round-9 blocking test; recorded so the boundary is explicit rather than rediscovered.",
+      "suggestedFix": "+ If the maintainer later widens the policy, the one-line generalizations are: HISTORY_SEPARATOR trailing part from \\s*>*\\s* to (?:\\s*>)*\\s* (covers spaced '>>'), and internal-separator class covering \\\\u0020 runs and mixed whitespace [_-] runs; otherwise record these shapes as the explicit out-of-scope boundary in memory_protocol.md or test comments and do not widen one invention at a time.",
+      "otherLocations": [
+        "skills/sdw-memory/scripts/sdw_memory.cjs:469",
+        "skills/sdw-memory/scripts/sdw_memory.cjs:553",
+        "skills/sdw-memory/scripts/sdw_memory.cjs:799",
+        "skills/sdw-memory/scripts/sdw_memory.cjs:915"
+      ],
+      "severity": "info"
+    },
+    {
+      "id": "CR-007",
+      "defectClass": "history redaction no-leak prose-parse artifact: JSON-note quoted values under unspaced multi-char separators lose JSON parseability, colon-mention prose loses first word (info only)",
+      "file": "skills/sdw-memory/scripts/sdw_memory.cjs",
+      "line": 915,
+      "evidence": "No sentinel leaks in this class (blocking requires a leaked sentinel), info only. Parseability guard failure, exact reproduction: input '{\"note\":\"password::\\\"SECR9LEAK98765\\\" end\"}' (valid JSON) -> '{\"note\":\"password:[redacted]\"[redacted]\\\\\" end\"}' (invalid JSON, sentinel absent, idempotent). Same shape for unspaced separators '::', ':=', '::=', '===', '=>', ':=:>', ':=:', ':==' with quoted values in the JSON-note layer for password and 'api  key' keys; bare and composite values in the same layer stay parseable, spaced separators (' ::= ', ' => ') stay parseable, and canonical single-char JSON pairs stay parseable ('{\"password\":\"SECR9LEAK98765\",\"user\":\"bob\"}' -> '{\"password\":\"[redacted]\",\"user\":\"bob\"}'). Counts in the round-9 sweep: 753 parse failures, all in the JSON-note quoted-value multi-char-separator shape (161 api/access-phrase + 592 separator-run cases), 0 of them leaking. Also unchanged: 'password: mention only here' -> 'password: [redacted] only here' (colon-mention prose loses its first word, no secret present). All other regression guards verified clean in the same probes: //authority ('https://user:SECR9LEAK98765@example.com/x' -> 'https://user:[redacted]@example.com/x'), KEY= uppercase ('PASSWORD=SECR9LEAK98765', 'API_KEY=[\"SECR9LEAK98765\"]' redact), bracketed keys ('[password]: ...', '[\"password\"]: \"...\"' redact), \\uXXXX keys ('{\"\\\\u0070assword\":\"SECR9LEAK98765\"}' -> '{\"\\\\u0070assword\":\"[redacted]\"}' parseable), backslash runs 8/9/15/16 before closing delimiters with same-line siblings preserved, balanced/unbalanced/multiline composites, and same-line siblings ('password::=[\"SECR9LEAK98765\"], user: bob' -> 'password::=[redacted], user: bob').",
+      "suggestedFix": "+ Optionally make the fallback/quoted passes skip already-encoded JSON string token interiors (or re-check parseability after the token pass) so unspaced multi-char separators inside JSON-note quoted values keep the outer JSON parseable; optionally leave colon-mention prose without a value shape untouched. No AC4 secret impact while no sentinel surfaces.",
+      "otherLocations": [
+        "skills/sdw-memory/scripts/sdw_memory.cjs:635",
+        "skills/sdw-memory/scripts/sdw_memory.cjs:912",
+        "skills/sdw-memory/scripts/sdw_memory.cjs:478"
+      ],
+      "severity": "info"
+    },
+    {
+      "id": "CR-004",
+      "defectClass": "history candidate cap ranked by path only, silent truncation on large state corpora (unchanged, info only)",
+      "file": "skills/sdw-memory/scripts/sdw_memory.cjs",
+      "line": 375,
+      "evidence": "Carryover from rounds 1-8, info severity, unchanged in current code: HISTORY_MAX_FILES=600 at line 375; history file ranking slices to the cap at line 948 after ranking candidates purely by query keywords in the relative path, with no truncation marker in sources. Slug/task-id queries rank well; content/touched-file queries can still miss relevant records silently on corpora over 600 files. Not worsened by the round-8 redactor change under review and carrying no secret-leak impact.",
+      "suggestedFix": "+ When files.length > HISTORY_MAX_FILES, surface the truncation (for example a 'history:truncated' source entry from queryMemory/consultMemory) and rank candidates by basename/slug/task tokens before the alphabetical fallback.",
+      "otherLocations": [
+        "skills/sdw-memory/scripts/sdw_memory.cjs:940",
+        "skills/sdw-memory/scripts/sdw_memory.cjs:948"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Round 9 fresh-context review (ceiling 10) of spec 00136: PASSED, 0 blocking, 3 info (CR-008 boundary, CR-007 no-leak parse/prose artifact, CR-004 cap carryover). CR-002 verdict per family, independently re-probed via redactHistorySecrets under Node v22.23.5 with NODE_TEST_CONTEXT unset, sentinel SECR9LEAK98765: (1) multi-whitespace spaced keys CLOSED: sweep of 16,336 cases (11 whitespace runs incl. 2sp/tab-tab/sp-tab-sp/3sp/VT/FF/NBSP x api/access phrase casing x 13 separators incl. '::='/'=>'/':=:>'/spaced forms x 7 value shapes x plain/quoted-key/bracketed/JSON-note/JSON-pair layers, plus newline/CRLF phrase forms) = 0 leaks, 0 idempotence failures; e.g. 'api  key: SECR9LEAK98765' -> 'api  key: [redacted]', 'api \\t key: \"SECR9LEAK98765\"' -> 'api \\t key: \"[redacted]\"', '{\"api  key\":\"SECR9LEAK98765\"}' -> '{\"api  key\":\"[redacted]\"}'. (2) separator runs length 1-3 with optional single trailing '>' (incl. spaced forms) CLOSED: sweep of 29,106 cases (every ':='/'=' run length 1-3, each with/without trailing '>', unspaced/spaced/tab-between/spaced-trailing-> forms x 7 keys incl. Authorization x 7 value shapes x plain/quoted-key/bracketed/JSON-note layers, plus JSON-pair forms) = 0 leaks, 0 idempotence failures; e.g. 'password::= SECR9LEAK98765', 'password=>\"SECR9LEAK98765\"', 'password:=:> SECR9LEAK98765', 'password : =:> SECR9LEAK98765', 'Authorization::=[\"SECR9LEAK98765\"]' all redact as one prefix. Alphabet sweep {':','=','>'} length<=4 (1,440 cases) confirms 0 leaks inside the agreed grammar ^[:=]{1,3}>*$; every leak there is a 4+ run, >-leading, or >-interleaved invention (info, CR-008). Regression guards: idempotence 0 failures across the 45,526-case main sweep; //authority, KEY= (incl. round-8 separators), bracketed keys, \\uXXXX keys, backslash runs with ending siblings, balanced/unbalanced/multiline composites, and same-line siblings all redact with siblings preserved and canonical JSON pairs parseable. Sole guard failure is parse-only with no leak (CR-007 info): JSON-note quoted values under unspaced multi-char separators (753 cases) mangle outer JSON parseability. CR-001/003/005/006 not regressed: focused suites pass. Tests: node --test sdw_memory_history_workflows + sdw_memory_constitution_query + sdw_memory_degradation_and_judge_fencing = 48/48 pass; sdw-rules doctor passes (15 skills, 0 violations). memo present on PATH (no memo skip). Read-only review: only this report file written."
+}

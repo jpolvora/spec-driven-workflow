@@ -1,0 +1,888 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1797136676701-00084-us-102-sdw-run-dag-targe",
+  "specSlug": "00084-us-102-sdw-run-dag-target-files-omit-sp",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00084-us-102-sdw-run-dag-target-files-omit-sp.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-13T04:37:57.682Z",
+  "updatedAt": "2026-12-13T05:20:44.710Z",
+  "baseCommit": "9f86fa2805770c44bab1bba74a95a074243744b1",
+  "refineMode": false,
+  "deliveryCommitCreated": true,
+  "branch": "feature/00084-us-102-sdw-run-dag-target-files-omit-sp",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00084-us-102-sdw-run-dag-target-files-omit-sp",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "skipped",
+    "reason": "pull request not observed as MERGED",
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-13T05:04:16.791Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": null,
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "83302d0992d747ffe522167d69882a0832e70d93",
+  "reviewCommit": "a948518bfc19c55ccabff7359ad5c797b7d30d99",
+  "score": 10,
+  "scoreIteration": 2,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-1-test",
+      "role": "test_author",
+      "title": "Author Tests for 00084-us-102-sdw-run-dag-target-files-omit-sp",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC1"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [],
+      "status": "pending",
+      "targetFiles": [],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for sdw-run: DAG target files omit spec-named production files and documentation files required by doc ACs.",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are authoring tests for the feature \"00084-us-102-sdw-run-dag-target-files-omit-sp\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall deliver requirements for remote work item #102: sdw-run: DAG target files omit spec-named production files and documentation files required by doc ACs\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for sdw-run: DAG target files omit spec-named production files and documentation files required by doc ACs.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+    },
+    {
+      "id": "task-1-impl",
+      "role": "implementation",
+      "title": "Implement 00084-us-102-sdw-run-dag-target-files-omit-sp",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC1"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "chatbots/responder.js",
+        "chatbots/prompt.js",
+        "chatbots/index.js"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for sdw-run: DAG target files omit spec-named production files and documentation files required by doc ACs.",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are implementing the feature \"00084-us-102-sdw-run-dag-target-files-omit-sp\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: The system shall deliver requirements for remote work item #102: sdw-run: DAG target files omit spec-named production files and documentation files required by doc ACs\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for sdw-run: DAG target files omit spec-named production files and documentation files required by doc ACs.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00084-us-102-sdw-run-dag-target-files-omit-sp/run-1797136676701-00084-us-102-sdw-run-dag-targe",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-13T04:37:57.684Z",
+      "completedAt": "2026-12-13T04:37:57.687Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-13T04:37:57.689Z",
+      "completedAt": "2026-12-13T04:37:57.696Z",
+      "output": {
+        "hasGaps": true,
+        "gaps": [
+          {
+            "dimension": "concurrency_and_ordering",
+            "question": "How should task execution ordering be scheduled?",
+            "options": [
+              "(Recommended) Execute sequentially by default, parallelizing only independent DAG tasks",
+              "Execute all tasks sequentially without parallelization",
+              "Execute all tasks concurrently with independent workers"
+            ],
+            "defaultChoice": "(Recommended) Execute sequentially by default, parallelizing only independent DAG tasks"
+          },
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "options": [
+              "(Recommended) Persist to .sdw/state/{runId}.state.json",
+              "Store ephemeral state in memory without writing to disk",
+              "Persist state to repo root .state.json"
+            ],
+            "defaultChoice": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "gapsResolved": [
+          {
+            "dimension": "concurrency_and_ordering",
+            "question": "How should task execution ordering be scheduled?",
+            "chosenOption": "(Recommended) Execute sequentially by default, parallelizing only independent DAG tasks"
+          },
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "chosenOption": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "blueprint": {
+          "targetFiles": [
+            "chatbots/responder.js",
+            "chatbots/prompt.js",
+            "chatbots/index.js"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for sdw-run: DAG target files omit spec-named production files and documentation files required by doc ACs.",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        }
+      },
+      "artifact": ".sdw/state/00084-us-102-sdw-run-dag-target-files-omit-sp/run-1797136676701-00084-us-102-sdw-run-dag-targe/00084-us-102-sdw-run-dag-target-files-omit-sp-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "completed",
+      "startedAt": "2026-12-13T04:37:57.697Z",
+      "completedAt": "2026-12-13T04:37:57.706Z",
+      "output": {
+        "complexity": {
+          "acCount": 1,
+          "touchpoints": [
+            "cli",
+            "state",
+            "vcs",
+            "pr",
+            "ui"
+          ],
+          "level": "low",
+          "isComplex": false
+        },
+        "execMode": "sequential",
+        "taskCount": 1,
+        "totalTasks": 2,
+        "levels": [
+          [
+            "task-1-test",
+            "task-1-impl"
+          ]
+        ],
+        "fileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [],
+          "overlappingPairs": []
+        },
+        "taskFileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ]
+          ],
+          "overlappingPairs": []
+        },
+        "tasks": [
+          {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "Author Tests for 00084-us-102-sdw-run-dag-target-files-omit-sp",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC1"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [],
+            "status": "pending",
+            "targetFiles": [],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for sdw-run: DAG target files omit spec-named production files and documentation files required by doc ACs.",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are authoring tests for the feature \"00084-us-102-sdw-run-dag-target-files-omit-sp\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall deliver requirements for remote work item #102: sdw-run: DAG target files omit spec-named production files and documentation files required by doc ACs\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for sdw-run: DAG target files omit spec-named production files and documentation files required by doc ACs.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+          },
+          {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "Implement 00084-us-102-sdw-run-dag-target-files-omit-sp",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC1"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "chatbots/responder.js",
+              "chatbots/prompt.js",
+              "chatbots/index.js"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for sdw-run: DAG target files omit spec-named production files and documentation files required by doc ACs.",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are implementing the feature \"00084-us-102-sdw-run-dag-target-files-omit-sp\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: The system shall deliver requirements for remote work item #102: sdw-run: DAG target files omit spec-named production files and documentation files required by doc ACs\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for sdw-run: DAG target files omit spec-named production files and documentation files required by doc ACs.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+          }
+        ]
+      },
+      "artifact": ".sdw/state/00084-us-102-sdw-run-dag-target-files-omit-sp/run-1797136676701-00084-us-102-sdw-run-dag-targe/00084-us-102-sdw-run-dag-target-files-omit-sp-step-3.md",
+      "tasks": [
+        {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "Author Tests for 00084-us-102-sdw-run-dag-target-files-omit-sp",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC1"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [],
+          "status": "pending",
+          "targetFiles": [],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for sdw-run: DAG target files omit spec-named production files and documentation files required by doc ACs.",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are authoring tests for the feature \"00084-us-102-sdw-run-dag-target-files-omit-sp\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall deliver requirements for remote work item #102: sdw-run: DAG target files omit spec-named production files and documentation files required by doc ACs\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for sdw-run: DAG target files omit spec-named production files and documentation files required by doc ACs.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        },
+        {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "Implement 00084-us-102-sdw-run-dag-target-files-omit-sp",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC1"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "chatbots/responder.js",
+            "chatbots/prompt.js",
+            "chatbots/index.js"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for sdw-run: DAG target files omit spec-named production files and documentation files required by doc ACs.",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are implementing the feature \"00084-us-102-sdw-run-dag-target-files-omit-sp\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: The system shall deliver requirements for remote work item #102: sdw-run: DAG target files omit spec-named production files and documentation files required by doc ACs\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for sdw-run: DAG target files omit spec-named production files and documentation files required by doc ACs.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-13T04:45:49.837Z",
+      "output": {
+        "tasks": {
+          "task-1-test": {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "Author Tests for 00084-us-102-sdw-run-dag-target-files-omit-sp",
+            "status": "completed",
+            "promptPath": ".sdw/state/00084-us-102-sdw-run-dag-target-files-omit-sp/run-1797136676701-00084-us-102-sdw-run-dag-targe/task-task-1-test.prompt.md",
+            "evidencePath": ".sdw/state/00084-us-102-sdw-run-dag-target-files-omit-sp/run-1797136676701-00084-us-102-sdw-run-dag-targe/task-task-1-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-13T04:37:57.712Z",
+            "harnessAdapter": "opencode",
+            "model": "current",
+            "effort": "low",
+            "commitSha": "720cf146effb6d04f2815dc4589225500e62a395",
+            "checkpointTag": "sdw-checkpoint-run-1797136676701-00084-us-102-sdw-run-dag-targe-task-1-test",
+            "filesChanged": [
+              "tests/sdw_dag_spec_named_target_files.test.cjs"
+            ],
+            "acIds": [
+              "AC1"
+            ],
+            "summary": "Authored failing tests in tests/sdw_dag_spec_named_target_files.test.cjs asserting DAG target files union heuristic/blueprint/fallback targets with spec-named production files (chatbots/evolutionService.js) and documentation files named by doc ACs (AGENTS.md, README.md), including segregated-mode and negative no-invented-docs/glob cases. No production code modified.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-13T04:40:42.816Z"
+          },
+          "task-1-impl": {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "Implement 00084-us-102-sdw-run-dag-target-files-omit-sp",
+            "status": "completed",
+            "promptPath": ".sdw/state/00084-us-102-sdw-run-dag-target-files-omit-sp/run-1797136676701-00084-us-102-sdw-run-dag-targe/task-task-1-impl.prompt.md",
+            "evidencePath": ".sdw/state/00084-us-102-sdw-run-dag-target-files-omit-sp/run-1797136676701-00084-us-102-sdw-run-dag-targe/task-task-1-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "sequence": 2,
+            "dispatchedAt": "2026-12-13T04:40:54.656Z",
+            "harnessAdapter": "opencode",
+            "model": "current",
+            "effort": "high",
+            "commitSha": "216d74a62a2247aa01a07bcf754ba3f7bd8fa163",
+            "checkpointTag": "sdw-checkpoint-run-1797136676701-00084-us-102-sdw-run-dag-targe-task-1-impl",
+            "filesChanged": [
+              "skills/sdw-run/scripts/dag_planner.cjs"
+            ],
+            "acIds": [
+              "AC1"
+            ],
+            "summary": "dag_planner now unions spec-named files into DAG target files in every resolution branch (blueprint, opts, fallback bucket, named fallback): slash paths named anywhere in the spec plus root-level .md documentation files named by an AC, deduplicated, globs excluded; segregated test-author tasks remain excluded via the existing test/production split.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-13T04:43:20.495Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 63464
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-1-test": {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "Author Tests for 00084-us-102-sdw-run-dag-target-files-omit-sp",
+          "status": "completed",
+          "promptPath": ".sdw/state/00084-us-102-sdw-run-dag-target-files-omit-sp/run-1797136676701-00084-us-102-sdw-run-dag-targe/task-task-1-test.prompt.md",
+          "evidencePath": ".sdw/state/00084-us-102-sdw-run-dag-target-files-omit-sp/run-1797136676701-00084-us-102-sdw-run-dag-targe/task-task-1-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-13T04:37:57.712Z",
+          "harnessAdapter": "opencode",
+          "model": "current",
+          "effort": "low",
+          "commitSha": "720cf146effb6d04f2815dc4589225500e62a395",
+          "checkpointTag": "sdw-checkpoint-run-1797136676701-00084-us-102-sdw-run-dag-targe-task-1-test",
+          "filesChanged": [
+            "tests/sdw_dag_spec_named_target_files.test.cjs"
+          ],
+          "acIds": [
+            "AC1"
+          ],
+          "summary": "Authored failing tests in tests/sdw_dag_spec_named_target_files.test.cjs asserting DAG target files union heuristic/blueprint/fallback targets with spec-named production files (chatbots/evolutionService.js) and documentation files named by doc ACs (AGENTS.md, README.md), including segregated-mode and negative no-invented-docs/glob cases. No production code modified.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-13T04:40:42.816Z"
+        },
+        "task-1-impl": {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "Implement 00084-us-102-sdw-run-dag-target-files-omit-sp",
+          "status": "completed",
+          "promptPath": ".sdw/state/00084-us-102-sdw-run-dag-target-files-omit-sp/run-1797136676701-00084-us-102-sdw-run-dag-targe/task-task-1-impl.prompt.md",
+          "evidencePath": ".sdw/state/00084-us-102-sdw-run-dag-target-files-omit-sp/run-1797136676701-00084-us-102-sdw-run-dag-targe/task-task-1-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "sequence": 2,
+          "dispatchedAt": "2026-12-13T04:40:54.656Z",
+          "harnessAdapter": "opencode",
+          "model": "current",
+          "effort": "high",
+          "commitSha": "216d74a62a2247aa01a07bcf754ba3f7bd8fa163",
+          "checkpointTag": "sdw-checkpoint-run-1797136676701-00084-us-102-sdw-run-dag-targe-task-1-impl",
+          "filesChanged": [
+            "skills/sdw-run/scripts/dag_planner.cjs"
+          ],
+          "acIds": [
+            "AC1"
+          ],
+          "summary": "dag_planner now unions spec-named files into DAG target files in every resolution branch (blueprint, opts, fallback bucket, named fallback): slash paths named anywhere in the spec plus root-level .md documentation files named by an AC, deduplicated, globs excluded; segregated test-author tasks remain excluded via the existing test/production split.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-13T04:43:20.495Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 63464
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "sequence": 2,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [],
+          "hashes": {}
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "completed",
+      "startedAt": "2026-12-13T04:45:49.896Z",
+      "completedAt": "2026-12-13T04:46:22.588Z",
+      "output": {
+        "score": 10,
+        "passed": true,
+        "minScore": 8,
+        "totalAcs": 1,
+        "verifiedCount": 1,
+        "failingCount": 0,
+        "verifiedAcs": [
+          {
+            "id": "AC1",
+            "text": "The system shall deliver requirements for remote work item #102: sdw-run: DAG target files omit spec-named production files and documentation files required by doc ACs",
+            "evidence": "skills/sdw-run/scripts/dag_planner.cjs:94-106 + skills/sdw-run/scripts/dag_planner.cjs:195-198; tests/sdw_dag_spec_named_target_files.test.cjs:119-249"
+          }
+        ],
+        "failingAcs": [],
+        "touchedFiles": [
+          "skills/sdw-run/scripts/dag_planner.cjs",
+          "tests/sdw_dag_spec_named_target_files.test.cjs"
+        ],
+        "evidenceLinks": {},
+        "judge": {
+          "mode": "submitted",
+          "criticity": "strict",
+          "model": "opencode-go/muse-spark-1.3-contributor",
+          "provider": null,
+          "effort": "high",
+          "apiEndpoint": null,
+          "reportedScore": 10,
+          "scoreMismatch": false,
+          "notes": "Diff unions spec-named slash paths plus root .md files from AC backticks into all DAG target paths (blueprint, fallback-bucket, pathless); 6 tests cover positive union, doc ACs, segregation, and negative no-invent/no-glob paths.",
+          "diffBytes": 9433,
+          "diffTruncated": false
+        },
+        "feedback": "Conformance score is 10/10 (meets or exceeds required threshold 8/10). 1/1 acceptance criteria judged verified against the diff.",
+        "verdict": {
+          "score": 10,
+          "verdicts": [
+            {
+              "id": "AC1",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/dag_planner.cjs:94-106 + skills/sdw-run/scripts/dag_planner.cjs:195-198; tests/sdw_dag_spec_named_target_files.test.cjs:119-249"
+            }
+          ],
+          "qualitativeFindings": {
+            "performance": "Negligible overhead: one pass over AC backticks with small regexes and Set dedupe; no I/O or repeated expensive calls.",
+            "quality": "Correct and sound: reuses specGrilling.extractTargetFiles for slash paths and adds only single-token root *.md named in AC backticks, with punctuation stripping and Set dedupe; union applied after all target-resolution branches so blueprint, fallback-bucket, and pathless plans all retain named files.",
+            "simplicity": "YAGNI compliant: single ~12-line plain helper plus 7-line union block, no new config, CLI, or abstractions; no adjacent refactors."
+          },
+          "notes": "Diff unions spec-named slash paths plus root .md files from AC backticks into all DAG target paths (blueprint, fallback-bucket, pathless); 6 tests cover positive union, doc ACs, segregation, and negative no-invent/no-glob paths."
+        },
+        "judgeResolution": "submitted",
+        "judgePromptPath": ".sdw/state/00084-us-102-sdw-run-dag-target-files-omit-sp/run-1797136676701-00084-us-102-sdw-run-dag-targe/step-5-judge.prompt.md",
+        "judgeVerdictPath": ".sdw/state/00084-us-102-sdw-run-dag-target-files-omit-sp/run-1797136676701-00084-us-102-sdw-run-dag-targe/step-5-judge.verdict.json",
+        "judgeAcIds": [
+          "AC1"
+        ],
+        "judgedAt": "2026-12-13T04:46:22.587Z"
+      },
+      "artifact": ".sdw/state/00084-us-102-sdw-run-dag-target-files-omit-sp/run-1797136676701-00084-us-102-sdw-run-dag-targe/00084-us-102-sdw-run-dag-target-files-omit-sp-step-5.md"
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-13T04:46:22.859Z",
+      "completedAt": "2026-12-13T04:46:23.027Z",
+      "output": {
+        "deliveryCommit": "83302d0992d747ffe522167d69882a0832e70d93",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": null,
+      "output": {
+        "passed": true,
+        "blockingCount": 0,
+        "findings": [
+          {
+            "id": "CR-001",
+            "defectClass": "whole-spec-text-union-fences-out-of-scope-and-nonexistent-paths",
+            "file": "skills/sdw-run/scripts/dag_planner.cjs",
+            "line": 96,
+            "evidence": "extractSpecNamedTargetFiles starts from specGrilling.extractTargetFiles(text), which scans the entire specification, including Evidence, Out of Scope, Assumptions, examples and fenced code blocks, and adds every slash-looking token with no existence check. The union at dag_planner.cjs:206-209 therefore grants fence permission for paths the specification never requires touching. Empirically, with a minimal blueprint (['skills/sdw-run/scripts/dag_planner.cjs']) and targetRoot at the repo: .sdw/specs/00084-us-102-sdw-run-dag-target-files-omit-sp.md fences 'chatbots/responder.js', 'chatbots/prompt.js', 'chatbots/index.js' (quoted only as foreign-repo evidence; none exist here); 00083 fences 'tests/test_x.js'; 00102 fences 'test/web-dashboard.test.mjs'; 00108 fences the fragment '.sdw/state/run-1797124825508-00100-us-130-sdw-run-step-8-ca.state.json#steps.8.output'. This is the over-inclusive mirror of the bucket guard at dag_planner.cjs:70-72, which refuses a plan when a named file does not exist. The spec's own suggested fix scopes the union to 'file paths explicitly named in the spec requirements/ACs'.",
+            "suggestedFix": "Optional (design is documented in orchestrator_protocol.md:148): restrict the production union to the Requirements/Acceptance Criteria sections and skip candidates that do not exist and are not declared under `New files`.\n-  const files = new Set(specGrilling.extractTargetFiles(text));\n+  const files = new Set(specGrilling.extractTargetFiles(requirementsAndAcsText(text)));",
+            "otherLocations": [
+              "skills/sdw-run/scripts/dag_planner.cjs:206-209",
+              "skills/sdw-run/references/orchestrator_protocol.md:148"
+            ],
+            "severity": "info"
+          },
+          {
+            "id": "CR-002",
+            "defectClass": "root-doc-fenced-on-contextual-mention-without-update-mandate",
+            "file": "skills/sdw-run/scripts/dag_planner.cjs",
+            "line": 104,
+            "evidence": "The doc-AC rule accepts an existing repo-root `*.md` file whenever a criterion names it and the preceding clause contains no negation word. It never checks that the criterion mandates an update, although the code comment and orchestrator_protocol.md:148 both say the file is planned because the criterion does not prohibit updating it. Against the committed corpus, .sdw/specs/00003-sdw-router-skill.md AC2 ('When a consumer project references the router from its `AGENTS.md` instructions, the system shall activate with a minimal context budget') adds AGENTS.md to the implementation fence although the criterion requires no edit to it. The negation guard itself works: 00042 AC5, 00043 AC4, 00044 AC4 and 00045 AC9 are all correctly skipped, so the round-2 CR-001 defect is fixed.",
+            "suggestedFix": "Optional: require an update verb (update, document, add, record, refresh, name) between the clause start and the token, mirroring the existing negation check in isProhibitedByClause.",
+            "otherLocations": [
+              "skills/sdw-run/scripts/dag_planner.cjs:114-117"
+            ],
+            "severity": "info"
+          },
+          {
+            "id": "CR-003",
+            "defectClass": "spec-named-union-inflates-production-budget-to-cap-refusal",
+            "file": "skills/sdw-run/scripts/dag_planner.cjs",
+            "line": 206,
+            "evidence": "The union runs before decomposition, so every spec-named path counts toward the spec 00097 five-unit cap (dag_planner.cjs:251-252, 262-284). Re-measured this round with a one-file blueprint: .sdw/specs/00070-rename-sdw-orch-to-sdw-run.md (14 ACs, complex), 00086-skill-evals.md (13 ACs) and 00087-repair-skill-eval-gate.md (9 ACs) now return refused=true reason=cap-exceeded and dispatch no task, where the old resolution (max(3, ceil(ACs/5), ceil(blueprintFiles/3)) = 3 units) planned them. At standard level the same union is not capped but is unbounded: 00106-us-142 raises a one-file blueprint to 23 implementation target files. The consequence is recorded in orchestrator_protocol.md:149 (round-2 CR-003, non-blocking), so this is a known, documented trade-off rather than an unmet acceptance criterion.",
+            "suggestedFix": "Optional follow-up outside this spec: exclude spec-named documentation files from the fileUnitCount production budget, or record the refusal reason in the split proposal so the author sees which named docs pushed it over the cap.",
+            "otherLocations": [
+              "skills/sdw-run/scripts/dag_planner.cjs:251-252",
+              "skills/sdw-run/scripts/dag_planner.cjs:262-284",
+              "skills/sdw-run/references/orchestrator_protocol.md:149"
+            ],
+            "severity": "info"
+          },
+          {
+            "id": "CR-004",
+            "defectClass": "test-coverage-gap-on-refusal-and-mention-only-doc",
+            "file": "tests/sdw_dag_spec_named_target_files.test.cjs",
+            "line": 181,
+            "evidence": "The 'ambiguous or placeholder doc token' test asserts only that the two tokens are absent; it omits the `assert.ok(!plan.refused)` guard every sibling test carries, so a future refusal in that path would pass silently. No test covers the CR-002 case either: a criterion that mentions an existing root doc without requiring an update (spec 00003 AC2 shape) should either add it deliberately or not, and the current suite does not pin the choice.",
+            "suggestedFix": "+  const plan = dagPlanner.generateDagPlan(content, {\n+    slug: SLUG,\n+    blueprint: { targetFiles: HEURISTIC_FILES.slice() },\n+    targetRoot: REPO_ROOT,\n+    segregateTests: false\n+  });\n+  assert.ok(!plan.refused);\n   const files = implTargetFiles(plan);",
+            "otherLocations": [
+              "tests/sdw_dag_spec_named_target_files.test.cjs:197"
+            ],
+            "severity": "info"
+          }
+        ],
+        "summary": "Round-2 fixes verified and correct. isProhibitedByClause (dag_planner.cjs:114-117) excludes root docs named inside prohibiting clauses: spec 00042 AC5, 00043 AC4, 00044 AC4 and 00045 AC9 all skip AGENTS.md, while the four legitimate doc ACs in 00003, 00050, 00070 and 00091 still add it; the added regression test at tests/sdw_dag_spec_named_target_files.test.cjs:197 passes. The documented union in orchestrator_protocol.md:148-149 matches the shipped code path and closes round-2 CR-002. Verification under pinned Node 22.23.5: new suite 8/8 pass; full `npm test` 1012 pass, 1 skipped, 0 fail; validate_spec.cjs --mode=authoring PASS (1 ACs); sdw-rules doctor PASS (15 skills, 0 violations); working tree clean, no unowned files touched. AC1 is satisfied: spec-named production paths and AC-named root documentation files now enter the Step 3 fence across the blueprint, explicit-target, fallback-bucket and pathless branches, and the test-author fence stays free of production and documentation files. No blocking findings. Four informational notes remain: the union also imports evidence/example/out-of-scope paths and nonexistent paths (CR-001), root docs can be fenced on a contextual mention alone (CR-002), the union inflates the production-file budget so three complex corpus specs now refuse with cap-exceeded and 00106 reaches 23 target files (CR-003, documented round-2 trade-off), and one test lacks the not-refused guard while the mention-only shape is untested (CR-004). Scope, style, and product guarantees hold: CommonJS, Node standard library only, no new dependency, no speculative abstraction, only the four delivery files plus spec/index changed.",
+        "codeReview": {
+          "mode": "subagent",
+          "round": 3,
+          "maxIterations": 5,
+          "status": "completed",
+          "rounds": [
+            {
+              "round": 1,
+              "report": {
+                "passed": false,
+                "blockingCount": 1,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "invented-target-file-from-ambiguous-doc-basename",
+                    "file": "skills/sdw-run/scripts/dag_planner.cjs",
+                    "line": 101,
+                    "evidence": "extractSpecNamedTargetFiles coerces every bare `.md` token found in an acceptance criterion into a root-relative target file with no existence check and no resolution against the real location of the file. The function is then unioned into defaultTargetFiles unconditionally (dag_planner.cjs:195-198), so impossible or duplicated paths enter the task file fence. Reproduced against committed specifications: `generateDagPlan` for `.sdw/specs/00041-us-20-versioned-spec-files-for-creation.md` yields impl targetFiles `..., 000NN-v01-slug.md, spec_standard.md`, where `000NN-v01-slug.md` is a template placeholder that exists nowhere and `spec_standard.md` duplicates the real `skills/sdw-spec/references/spec_standard.md` (that real path is already in the same fence). Same run for `.sdw/specs/00042-us-18-reduce-repeated-full-test-suite-r.md` yields `orchestrator_protocol.md` at repo root (real file is `skills/sdw-run/references/orchestrator_protocol.md`) plus `AGENTS.md`, although that AC states the rule shall NOT be duplicated in `AGENTS.md` ('shall document ... in the `orchestrator_protocol.md` Step 4 verification section and shall not duplicate it in `AGENTS.md`'). This re-introduces the invented-target defect class that spec 00069 and tests/sdw_dag_target_files.test.cjs exist to prevent, and a worker following the fence can create spurious root-level duplicates such as `SKILL.md` (see spec 00022 AC7, spec 00050 AC14) instead of editing the intended nested file. The new test file only asserts that named root docs are added (AGENTS.md, README.md); it never asserts that a non-existent or ambiguous basename is refused, so the regression is untested.",
+                    "suggestedFix": "-function extractSpecNamedTargetFiles(specContent) {\n+function extractSpecNamedTargetFiles(specContent, targetRoot) {\n   const text = String(specContent || '');\n   const files = new Set(specGrilling.extractTargetFiles(text));\n   for (const ac of parseAcceptanceCriteria(text)) {\n     for (const match of ac.text.matchAll(/`([^`\\n]+)`/g)) {\n       for (const token of match[1].trim().split(/\\s+/)) {\n         const candidate = token.replace(/^[(\\\"'`\\[]+/, '').replace(/[)\\\"'`\\],.;:]+$/, '');\n-        if (/^[A-Za-z0-9][A-Za-z0-9._-]*\\.md$/i.test(candidate)) files.add(candidate);\n+        // A bare `.md` name is ambiguous: it only names a root doc when that\n+        // doc exists. New docs still arrive through the `New files` declaration.\n+        if (/^[A-Za-z0-9][A-Za-z0-9._-]*\\.md$/i.test(candidate)\n+          && fs.existsSync(path.join(targetRoot, candidate))) files.add(candidate);\n       }\n     }\n   }\n   return [...files];\n }\n@@ generateDagPlan\n-  const specNamedFiles = extractSpecNamedTargetFiles(specContent || '');\n+  const specNamedFiles = extractSpecNamedTargetFiles(specContent || '', targetRoot);\n\nAdd to tests/sdw_dag_spec_named_target_files.test.cjs a negative case asserting a non-existent bare basename (e.g. `SKILL.md` in an AC while the real file is `skills/x/SKILL.md`) and a placeholder such as `000NN-v01-slug.md` are NOT added to targetFiles.",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/dag_planner.cjs:195",
+                      "tests/sdw_dag_spec_named_target_files.test.cjs:160"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-002",
+                    "defectClass": "missing-negative-test-for-ambiguous-doc-token",
+                    "file": "tests/sdw_dag_spec_named_target_files.test.cjs",
+                    "line": 160,
+                    "evidence": "The negative test is named 'no documentation AC invents no documentation targets' but it only covers the case where no `.md` token appears in any AC. It never exercises the case the production change actually introduces: a `.md` token appears in an AC but does not identify an existing root document (ambiguous basename or placeholder). Consequently the test suite passes while the planner emits non-existent root targets for real specifications (00041, 00042, 00022, 00050).",
+                    "suggestedFix": "+test('AC1 negative: an ambiguous or placeholder doc token is not planned as a root target', () => {\n+  const content = buildSpec([\n+    \"- AC1: The system shall add `fetchGroupParticipants` in `chatbots/evolutionService.js`.\",\n+    \"- AC2: The system shall enforce the `SKILL.md` budget and write `000NN-v01-slug.md` on versioning.\"\n+  ]);\n+  const plan = dagPlanner.generateDagPlan(content, {\n+    slug: SLUG,\n+    blueprint: { targetFiles: HEURISTIC_FILES.slice() },\n+    targetRoot: REPO_ROOT,\n+    segregateTests: false\n+  });\n+  const files = implTargetFiles(plan);\n+  assert.ok(!files.includes('SKILL.md'), 'ambiguous basename is not a root target');\n+  assert.ok(!files.includes('000NN-v01-slug.md'), 'placeholder is not a root target');\n+});",
+                    "otherLocations": [],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "Diff delivers the spec-named target-file union and the doc-AC documentation targets, with a focused new test file and passing full suite (1010 pass / 1 skipped). One blocking defect: the documentation-file heuristic accepts any bare `.md` token in an AC and adds it as a repo-root target without resolving it against the real file, so committed specs produce impossible targets (`000NN-v01-slug.md`, `spec_standard.md`, `orchestrator_protocol.md`, `SKILL.md`) and one AC that forbids touching `AGENTS.md` nevertheless fences it. Restrict bare `.md` candidates to existing root docs (or a proper path/existence resolution) and add the matching negative test. Spec status/index updates are consistent with Step 6; no other scope, style, or dependency issues found (CommonJS, Node standard library only)."
+              },
+              "reportFile": ".sdw/state/00084-us-102-sdw-run-dag-target-files-omit-sp/run-1797136676701-00084-us-102-sdw-run-dag-targe/step-7-review-round-1.report.json"
+            },
+            {
+              "round": 2,
+              "report": {
+                "passed": false,
+                "blockingCount": 2,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "doc-ac-target-accepted-without-doc-maintenance-mandate",
+                    "file": "skills/sdw-run/scripts/dag_planner.cjs",
+                    "line": 103,
+                    "evidence": "extractSpecNamedTargetFiles accepts any bare `.md` token in an acceptance criterion as a repo-root target as soon as the file exists; it never checks that the criterion mandates updating that file. The spec's own suggested fix is narrower: documentation files are planned 'when an AC mandates documentation'. Minimal repro with the real criterion text from .sdw/specs/00042-us-18-reduce-repeated-full-test-suite-r.md AC5 ('shall document ... in the `skills/sdw-run/references/orchestrator_protocol.md` Step 4 verification section and shall not duplicate it in `AGENTS.md`'), blueprint targetFiles ['skills/sdw-run/references/orchestrator_protocol.md']: generateDagPlan returns task-1 targetFiles ['skills/sdw-run/references/orchestrator_protocol.md','AGENTS.md']. The same spec's checklist line 40 ('Docs updated: `orchestrator_protocol.md` only, no duplicate in `AGENTS.md`') is contradicted, so the scope fence now authorizes editing a file the AC explicitly forbids. Against the committed corpus the same mechanism injects AGENTS.md into specs 00003, 00043, 00044, 00045 and 00050 and is indistinguishable from a legitimate doc requirement, so a worker following the fence can violate the AC unnoticed. Round 1 asked only for an existence check on the ambiguous basename; that check fixed the placeholder/nonexistent case (`SKILL.md`, `000NN-v01-slug.md`) but leaves the prohibition case open.",
+                    "suggestedFix": "-        // A bare `.md` name is ambiguous: it only names a root doc when that\n-        // doc exists. New docs still arrive through the `New files` declaration.\n-        if (/^[A-Za-z0-9][A-Za-z0-9._-]*\\.md$/i.test(candidate)\n-          && fs.existsSync(path.join(targetRoot, candidate))) files.add(candidate);\n+        // A bare `.md` name is ambiguous: it names a root doc only when that doc\n+        // exists and the clause mandates updating it. A prohibition such as\n+        // \"shall not duplicate it in `AGENTS.md`\" names the file to leave alone.\n+        if (/^[A-Za-z0-9][A-Za-z0-9._-]*\\.md$/i.test(candidate)\n+          && fs.existsSync(path.join(targetRoot, candidate))\n+          && !isProhibitedByClause(ac.text, match.index)) files.add(candidate);\n+\n+/** True when the clause ending at the token negates the edit (\"not ... `AGENTS.md`\"). */\n+function isProhibitedByClause(text, tokenIndex) {\n+  const clause = text.slice(Math.max(0, text.lastIndexOf(';', tokenIndex) + 1), tokenIndex);\n+  return /\\b(not|never|avoid|without|no)\\b/i.test(clause);\n+}\n\nAdd a regression test asserting the 00042 AC5 criterion yields no AGENTS.md target.",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/dag_planner.cjs:198",
+                      "skills/sdw-run/scripts/dag_planner.cjs:87-93",
+                      "tests/sdw_dag_spec_named_target_files.test.cjs:181"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-002",
+                    "defectClass": "undocumented-target-resolution-contract-change",
+                    "file": "skills/sdw-run/references/orchestrator_protocol.md",
+                    "line": 147,
+                    "evidence": "The reference states 'Resolution order: the Step 2 blueprint `targetFiles`, an explicit `targetFiles` option, the paths the specification names in backticks plus its `New files` declaration, then a known real-file bucket'. After this change the sources are unioned, not ordered: whatever source resolves first is still unioned with every backticked slash path in the whole specification (`specGrilling.extractTargetFiles`) and with existing root `.md` files named in an AC (dag_planner.cjs:195-201). The blueprint therefore no longer bounds the fence, and the new AC-named documentation behaviour appears in no reference at all. Repository rule AGENTS.md §7 requires references to stay current when behaviour changes, and this sentence is the documented Step 3 contract that agents and the orchestrator read. Verified by reading the shipped code path generateDagPlan -> extractSpecNamedTargetFiles.",
+                    "suggestedFix": "- - Resolution order: the Step 2 blueprint `targetFiles`, an explicit `targetFiles` option, the paths the specification names in backticks plus its `New files` declaration, then a known real-file bucket named by the skill it describes (`run`, `config`, `router`, `spec`).\n+ - Resolution order: the Step 2 blueprint `targetFiles`, an explicit `targetFiles` option, the paths the specification names in backticks plus its `New files` declaration, then a known real-file bucket named by the skill it describes (`run`, `config`, `router`, `spec`).\n+ - The resolved set is then unioned with every backticked path the specification text names and with a repo-root `*.md` file an acceptance criterion names and that already exists, so an explicitly named production or documentation file is never missing from the fence.",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/dag_planner.cjs:195-201"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-003",
+                    "defectClass": "documentation-union-inflates-unit-count-to-cap-refusal",
+                    "file": "skills/sdw-run/scripts/dag_planner.cjs",
+                    "line": 200,
+                    "evidence": "The union runs before the complexity decomposition, so documentation targets count as production files toward the spec 00097 cap of five execution units (dag_planner.cjs:254-276). With the real pipeline (blueprint = specGrilling.generateRefinementBlueprint, segregateTests: false) committed spec .sdw/specs/00070-rename-sdw-orch-to-sdw-run.md changes from plannable to refused: blueprint carries 16 paths, the union adds the four root docs its AC14 mandates (`AGENTS.md`, `README.md`, `FEATURES.md`, `GLOSSARY.md`), production files go 13 -> 17, units go ceil(13/3)=5 -> ceil(17/3)=6, and generateDagPlan returns refused=true reason=cap-exceeded 'tasks-needed=6 cap=5: decomposition exceeds the cap of five execution units; split the specification'. The other documented targets in that spec are legitimate, so the refusal is the interaction of an intended doc fix with an intended cap, not a code error, but Step 3 now hard-stops a specification it planned before this change and nothing in the spec or the reference records that consequence. Reproduction: node -e with generateRefinementBlueprint + generateDagPlan over that file.",
+                    "suggestedFix": "- (no code change required) Record the interaction in `orchestrator_protocol.md` Target-File Resolution: documentation targets join the same production-file budget, so a documentation-heavy specification can reach the five-unit cap and be refused with a split proposal.",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/dag_planner.cjs:243-244",
+                      "skills/sdw-run/scripts/dag_planner.cjs:252-277",
+                      "skills/sdw-run/references/orchestrator_protocol.md:147"
+                    ],
+                    "severity": "info"
+                  },
+                  {
+                    "id": "CR-004",
+                    "defectClass": "missing-negative-test-for-prohibited-doc-token",
+                    "file": "tests/sdw_dag_spec_named_target_files.test.cjs",
+                    "line": 181,
+                    "evidence": "The added negative test only proves that a nonexistent or placeholder basename is not fenced (`SKILL.md`, `000NN-v01-slug.md`). No test exercises an existing root doc named inside a prohibiting clause, which is exactly the case the heuristic now accepts and the only introduced failure mode that survives the round-1 fix. The suite is therefore green (1011 pass / 1 skipped under Node 22) while CR-001 reproduces. The documentation tests also never assert the negative side of the mandate rule (an AC that mentions an existing root doc without requiring an update must not add it), so the test name 'documentation files named by a doc AC' overstates what is verified.",
+                    "suggestedFix": "+test('AC1 negative: a prohibited root doc named by an AC is not fenced', () => {\n+  const content = buildSpec([\n+    '- AC1: The system shall add `fetchGroupParticipants` in `chatbots/evolutionService.js`.',\n+    '- AC2: The system shall document the rule in the `skills/sdw-run/references/orchestrator_protocol.md` section and shall not duplicate it in `AGENTS.md`.'\n+  ]);\n+  const plan = dagPlanner.generateDagPlan(content, {\n+    slug: SLUG,\n+    blueprint: { targetFiles: ['skills/sdw-run/references/orchestrator_protocol.md'] },\n+    targetRoot: REPO_ROOT,\n+    segregateTests: false\n+  });\n+  const files = implTargetFiles(plan);\n+  assert.ok(!files.includes('AGENTS.md'), 'prohibited root doc is not a target');\n+});",
+                    "otherLocations": [
+                      "tests/sdw_dag_spec_named_target_files.test.cjs:160"
+                    ],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "Round-1 fixes are in place and verified: the bare `.md` candidate is existence-checked (placeholders and nonexistent basenames no longer enter the fence) and the matching negative test exists; all 7 new tests pass, the full suite passes (1011 pass / 1 skipped under Node 22), and .sdw/specs/00084... validates (PASS) with spec status `implemented` matching index row `completed`. The change still ships two blocking defects. CR-001: AC-named documentation targets are accepted on file existence alone, so an AC that forbids touching a root doc ('shall not duplicate it in `AGENTS.md`', spec 00042 AC5, reproduced minimally) puts that doc in the task fence, contradicting the spec and the narrower 'when an AC mandates documentation' intent. CR-002: the documented Step 3 resolution order in orchestrator_protocol.md:147 was not updated, and the union plus the new doc-AC behaviour are undocumented contract changes (repo rule §7). Two non-blocking findings: the documentation union counts toward the five-unit cap and flips spec 00070 from plannable to `cap-exceeded` (production files 13 -> 17, units 5 -> 6), and the test suite has no negative coverage for a prohibited doc token or for a doc mention without an update mandate. Scope, style, and dependency rules hold (CommonJS, Node standard library only, no new dependency, no unrelated files touched)."
+              },
+              "reportFile": ".sdw/state/00084-us-102-sdw-run-dag-target-files-omit-sp/run-1797136676701-00084-us-102-sdw-run-dag-targe/step-7-review-round-2.report.json"
+            },
+            {
+              "round": 3,
+              "report": {
+                "passed": true,
+                "blockingCount": 0,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "whole-spec-text-union-fences-out-of-scope-and-nonexistent-paths",
+                    "file": "skills/sdw-run/scripts/dag_planner.cjs",
+                    "line": 96,
+                    "evidence": "extractSpecNamedTargetFiles starts from specGrilling.extractTargetFiles(text), which scans the entire specification, including Evidence, Out of Scope, Assumptions, examples and fenced code blocks, and adds every slash-looking token with no existence check. The union at dag_planner.cjs:206-209 therefore grants fence permission for paths the specification never requires touching. Empirically, with a minimal blueprint (['skills/sdw-run/scripts/dag_planner.cjs']) and targetRoot at the repo: .sdw/specs/00084-us-102-sdw-run-dag-target-files-omit-sp.md fences 'chatbots/responder.js', 'chatbots/prompt.js', 'chatbots/index.js' (quoted only as foreign-repo evidence; none exist here); 00083 fences 'tests/test_x.js'; 00102 fences 'test/web-dashboard.test.mjs'; 00108 fences the fragment '.sdw/state/run-1797124825508-00100-us-130-sdw-run-step-8-ca.state.json#steps.8.output'. This is the over-inclusive mirror of the bucket guard at dag_planner.cjs:70-72, which refuses a plan when a named file does not exist. The spec's own suggested fix scopes the union to 'file paths explicitly named in the spec requirements/ACs'.",
+                    "suggestedFix": "Optional (design is documented in orchestrator_protocol.md:148): restrict the production union to the Requirements/Acceptance Criteria sections and skip candidates that do not exist and are not declared under `New files`.\n-  const files = new Set(specGrilling.extractTargetFiles(text));\n+  const files = new Set(specGrilling.extractTargetFiles(requirementsAndAcsText(text)));",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/dag_planner.cjs:206-209",
+                      "skills/sdw-run/references/orchestrator_protocol.md:148"
+                    ],
+                    "severity": "info"
+                  },
+                  {
+                    "id": "CR-002",
+                    "defectClass": "root-doc-fenced-on-contextual-mention-without-update-mandate",
+                    "file": "skills/sdw-run/scripts/dag_planner.cjs",
+                    "line": 104,
+                    "evidence": "The doc-AC rule accepts an existing repo-root `*.md` file whenever a criterion names it and the preceding clause contains no negation word. It never checks that the criterion mandates an update, although the code comment and orchestrator_protocol.md:148 both say the file is planned because the criterion does not prohibit updating it. Against the committed corpus, .sdw/specs/00003-sdw-router-skill.md AC2 ('When a consumer project references the router from its `AGENTS.md` instructions, the system shall activate with a minimal context budget') adds AGENTS.md to the implementation fence although the criterion requires no edit to it. The negation guard itself works: 00042 AC5, 00043 AC4, 00044 AC4 and 00045 AC9 are all correctly skipped, so the round-2 CR-001 defect is fixed.",
+                    "suggestedFix": "Optional: require an update verb (update, document, add, record, refresh, name) between the clause start and the token, mirroring the existing negation check in isProhibitedByClause.",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/dag_planner.cjs:114-117"
+                    ],
+                    "severity": "info"
+                  },
+                  {
+                    "id": "CR-003",
+                    "defectClass": "spec-named-union-inflates-production-budget-to-cap-refusal",
+                    "file": "skills/sdw-run/scripts/dag_planner.cjs",
+                    "line": 206,
+                    "evidence": "The union runs before decomposition, so every spec-named path counts toward the spec 00097 five-unit cap (dag_planner.cjs:251-252, 262-284). Re-measured this round with a one-file blueprint: .sdw/specs/00070-rename-sdw-orch-to-sdw-run.md (14 ACs, complex), 00086-skill-evals.md (13 ACs) and 00087-repair-skill-eval-gate.md (9 ACs) now return refused=true reason=cap-exceeded and dispatch no task, where the old resolution (max(3, ceil(ACs/5), ceil(blueprintFiles/3)) = 3 units) planned them. At standard level the same union is not capped but is unbounded: 00106-us-142 raises a one-file blueprint to 23 implementation target files. The consequence is recorded in orchestrator_protocol.md:149 (round-2 CR-003, non-blocking), so this is a known, documented trade-off rather than an unmet acceptance criterion.",
+                    "suggestedFix": "Optional follow-up outside this spec: exclude spec-named documentation files from the fileUnitCount production budget, or record the refusal reason in the split proposal so the author sees which named docs pushed it over the cap.",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/dag_planner.cjs:251-252",
+                      "skills/sdw-run/scripts/dag_planner.cjs:262-284",
+                      "skills/sdw-run/references/orchestrator_protocol.md:149"
+                    ],
+                    "severity": "info"
+                  },
+                  {
+                    "id": "CR-004",
+                    "defectClass": "test-coverage-gap-on-refusal-and-mention-only-doc",
+                    "file": "tests/sdw_dag_spec_named_target_files.test.cjs",
+                    "line": 181,
+                    "evidence": "The 'ambiguous or placeholder doc token' test asserts only that the two tokens are absent; it omits the `assert.ok(!plan.refused)` guard every sibling test carries, so a future refusal in that path would pass silently. No test covers the CR-002 case either: a criterion that mentions an existing root doc without requiring an update (spec 00003 AC2 shape) should either add it deliberately or not, and the current suite does not pin the choice.",
+                    "suggestedFix": "+  const plan = dagPlanner.generateDagPlan(content, {\n+    slug: SLUG,\n+    blueprint: { targetFiles: HEURISTIC_FILES.slice() },\n+    targetRoot: REPO_ROOT,\n+    segregateTests: false\n+  });\n+  assert.ok(!plan.refused);\n   const files = implTargetFiles(plan);",
+                    "otherLocations": [
+                      "tests/sdw_dag_spec_named_target_files.test.cjs:197"
+                    ],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "Round-2 fixes verified and correct. isProhibitedByClause (dag_planner.cjs:114-117) excludes root docs named inside prohibiting clauses: spec 00042 AC5, 00043 AC4, 00044 AC4 and 00045 AC9 all skip AGENTS.md, while the four legitimate doc ACs in 00003, 00050, 00070 and 00091 still add it; the added regression test at tests/sdw_dag_spec_named_target_files.test.cjs:197 passes. The documented union in orchestrator_protocol.md:148-149 matches the shipped code path and closes round-2 CR-002. Verification under pinned Node 22.23.5: new suite 8/8 pass; full `npm test` 1012 pass, 1 skipped, 0 fail; validate_spec.cjs --mode=authoring PASS (1 ACs); sdw-rules doctor PASS (15 skills, 0 violations); working tree clean, no unowned files touched. AC1 is satisfied: spec-named production paths and AC-named root documentation files now enter the Step 3 fence across the blueprint, explicit-target, fallback-bucket and pathless branches, and the test-author fence stays free of production and documentation files. No blocking findings. Four informational notes remain: the union also imports evidence/example/out-of-scope paths and nonexistent paths (CR-001), root docs can be fenced on a contextual mention alone (CR-002), the union inflates the production-file budget so three complex corpus specs now refuse with cap-exceeded and 00106 reaches 23 target files (CR-003, documented round-2 trade-off), and one test lacks the not-refused guard while the mention-only shape is untested (CR-004). Scope, style, and product guarantees hold: CommonJS, Node standard library only, no new dependency, no speculative abstraction, only the four delivery files plus spec/index changed."
+              },
+              "reportFile": ".sdw/state/00084-us-102-sdw-run-dag-target-files-omit-sp/run-1797136676701-00084-us-102-sdw-run-dag-targe/step-7-review-round-3.report.json"
+            }
+          ],
+          "skillsRoot": "skills"
+        }
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-13T05:04:16.792Z",
+      "completedAt": "2026-12-13T05:04:16.803Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00084-us-102-sdw-run-dag-target-files-omit-sp): implement 00084-us-102-sdw-run-dag-target-files-omit-sp",
+        "specSlug": "00084-us-102-sdw-run-dag-target-files-omit-sp",
+        "head": "feature/00084-us-102-sdw-run-dag-target-files-omit-sp",
+        "base": "master",
+        "baseCommit": "9f86fa2805770c44bab1bba74a95a074243744b1",
+        "deliveryCommit": "83302d0992d747ffe522167d69882a0832e70d93",
+        "score": 10,
+        "completedAt": "2026-12-13T05:02:12.315Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "150",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/150",
+          "head": "feature/00084-us-102-sdw-run-dag-target-files-omit-sp",
+          "base": "develop",
+          "reused": false,
+          "dryRun": false
+        },
+        "shipStatus": "review_pending",
+        "pushedBranch": "feature/00084-us-102-sdw-run-dag-target-files-omit-sp",
+        "branchingSync": {
+          "status": "skipped",
+          "reason": "pull request not observed as MERGED",
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-13T05:04:16.791Z"
+        },
+        "merge": {
+          "requested": true,
+          "attempted": false,
+          "ok": null,
+          "reason": "review did not converge"
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": false,
+          "rounds": 3,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 6302,
+            "polls": 2
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        }
+      }
+    }
+  },
+  "errors": [],
+  "codeReviewSkillsRoot": "skills",
+  "pullRequest": {
+    "number": "150",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/150",
+    "head": "feature/00084-us-102-sdw-run-dag-target-files-omit-sp",
+    "base": "develop",
+    "reused": false,
+    "dryRun": false
+  },
+  "shipStatus": "review_pending",
+  "merge": {
+    "requested": true,
+    "attempted": false,
+    "ok": null,
+    "reason": "review did not converge"
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": false,
+    "rounds": 3,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": {
+      "detected": true,
+      "waitedMs": 6302,
+      "polls": 2
+    },
+    "issuesFixed": [],
+    "preemptions": 0,
+    "supersededChecks": []
+  },
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1797136676701-00084-us-102-sdw-run-dag-targe --root \"/home/jone/source/spec-driven-workflow\"",
+  "retro": {
+    "status": "passed",
+    "reportMd": ".sdw/state/00084-us-102-sdw-run-dag-target-files-omit-sp/run-1797136676701-00084-us-102-sdw-run-dag-targe/run-1797136676701-00084-us-102-sdw-run-dag-targe.retro.md",
+    "reportJson": ".sdw/state/00084-us-102-sdw-run-dag-target-files-omit-sp/run-1797136676701-00084-us-102-sdw-run-dag-targe/run-1797136676701-00084-us-102-sdw-run-dag-targe.retro.json",
+    "error": null,
+    "ranAt": "2026-12-13T05:20:44.578Z"
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3", "AC4"],
+  "filesChanged": [
+    "skills/sdw-batch/scripts/batch_queue.cjs",
+    "skills/sdw-batch/scripts/sdw_batch.cjs",
+    "skills/sdw-batch/SKILL.md",
+    "skills/sdw-batch/references/batch_protocol.md"
+  ],
+  "tests": [
+    {
+      "name": "TDD red: sdw_batch_awaiting_merge before fix",
+      "status": "failed",
+      "command": "export PATH=$HOME/.nvm/versions/node/v22.23.5/bin:$PATH && node --test tests/sdw_batch_awaiting_merge.test.cjs",
+      "result": "7 fail, 1 pass (expected TDD red before production changes)"
+    },
+    {
+      "name": "sdw_batch_awaiting_merge AC1-AC4 plus syntax check",
+      "status": "passed",
+      "command": "export PATH=$HOME/.nvm/versions/node/v22.23.5/bin:$PATH && node --check skills/sdw-batch/scripts/batch_queue.cjs && node --check skills/sdw-batch/scripts/sdw_batch.cjs && node --test tests/sdw_batch_awaiting_merge.test.cjs",
+      "result": "8 pass, 0 fail"
+    },
+    {
+      "name": "existing sdw_batch and sdw_batch_retro suites",
+      "status": "passed",
+      "command": "export PATH=$HOME/.nvm/versions/node/v22.23.5/bin:$PATH && node --test tests/sdw_batch.test.cjs tests/sdw_batch_retro.test.cjs",
+      "result": "36 pass, 0 fail"
+    },
+    {
+      "name": "sdw-rules doctor",
+      "status": "passed",
+      "command": "export PATH=$HOME/.nvm/versions/node/v22.23.5/bin:$PATH && node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "exit 0: 15 skills verified with 0 violations"
+    },
+    {
+      "name": "full test suite",
+      "status": "passed",
+      "command": "export PATH=$HOME/.nvm/versions/node/v22.23.5/bin:$PATH && npm test",
+      "result": "892 tests: 891 pass, 0 fail, 1 skipped"
+    }
+  ],
+  "summary": "With automation.autoMerge enabled, a completed run with an open pull request now records awaiting_merge, pauses the manifest with exit 1, and does not delegate the next spec; resume reconciles the observed pull-request state (MERGED clears without re-execution, then fast-forwards the work branch to the synchronized integration tip before delegating the next spec), while failing checks, blocking threads, a refused merge, a closed or unrecognized state, or a divergent work branch keep awaiting_merge naming the pull request and blocking reason. No test files or sdw_run.cjs were modified."
+}

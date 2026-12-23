@@ -1,0 +1,41 @@
+{
+  "passed": false,
+  "blockingCount": 1,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "unrequested-behavior-change-untested",
+      "file": "skills/sdw-spec/scripts/providers/github.cjs",
+      "line": 419,
+      "evidence": "The diff also rewrote isPullRequestMerged() to read `gh api repos/:owner/:repo/pulls/<n>` and return `data.merged === true`, falling back to `gh pr view --json state`. Spec 00121 scopes the change to PR-body writes ('switch GitHub updatePullRequest body writes ... keep title/other fields behavior unchanged'), and the Retro defect is specific to the `repository.pullRequest.projectCards` field in the updatePullRequest GraphQL mutation; the read query behind `gh pr view --json state` is unaffected and works today. So this is an unrequested behavior change on the merge-observation gate that the orchestrator relies on ('an accepted merge command is not proof of a merge'), it ships with no test in the new spec-00121 suite (no provider-level test covers either the REST branch or the fallback), and its failures are swallowed by two bare `catch {}` blocks, so a wrong answer is indistinguishable from a genuine error. Behavior appears semantically equivalent (verified: `gh api repos/:owner/:repo/pulls/161 --jq .merged` returns `true` for a merged PR), which is why this is a scope/coverage defect rather than a correctness one.",
+      "suggestedFix": "-    // REST first (same GraphQL-avoidance as updatePullRequest); fall back to\n-    // the pr view state read when REST yields no usable JSON answer.\n-    try {\n-      const out = String(this.executor(`gh api repos/:owner/:repo/pulls/${prIdentifier}`) || '').trim();\n-      if (out) {\n-        try {\n-          const data = JSON.parse(out);\n-          if (data && typeof data === 'object') {\n-            return data.merged === true;\n-          }\n-        } catch (parseErr) {}\n-      }\n-    } catch (e) {}\n     try {\n       const state = String(this.executor(`gh pr view ${prIdentifier} --json state --jq .state`) || '').trim();",
+      "otherLocations": [],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "test-double-overbroad-matcher",
+      "file": "tests/sdw_ship_pr.test.cjs",
+      "line": 810,
+      "evidence": "The reused-PR fakes were widened from `if (cmd.includes('gh pr view 77 --json body'))` to `if (cmd.includes('gh pr view 77'))`. The fake now answers any `gh pr view <n>` call with a body-only object (`{ body: 'Initial PR Body' }`), so an accidental selector change (e.g. `--json state` for merge observation) or an extra read would be served plausible JSON and stay green. The same widening exists for the other three reused-PR fakes (PR 88, PR 91).",
+      "suggestedFix": "-    if (cmd.includes('gh pr view 77')) {\n+    if (cmd.includes('gh pr view 77 --json body')) {",
+      "otherLocations": [
+        "tests/sdw_ship_pr.test.cjs:2057",
+        "tests/sdw_ship_pr.test.cjs:2169",
+        "tests/sdw_ship_pr.test.cjs:2700"
+      ],
+      "severity": "info"
+    },
+    {
+      "id": "CR-003",
+      "defectClass": "speculative-test-scaffolding",
+      "file": "tests/sdw_github_pr_update_rest.test.cjs",
+      "line": 23,
+      "evidence": "readPatchPayload() carries a fallback branch that parses inline `-f/--field/--raw-field body=... title=...` payloads. Production always writes the payload to a `--input` JSON file and never emits field flags, so this branch is unreachable in every test in the file (YAGNI in test code; it also silently yields `{}` for an unrecognized command shape instead of failing).",
+      "suggestedFix": "-  // Fallback shape: inline -f/--field body=... (single-line values only).\n-  const payload = {};\n-  for (const m of cmd.matchAll(/(?:-f|--field|--raw-field)\\s+\"?(body|title)=([^\"\\s]+)\"?/g)) {\n-    payload[m[1]] = m[2];\n-  }\n-  return payload;\n+  assert.fail(`expected a gh api --input JSON payload, got: ${cmd}`);",
+      "otherLocations": [],
+      "severity": "info"
+    }
+  ],
+  "summary": "Core change is sound: updatePullRequest now PATCHes repos/:owner/:repo/pulls/<n> with a JSON --input payload, dry-run still short-circuits before any CLI call, prNumber validation stays ahead of the executor, temp-file cleanup is preserved in finally, and error wrapping still surfaces genuine REST failures. `:owner/:repo` placeholders are supported by the pinned gh 2.46 (verified read-only) and match the other gh api calls in the same provider. The new spec-00121 suite covers append/replace/title-only payloads, repeated-append idempotence, special characters, empty legacy body, loud failure, failure-after-success, missing prNumber, and dry-run; tests/sdw_github_pr_update_rest.test.cjs (10 tests), tests/sdw_ship_pr.test.cjs (80 tests), the full suite (1300 pass, 1 skip) and `validate_spec.cjs --mode=authoring` all pass on Node 22. One blocking finding: the same commit also rewrote isPullRequestMerged() to a REST-first read that the specification did not request, is not covered by any test, and hides errors behind bare catches; two informational test-hygiene findings follow. Only the reviewer report file was written."
+}

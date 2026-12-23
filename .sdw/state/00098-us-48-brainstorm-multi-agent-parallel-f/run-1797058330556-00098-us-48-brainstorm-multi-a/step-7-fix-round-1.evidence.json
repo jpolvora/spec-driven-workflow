@@ -1,0 +1,78 @@
+{
+  "runId": "run-1797058330556-00098-us-48-brainstorm-multi-a",
+  "specSlug": "00098-us-48-brainstorm-multi-agent-parallel-f",
+  "round": 1,
+  "role": "review_fixer",
+  "status": "success",
+  "findingsAddressed": [
+    {
+      "id": "CR-001",
+      "rule": "dry-run-plan-suppressed-on-refusal",
+      "severity": "warning",
+      "blocking": true,
+      "status": "fixed",
+      "summary": "In cmdSandbox promote loop (skills/sdw-run/scripts/sdw_run.cjs), a refused/ineligible run under --dry-run now prints a Dry-run promotion plan line stating refused + reason (plus the stderr reason), prints its refused/pending-eval outcome line, sets dryRunFailed, and continues to the next given run instead of marking later runs not-attempted and returning. Eligible runs still print their full plan via promoteSandbox. Nothing is merged in dry-run. The sequence returns 1 if any given run was refused, 0 otherwise. Real (non-dry-run) mode keeps stop-on-first-failure semantics unchanged (refused outcome, not-attempted for later runs, non-zero exit, earlier promotions kept). orchestrator_protocol.md multi-promote bullet now states the --dry-run exception to the stop rule. Added regression test: paused run A then eligible run B with --dry-run asserts a plan header for both runs, a refused outcome with feature branch for A, a dry-run outcome for B, the refusal reason, no not-attempted lines, non-zero exit, and no mutation (workspace snapshot, metadata, clone HEAD/porcelain, no feature/sandbox branches, no gate/judge/review runs)."
+    },
+    {
+      "id": "CR-002",
+      "rule": "stale-promote-usage-text",
+      "severity": "info",
+      "status": "fixed",
+      "summary": "Updated sandbox promote help/usage strings in skills/sdw-run/scripts/sdw_run.cjs: unknown-action usage now shows repeatable --run-id and --run-ids <id1,id2>; showHelp sandbox promote line now reads (--run-id/--run-ids for multi-promote, --dry-run for plan only); the --run-id option line notes repeatable for sandbox promote and a new --run-ids option line was added."
+    }
+  ],
+  "filesChanged": [
+    "skills/sdw-run/scripts/sdw_run.cjs",
+    "skills/sdw-run/references/orchestrator_protocol.md",
+    "tests/sdw_sandbox.test.cjs"
+  ],
+  "modifiedFiles": [
+    "skills/sdw-run/scripts/sdw_run.cjs",
+    "skills/sdw-run/references/orchestrator_protocol.md",
+    "tests/sdw_sandbox.test.cjs"
+  ],
+  "verification": {
+    "passed": true,
+    "tests": [
+      {
+        "name": "node --check touched .cjs files",
+        "status": "passed",
+        "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; node --check skills/sdw-run/scripts/sdw_run.cjs && node --check tests/sdw_sandbox.test.cjs && node --check skills/sdw-run/scripts/sandbox.cjs",
+        "result": "exit 0 for all three (sandbox.cjs untouched, included as sanity check)"
+      },
+      {
+        "name": "00098 focused tests",
+        "status": "passed",
+        "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; node --test --test-name-pattern \"00098\" tests/sdw_sandbox.test.cjs",
+        "result": "exit 0, 18 pass / 0 fail (includes new CR-001 regression test)"
+      },
+      {
+        "name": "full sandbox test file",
+        "status": "passed",
+        "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; node --test tests/sdw_sandbox.test.cjs",
+        "result": "exit 0, 81 pass / 0 fail"
+      },
+      {
+        "name": "full suite",
+        "status": "passed",
+        "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; npm test",
+        "result": "exit 0, 953 pass / 0 fail / 1 skipped of 954"
+      },
+      {
+        "name": "help output sanity",
+        "status": "passed",
+        "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; node skills/sdw-run/scripts/sdw_run.cjs help",
+        "result": "sandbox promote line shows --run-id/--run-ids for multi-promote; --run-id line notes repeatable; --run-ids option line present"
+      }
+    ]
+  },
+  "tests": [
+    {
+      "name": "00098 CR-001: --dry-run with a refused first run prints a plan/outcome for every given run, merges nothing, and exits non-zero",
+      "status": "passed",
+      "result": "paused run A + eligible run B under --dry-run: 2 Dry-run promotion plan headers, refused outcome for A with reason, dry-run outcome for B, 0 not-attempted, non-zero exit, no mutation"
+    }
+  ],
+  "summary": "CR-001 fixed in the sdw_run.cjs multi-promote catch: dry-run no longer stops at a refused run, prints a refused plan/outcome with reason per refused given run, still attempts every later given run for its plan, merges nothing, and exits non-zero if any run was refused; real mode stop-on-first-failure unchanged. CR-002 fixed by updating the sandbox promote usage/help strings to mention repeated --run-id and --run-ids. sandbox.cjs untouched (smallest fix is in the CLI loop). No commit made and fix-finish not run, per brief.",
+  "blockers": []
+}

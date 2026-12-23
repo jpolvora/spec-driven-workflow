@@ -1,0 +1,20 @@
+{
+  "passed": true,
+  "blockingCount": 0,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "dangling-instruction-reference",
+      "file": "skills/sdw-run/scripts/worker_environment.cjs",
+      "line": 13,
+      "evidence": "The shared block says: \"If `memo` is absent (missing or not on PATH), record a skip for the memo step instead of silently skipping it\". That sentence references a \"memo step\", but the task/test prompts rendered by implementation_runner.cjs and the judge prompt rendered by score_evaluator.cjs contain no memo or memory step at all (grep for memo/memory/traps in those two producers returns nothing). In those envelopes the clause points at a step that does not exist, so a worker can either invent an unrequested memory step or silently treat the sentence as inapplicable, which is close to the silent-skip behaviour RETRO-104 wanted to eliminate. The reviewer/fixer prompts do carry an sdw-memory section, so the wording only fits their case.",
+      "suggestedFix": "- '- If `memo` is absent (missing or not on PATH), record a skip for the memo step instead of silently skipping it; a silent skip is never acceptable.'\n+ '- If your instructions require `memo` recall and the CLI is absent (missing or not on PATH), record that skip explicitly instead of silently skipping it; a silent skip is never acceptable.'",
+      "otherLocations": [
+        "skills/sdw-run/scripts/implementation_runner.cjs:90",
+        "skills/sdw-run/scripts/score_evaluator.cjs:322"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Reviewed the cumulative delivery for spec 00122 (worker_environment.cjs shared block, wiring into renderTaskPrompt/buildReviewerPrompt/buildFixerPrompt/buildJudgePrompt, orchestrator_protocol.md dispatch contract, and tests). All four producers emit the block with the three required clauses; the protocol lists the new section and documents the contract; the new regression test asserts the block per producer plus the protocol section. Verified under repo-pinned Node 22: focused test tests/sdw_worker_environment.test.cjs passes 6/6, sdw-rules doctor passes (15 skills, 0 violations), and the full npm test suite passes (1224 pass, 1 pre-existing skip, 0 fail). Spec/index status writes match the sdw-run Step 6 scripted transitions. No blocking findings; one informational wording nit about the memo clause referencing a memo step that task/judge prompts do not define."
+}

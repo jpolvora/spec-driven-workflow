@@ -1,0 +1,19 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3", "AC4", "AC5"],
+  "filesChanged": ["tests/sdw_harness_adapters.test.cjs"],
+  "tests": [
+    {
+      "name": "node --test tests/sdw_harness_adapters.test.cjs: 19 tests, 14 pass, 5 fail as expected pre-implementation (00091 AC1, AC2, AC4, AC5 and the updated AC10 adapter-enum test fail because dsh is not yet accepted/detected/dispatched; 00091 AC3 no-fallback guard passes)",
+      "status": "failed",
+      "command": "node --test tests/sdw_harness_adapters.test.cjs"
+    },
+    {
+      "name": "npm test: 777 tests, 771 pass, 6 fail (the 5 expected harness failures above plus 1 unrelated failure in 00047 AC2 sdw_retro zstd transcript test; this task touched only tests/sdw_harness_adapters.test.cjs)",
+      "status": "failed",
+      "command": "npm test"
+    }
+  ],
+  "summary": "Added failing 00091 AC1-AC5 tests for the dsh adapter (schema validation and both schema copies, DSH_USER_AGENT_SUFFIX auto-detection, no ~/.dsh filesystem fallback, dsh headless cli envelope with shared prompt text, and model/effort recorded without a model CLI flag) and updated stale adapter-enum assertions in the same file to include dsh order-agnostically. No production code was modified."
+}

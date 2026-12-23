@@ -1,0 +1,58 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": ["AC1", "AC2"],
+  "filesChanged": ["tests/sdw_00162_dag_max_units.test.cjs"],
+  "tests": [
+    {
+      "name": "AC1: dag absent makes a 9-AC/16-file complex spec refuse at the exact default cap 5",
+      "file": "tests/sdw_00162_dag_max_units.test.cjs",
+      "status": "passed",
+      "command": "node --test tests/sdw_00162_dag_max_units.test.cjs",
+      "result": "exit 1 overall (7 tests: 4 passed, 3 failed); this case passed: refusal cap=5, tasks-needed=6, two-spec split proposal"
+    },
+    {
+      "name": "AC1: dag absent chunks a 13-AC/6-file complex spec into at most 5 ACs and 3 files per unit",
+      "file": "tests/sdw_00162_dag_max_units.test.cjs",
+      "status": "passed",
+      "command": "node --test tests/sdw_00162_dag_max_units.test.cjs",
+      "result": "exit 1 overall (7 tests: 4 passed, 3 failed); this case passed: exact AC chunks [5,5,3], file chunks [3,2,1]"
+    },
+    {
+      "name": "AC1: dag absent keeps the 3-unit floor when production files are zero (degenerate input)",
+      "file": "tests/sdw_00162_dag_max_units.test.cjs",
+      "status": "passed",
+      "command": "node --test tests/sdw_00162_dag_max_units.test.cjs",
+      "result": "exit 1 overall (7 tests: 4 passed, 3 failed); this case passed: 3 units, AC chunks [5,5,1], file chunks [0,0,0]"
+    },
+    {
+      "name": "AC2: dag.maxUnits 8 decomposes a spec needing 6 units instead of refusing",
+      "file": "tests/sdw_00162_dag_max_units.test.cjs",
+      "status": "failed",
+      "command": "node --test tests/sdw_00162_dag_max_units.test.cjs",
+      "result": "TDD red: exit 1; planner still refuses at hardcoded cap=5 instead of decomposing 6 units under dag.maxUnits 8"
+    },
+    {
+      "name": "AC2: with dag.maxUnits 6 a 7-unit spec still refuses and names the configured cap 6",
+      "file": "tests/sdw_00162_dag_max_units.test.cjs",
+      "status": "failed",
+      "command": "node --test tests/sdw_00162_dag_max_units.test.cjs",
+      "result": "TDD red: exit 1; recorded cap is 5, expected configured cap 6 (5 !== 6)"
+    },
+    {
+      "name": "AC2: repeated planning reflects the current configured cap (refuse at 5, decompose at 8, refuse at 5)",
+      "file": "tests/sdw_00162_dag_max_units.test.cjs",
+      "status": "failed",
+      "command": "node --test tests/sdw_00162_dag_max_units.test.cjs",
+      "result": "TDD red: exit 1; raising dag.maxUnits to 8 does not make the same spec decompose on the next attempt"
+    },
+    {
+      "name": "AC2: sdw_run.cjs passes the resolved config into generateDagPlan so dag thresholds reach the planner",
+      "file": "tests/sdw_00162_dag_max_units.test.cjs",
+      "status": "passed",
+      "command": "node --test tests/sdw_00162_dag_max_units.test.cjs",
+      "result": "exit 1 overall (7 tests: 4 passed, 3 failed); this case passed: producer forwards config into generateDagPlan"
+    }
+  ],
+  "summary": "Added tests/sdw_00162_dag_max_units.test.cjs with AC1 default-cap/chunk-size regression guards (passing) and AC2 configured-maxUnits assertions (intentionally red TDD: a 6-unit spec must decompose at cap 8, an over-cap refusal must name the configured cap 6, and repeated planning must follow the current cap). Production code was not modified; the three AC2 failures are the reds the implementation task must turn green."
+}

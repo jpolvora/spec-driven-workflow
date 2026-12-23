@@ -1,0 +1,41 @@
+{
+  "score": 10,
+  "verdicts": [
+    {
+      "id": "AC1",
+      "verdict": "verified",
+      "evidence": "tests/sdw_project_reverse_specs.test.cjs:425-439 (bar-bearing bundle exits 0, bar prose preserved, validate_spec.cjs --mode=authoring PASS); fix at skills/sdw-project/scripts/sdw_project.cjs:1472-1479"
+    },
+    {
+      "id": "AC2",
+      "verdict": "verified",
+      "evidence": "tests/sdw_project_reverse_specs.test.cjs:441-464 (HEAD-pinned constitution-only bundle exits 0, architecture spec first, one spec per area, every file authoring-valid, inputs byte-identical); gaps honesty at tests/sdw_project_reverse_specs.test.cjs:466-483"
+    },
+    {
+      "id": "AC3",
+      "verdict": "verified",
+      "evidence": "tests/sdw_spec_dual_layer_areas.test.cjs:194-217 (well-formed control passes, genuine Area 1 prohibition vs affirmative Area 2 step exits 1 and reports the exact area-conflict code)"
+    },
+    {
+      "id": "AC4",
+      "verdict": "verified",
+      "evidence": "tests/sdw_project_reverse_specs.test.cjs:487-525 (planted original spec, registry and code poison markers never reach output; exact neutral provenance line; source: \"local\")"
+    },
+    {
+      "id": "AC5",
+      "verdict": "verified",
+      "evidence": "tests/sdw_project_reverse_specs.test.cjs:527-574 (staging validation failure exits 1, previous output file set and hashes intact, no staging/backup residue); generate-then-swap at skills/sdw-project/scripts/sdw_project.cjs:1729-1776"
+    },
+    {
+      "id": "AC6",
+      "verdict": "verified",
+      "evidence": "tests/sdw_project_reverse_specs.test.cjs:576-618 (four prohibition phrasings end to end with Node 22 assertion); targeted suites tests/sdw_project_reverse_specs.test.cjs + tests/sdw_spec_dual_layer_areas.test.cjs: 30/30 pass on Node v22.23.5; Step 4 gate record passed npm test"
+    }
+  ],
+  "qualitativeFindings": {
+    "quality": "Minimal, well-scoped fix: the only production change is builder-scoped step wording in renderReverseSpec (skills/sdw-project/scripts/sdw_project.cjs:1472-1479), documented at skills/sdw-project/references/constitution_format.md:108. Tests assert real outcomes rather than mocks: every generated file is validated by the CLI validator, the HEAD bundle is pinned via git show, broken links are proven reported and marked, provenance is proven by poison markers, staging intactness by hashes, and AC3 uses a passing control to prove the conflict is genuine.",
+    "simplicity": "YAGNI-compliant: no new abstraction, configuration, or branch. Two plan lines are reworded to remove area-name and barred-verb tokens, which keeps the intentional Area 1/Area 2 conflict detector untouched instead of adding a special case to it.",
+    "performance": "No runtime cost change. The added regression tests add roughly 12 s across the two affected suites (the HEAD-bundle case generates and validates 17 specifications), which is acceptable for the coverage gained."
+  },
+  "notes": "Step 4 gate record reused for the full suite (164 tests, affected scope, Node 22); only the two touched test files were rerun here: 30/30 pass on Node v22.23.5. Qualitative caveats, not AC failures: the fix is lexical (validate_spec.cjs conflictTokens overlap >= 3), so a future prohibition sharing generic step words such as 'acceptance criteria' or 'validation' could re-trigger a false positive; the AC2 gaps test hardcodes area-sdw-memory.md and would break for the wrong reason if that area file is renamed."
+}

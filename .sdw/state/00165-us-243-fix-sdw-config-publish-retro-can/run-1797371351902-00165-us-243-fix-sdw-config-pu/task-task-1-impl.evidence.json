@@ -1,0 +1,66 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": [
+    "AC1",
+    "AC2",
+    "AC3",
+    "AC4"
+  ],
+  "filesChanged": [
+    ".sdw/config.schema.json",
+    "skills/sdw-config/references/config.schema.json"
+  ],
+  "tests": [
+    {
+      "name": "00165 focused TDD red (pre-fix baseline)",
+      "file": "tests/sdw_config.test.cjs, tests/sdw_config_defaults.test.cjs",
+      "status": "failed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test --test-name-pattern='00165' tests/sdw_config.test.cjs tests/sdw_config_defaults.test.cjs",
+      "result": "exit non-zero; 5 tests, 2 pass, 3 fail (the 3 deliberate reds: AC1 publish, AC3 sync materializes, AC3 preserve-command; AC2 honest green and AC3-negative passed)"
+    },
+    {
+      "name": "00165 focused tests after fix",
+      "file": "tests/sdw_config.test.cjs, tests/sdw_config_defaults.test.cjs",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test --test-name-pattern='00165' tests/sdw_config.test.cjs tests/sdw_config_defaults.test.cjs",
+      "result": "5 tests, 5 pass, 0 fail"
+    },
+    {
+      "name": "Schema probe and byte-identity diff",
+      "file": ".sdw/config.schema.json, skills/sdw-config/references/config.schema.json",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node -e \"const s=require('./.sdw/config.schema.json').properties.retro.properties; for (const k of ['candidateMode','candidateModel','candidateEffort']) if (!s[k]) throw new Error(k)\"; diff .sdw/config.schema.json skills/sdw-config/references/config.schema.json",
+      "result": "exit 0; candidateMode {type:string, enum:[subagent,command,none], default:none}, candidateModel {type:[string,null], default:null}, candidateEffort {type:[string,null], enum:[low,medium,high,null], default:null}; diff exit 0 (byte-identical)"
+    },
+    {
+      "name": "Targeted schema/retro suites (spec validation set)",
+      "file": "tests/sdw_config_defaults.test.cjs, tests/sdw_retro_autonomous_candidates.test.cjs, tests/sdw_config.test.cjs, tests/sdw_effort_xhigh_max_default.test.cjs, tests/sdw_fault_injection_governance.test.cjs",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_config_defaults.test.cjs tests/sdw_retro_autonomous_candidates.test.cjs tests/sdw_config.test.cjs tests/sdw_effort_xhigh_max_default.test.cjs tests/sdw_fault_injection_governance.test.cjs",
+      "result": "131 tests, 131 pass, 0 fail, 0 skipped"
+    },
+    {
+      "name": "sdw-config check on this repo",
+      "file": ".sdw/config.json, skills/sdw-config/scripts/sdw_config.cjs",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node skills/sdw-config/scripts/sdw_config.cjs check",
+      "result": "exit 0, Status: PASS, config_schema_validation PASS; expected warning naming retro.candidateMode/candidateModel/candidateEffort as absent (this repo's .sdw/config.json deliberately not synced per spec out-of-scope)"
+    },
+    {
+      "name": "Spec authoring validation",
+      "file": ".sdw/specs/00165-us-243-fix-sdw-config-publish-retro-can.md",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring .sdw/specs/00165-us-243-fix-sdw-config-publish-retro-can.md",
+      "result": "exit 0; PASS (4 ACs)"
+    },
+    {
+      "name": "Full test suite (AC4)",
+      "file": "tests/*.test.cjs (npm test)",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; npm test",
+      "result": "1907 tests, 1906 pass, 0 fail, 1 skipped"
+    }
+  ],
+  "summary": "Mirrored retro.candidateMode (string enum subagent|command|none, default none), retro.candidateModel (string|null, default null), and retro.candidateEffort (string|null enum low|medium|high|null, default null) from DEFAULT_SCHEMA.retro into both published schema copies (.sdw/config.schema.json and skills/sdw-config/references/config.schema.json), between followUp and transcripts, keeping the copies byte-identical; DEFAULT_SCHEMA, DEFAULT_CONFIG, sdw_config.cjs, retro.cjs, and this repo's .sdw/config.json unchanged. Invariants considered: producer is DEFAULT_SCHEMA.retro in skills/sdw-config/scripts/sdw_config.cjs (lines 984-997) with DEFAULT_CONFIG.retro as runtime fallback only; consumers are runRetro in skills/sdw-retro/scripts/retro.cjs reading candidateMode only (candidateModel/candidateEffort have no reader), config_defaults collectDefaults/fillDefaults driving init/sync and the check absent-default warning, external JSON Schema validators, and the byte-identity parity tests; ordering keys n/a (schema properties addressed by name); legacy configs without the keys gain defaults add-only on sync while an existing candidateMode value such as \"command\" is preserved (covered by AC3 tests). Sibling writers checked: cmdInit (writes DEFAULT_SCHEMA to the workspace schema), cmdSync (reads workspace schema, add-only fillDefaults, idempotent), and cmdCheck (read-only warning); repo-wide grep for candidateMode/candidateModel/candidateEffort and config.schema.json found no other producer or writer of the published copies. Differential/corpus check n/a because no inference, mapping, parsing, or classification logic changed; schema-copy diff count is 0 lines (byte-identical)."
+}

@@ -1,0 +1,35 @@
+{
+  "passed": false,
+  "blockingCount": 1,
+  "findings": [
+    {
+      "id": "CR-002",
+      "defectClass": "history quoted-secret redaction residual: unicode-escaped JSON keys and backslash runs >=8 before closing key delimiters (round-4 fix residual)",
+      "file": "skills/sdw-memory/scripts/sdw_memory.cjs",
+      "line": 446,
+      "evidence": "Independent probe of redactHistorySecrets (exported gate used at parseHistoryRecord line 579; snippets are built from this redacted text) with sentinel S3CR3T-PROBE-9f8e7d6c, Node v22.23.5, NODE_TEST_CONTEXT unset. Controls pass: {\"password\":\"<S>\"} and value-side \\u escape under a plain key both redact, output idempotent, prose/URL preservation intact. Family (a) CONFIRMED LEAK: valid JSON {\"\\u0070assword\":\"<S>\"} returns unchanged, and JSON.parse(output) = {password: '<S>'}; also leaks for pass\\u0077ord, api\\u005fkey, \\u0050ASSWORD, secr\\u0065t, a fully \\uXXXX-escaped key, spaced and nested-object variants, and the JSON-in-JSON form JSON.stringify({note:\"{\\\"\\\\u0070assword\\\":\\\"<S>\\\"}\"}) (outer parse then inner parse yield password='<S>'). Cause: the JSON-string-token pass at line 508 decodes each token alone with no key/value pair context, so a key token decoding to 'password' is copied verbatim; the direct-JSON pass at line 536 and the literal keyword patterns at lines 446/540 never match the \\uXXXX spelling. auth\\u005ftoken redacts only accidentally (match starts after the backslash). Family (b) CONFIRMED LEAK, narrowed against the prior report: a backslash run of 8, 9, 15, 16 or 31 before the CLOSING key delimiter leaks raw (run 7 redacts), bare and inside a well-formed JSON-note document (JSON.parse(output).note still contains <S>), for double-quoted, single-quoted and bracketed keys, and when the same run precedes both delimiters. Opening-delimiter runs alone do NOT leak in my probes (the pattern can start mid-run), contrary to the broader prior claim. Odd value-quote runs (9/15/31) also partially leak: \"password\":<9 backslashes>\"<S>\" yields \"password\":[redacted]\"<S>\". Cause: keyPattern at line 446 and the fallback at line 540 cap delimiter runs at \\{0,7}; the token pass does not rescue non-token-aligned fragments. AC4 requires secrets redacted in history hints. The round-4 exact-output regression cases (tests/sdw_memory_history_workflows.test.cjs:440-459) pin escaped-quote keys and JSON-layer single-quote inners only, never \\uXXXX-escaped key letters or runs >=8.",
+      "suggestedFix": "-  const keyPattern = /((?:\\\\{0,7}[\"'\\[]){0,2}[\\w.-]*(?:password|passwd|pwd|secret|token|api[_-]?key|access[_-]?token)[\\w.-]*(?:\\\\{0,7}[\"'\\]]){0,2}\\s*[:=]\\s*)/gi;\n+  const keyPattern = /((?:\\\\*[\"'\\[]){0,2}[\\w.-]*(?:password|passwd|pwd|secret|token|api[_-]?key|access[_-]?token)[\\w.-]*(?:\\\\*[\"'\\]]){0,2}\\s*[:=]\\s*)/gi;\nApply the same \\\\* change to the fallback at line 540 (including its negative lookahead). For \\uXXXX keys, give the token pass pair context: when a string token is followed by ':' and a value token and the JSON-decoded key matches the sensitive-key pattern, replace the value token with \"[redacted]\" (equivalently, normalize a sensitive decoded key token via JSON.stringify(decoded) so the direct-JSON pass at line 536 matches). Add exact-output regression cases for {\"\\u0070assword\":\"<secret>\"}, its JSON-in-JSON form, an api\\u005fkey case, and closing-delimiter runs of 8 and 15 backslashes (bare and JSON-note), asserting exact output, idempotence and JSON.parse.",
+      "otherLocations": [
+        "skills/sdw-memory/scripts/sdw_memory.cjs:508",
+        "skills/sdw-memory/scripts/sdw_memory.cjs:536",
+        "skills/sdw-memory/scripts/sdw_memory.cjs:540",
+        "skills/sdw-memory/scripts/sdw_memory.cjs:579",
+        "tests/sdw_memory_history_workflows.test.cjs:440"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-004",
+      "defectClass": "history candidate cap ranked by path only, silent truncation on large state corpora (unchanged)",
+      "file": "skills/sdw-memory/scripts/sdw_memory.cjs",
+      "line": 375,
+      "evidence": "Carryover from rounds 1-4, info severity, unchanged in current code: HISTORY_MAX_FILES=600 at line 375; historyFileList at lines 565-573 ranks candidates purely by query keywords in the relative path before any content or filesChanged scoring, with no truncation marker in sources. Slug/task-id queries rank well; content/touched-file queries can still miss relevant records silently on corpora over 600 files. Not worsened by the redactor code under review.",
+      "suggestedFix": "+ When files.length > HISTORY_MAX_FILES, surface the truncation (for example a 'history:truncated' source entry from queryMemory/consultMemory) and rank candidates by basename/slug/task tokens before the alphabetical fallback.",
+      "otherLocations": [
+        "skills/sdw-memory/scripts/sdw_memory.cjs:551"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Round 5 re-dispatch (ceiling raised to 8) fresh-context review of spec 00136: 1 blocking warning (CR-002 residual), 1 info. Verdicts: CR-001 FIXED (round-robin interleave at sdw_memory.cjs:778-797 intact, source counts recomputed from returned hints at 798-804). CR-002 NOT FULLY FIXED, both families independently confirmed with sentinel probes: (a) \\uXXXX-escaped JSON keys leak in valid JSON and JSON-in-JSON ({\\u0070assword:<S>} parses back to password=<S>); (b) backslash runs >=8 before the closing key delimiter leak bare and in JSON-note fragments, while opening-only runs redact (narrowing the prior report) and odd value-quote runs 9/15/31 partially leak. CR-003 FIXED (constitution/history boolean keys in both schema copies at .sdw/config.schema.json:498-505; sdw_config DEFAULT_CONFIG memory.backends includes constitution:true and history:true). CR-004 unchanged info (cap 600 at line 375, path-only ranking at 567-572, no truncation marker). CR-005 FIXED (traps/files source labels keyed off c.<backend>.skipped at sdw_memory.cjs:799-800). CR-006 FIXED (memory_protocol.md:44 lists ws-memo|traps|files|constitution|history|all). Verification under Node v22.23.5 with NODE_TEST_CONTEXT unset: focused suites 57/57 pass (sdw_memory_history_workflows, sdw_memory_constitution_query, sdw_memory_degradation_and_judge_fencing, sdw_memory); ~84 direct redactHistorySecrets probe shapes with idempotence, JSON-parse and decode-layer leak checks; memo present on PATH (no memo skip); read-only review, only this report written."
+}

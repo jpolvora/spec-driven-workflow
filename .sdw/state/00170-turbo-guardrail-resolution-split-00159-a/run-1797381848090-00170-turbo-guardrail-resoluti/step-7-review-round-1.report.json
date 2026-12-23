@@ -1,0 +1,48 @@
+{
+  "passed": false,
+  "blockingCount": 1,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "missing-test-pin-zero-limit-policy",
+      "file": "tests/sdw_batch_turbo.test.cjs",
+      "line": 803,
+      "evidence": "Spec 00170 Human-owned decisions and Negative scenarios require the zero-limit policy (turboGuardrailMaxAcs: 0) to be chosen, documented, and pinned by a test. The schema and config_spec.md document 0 as allowed (no positive-AC spec fits). Behavior verified: resolveTurboGuardrailLimits({turboGuardrailMaxAcs:0,turboGuardrailMaxTargetFiles:0}) returns {acLimit:0,targetFileLimit:0}. No test in tests/sdw_batch_turbo.test.cjs, tests/sdw_run_turbo.test.cjs, tests/sdw_config.test.cjs, or tests/sdw_config_defaults.test.cjs asserts batch auto ineligibility or unforced --turbo refusal at 0. The policy is therefore unpinned and a future clamp to 1 would pass the suite.",
+      "suggestedFix": "+ test('00170 zero limit: 0 ACs admit no positive-AC spec under auto and refuse unforced --turbo', ...) in tests/sdw_batch_turbo.test.cjs asserting resolveBatchTurboDecision mode 'full' for a 1-AC item with turboGuardrailMaxAcs: 0, and in tests/sdw_run_turbo.test.cjs asserting the unforced refusal with 'limit 0'.",
+      "otherLocations": [
+        "tests/sdw_run_turbo.test.cjs:1136",
+        "tests/sdw_config.test.cjs:2411",
+        "skills/sdw-config/references/config_spec.md:543"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "overengineered-resolver-redundant-key-aliases",
+      "file": "skills/sdw-config/scripts/sdw_config.cjs",
+      "line": 598,
+      "evidence": "resolveTurboGuardrailLimits accepts four key sources per limit: flat key, a nested turboGuardrailLimits object (no producer writes it), and bare acLimit / targetFileLimit aliases. The aliases are load-bearing: sdw_run.cjs turboGuardrailVerdict (line 705-708) calls turboGuardrailLimitsOf(limitsOrConfig) on an already-resolved {acLimit, targetFileLimit} object, and the resolver only returns 20/4 for that object because of the nestedKey alias branch. Verified: resolver({acLimit:20,targetFileLimit:4}) returns {20,4}. The same limits are resolved twice on the single-run path. This is speculative generality that the spec's YAGNI rule forbids and makes the resolution path harder to reason about.",
+      "suggestedFix": "- turboGuardrailVerdict(acCount, targetFileCount, limitsOrConfig) { const limits = turboGuardrailLimitsOf(limitsOrConfig); ...\n+ turboGuardrailVerdict(acCount, targetFileCount, limits) { const { acLimit, targetFileLimit } = limits; ...\n  and drop the nested turboGuardrailLimits and bare acLimit/targetFileLimit branches from resolveTurboGuardrailLimits.",
+      "otherLocations": [
+        "skills/sdw-run/scripts/sdw_run.cjs:705",
+        "skills/sdw-run/scripts/sdw_run.cjs:692"
+      ],
+      "severity": "info"
+    },
+    {
+      "id": "CR-003",
+      "defectClass": "stale-tdd-red-comments-after-green",
+      "file": "tests/sdw_batch_turbo.test.cjs",
+      "line": 803,
+      "evidence": "Four new test blocks still say they are TDD-red and fail today (for example 'the configured-limit and invalid-limit cases below fail today'). All 132 tests in the four target files pass after this change, so the comments now describe a state that no longer exists and mislead future readers.",
+      "suggestedFix": "- // TDD-red: the batch config reader still uses the hardcoded 15/6 constants and never validates the new keys, so the configured-limit and invalid-limit cases below fail today.\n+ // Spec 00170 AC1-AC4: guardrail limits resolve through the shared sdw-config resolver.",
+      "otherLocations": [
+        "tests/sdw_run_turbo.test.cjs:1121",
+        "tests/sdw_config.test.cjs:2403",
+        "tests/sdw_config_defaults.test.cjs:1059"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Targeted suite is green (132/132 across the four target test files under pinned Node 22.23.5 with NODE_TEST_CONTEXT unset). The AC1-AC4 behavior is implemented: the hardcoded TURBO_AC_LIMIT and TURBO_FILE_LIMIT constants are gone from skills/, the schema copies agree, and the shared resolver feeds batch auto selection, the single-run guardrail, the forced bypassed warning, and the dry-run plan. One blocking gap: the zero-limit policy the spec requires to be pinned by a test has no test. Two non-blocking notes: resolver key aliases are redundant and make the single-run path resolve twice, and the new test blocks carry stale TDD-red comments."
+}

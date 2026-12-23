@@ -1,0 +1,105 @@
+{
+  "taskId": "task-2-test",
+  "status": "success",
+  "acIds": [
+    "AC4",
+    "AC5"
+  ],
+  "filesChanged": [
+    "tests/sdw_fixer_brief_evidence_schema.test.cjs",
+    "tests/sdw_review_fix_fence_regression_tests.test.cjs"
+  ],
+  "tests": [
+    {
+      "name": "syntax check: both touched test files",
+      "status": "passed",
+      "command": "node --check tests/sdw_fixer_brief_evidence_schema.test.cjs && node --check tests/sdw_review_fix_fence_regression_tests.test.cjs",
+      "result": "exit 0; SYNTAX_OK"
+    },
+    {
+      "name": "baseline focused run before authoring: both target test files",
+      "status": "passed",
+      "command": "node --test tests/sdw_fixer_brief_evidence_schema.test.cjs tests/sdw_review_fix_fence_regression_tests.test.cjs",
+      "result": "exit 0; 16 tests, 16 passed (pre-authoring baseline: 3 AC1 fixer-brief tests and 13 task-1 AC1/AC2 fix-finish tests)"
+    },
+    {
+      "name": "focused run: tests/sdw_fixer_brief_evidence_schema.test.cjs",
+      "status": "failed",
+      "command": "node --test tests/sdw_fixer_brief_evidence_schema.test.cjs",
+      "result": "exit 1; 7 tests, 3 passed, 4 failed (3 pre-existing AC1 tests still pass; all 4 new 00167 AC4 tests are TDD-red against the unmodified fixer templates)"
+    },
+    {
+      "name": "00167 AC4: fixer prompt states product skills carry no root harness document tokens",
+      "status": "failed",
+      "command": "node --test tests/sdw_fixer_brief_evidence_schema.test.cjs",
+      "result": "exit 1; TDD red: rendered brief has no statement that product skills carry no root harness document tokens"
+    },
+    {
+      "name": "00167 AC4: fixer prompt states SKILL.md changes regenerate the docs island in the same commit",
+      "status": "failed",
+      "command": "node --test tests/sdw_fixer_brief_evidence_schema.test.cjs",
+      "result": "exit 1; TDD red: rendered brief omits scripts/build-site.cjs island regeneration in the same commit"
+    },
+    {
+      "name": "00167 AC4: fixer prompt states evidence includes purity and site test results when skill or docs text changes",
+      "status": "failed",
+      "command": "node --test tests/sdw_fixer_brief_evidence_schema.test.cjs",
+      "result": "exit 1; TDD red: rendered brief does not tie purity and site test results to evidence when skill or docs text changes"
+    },
+    {
+      "name": "00167 AC4: the named fixer template producers state all three rules",
+      "status": "failed",
+      "command": "node --test tests/sdw_fixer_brief_evidence_schema.test.cjs",
+      "result": "exit 1; TDD red: fixer-instructions.md and fixer-evidence-schema.md carry none of the three AC4 rules"
+    },
+    {
+      "name": "focused run: tests/sdw_review_fix_fence_regression_tests.test.cjs",
+      "status": "failed",
+      "command": "node --test tests/sdw_review_fix_fence_regression_tests.test.cjs",
+      "result": "exit 1; 20 tests, 18 passed, 2 failed (13 pre-existing 00102/00167 AC1-AC2 tests pass; 5 new AC5 tests pass; 2 new AC5 membership tests are TDD-red)"
+    },
+    {
+      "name": "00167 AC5: a clean fix delta commits through fix-finish with the existing commit message format and advances the round",
+      "status": "passed",
+      "command": "node --test tests/sdw_review_fix_fence_regression_tests.test.cjs",
+      "result": "exit 0 for this case; commit message equals reviewEvaluator.formatFixCommitMessage(slug, 2), commit contains the listed file, round advances to 3"
+    },
+    {
+      "name": "00167 AC5: fix-finish records no commit and does not advance when no listed file is in the commit (00152 incident)",
+      "status": "failed",
+      "command": "node --test tests/sdw_review_fix_fence_regression_tests.test.cjs",
+      "result": "exit 1; TDD red: current fix-finish returns 0, prints 'Recorded fix commit', and advances the round for unchanged listed files"
+    },
+    {
+      "name": "00167 AC5: round advances when the recorded commit contains at least one listed modified file",
+      "status": "passed",
+      "command": "node --test tests/sdw_review_fix_fence_regression_tests.test.cjs",
+      "result": "exit 0 for this case; commit carries the changed listed file only and the round advances once"
+    },
+    {
+      "name": "00167 AC5: a membership refusal leaves the round retryable and a later attempt that changes the listed file commits once",
+      "status": "failed",
+      "command": "node --test tests/sdw_review_fix_fence_regression_tests.test.cjs",
+      "result": "exit 1; TDD red: first attempt with an unchanged listed file currently returns 0 and advances instead of being refused and retried"
+    },
+    {
+      "name": "00167 AC5: a later failed attempt does not roll back the recorded commit or the advanced round",
+      "status": "passed",
+      "command": "node --test tests/sdw_review_fix_fence_regression_tests.test.cjs",
+      "result": "exit 0 for this case; recorded commit and round 3 survive the later refusal"
+    },
+    {
+      "name": "00167 AC5: a read-only evidence file is unchanged after fix-finish",
+      "status": "passed",
+      "command": "node --test tests/sdw_review_fix_fence_regression_tests.test.cjs",
+      "result": "exit 0 for this case; evidence bytes identical before and after"
+    },
+    {
+      "name": "00167 AC5: a legacy state without codeReviewState.round uses the exact round-1 fallback",
+      "status": "passed",
+      "command": "node --test tests/sdw_review_fix_fence_regression_tests.test.cjs",
+      "result": "exit 0 for this case; exact fallback pinned as round 1, advancing to 2 with formatFixCommitMessage(slug, 1)"
+    }
+  ],
+  "summary": "Add-only TDD tests for assigned AC4 and AC5. AC4 pins the three rules in the rendered fixer brief and in the two named fixer template producers (product-skill purity, docs-island regeneration in the same commit, purity and site test results in evidence). AC5 pins fix-finish's existing formatFixCommitMessage commit, round advance only after a commit containing a listed modified file (including the 00152 unchanged-file incident, retry after refusal, failure-after-success, read-only evidence, and the exact round-1 fallback). All 6 reds are deliberate against unimplemented AC4/AC5 surfaces; no production code, run state, .sdw/config.json, or other task files were modified."
+}

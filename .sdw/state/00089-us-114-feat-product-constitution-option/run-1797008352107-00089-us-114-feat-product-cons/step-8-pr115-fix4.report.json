@@ -1,0 +1,35 @@
+{
+  "threadId": "PRRT_kwDOVPKGU87DAo3v",
+  "pr": 115,
+  "spec": "00089-us-114-feat-product-constitution-option",
+  "status": "fixed",
+  "defectClass": "path-resolution-divergence",
+  "filesChanged": [
+    "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+    "tests/sdw_ship_pr.test.cjs"
+  ],
+  "summary": "constitutionDeliveryFiles now converges on the single sdw-project resolution: it requires the sibling sdw-project script and delegates specsDir/file/areasDir resolution to resolveConstitutionConfig, whose expandTokens() normalizes backslashes to '/' first and expands {fileDir}, {specsDir}, {projectRoot} and {skillsRoot} (root/skills), exactly as the writer. This fixes the POSIX backslash case (previously a literal-backslash relative path that never matched git status, silently excluding constitution files from the delivery commit before push, violating AC10) and the missing {skillsRoot} expansion, including backslash-separated specsDir and {fileDir} normalization swept in the delegation. When the sibling sdw-project script is unavailable, a local fallback mirrors expandTokens()/resolveAbsolute() exactly (backslash normalization first, all four tokens expanded with normalized values); the duplication is noted in code comments and the fallback was verified by loading a standalone copy of the script. No change to sdw_project.cjs was needed (resolveConstitutionConfig was already exported and main-guarded).",
+  "comment": "<!-- resolution-reply -->\nFixed in {commitSha}: constitutionDeliveryFiles now delegates constitution path resolution to sdw-project resolveConstitutionConfig (the same expansion the writer uses), so backslash-separated constitution.file/areasDir/specsDir values normalize to '/' on POSIX and {skillsRoot} expands to {projectRoot}/skills, matching git status paths in the delivery commit. A mirrored fallback covers installs without the sibling sdw-project script. Regression tests added for backslash {projectRoot} paths (asserted against real git status --porcelain -uall output), {skillsRoot} expansion, and backslash specsDir.",
+  "tests": [
+    {
+      "command": "nvm use (Node v22.23.5) && node --check skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+      "outcome": "pass"
+    },
+    {
+      "command": "node --test --test-name-pattern=\"PRRT_kwDOVPKGU87DAo3v\" tests/sdw_ship_pr.test.cjs",
+      "outcome": "pass (3/3 new regression tests)"
+    },
+    {
+      "command": "node --test tests/sdw_ship_pr.test.cjs",
+      "outcome": "pass (76/76)"
+    },
+    {
+      "command": "node --test tests/sdw_project_constitution_core.test.cjs tests/sdw_project_constitution_workflows.test.cjs",
+      "outcome": "pass (42/42)"
+    },
+    {
+      "command": "manual fallback check: standalone copy of sdw_ship_pr.cjs without sibling sdw-project, backslash {projectRoot}/{fileDir} and {skillsRoot} cases",
+      "outcome": "pass (both resolved to forward-slash project-relative paths)"
+    }
+  ]
+}

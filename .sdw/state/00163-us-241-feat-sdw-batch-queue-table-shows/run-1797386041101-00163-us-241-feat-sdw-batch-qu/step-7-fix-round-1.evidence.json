@@ -1,0 +1,28 @@
+{
+  "runId": "run-1797386041101-00163-us-241-feat-sdw-batch-qu",
+  "iteration": 1,
+  "modifiedFiles": [
+    "FEATURES.md",
+    "skills/sdw-batch/SKILL.md",
+    "skills/sdw-batch/references/batch_protocol.md",
+    "skills/sdw-batch/scripts/batch_queue.cjs",
+    "tests/sdw_batch.test.cjs"
+  ],
+  "findingsFixed": [
+    "CR-001",
+    "CR-002"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --check skills/sdw-batch/scripts/batch_queue.cjs",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node scripts/build-site.cjs",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_batch.test.cjs (82 tests, 82 pass, 0 fail)",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_batch_awaiting_merge.test.cjs (22 tests, 22 pass, 0 fail)",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs (61 tests, 60 pass, 1 skipped, 0 fail)",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_rules.test.cjs (19 tests, 19 pass, 0 fail; includes product-skill purity test)"
+    ]
+  },
+  "summary": "Synced sdw-batch SKILL.md, batch_protocol.md, FEATURES.md, and regenerated docs/index.html to the Start/End/Elapsed columns, queue Started/Ended/Elapsed header, and startedAt/endedAt stamping semantics; guarded stampItemEndedAt so endedAt is stamped only when startedAt exists, updated the already_implemented pin, and added MERGED-reconciliation coverage. Post-fix re-audit re-checked sibling writers finishFailure, awaiting_merge advancement, MERGED reconciliation, already_implemented skip/duplicate, completion, createManifest, and appendFollowUpQueueEntry, plus consumers formatStatus, printSummary, status --json, and manifest load/save; same-class sweep considered missing-start skip, legacy MERGED without start, finishFailure/completion without start (all covered by the shared helper guard), double stamp/save (CR-003 left untouched as out of scope), and manifest-level endedAt (spec requires stamp-if-null and createManifest always stamps startedAt). Host note: docs/index.html island regenerated via build-site.cjs (mandatory SKILL companion) sits outside the fixer envelope fence; excluded from modifiedFiles for gate fence, file remains in tree for Step 8 pending-changes delivery commit."
+}

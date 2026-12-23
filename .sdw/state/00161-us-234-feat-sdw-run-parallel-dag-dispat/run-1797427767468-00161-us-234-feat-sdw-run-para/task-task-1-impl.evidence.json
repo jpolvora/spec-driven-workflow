@@ -1,0 +1,60 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": [
+    "AC1",
+    "AC2",
+    "AC3"
+  ],
+  "filesChanged": [
+    "skills/sdw-config/scripts/sdw_config.cjs",
+    "skills/sdw-run/scripts/dag_planner.cjs",
+    "skills/sdw-run/scripts/sdw_run.cjs",
+    "skills/sdw-run/scripts/state_manager.cjs"
+  ],
+  "tests": [
+    {
+      "name": "00161 focused config + dispatch tests (initial run before host out-of-fence edits, superseded)",
+      "status": "failed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_00161_parallel_dag_config.test.cjs tests/sdw_00161_parallel_dag_dispatch.test.cjs",
+      "result": "exit 1; 4 pass, 1 fail. Only 00161 AC1 config test failed at out-of-fence schema-copy assertion; host subsequently applied schema copies, config template, and config_spec.md edits."
+    },
+    {
+      "name": "00161 focused config + dispatch tests (rerun after host out-of-fence edits)",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_00161_parallel_dag_config.test.cjs tests/sdw_00161_parallel_dag_dispatch.test.cjs",
+      "result": "exit 0; 5 pass, 0 fail. Host-applied .sdw/config.schema.json, skills/sdw-config/references/config.schema.json, .sdw/config.json, and skills/sdw-config/references/config_spec.md surfaces satisfy AC1 config assertions; AC2 and AC3 pass."
+    },
+    {
+      "name": "00161 in-fence config surfaces check",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node -e '<asserts DEFAULT_CONFIG/DEFAULT_SCHEMA enableParallelDAG boolean false, init template, loadConfig/loadProjectConfig absent=false explicit true>'",
+      "result": "exit 0; in-fence config surfaces OK"
+    },
+    {
+      "name": "00161 planner differential absent vs false over in-repo specs",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node -e '<generateDagPlan for every .sdw/specs/*.md with config {} vs {enableParallelDAG:false}, segregateTests false/true>'",
+      "result": "exit 0; differential plans compared=342 refused=59 diffs=0"
+    },
+    {
+      "name": "existing dispatch, DAG, worktree, config suites (initial run)",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_run_dispatch.test.cjs tests/sdw_run_dispatch_envelope_visibility.test.cjs tests/sdw_run_dispatch_sandbox_root.test.cjs tests/sdw_dag_workflows.test.cjs tests/sdw_00162_dag_chunk_and_config_check.test.cjs tests/sdw_00162_dag_max_units.test.cjs tests/sdw_00162_dag_state_snapshot.test.cjs tests/sdw_00162_dag_turbo_skip.test.cjs tests/sdw_branch_worktree.test.cjs tests/sdw_config.test.cjs tests/sdw_config_defaults.test.cjs tests/sdw_dag_micro.test.cjs tests/sdw_dag_target_files.test.cjs tests/sdw_dag_spec_named_target_files.test.cjs tests/sdw_00169_dag_config_fixture.test.cjs",
+      "result": "exit 0; 259 pass, 0 fail"
+    },
+    {
+      "name": "existing dispatch, worktree, config suites (rerun after host out-of-fence edits)",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_run_dispatch.test.cjs tests/sdw_run_dispatch_envelope_visibility.test.cjs tests/sdw_run_dispatch_sandbox_root.test.cjs tests/sdw_dag_workflows.test.cjs tests/sdw_branch_worktree.test.cjs tests/sdw_config.test.cjs tests/sdw_config_defaults.test.cjs tests/sdw_00169_dag_config_fixture.test.cjs",
+      "result": "exit 0; 189 pass, 0 fail"
+    },
+    {
+      "name": "existing batch suites",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_batch.test.cjs tests/sdw_batch_turbo.test.cjs tests/sdw_batch_awaiting_merge.test.cjs tests/sdw_batch_resume_reconcile.test.cjs tests/sdw_batch_harness_reload.test.cjs tests/sdw_batch_retro.test.cjs",
+      "result": "exit 0; 165 pass, 0 fail"
+    }
+  ],
+  "summary": "Added enableParallelDAG boolean config default/schema/validation, planner opt-in wave independence (only when enableParallelDAG=true; default plans byte-identical), and task next parallel envelope emission with per-task worktrees plus activeTaskIds dispatch tracking. AC1/AC2/AC3 all satisfied and focused tests pass 5/5 after the host applied the out-of-fence schema copies (.sdw/config.schema.json, skills/sdw-config/references/config.schema.json), .sdw/config.json template default, and skills/sdw-config/references/config_spec.md documentation; those host-owned files are not claimed in filesChanged. Invariants considered: legacy dispatch.activeTaskId migrates on read to activeTaskIds; resume/status still consume activeTaskId; absent config keys resolve false; default planner output unchanged. Sibling writers checked: sdw_config.cjs DEFAULT_CONFIG/DEFAULT_SCHEMA/validateConfigSchema/loadConfig, sdw_run.cjs loadProjectConfig/getDispatchRecord/dispatchNextTask/cmdTaskNext/cmdTaskFinish/cmdTaskAbandon, state_manager.cjs createRunState dispatch; plan independence gate is opt-in and sandbox/turbo/no-worktrees stay sequential. Differential plan check over in-repo specs: 342 plans compared, 0 diffs."
+}

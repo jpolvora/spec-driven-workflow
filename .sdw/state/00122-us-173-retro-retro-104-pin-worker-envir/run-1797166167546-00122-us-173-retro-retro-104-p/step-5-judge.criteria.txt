@@ -1,0 +1,1 @@
+- AC1: The system shall deliver requirements for remote work item #173: Retro RETRO-104: pin worker environment determinism (Node 22, clean NODE_TEST_CONTEXT, memo PATH) in dispatch prompts

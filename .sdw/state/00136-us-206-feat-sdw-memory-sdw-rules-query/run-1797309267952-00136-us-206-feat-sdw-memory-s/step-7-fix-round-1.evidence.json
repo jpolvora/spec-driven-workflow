@@ -1,0 +1,30 @@
+{
+  "modifiedFiles": [
+    "skills/sdw-memory/scripts/sdw_memory.cjs",
+    ".sdw/config.schema.json",
+    "skills/sdw-config/references/config.schema.json",
+    "skills/sdw-config/scripts/sdw_config.cjs",
+    "skills/sdw-config/references/config_spec.md",
+    ".sdw/config.json",
+    "tests/sdw_memory_constitution_query.test.cjs",
+    "tests/sdw_memory_history_workflows.test.cjs",
+    "tests/sdw_config.test.cjs"
+  ],
+  "findingsFixed": [
+    "CR-001",
+    "CR-002",
+    "CR-003"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "export PATH=$HOME/.nvm/versions/node/v22.23.5/bin:$PATH; unset NODE_TEST_CONTEXT; node --test tests/sdw_memory_constitution_query.test.cjs tests/sdw_memory_history_workflows.test.cjs tests/sdw_memory_degradation_and_judge_fencing.test.cjs tests/sdw_memory.test.cjs (53 pass, 0 fail)",
+      "export PATH=$HOME/.nvm/versions/node/v22.23.5/bin:$PATH; unset NODE_TEST_CONTEXT; node --test tests/sdw_config.test.cjs tests/sdw_config_defaults.test.cjs tests/sdw_config_models.test.cjs tests/sdw_fault_injection_governance.test.cjs (40 pass, 0 fail)",
+      "export PATH=$HOME/.nvm/versions/node/v22.23.5/bin:$PATH; unset NODE_TEST_CONTEXT; node skills/sdw-rules/scripts/sdw_rules.cjs doctor (exit 0, 15 skills verified)",
+      "export PATH=$HOME/.nvm/versions/node/v22.23.5/bin:$PATH; unset NODE_TEST_CONTEXT; node --test tests/sdw_effort_xhigh_max_default.test.cjs (14 pass, 0 fail)",
+      "export PATH=$HOME/.nvm/versions/node/v22.23.5/bin:$PATH; unset NODE_TEST_CONTEXT; node --test tests/sdw_llm_config.test.cjs tests/sdw_enable_testing_features.test.cjs tests/sdw_review_loop_same_class_sweep.test.cjs tests/sdw_changelog.test.cjs (58 pass, 0 fail)",
+      "diff -q .sdw/config.schema.json skills/sdw-config/references/config.schema.json (byte-identical after edit); JSON.parse validity check on .sdw/config.schema.json and .sdw/config.json (ok)"
+    ]
+  },
+  "summary": "CR-001: queryMemory now round-robin interleaves constitution/history/traps/files/vault queues (explicit-backend merges stay single-queue and unchanged) with source counts recomputed from returned hints; CR-002: redactHistorySecrets adds quoted-value and compound-key patterns plus URL-userinfo redaction; CR-003: memory.backends constitution/history added to .sdw/config.schema.json, skills/sdw-config/references/config.schema.json, embedded DEFAULT_SCHEMA, DEFAULT_CONFIG, repo .sdw/config.json, the sdw_config validator key list, and config_spec.md example schema plus memory.backends table; post-fix re-audit re-checked consultMemory consumers (sdw-run dispatch project-context and sdw-fixer consulted counts, both covered by passing AC5/AC6 suites), the untouched queryTraps merge, the CLI query path, backendsEnabled cfgFlag readers of constitution/history, and init/defaults sync from DEFAULT_SCHEMA; CR-002 shapes considered in the same-class sweep: MY_API_KEY= and OPENCODE_API_KEY= compound keys, client_secret:, aws_secret_access_key with spaced =, double- and single-quoted password values, single-quoted keys, URL userinfo passwords, alongside the pre-existing JSON double-quoted-key, Bearer, Authorization, sk- and ghp_/github_pat_ shapes (CR-004 history-cap ranking deliberately untouched: info severity, outside the 3-finding dispatch scope); fence note: skills/sdw-config/references/config.schema.json sits outside the prompt target-files list but existing tests (sdw_fault_injection_governance, sdw_effort_xhigh_max_default) enforce its byte-identity with .sdw/config.schema.json, so it was edited identically, listed in modifiedFiles, and the host must extend fixerEnvelope targetFiles before review fix-finish or fix-finish will reject it on scope; memo step skipped because this subagent round executed the fix prompt exactly as written with sdw-memory project context already injected."
+}

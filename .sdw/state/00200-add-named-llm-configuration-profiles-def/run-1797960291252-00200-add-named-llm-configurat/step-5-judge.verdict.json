@@ -1,0 +1,86 @@
+{
+  "score": 10,
+  "verdicts": [
+    {
+      "id": "AC1",
+      "verdict": "verified",
+      "evidence": ".sdw/config.schema.json:689-693, skills/sdw-config/references/config.schema.json:689-693, skills/sdw-config/scripts/sdw_config.cjs:1174-1178 define top-level activeProfile string with default \"default\""
+    },
+    {
+      "id": "AC2",
+      "verdict": "verified",
+      "evidence": ".sdw/config.schema.json:694-813, skills/sdw-config/references/config.schema.json:694-813, skills/sdw-config/scripts/sdw_config.cjs:1179-1298 match identically with default/opencode/antigravity presets and 9-role additionalProperties (additionalProperties: false)"
+    },
+    {
+      "id": "AC3",
+      "verdict": "verified",
+      "evidence": "skills/sdw-config/scripts/llm_config.cjs:7-17 and schema defaults in all three copies set all 9 roles of default profile to \"current\""
+    },
+    {
+      "id": "AC4",
+      "verdict": "verified",
+      "evidence": "skills/sdw-config/scripts/llm_config.cjs:18-28, .sdw/config.schema.json:713-727, .sdw/config.json:112-148 match exact opencode preset (orch current, judge opencode-go/subq-savant-1.4-free high, refine opencode-go/subq-savant-1.4-free default, 6 roles opencode-go/beam-contributor high)"
+    },
+    {
+      "id": "AC5",
+      "verdict": "verified",
+      "evidence": "skills/sdw-config/scripts/llm_config.cjs:29-40, .sdw/config.schema.json:728-742, .sdw/config.json:149-185 set orch current and verified gemini-helium-* / gemini-4-hydrogen-low models present in availableModels"
+    },
+    {
+      "id": "AC6",
+      "verdict": "verified",
+      "evidence": "skills/sdw-config/scripts/sdw_config.cjs:498,1174-1298; verified via sdw-config init (materializes activeProfile \"default\" and default/opencode/antigravity) and sync (adds missing built-ins while preserving custom activeProfile and profiles.custom); tests/sdw_llm_profiles.test.cjs passes"
+    },
+    {
+      "id": "AC7",
+      "verdict": "verified",
+      "evidence": "skills/sdw-config/scripts/llm_config.cjs:87-199 (buildEffectiveLlmConfig, resolveLlmConfig); probed absent, null, and \"current\" llmConfig.<role> values with activeProfile \"opencode\" and all returned the profile model and effort"
+    },
+    {
+      "id": "AC8",
+      "verdict": "verified",
+      "evidence": "skills/sdw-config/scripts/llm_config.cjs:60-114 (isExplicitOverride, buildEffectiveLlmConfig); probed string and { model, effort } non-\"current\" overrides and both took precedence over profiles[activeProfile][role]"
+    },
+    {
+      "id": "AC9",
+      "verdict": "verified",
+      "evidence": "skills/sdw-config/scripts/sdw_config.cjs:2074-2087 (validateConfigSchema); verified empty string, whitespace, number, null, missing key in non-empty profiles, default missing in non-empty profiles, and missing non-default with empty/absent profiles all fail naming activeProfile"
+    },
+    {
+      "id": "AC10",
+      "verdict": "verified",
+      "evidence": "skills/sdw-config/scripts/sdw_config.cjs:1500-1538,2055-2072 (validateLlmRoleMap called for every entry in config.profiles including inactive ones); verified unknown role, empty model string/object, and invalid effort all fail naming profiles.<profileName>.<role>"
+    },
+    {
+      "id": "AC11",
+      "verdict": "verified",
+      "evidence": "skills/sdw-config/scripts/sdw_config.cjs:2839-2890 (extractModelName, collectConfiguredModels); verified inactive profile skipped, invalid active profile model fails (tests/sdw_llm_profiles.test.cjs), invalid explicit llmConfig override fails naming llmConfig.implement, invalid legacy scoring.judgeModel fails naming scoring.judgeModel"
+    },
+    {
+      "id": "AC12",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/sdw_run.cjs:1438-1439 (read from step-5-judge-uncapped.diff.txt) copies activeProfile and profiles alongside llmConfig and availableModels in resolveDispatchConfig(); tests/sdw_llm_profiles.test.cjs AC12 passes"
+    },
+    {
+      "id": "AC13",
+      "verdict": "verified",
+      "evidence": ".sdw/config.json:99-197 defines activeProfile \"antigravity\", default/opencode/antigravity presets under profiles, and all 9 llmConfig roles set to \"current\"; sdw-config check passes with activeProfile \"antigravity\""
+    },
+    {
+      "id": "AC14",
+      "verdict": "verified",
+      "evidence": "Updated skills/sdw-config/SKILL.md (114 lines), skills/sdw-config/references/config_spec.md, skills/sdw-config/references/llm_config_migration.md, GLOSSARY.md, README.md, FEATURES.md, and docs/index.html; site tests pass 85/85 (1 manual post-deploy skipped) including island freshness"
+    },
+    {
+      "id": "AC15",
+      "verdict": "verified",
+      "evidence": "sdw-rules doctor exited 0 (15 skills verified, 0 violations); zero existing test files modified (only new tests/sdw_llm_profiles.test.cjs added); Step 4 reusable test gate passed (168 tests, affected scope), plus targeted runs tests/sdw_llm_profiles.test.cjs (13/13) and tests/sdw_site*.test.cjs (85 pass, 0 fail, 1 skipped)"
+    }
+  ],
+  "qualitativeFindings": {
+    "quality": "Implementation is clean, accurate, and matches the specification invariants, including extracting validateLlmRoleMap to eliminate validation duplication between profiles and llmConfig. Minor observations: (1) validateConfigSchema allows activeProfile \"default\" when profiles is an explicitly empty object {}, matching the spec's Ordered Step 2 text for legacy compatibility; (2) cmdCheck --json reports source: \"llmConfig\" for values resolved from profiles[activeProfile], obscuring profile provenance; (3) the inline diff adds JSON-array support to parseModelCatalog in skills/sdw-config/scripts/sdw_config.cjs:2739-2753 to support tests passing models.json, while skills/sdw-config/SKILL.md still documents only newline-delimited catalog files; (4) .sdw/config.json emits 3 pre-existing unrelated default warnings (retro.candidateMode/Model/Effort).",
+    "simplicity": "Mostly minimal and YAGNI-compliant: reuses existing config_defaults, loadConfig, and resolveLlmConfig flows with a 2-line change in sdw_run.cjs. Minor bloat/duplication: (1) JSON-array parsing in parseModelCatalog was unrequested by the spec and undocumented in SKILL.md; (2) the 9-line anyOf role schema is repeated 9 times per schema copy (27 copies total) rather than via $defs; (3) BUILTIN_PROFILES in llm_config.cjs duplicates the three schema default presets and risks drift if updated in only one place; (4) the resolveActiveProfileName fallback ternary is repeated in collectConfiguredModels and cmdCheck.",
+    "performance": "Negligible overhead. buildEffectiveLlmConfig loops over the fixed 9 LLM_ROLES per call; collectConfiguredModels performs a single linear pass over active profile, llmConfig, and legacy keys; resolveDispatchConfig reuses the existing fresh config load without adding extra disk reads."
+  },
+  "notes": "Inline diff in step-5-judge.prompt.md was truncated at 120000 bytes (cutting off skills/sdw-run/scripts/sdw_run.cjs and omitting tests/sdw_llm_profiles.test.cjs). Remaining hunks were inspected from the sibling step-5-judge-uncapped.diff.txt (all 15 touched files confirmed; zero existing test files altered) and verified empirically on Node v22.23.5. Relied on the reusable Step 4 test gate (168 tests passed, affected scope) without re-running the full suite; ran targeted suites tests/sdw_llm_profiles.test.cjs (13/13), tests/sdw_site.test.cjs + tests/sdw_site_interactions.test.cjs (85 pass, 0 fail, 1 skipped), sdw-rules doctor, and sdw-config check."
+}

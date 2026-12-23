@@ -1,0 +1,6 @@
+{
+  "passed": true,
+  "blockingCount": 0,
+  "findings": [],
+  "summary": "Clean review: active-over-merged precedence, head-commit guard, and latest-merged selection are implemented per spec 00193 AC1-AC4. Full npm test passes on Node 22 (2459 pass, 1 skipped, 0 fail); spec authoring validation passes (5 ACs). No runtime defects found."
+}

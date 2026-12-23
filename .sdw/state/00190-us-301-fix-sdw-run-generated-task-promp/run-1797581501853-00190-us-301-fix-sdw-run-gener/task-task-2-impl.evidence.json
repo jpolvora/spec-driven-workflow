@@ -1,0 +1,55 @@
+{
+  "taskId": "task-2-impl",
+  "status": "success",
+  "acIds": ["AC4", "AC5", "AC6"],
+  "filesChanged": [],
+  "exactFileWaivers": [
+    {
+      "path": "skills/sdw-run/scripts/implementation_runner.cjs",
+      "reason": "Mode-aware submission rendering (subagent/command/legacy) was already implemented by task-1-impl in commit 54ce7ff; AC4/AC5 verifications pass on the baseline, so no further edit was warranted and a token edit would have been dishonest."
+    },
+    {
+      "path": "skills/sdw-run/scripts/sdw_run.cjs",
+      "reason": "Both render call sites already pass dispatchMode explicitly ('command' near line 2759, 'subagent' near line 4911) from task-1-impl; the host task-finish flow is unchanged and verified, so no edit was needed."
+    },
+    {
+      "path": "skills/sdw-run/references/orchestrator_protocol.md",
+      "reason": "The documented host-submission contract in section 6 already matches the rendered per-mode prompts; the command-mode audit did not change the stated contract, so this file intentionally stays unchanged per the spec."
+    }
+  ],
+  "noChange": true,
+  "noChangeReason": "All assigned criteria are already satisfied by the baseline: task-1-impl (commit 54ce7ff) implemented mode-aware finish ownership in implementation_runner.cjs and wired dispatchMode at both sdw_run.cjs call sites, and task-2-test plus reconciliation commit f29f0c1 made the suite green. Verified on Node 22: focused suite 34/34, prompt hash pins 31/31, spec validation PASS, full npm test 2428 passed / 0 failed / 1 skipped, so inventing a token edit would add risk without satisfying any unmet criterion.",
+  "tests": [
+    {
+      "name": "Focused implementation + evidence-schema suites (includes 00190 AC4/AC5 tests)",
+      "status": "passed",
+      "command": "node --test tests/sdw_run_implementation.test.cjs tests/sdw_run_evidence_schema.test.cjs (NODE_TEST_CONTEXT unset, Node 22)",
+      "result": "exit 0; tests 34, pass 34, fail 0, skipped 0"
+    },
+    {
+      "name": "Prompt hash pins (no-mode golden render unchanged)",
+      "status": "passed",
+      "command": "node --test tests/sdw_run_prompt_templates.test.cjs (NODE_TEST_CONTEXT unset, Node 22)",
+      "result": "exit 0; tests 31, pass 31, fail 0"
+    },
+    {
+      "name": "Spec authoring validation",
+      "status": "passed",
+      "command": "node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring .sdw/specs/00190-us-301-fix-sdw-run-generated-task-promp.md",
+      "result": "exit 0; PASS (6 ACs)"
+    },
+    {
+      "name": "Full suite (AC6)",
+      "status": "passed",
+      "command": "npm test (NODE_TEST_CONTEXT unset, Node 22)",
+      "result": "exit 0; tests 2429, pass 2428, fail 0, skipped 1"
+    },
+    {
+      "name": "spec-memo bootstrap/search/upsert step",
+      "status": "skipped",
+      "command": "command -v memo && memo bootstrap",
+      "result": "memo absent from PATH; skip recorded per Worker Environment Determinism, not silently skipped"
+    }
+  ],
+  "summary": "No production change was made: the mode-aware finish-ownership renderer and both dispatchMode call sites were already in place from task-1-impl (54ce7ff), and all assigned criteria are satisfied and verified green. Invariants considered: renderTaskPrompt is the sole producer of the terminal submission section (subagent = parent submits and worker must not run finish, command = CLI accepts the evidence file, no-mode golden keeps the command-shaped section for hash pins), both sdw_run.cjs call sites pass the mode explicitly, finish-invocation order stays host-serialized with a single accepted checkpoint, legacy prompt files under .sdw/state are historical and never re-rendered, and turbo/refine/sandbox paths share the same renderer. Sibling writers checked: task-1-impl (54ce7ff), task-2-test (036ed84), and reconciliation commit f29f0c1; no other writer touches the target files and the working tree was clean. Differential/corpus check is not applicable because no inference, mapping, parsing, or classification logic changed."
+}

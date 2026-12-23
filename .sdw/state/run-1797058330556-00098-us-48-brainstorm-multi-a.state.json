@@ -1,0 +1,1407 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1797058330556-00098-us-48-brainstorm-multi-a",
+  "specSlug": "00098-us-48-brainstorm-multi-agent-parallel-f",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00098-us-48-brainstorm-multi-agent-parallel-f.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-12T06:52:11.759Z",
+  "updatedAt": "2026-12-12T07:19:20.883Z",
+  "baseCommit": "5e8038be46f05372824d2bf019584c1a11ee404e",
+  "refineMode": false,
+  "deliveryCommitCreated": true,
+  "branch": "feature/00098-us-48-brainstorm-multi-agent-parallel-f",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00098-us-48-brainstorm-multi-agent-parallel-f",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "skipped",
+    "reason": "pull request not observed as MERGED",
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-12T07:19:20.780Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": null,
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "7929ddcd3571ac211ce1bfc268b60a4fbbcedd4a",
+  "reviewCommit": "d21b369ab175a3cd549e01c306f3eeaafc9a7488",
+  "score": 9,
+  "scoreIteration": 2,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-1-test",
+      "role": "test_author",
+      "title": "00098-us-48-brainstorm-multi-agent-parallel-f — Test Authoring (Core Logic & Foundation)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [],
+      "status": "pending",
+      "targetFiles": [],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "contextPrompt": "You are authoring tests for Task 1 of \"00098-us-48-brainstorm-multi-agent-parallel-f\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When sandbox promote receives multiple run ids (repeated --run-id flags or one --run-ids list), the system shall promote each eligible sandbox sequentially in the order given.\n- AC2: If a promotion is refused, conflicts, or fails post-merge evaluation, then the system shall stop the sequence, leave earlier promotions in place, attempt no later promotion, and exit non-zero.\n- AC3: The system shall reuse the single-sandbox promotion eligibility checks and post-merge evaluation for every run in a multi-promote, without duplicating promotion logic."
+    },
+    {
+      "id": "task-1-impl",
+      "role": "implementation",
+      "title": "00098-us-48-brainstorm-multi-agent-parallel-f — Core Logic & Foundation",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-test"
+      ],
+      "status": "pending",
+      "targetFiles": [],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "contextPrompt": "You are implementing Task 1 for \"00098-us-48-brainstorm-multi-agent-parallel-f\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: When sandbox promote receives multiple run ids (repeated --run-id flags or one --run-ids list), the system shall promote each eligible sandbox sequentially in the order given.\n- AC2: If a promotion is refused, conflicts, or fails post-merge evaluation, then the system shall stop the sequence, leave earlier promotions in place, attempt no later promotion, and exit non-zero.\n- AC3: The system shall reuse the single-sandbox promotion eligibility checks and post-merge evaluation for every run in a multi-promote, without duplicating promotion logic."
+    },
+    {
+      "id": "task-2-test",
+      "role": "test_author",
+      "title": "00098-us-48-brainstorm-multi-agent-parallel-f — Test Authoring (Workflows & Integration)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC4",
+        "AC5"
+      ],
+      "level": 1,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "contextPrompt": "You are authoring tests for Task 2 of \"00098-us-48-brainstorm-multi-agent-parallel-f\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC4: When multi-promote runs with --dry-run, the system shall print the promotion plan for every given run and merge nothing.\n- AC5: When a multi-promote finishes or stops, the system shall report each run outcome with its feature branch and promotion status."
+    },
+    {
+      "id": "task-2-impl",
+      "role": "implementation",
+      "title": "00098-us-48-brainstorm-multi-agent-parallel-f — Workflows & Integration",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC4",
+        "AC5"
+      ],
+      "level": 1,
+      "parallelizable": false,
+      "dependencies": [
+        "task-2-test"
+      ],
+      "status": "pending",
+      "targetFiles": [],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "contextPrompt": "You are implementing Task 2 for \"00098-us-48-brainstorm-multi-agent-parallel-f\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC4: When multi-promote runs with --dry-run, the system shall print the promotion plan for every given run and merge nothing.\n- AC5: When a multi-promote finishes or stops, the system shall report each run outcome with its feature branch and promotion status."
+    },
+    {
+      "id": "task-3-test",
+      "role": "test_author",
+      "title": "00098-us-48-brainstorm-multi-agent-parallel-f — Test Authoring (Task 3)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC6",
+        "AC7"
+      ],
+      "level": 2,
+      "parallelizable": false,
+      "dependencies": [
+        "task-2-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "contextPrompt": "You are authoring tests for Task 3 of \"00098-us-48-brainstorm-multi-agent-parallel-f\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC6: The system shall document the coordinator workflow (parallel sandbox sessions, sandbox list, multi-promote, then ship) in the sdw-run skill documentation.\n- AC7: The system shall cover multi-promote ordering, stop-on-failure, and dry-run behavior with tests."
+    },
+    {
+      "id": "task-3-impl",
+      "role": "implementation",
+      "title": "00098-us-48-brainstorm-multi-agent-parallel-f — Task 3",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC6",
+        "AC7"
+      ],
+      "level": 2,
+      "parallelizable": false,
+      "dependencies": [
+        "task-3-test"
+      ],
+      "status": "pending",
+      "targetFiles": [],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "contextPrompt": "You are implementing Task 3 for \"00098-us-48-brainstorm-multi-agent-parallel-f\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC6: The system shall document the coordinator workflow (parallel sandbox sessions, sandbox list, multi-promote, then ship) in the sdw-run skill documentation.\n- AC7: The system shall cover multi-promote ordering, stop-on-failure, and dry-run behavior with tests."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00098-us-48-brainstorm-multi-agent-parallel-f/run-1797058330556-00098-us-48-brainstorm-multi-a",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-12T06:52:11.761Z",
+      "completedAt": "2026-12-12T06:52:11.763Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-12T06:52:11.764Z",
+      "completedAt": "2026-12-12T06:52:11.769Z",
+      "output": {
+        "hasGaps": true,
+        "gaps": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "options": [
+              "(Recommended) Persist to .sdw/state/{runId}.state.json",
+              "Store ephemeral state in memory without writing to disk",
+              "Persist state to repo root .state.json"
+            ],
+            "defaultChoice": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "gapsResolved": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "chosenOption": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "blueprint": {
+          "targetFiles": [],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Brainstorm: multi-agent parallel features via sandboxes plus a coordinator merge to develop.",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        }
+      },
+      "artifact": ".sdw/state/00098-us-48-brainstorm-multi-agent-parallel-f/run-1797058330556-00098-us-48-brainstorm-multi-a/00098-us-48-brainstorm-multi-agent-parallel-f-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "completed",
+      "startedAt": "2026-12-12T06:52:11.770Z",
+      "completedAt": "2026-12-12T06:52:11.776Z",
+      "output": {
+        "complexity": {
+          "acCount": 7,
+          "touchpoints": [
+            "cli",
+            "state",
+            "vcs",
+            "pr",
+            "ui"
+          ],
+          "level": "complex",
+          "isComplex": true
+        },
+        "execMode": "sequential",
+        "taskCount": 3,
+        "totalTasks": 6,
+        "levels": [
+          [
+            "task-1-test",
+            "task-1-impl"
+          ],
+          [
+            "task-2-test",
+            "task-2-impl"
+          ],
+          [
+            "task-3-test",
+            "task-3-impl"
+          ]
+        ],
+        "fileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [
+            [
+              "task-1-impl",
+              "task-2-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-3-impl"
+            ],
+            [
+              "task-2-impl",
+              "task-3-impl"
+            ]
+          ],
+          "overlappingPairs": []
+        },
+        "taskFileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ],
+            [
+              "task-1-test",
+              "task-2-test"
+            ],
+            [
+              "task-1-test",
+              "task-2-impl"
+            ],
+            [
+              "task-1-test",
+              "task-3-test"
+            ],
+            [
+              "task-1-test",
+              "task-3-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-2-test"
+            ],
+            [
+              "task-1-impl",
+              "task-2-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-3-test"
+            ],
+            [
+              "task-1-impl",
+              "task-3-impl"
+            ],
+            [
+              "task-2-test",
+              "task-2-impl"
+            ],
+            [
+              "task-2-test",
+              "task-3-test"
+            ],
+            [
+              "task-2-test",
+              "task-3-impl"
+            ],
+            [
+              "task-2-impl",
+              "task-3-test"
+            ],
+            [
+              "task-2-impl",
+              "task-3-impl"
+            ],
+            [
+              "task-3-test",
+              "task-3-impl"
+            ]
+          ],
+          "overlappingPairs": []
+        },
+        "tasks": [
+          {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00098-us-48-brainstorm-multi-agent-parallel-f — Test Authoring (Core Logic & Foundation)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [],
+            "status": "pending",
+            "targetFiles": [],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "contextPrompt": "You are authoring tests for Task 1 of \"00098-us-48-brainstorm-multi-agent-parallel-f\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When sandbox promote receives multiple run ids (repeated --run-id flags or one --run-ids list), the system shall promote each eligible sandbox sequentially in the order given.\n- AC2: If a promotion is refused, conflicts, or fails post-merge evaluation, then the system shall stop the sequence, leave earlier promotions in place, attempt no later promotion, and exit non-zero.\n- AC3: The system shall reuse the single-sandbox promotion eligibility checks and post-merge evaluation for every run in a multi-promote, without duplicating promotion logic."
+          },
+          {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00098-us-48-brainstorm-multi-agent-parallel-f — Core Logic & Foundation",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-test"
+            ],
+            "status": "pending",
+            "targetFiles": [],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "contextPrompt": "You are implementing Task 1 for \"00098-us-48-brainstorm-multi-agent-parallel-f\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: When sandbox promote receives multiple run ids (repeated --run-id flags or one --run-ids list), the system shall promote each eligible sandbox sequentially in the order given.\n- AC2: If a promotion is refused, conflicts, or fails post-merge evaluation, then the system shall stop the sequence, leave earlier promotions in place, attempt no later promotion, and exit non-zero.\n- AC3: The system shall reuse the single-sandbox promotion eligibility checks and post-merge evaluation for every run in a multi-promote, without duplicating promotion logic."
+          },
+          {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00098-us-48-brainstorm-multi-agent-parallel-f — Test Authoring (Workflows & Integration)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC4",
+              "AC5"
+            ],
+            "level": 1,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "contextPrompt": "You are authoring tests for Task 2 of \"00098-us-48-brainstorm-multi-agent-parallel-f\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC4: When multi-promote runs with --dry-run, the system shall print the promotion plan for every given run and merge nothing.\n- AC5: When a multi-promote finishes or stops, the system shall report each run outcome with its feature branch and promotion status."
+          },
+          {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00098-us-48-brainstorm-multi-agent-parallel-f — Workflows & Integration",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC4",
+              "AC5"
+            ],
+            "level": 1,
+            "parallelizable": false,
+            "dependencies": [
+              "task-2-test"
+            ],
+            "status": "pending",
+            "targetFiles": [],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "contextPrompt": "You are implementing Task 2 for \"00098-us-48-brainstorm-multi-agent-parallel-f\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC4: When multi-promote runs with --dry-run, the system shall print the promotion plan for every given run and merge nothing.\n- AC5: When a multi-promote finishes or stops, the system shall report each run outcome with its feature branch and promotion status."
+          },
+          {
+            "id": "task-3-test",
+            "role": "test_author",
+            "title": "00098-us-48-brainstorm-multi-agent-parallel-f — Test Authoring (Task 3)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC6",
+              "AC7"
+            ],
+            "level": 2,
+            "parallelizable": false,
+            "dependencies": [
+              "task-2-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "contextPrompt": "You are authoring tests for Task 3 of \"00098-us-48-brainstorm-multi-agent-parallel-f\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC6: The system shall document the coordinator workflow (parallel sandbox sessions, sandbox list, multi-promote, then ship) in the sdw-run skill documentation.\n- AC7: The system shall cover multi-promote ordering, stop-on-failure, and dry-run behavior with tests."
+          },
+          {
+            "id": "task-3-impl",
+            "role": "implementation",
+            "title": "00098-us-48-brainstorm-multi-agent-parallel-f — Task 3",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC6",
+              "AC7"
+            ],
+            "level": 2,
+            "parallelizable": false,
+            "dependencies": [
+              "task-3-test"
+            ],
+            "status": "pending",
+            "targetFiles": [],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "contextPrompt": "You are implementing Task 3 for \"00098-us-48-brainstorm-multi-agent-parallel-f\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC6: The system shall document the coordinator workflow (parallel sandbox sessions, sandbox list, multi-promote, then ship) in the sdw-run skill documentation.\n- AC7: The system shall cover multi-promote ordering, stop-on-failure, and dry-run behavior with tests."
+          }
+        ]
+      },
+      "artifact": ".sdw/state/00098-us-48-brainstorm-multi-agent-parallel-f/run-1797058330556-00098-us-48-brainstorm-multi-a/00098-us-48-brainstorm-multi-agent-parallel-f-step-3.md",
+      "tasks": [
+        {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00098-us-48-brainstorm-multi-agent-parallel-f — Test Authoring (Core Logic & Foundation)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [],
+          "status": "pending",
+          "targetFiles": [],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "contextPrompt": "You are authoring tests for Task 1 of \"00098-us-48-brainstorm-multi-agent-parallel-f\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When sandbox promote receives multiple run ids (repeated --run-id flags or one --run-ids list), the system shall promote each eligible sandbox sequentially in the order given.\n- AC2: If a promotion is refused, conflicts, or fails post-merge evaluation, then the system shall stop the sequence, leave earlier promotions in place, attempt no later promotion, and exit non-zero.\n- AC3: The system shall reuse the single-sandbox promotion eligibility checks and post-merge evaluation for every run in a multi-promote, without duplicating promotion logic."
+        },
+        {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00098-us-48-brainstorm-multi-agent-parallel-f — Core Logic & Foundation",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-test"
+          ],
+          "status": "pending",
+          "targetFiles": [],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "contextPrompt": "You are implementing Task 1 for \"00098-us-48-brainstorm-multi-agent-parallel-f\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: When sandbox promote receives multiple run ids (repeated --run-id flags or one --run-ids list), the system shall promote each eligible sandbox sequentially in the order given.\n- AC2: If a promotion is refused, conflicts, or fails post-merge evaluation, then the system shall stop the sequence, leave earlier promotions in place, attempt no later promotion, and exit non-zero.\n- AC3: The system shall reuse the single-sandbox promotion eligibility checks and post-merge evaluation for every run in a multi-promote, without duplicating promotion logic."
+        },
+        {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00098-us-48-brainstorm-multi-agent-parallel-f — Test Authoring (Workflows & Integration)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC4",
+            "AC5"
+          ],
+          "level": 1,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "contextPrompt": "You are authoring tests for Task 2 of \"00098-us-48-brainstorm-multi-agent-parallel-f\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC4: When multi-promote runs with --dry-run, the system shall print the promotion plan for every given run and merge nothing.\n- AC5: When a multi-promote finishes or stops, the system shall report each run outcome with its feature branch and promotion status."
+        },
+        {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00098-us-48-brainstorm-multi-agent-parallel-f — Workflows & Integration",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC4",
+            "AC5"
+          ],
+          "level": 1,
+          "parallelizable": false,
+          "dependencies": [
+            "task-2-test"
+          ],
+          "status": "pending",
+          "targetFiles": [],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "contextPrompt": "You are implementing Task 2 for \"00098-us-48-brainstorm-multi-agent-parallel-f\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC4: When multi-promote runs with --dry-run, the system shall print the promotion plan for every given run and merge nothing.\n- AC5: When a multi-promote finishes or stops, the system shall report each run outcome with its feature branch and promotion status."
+        },
+        {
+          "id": "task-3-test",
+          "role": "test_author",
+          "title": "00098-us-48-brainstorm-multi-agent-parallel-f — Test Authoring (Task 3)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC6",
+            "AC7"
+          ],
+          "level": 2,
+          "parallelizable": false,
+          "dependencies": [
+            "task-2-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "contextPrompt": "You are authoring tests for Task 3 of \"00098-us-48-brainstorm-multi-agent-parallel-f\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC6: The system shall document the coordinator workflow (parallel sandbox sessions, sandbox list, multi-promote, then ship) in the sdw-run skill documentation.\n- AC7: The system shall cover multi-promote ordering, stop-on-failure, and dry-run behavior with tests."
+        },
+        {
+          "id": "task-3-impl",
+          "role": "implementation",
+          "title": "00098-us-48-brainstorm-multi-agent-parallel-f — Task 3",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC6",
+            "AC7"
+          ],
+          "level": 2,
+          "parallelizable": false,
+          "dependencies": [
+            "task-3-test"
+          ],
+          "status": "pending",
+          "targetFiles": [],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "contextPrompt": "You are implementing Task 3 for \"00098-us-48-brainstorm-multi-agent-parallel-f\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC6: The system shall document the coordinator workflow (parallel sandbox sessions, sandbox list, multi-promote, then ship) in the sdw-run skill documentation.\n- AC7: The system shall cover multi-promote ordering, stop-on-failure, and dry-run behavior with tests."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-12T07:09:23.308Z",
+      "output": {
+        "tasks": {
+          "task-1-test": {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00098-us-48-brainstorm-multi-agent-parallel-f — Test Authoring (Core Logic & Foundation)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00098-us-48-brainstorm-multi-agent-parallel-f/run-1797058330556-00098-us-48-brainstorm-multi-a/task-task-1-test.prompt.md",
+            "evidencePath": ".sdw/state/00098-us-48-brainstorm-multi-agent-parallel-f/run-1797058330556-00098-us-48-brainstorm-multi-a/task-task-1-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-12T06:52:11.779Z",
+            "harnessAdapter": "opencode",
+            "model": "current",
+            "effort": "low",
+            "commitSha": "a7ecd07a8aad6c37b4b24869dbd2f989f4700d01",
+            "checkpointTag": "sdw-checkpoint-run-1797058330556-00098-us-48-brainstorm-multi-a-task-1-test",
+            "filesChanged": [
+              "tests/sdw_sandbox.test.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "summary": "Appended six spec-00098 tests plus a multi-sandbox promotable fixture (distinct slugs/feature branches, marker-recording command gate/judge/review scripts) to tests/sdw_sandbox.test.cjs: AC1 repeated --run-id and comma-separated --run-ids promotion in given order, AC2 stop-on-refusal, stop-on-failed-post-merge-gate, and stop-on-conflict with earlier promotions intact, no later attempt, and non-zero exit, AC3 per-run single-promote eligibility (paused state, below-threshold score) and per-run post-merge gate/judge/review reuse. All six fail red against current code for the expected reason (only the last --run-id is kept; --run-ids is unsupported) while all pre-existing tests still pass, so this test-authoring task is complete pending implementation.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-12T06:56:01.073Z"
+          },
+          "task-1-impl": {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00098-us-48-brainstorm-multi-agent-parallel-f — Core Logic & Foundation",
+            "status": "completed",
+            "promptPath": ".sdw/state/00098-us-48-brainstorm-multi-agent-parallel-f/run-1797058330556-00098-us-48-brainstorm-multi-a/task-task-1-impl.prompt.md",
+            "evidencePath": ".sdw/state/00098-us-48-brainstorm-multi-agent-parallel-f/run-1797058330556-00098-us-48-brainstorm-multi-a/task-task-1-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "sequence": 2,
+            "dispatchedAt": "2026-12-12T06:56:03.503Z",
+            "harnessAdapter": "opencode",
+            "model": "current",
+            "effort": "high",
+            "commitSha": "23b86a7e68937836a4905a3fd2f06803c0964867",
+            "checkpointTag": "sdw-checkpoint-run-1797058330556-00098-us-48-brainstorm-multi-a-task-1-impl",
+            "filesChanged": [
+              "skills/sdw-run/scripts/sdw_run.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "summary": "parseArgs now accumulates every --run-id occurrence in order plus comma-split --run-ids values into runIds (runId still holds the last value for existing single-id commands), and the sandbox promote case loops over runIds calling the existing promoteSandbox for each run, returning the first error's exit code immediately so earlier promotions stay and later runs are never attempted. No promotion logic was duplicated; sandbox.cjs is untouched.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-12T06:57:55.970Z"
+          },
+          "task-2-test": {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00098-us-48-brainstorm-multi-agent-parallel-f — Test Authoring (Workflows & Integration)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00098-us-48-brainstorm-multi-agent-parallel-f/run-1797058330556-00098-us-48-brainstorm-multi-a/task-task-2-test.prompt.md",
+            "evidencePath": ".sdw/state/00098-us-48-brainstorm-multi-agent-parallel-f/run-1797058330556-00098-us-48-brainstorm-multi-a/task-task-2-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC4",
+              "AC5"
+            ],
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "sequence": 3,
+            "dispatchedAt": "2026-12-12T06:57:56.106Z",
+            "harnessAdapter": "opencode",
+            "model": "current",
+            "effort": "low",
+            "commitSha": "8a5d6aa6d8bfa858560e5f35a348f2afccd93e1c",
+            "checkpointTag": "sdw-checkpoint-run-1797058330556-00098-us-48-brainstorm-multi-a-task-2-test",
+            "filesChanged": [
+              "tests/sdw_sandbox.test.cjs"
+            ],
+            "acIds": [
+              "AC4",
+              "AC5"
+            ],
+            "summary": "Appended 6 spec-00098 tests to tests/sdw_sandbox.test.cjs using the existing multi-promote fixtures: AC4 repeated --run-id and --run-ids --dry-run plan completeness/order with no merges, no branch creation, and no real-workspace, clone, metadata, or gate/judge/review mutation (both already pass against task-1-impl), and AC5 per-run outcome lines (run id + feature branch + promotion status on one line) for finished promote (already passes via the ship-ready promotion messages), dry-run finish, stop-on-refusal, and stop-on-failed-post-merge-evaluation. The last three fail red only where reporting is actually absent (no dry-run outcome line, refused run not named with its feature branch, unattempted later runs unreported) while their already-reported parts pass, so this test-authoring task is complete pending the AC5 summary implementation.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-12T07:01:03.300Z"
+          },
+          "task-2-impl": {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00098-us-48-brainstorm-multi-agent-parallel-f — Workflows & Integration",
+            "status": "completed",
+            "promptPath": ".sdw/state/00098-us-48-brainstorm-multi-agent-parallel-f/run-1797058330556-00098-us-48-brainstorm-multi-a/task-task-2-impl.prompt.md",
+            "evidencePath": ".sdw/state/00098-us-48-brainstorm-multi-agent-parallel-f/run-1797058330556-00098-us-48-brainstorm-multi-a/task-task-2-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC4",
+              "AC5"
+            ],
+            "dependencies": [
+              "task-2-test"
+            ],
+            "sequence": 4,
+            "dispatchedAt": "2026-12-12T07:01:03.387Z",
+            "harnessAdapter": "opencode",
+            "model": "current",
+            "effort": "high",
+            "commitSha": "2d0e5d9c15dfab03c331694964d1ffcae130d6e0",
+            "checkpointTag": "sdw-checkpoint-run-1797058330556-00098-us-48-brainstorm-multi-a-task-2-impl",
+            "filesChanged": [
+              "skills/sdw-run/scripts/sdw_run.cjs"
+            ],
+            "acIds": [
+              "AC4",
+              "AC5"
+            ],
+            "summary": "AC4 already held (dry-run prints a plan per run and merges nothing) and is unchanged. For AC5, the sandbox promote CLI loop (skills/sdw-run/scripts/sdw_run.cjs) now prints one outcome line per run where reporting was absent: a dry-run outcome line (run id + result feature branch + dry-run) after each dry-run plan, a refused outcome line for the run that stops the sequence (pending-eval when the error reports pending evaluation), and a not-attempted outcome line for each later unattempted run. Feature branches for refused/not-attempted runs are derived from sandbox metadata the same way promoteSandbox does (promotedFeatureBranch/promotion feature branch, else resolved featurePrefix + metadata slug), falling back to unavailable when no metadata exists. Full success keeps the existing ship-ready line and promoteSandbox eligibility/evaluation semantics are untouched.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-12T07:03:06.172Z"
+          },
+          "task-3-test": {
+            "id": "task-3-test",
+            "role": "test_author",
+            "title": "00098-us-48-brainstorm-multi-agent-parallel-f — Test Authoring (Task 3)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00098-us-48-brainstorm-multi-agent-parallel-f/run-1797058330556-00098-us-48-brainstorm-multi-a/task-task-3-test.prompt.md",
+            "evidencePath": ".sdw/state/00098-us-48-brainstorm-multi-agent-parallel-f/run-1797058330556-00098-us-48-brainstorm-multi-a/task-task-3-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC6",
+              "AC7"
+            ],
+            "dependencies": [
+              "task-2-impl"
+            ],
+            "sequence": 5,
+            "dispatchedAt": "2026-12-12T07:03:06.257Z",
+            "harnessAdapter": "opencode",
+            "model": "current",
+            "effort": "low",
+            "commitSha": "9b3874366f94fc86fa042a5bd4c637d760506ff8",
+            "checkpointTag": "sdw-checkpoint-run-1797058330556-00098-us-48-brainstorm-multi-a-task-3-test",
+            "filesChanged": [
+              "tests/sdw_sandbox.test.cjs"
+            ],
+            "acIds": [
+              "AC6",
+              "AC7"
+            ],
+            "summary": "Coverage audit of the landed 00098 AC1-AC5 tests: ordering was covered for repeated --run-id and one --run-ids list (real and dry-run), stop-on-failure for refusal, failed post-merge evaluation (pending-eval), and conflict, and dry-run for both flag forms with no mutation. Appended 5 tests to tests/sdw_sandbox.test.cjs for the gaps only: AC7 mixed repeated --run-id plus --run-ids argv ordering (real promote and dry-run plan order), AC7 duplicate run-id handling characterized from current code (sandbox.cjs ship-ready early return: promoted once, repeat reports already ship-ready, gates run once per distinct run, sequence continues; under --dry-run one plan per given occurrence), and AC6, a documentation-corpus test over skills/sdw-run/SKILL.md plus references/orchestrator_protocol.md requiring parallel sandbox sessions, sandbox list/report discovery, multi-promote in sequential given order, stop-on-first-failure with earlier promotions kept and no later attempt, and ship after promote. AC7 additions pass against current code; AC6 fails red because the coordinator workflow is not yet documented.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-12T07:05:55.085Z"
+          },
+          "task-3-impl": {
+            "id": "task-3-impl",
+            "role": "implementation",
+            "title": "00098-us-48-brainstorm-multi-agent-parallel-f — Task 3",
+            "status": "completed",
+            "promptPath": ".sdw/state/00098-us-48-brainstorm-multi-agent-parallel-f/run-1797058330556-00098-us-48-brainstorm-multi-a/task-task-3-impl.prompt.md",
+            "evidencePath": ".sdw/state/00098-us-48-brainstorm-multi-agent-parallel-f/run-1797058330556-00098-us-48-brainstorm-multi-a/task-task-3-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC6",
+              "AC7"
+            ],
+            "dependencies": [
+              "task-3-test"
+            ],
+            "sequence": 6,
+            "dispatchedAt": "2026-12-12T07:05:55.182Z",
+            "harnessAdapter": "opencode",
+            "model": "current",
+            "effort": "high",
+            "commitSha": "3c6c4032674ddda343f0306cedf8a602a0f91e89",
+            "checkpointTag": "sdw-checkpoint-run-1797058330556-00098-us-48-brainstorm-multi-a-task-3-impl",
+            "filesChanged": [
+              "skills/sdw-run/SKILL.md",
+              "skills/sdw-run/references/orchestrator_protocol.md",
+              "docs/index.html"
+            ],
+            "acIds": [
+              "AC6",
+              "AC7"
+            ],
+            "summary": "Documented the coordinator workflow in sdw-run skill documentation: extended the SKILL.md sandbox-promote subcommand line (repeated --run-id / --run-ids multi-promote, sequential given order, stop-on-first-failure with earlier promotions kept and later runs not attempted, non-zero exit, ship via sdw-ship-pr only after ship-ready) and added a coordinator bullet under Dry Run vs Sandbox (parallel separate sandbox sessions, sandbox list/report discovery, multi-promote, then ship). Added protocol detail in orchestrator_protocol.md section 10 (coordinator polling discovery, multi-promote reuse of single-sandbox promotion, sequential order including mixed-flag argv order, stop semantics with refused/pending-eval and not-attempted outcome lines, resume path, duplicate and --dry-run characterization). Regenerated docs/index.html via scripts/build-site.cjs for the verbatim SKILL.md island. No test files modified; AC7 coverage from task-3-test verified green unchanged.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-12T07:08:28.709Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 54591
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-1-test": {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00098-us-48-brainstorm-multi-agent-parallel-f — Test Authoring (Core Logic & Foundation)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00098-us-48-brainstorm-multi-agent-parallel-f/run-1797058330556-00098-us-48-brainstorm-multi-a/task-task-1-test.prompt.md",
+          "evidencePath": ".sdw/state/00098-us-48-brainstorm-multi-agent-parallel-f/run-1797058330556-00098-us-48-brainstorm-multi-a/task-task-1-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-12T06:52:11.779Z",
+          "harnessAdapter": "opencode",
+          "model": "current",
+          "effort": "low",
+          "commitSha": "a7ecd07a8aad6c37b4b24869dbd2f989f4700d01",
+          "checkpointTag": "sdw-checkpoint-run-1797058330556-00098-us-48-brainstorm-multi-a-task-1-test",
+          "filesChanged": [
+            "tests/sdw_sandbox.test.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "summary": "Appended six spec-00098 tests plus a multi-sandbox promotable fixture (distinct slugs/feature branches, marker-recording command gate/judge/review scripts) to tests/sdw_sandbox.test.cjs: AC1 repeated --run-id and comma-separated --run-ids promotion in given order, AC2 stop-on-refusal, stop-on-failed-post-merge-gate, and stop-on-conflict with earlier promotions intact, no later attempt, and non-zero exit, AC3 per-run single-promote eligibility (paused state, below-threshold score) and per-run post-merge gate/judge/review reuse. All six fail red against current code for the expected reason (only the last --run-id is kept; --run-ids is unsupported) while all pre-existing tests still pass, so this test-authoring task is complete pending implementation.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-12T06:56:01.073Z"
+        },
+        "task-1-impl": {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00098-us-48-brainstorm-multi-agent-parallel-f — Core Logic & Foundation",
+          "status": "completed",
+          "promptPath": ".sdw/state/00098-us-48-brainstorm-multi-agent-parallel-f/run-1797058330556-00098-us-48-brainstorm-multi-a/task-task-1-impl.prompt.md",
+          "evidencePath": ".sdw/state/00098-us-48-brainstorm-multi-agent-parallel-f/run-1797058330556-00098-us-48-brainstorm-multi-a/task-task-1-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "sequence": 2,
+          "dispatchedAt": "2026-12-12T06:56:03.503Z",
+          "harnessAdapter": "opencode",
+          "model": "current",
+          "effort": "high",
+          "commitSha": "23b86a7e68937836a4905a3fd2f06803c0964867",
+          "checkpointTag": "sdw-checkpoint-run-1797058330556-00098-us-48-brainstorm-multi-a-task-1-impl",
+          "filesChanged": [
+            "skills/sdw-run/scripts/sdw_run.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "summary": "parseArgs now accumulates every --run-id occurrence in order plus comma-split --run-ids values into runIds (runId still holds the last value for existing single-id commands), and the sandbox promote case loops over runIds calling the existing promoteSandbox for each run, returning the first error's exit code immediately so earlier promotions stay and later runs are never attempted. No promotion logic was duplicated; sandbox.cjs is untouched.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-12T06:57:55.970Z"
+        },
+        "task-2-test": {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00098-us-48-brainstorm-multi-agent-parallel-f — Test Authoring (Workflows & Integration)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00098-us-48-brainstorm-multi-agent-parallel-f/run-1797058330556-00098-us-48-brainstorm-multi-a/task-task-2-test.prompt.md",
+          "evidencePath": ".sdw/state/00098-us-48-brainstorm-multi-agent-parallel-f/run-1797058330556-00098-us-48-brainstorm-multi-a/task-task-2-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC4",
+            "AC5"
+          ],
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "sequence": 3,
+          "dispatchedAt": "2026-12-12T06:57:56.106Z",
+          "harnessAdapter": "opencode",
+          "model": "current",
+          "effort": "low",
+          "commitSha": "8a5d6aa6d8bfa858560e5f35a348f2afccd93e1c",
+          "checkpointTag": "sdw-checkpoint-run-1797058330556-00098-us-48-brainstorm-multi-a-task-2-test",
+          "filesChanged": [
+            "tests/sdw_sandbox.test.cjs"
+          ],
+          "acIds": [
+            "AC4",
+            "AC5"
+          ],
+          "summary": "Appended 6 spec-00098 tests to tests/sdw_sandbox.test.cjs using the existing multi-promote fixtures: AC4 repeated --run-id and --run-ids --dry-run plan completeness/order with no merges, no branch creation, and no real-workspace, clone, metadata, or gate/judge/review mutation (both already pass against task-1-impl), and AC5 per-run outcome lines (run id + feature branch + promotion status on one line) for finished promote (already passes via the ship-ready promotion messages), dry-run finish, stop-on-refusal, and stop-on-failed-post-merge-evaluation. The last three fail red only where reporting is actually absent (no dry-run outcome line, refused run not named with its feature branch, unattempted later runs unreported) while their already-reported parts pass, so this test-authoring task is complete pending the AC5 summary implementation.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-12T07:01:03.300Z"
+        },
+        "task-2-impl": {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00098-us-48-brainstorm-multi-agent-parallel-f — Workflows & Integration",
+          "status": "completed",
+          "promptPath": ".sdw/state/00098-us-48-brainstorm-multi-agent-parallel-f/run-1797058330556-00098-us-48-brainstorm-multi-a/task-task-2-impl.prompt.md",
+          "evidencePath": ".sdw/state/00098-us-48-brainstorm-multi-agent-parallel-f/run-1797058330556-00098-us-48-brainstorm-multi-a/task-task-2-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC4",
+            "AC5"
+          ],
+          "dependencies": [
+            "task-2-test"
+          ],
+          "sequence": 4,
+          "dispatchedAt": "2026-12-12T07:01:03.387Z",
+          "harnessAdapter": "opencode",
+          "model": "current",
+          "effort": "high",
+          "commitSha": "2d0e5d9c15dfab03c331694964d1ffcae130d6e0",
+          "checkpointTag": "sdw-checkpoint-run-1797058330556-00098-us-48-brainstorm-multi-a-task-2-impl",
+          "filesChanged": [
+            "skills/sdw-run/scripts/sdw_run.cjs"
+          ],
+          "acIds": [
+            "AC4",
+            "AC5"
+          ],
+          "summary": "AC4 already held (dry-run prints a plan per run and merges nothing) and is unchanged. For AC5, the sandbox promote CLI loop (skills/sdw-run/scripts/sdw_run.cjs) now prints one outcome line per run where reporting was absent: a dry-run outcome line (run id + result feature branch + dry-run) after each dry-run plan, a refused outcome line for the run that stops the sequence (pending-eval when the error reports pending evaluation), and a not-attempted outcome line for each later unattempted run. Feature branches for refused/not-attempted runs are derived from sandbox metadata the same way promoteSandbox does (promotedFeatureBranch/promotion feature branch, else resolved featurePrefix + metadata slug), falling back to unavailable when no metadata exists. Full success keeps the existing ship-ready line and promoteSandbox eligibility/evaluation semantics are untouched.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-12T07:03:06.172Z"
+        },
+        "task-3-test": {
+          "id": "task-3-test",
+          "role": "test_author",
+          "title": "00098-us-48-brainstorm-multi-agent-parallel-f — Test Authoring (Task 3)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00098-us-48-brainstorm-multi-agent-parallel-f/run-1797058330556-00098-us-48-brainstorm-multi-a/task-task-3-test.prompt.md",
+          "evidencePath": ".sdw/state/00098-us-48-brainstorm-multi-agent-parallel-f/run-1797058330556-00098-us-48-brainstorm-multi-a/task-task-3-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC6",
+            "AC7"
+          ],
+          "dependencies": [
+            "task-2-impl"
+          ],
+          "sequence": 5,
+          "dispatchedAt": "2026-12-12T07:03:06.257Z",
+          "harnessAdapter": "opencode",
+          "model": "current",
+          "effort": "low",
+          "commitSha": "9b3874366f94fc86fa042a5bd4c637d760506ff8",
+          "checkpointTag": "sdw-checkpoint-run-1797058330556-00098-us-48-brainstorm-multi-a-task-3-test",
+          "filesChanged": [
+            "tests/sdw_sandbox.test.cjs"
+          ],
+          "acIds": [
+            "AC6",
+            "AC7"
+          ],
+          "summary": "Coverage audit of the landed 00098 AC1-AC5 tests: ordering was covered for repeated --run-id and one --run-ids list (real and dry-run), stop-on-failure for refusal, failed post-merge evaluation (pending-eval), and conflict, and dry-run for both flag forms with no mutation. Appended 5 tests to tests/sdw_sandbox.test.cjs for the gaps only: AC7 mixed repeated --run-id plus --run-ids argv ordering (real promote and dry-run plan order), AC7 duplicate run-id handling characterized from current code (sandbox.cjs ship-ready early return: promoted once, repeat reports already ship-ready, gates run once per distinct run, sequence continues; under --dry-run one plan per given occurrence), and AC6, a documentation-corpus test over skills/sdw-run/SKILL.md plus references/orchestrator_protocol.md requiring parallel sandbox sessions, sandbox list/report discovery, multi-promote in sequential given order, stop-on-first-failure with earlier promotions kept and no later attempt, and ship after promote. AC7 additions pass against current code; AC6 fails red because the coordinator workflow is not yet documented.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-12T07:05:55.085Z"
+        },
+        "task-3-impl": {
+          "id": "task-3-impl",
+          "role": "implementation",
+          "title": "00098-us-48-brainstorm-multi-agent-parallel-f — Task 3",
+          "status": "completed",
+          "promptPath": ".sdw/state/00098-us-48-brainstorm-multi-agent-parallel-f/run-1797058330556-00098-us-48-brainstorm-multi-a/task-task-3-impl.prompt.md",
+          "evidencePath": ".sdw/state/00098-us-48-brainstorm-multi-agent-parallel-f/run-1797058330556-00098-us-48-brainstorm-multi-a/task-task-3-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC6",
+            "AC7"
+          ],
+          "dependencies": [
+            "task-3-test"
+          ],
+          "sequence": 6,
+          "dispatchedAt": "2026-12-12T07:05:55.182Z",
+          "harnessAdapter": "opencode",
+          "model": "current",
+          "effort": "high",
+          "commitSha": "3c6c4032674ddda343f0306cedf8a602a0f91e89",
+          "checkpointTag": "sdw-checkpoint-run-1797058330556-00098-us-48-brainstorm-multi-a-task-3-impl",
+          "filesChanged": [
+            "skills/sdw-run/SKILL.md",
+            "skills/sdw-run/references/orchestrator_protocol.md",
+            "docs/index.html"
+          ],
+          "acIds": [
+            "AC6",
+            "AC7"
+          ],
+          "summary": "Documented the coordinator workflow in sdw-run skill documentation: extended the SKILL.md sandbox-promote subcommand line (repeated --run-id / --run-ids multi-promote, sequential given order, stop-on-first-failure with earlier promotions kept and later runs not attempted, non-zero exit, ship via sdw-ship-pr only after ship-ready) and added a coordinator bullet under Dry Run vs Sandbox (parallel separate sandbox sessions, sandbox list/report discovery, multi-promote, then ship). Added protocol detail in orchestrator_protocol.md section 10 (coordinator polling discovery, multi-promote reuse of single-sandbox promotion, sequential order including mixed-flag argv order, stop semantics with refused/pending-eval and not-attempted outcome lines, resume path, duplicate and --dry-run characterization). Regenerated docs/index.html via scripts/build-site.cjs for the verbatim SKILL.md island. No test files modified; AC7 coverage from task-3-test verified green unchanged.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-12T07:08:28.709Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 54591
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "sequence": 6,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [],
+          "hashes": {}
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "completed",
+      "startedAt": "2026-12-12T07:09:25.726Z",
+      "completedAt": "2026-12-12T07:11:35.606Z",
+      "output": {
+        "score": 9,
+        "passed": true,
+        "minScore": 8,
+        "totalAcs": 7,
+        "verifiedCount": 6,
+        "failingCount": 1,
+        "verifiedAcs": [
+          {
+            "id": "AC1",
+            "text": "When sandbox promote receives multiple run ids (repeated --run-id flags or one --run-ids list), the system shall promote each eligible sandbox sequentially in the order given.",
+            "evidence": "skills/sdw-run/scripts/sdw_run.cjs:132 (runIds appended in argv order for repeated --run-id and --run-ids); skills/sdw-run/scripts/sdw_run.cjs:4889 (sequential for-loop over runIds calling promoteSandbox per run)"
+          },
+          {
+            "id": "AC2",
+            "text": "If a promotion is refused, conflicts, or fails post-merge evaluation, then the system shall stop the sequence, leave earlier promotions in place, attempt no later promotion, and exit non-zero.",
+            "evidence": "skills/sdw-run/scripts/sdw_run.cjs:4905 (catch prints refused/pending-eval outcome, prints not-attempted for every later run, returns err.exitCode or 1 with no rollback of earlier promotions)"
+          },
+          {
+            "id": "AC3",
+            "text": "The system shall reuse the single-sandbox promotion eligibility checks and post-merge evaluation for every run in a multi-promote, without duplicating promotion logic.",
+            "evidence": "skills/sdw-run/scripts/sdw_run.cjs:4892 (every run in the loop invokes the single-sandbox sandbox.promoteSandbox with the same eligibility and post-merge evaluation; no copy of promotion logic added)"
+          },
+          {
+            "id": "AC5",
+            "text": "When a multi-promote finishes or stops, the system shall report each run outcome with its feature branch and promotion status.",
+            "evidence": "skills/sdw-run/scripts/sdw_run.cjs:4885 (printOutcome reports run id, resolved feature branch and status: ship-ready via the promotion message, dry-run, refused/pending-eval, not-attempted for later runs)"
+          },
+          {
+            "id": "AC6",
+            "text": "The system shall document the coordinator workflow (parallel sandbox sessions, sandbox list, multi-promote, then ship) in the sdw-run skill documentation.",
+            "evidence": "skills/sdw-run/SKILL.md:58 (coordinator workflow: parallel sandbox sessions, sandbox list/report discovery, multi-promote in order with stop-on-failure, then ship via sdw-ship-pr); skills/sdw-run/references/orchestrator_protocol.md:301"
+          },
+          {
+            "id": "AC7",
+            "text": "The system shall cover multi-promote ordering, stop-on-failure, and dry-run behavior with tests.",
+            "evidence": "tests/sdw_sandbox.test.cjs:1976 (ordering, stop-on-failure refused/pending-eval/conflict, and dry-run behaviour covered across the 00098 test block starting at this line)"
+          }
+        ],
+        "failingAcs": [
+          {
+            "id": "AC4",
+            "text": "When multi-promote runs with --dry-run, the system shall print the promotion plan for every given run and merge nothing.",
+            "reason": "skills/sdw-run/scripts/sdw_run.cjs:4905 missing behaviour: under --dry-run a refused/ineligible run throws into the shared catch, which prints only an outcome line and returns immediately, so no promotion plan is printed for that run or for later given runs; plans are printed only on the success path at skills/sdw-run/scripts/sdw_run.cjs:4897 (eligible-run dry-run plans and merge-nothing behaviour are present, but not for every given run)"
+          }
+        ],
+        "touchedFiles": [
+          "docs/index.html",
+          "skills/sdw-run/SKILL.md",
+          "skills/sdw-run/references/orchestrator_protocol.md",
+          "skills/sdw-run/scripts/sdw_run.cjs",
+          "tests/sdw_sandbox.test.cjs"
+        ],
+        "evidenceLinks": {},
+        "judge": {
+          "mode": "submitted",
+          "criticity": "strict",
+          "model": "opencode-go/muse-spark-1.3-contributor",
+          "provider": null,
+          "effort": "high",
+          "apiEndpoint": null,
+          "reportedScore": 9,
+          "scoreMismatch": false,
+          "notes": "Prompt diff was truncated (118155 bytes, dominated by docs/index.html); inspected the equivalent branch diff feature/00098-us-48-brainstorm-multi-agent-parallel-f vs develop (5 files) directly and credited only visible evidence. Eligible-run dry-run ordering and merge-nothing behaviour pass, but AC4 as written demands a plan for every given run, which the shared catch-return at sdw_run.cjs:4905 prevents on the dry-run refusal path.",
+          "diffBytes": 118155,
+          "diffTruncated": false
+        },
+        "feedback": "Conformance score is 9/10 (meets or exceeds required threshold 8/10). 6/7 acceptance criteria judged verified against the diff.",
+        "verdict": {
+          "score": 9,
+          "verdicts": [
+            {
+              "id": "AC1",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sdw_run.cjs:132 (runIds appended in argv order for repeated --run-id and --run-ids); skills/sdw-run/scripts/sdw_run.cjs:4889 (sequential for-loop over runIds calling promoteSandbox per run)"
+            },
+            {
+              "id": "AC2",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sdw_run.cjs:4905 (catch prints refused/pending-eval outcome, prints not-attempted for every later run, returns err.exitCode or 1 with no rollback of earlier promotions)"
+            },
+            {
+              "id": "AC3",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sdw_run.cjs:4892 (every run in the loop invokes the single-sandbox sandbox.promoteSandbox with the same eligibility and post-merge evaluation; no copy of promotion logic added)"
+            },
+            {
+              "id": "AC4",
+              "verdict": "failed",
+              "evidence": "skills/sdw-run/scripts/sdw_run.cjs:4905 missing behaviour: under --dry-run a refused/ineligible run throws into the shared catch, which prints only an outcome line and returns immediately, so no promotion plan is printed for that run or for later given runs; plans are printed only on the success path at skills/sdw-run/scripts/sdw_run.cjs:4897 (eligible-run dry-run plans and merge-nothing behaviour are present, but not for every given run)"
+            },
+            {
+              "id": "AC5",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sdw_run.cjs:4885 (printOutcome reports run id, resolved feature branch and status: ship-ready via the promotion message, dry-run, refused/pending-eval, not-attempted for later runs)"
+            },
+            {
+              "id": "AC6",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/SKILL.md:58 (coordinator workflow: parallel sandbox sessions, sandbox list/report discovery, multi-promote in order with stop-on-failure, then ship via sdw-ship-pr); skills/sdw-run/references/orchestrator_protocol.md:301"
+            },
+            {
+              "id": "AC7",
+              "verdict": "verified",
+              "evidence": "tests/sdw_sandbox.test.cjs:1976 (ordering, stop-on-failure refused/pending-eval/conflict, and dry-run behaviour covered across the 00098 test block starting at this line)"
+            }
+          ],
+          "qualitativeFindings": {
+            "quality": "Multi-promote correctly reuses promoteSandbox per run and stops with non-zero exit on refusal, conflict, or post-merge evaluation failure; the one strict gap is conflating dry-run with the real stop path, so a refused dry-run run suppresses plans for itself and later runs. Outcome reporting for unknown runs falls back to feature branch 'unavailable'.",
+            "simplicity": "Additive and surgical: argv parsing plus a sequential loop over the existing promotion entry point, with no duplicated promotion logic. The outcome-branch derivation helper adds bounded reporting-only duplication of branching resolution.",
+            "performance": "Sequential synchronous promotion is inherent to the criterion; no speculative parallelism or extra work beyond per-run outcome metadata reads."
+          },
+          "notes": "Prompt diff was truncated (118155 bytes, dominated by docs/index.html); inspected the equivalent branch diff feature/00098-us-48-brainstorm-multi-agent-parallel-f vs develop (5 files) directly and credited only visible evidence. Eligible-run dry-run ordering and merge-nothing behaviour pass, but AC4 as written demands a plan for every given run, which the shared catch-return at sdw_run.cjs:4905 prevents on the dry-run refusal path."
+        },
+        "judgeResolution": "submitted",
+        "judgePromptPath": ".sdw/state/00098-us-48-brainstorm-multi-agent-parallel-f/run-1797058330556-00098-us-48-brainstorm-multi-a/step-5-judge.prompt.md",
+        "judgeVerdictPath": ".sdw/state/00098-us-48-brainstorm-multi-agent-parallel-f/run-1797058330556-00098-us-48-brainstorm-multi-a/step-5-judge.verdict.json",
+        "judgeAcIds": [
+          "AC1",
+          "AC2",
+          "AC3",
+          "AC4",
+          "AC5",
+          "AC6",
+          "AC7"
+        ],
+        "judgedAt": "2026-12-12T07:11:35.605Z"
+      },
+      "artifact": ".sdw/state/00098-us-48-brainstorm-multi-agent-parallel-f/run-1797058330556-00098-us-48-brainstorm-multi-a/00098-us-48-brainstorm-multi-agent-parallel-f-step-5.md"
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-12T07:11:35.777Z",
+      "completedAt": "2026-12-12T07:11:35.897Z",
+      "output": {
+        "deliveryCommit": "7929ddcd3571ac211ce1bfc268b60a4fbbcedd4a",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": null,
+      "output": {
+        "passed": true,
+        "blockingCount": 0,
+        "findings": [],
+        "summary": "Round 2 verification passes. CR-001 resolved: in skills/sdw-run/scripts/sdw_run.cjs:4908-4921 the --dry-run catch now prints a 'Dry-run promotion plan for run' header plus a refused/pending-eval outcome line (with feature branch via outcomeFeatureBranch at 4871-4887), sets dryRunFailed, continues to every later given run instead of marking it not-attempted, and returns 1 at the end if any given run was refused, satisfying AC4/AC5; the new test at tests/sdw_sandbox.test.cjs:2219-2249 proves two plan headers, refused+dry-run outcomes, zero not-attempted lines, non-zero exit, unchanged workspace/clone/metadata snapshots, and no gate/judge/review execution. CR-002 resolved: help text at skills/sdw-run/scripts/sdw_run.cjs:4924, 4945, 4949-4950 now documents repeatable --run-id and the --run-ids list (verified in --help output). No regressions in the updated diff: real-mode stop-on-first-failure is unchanged at sdw_run.cjs:4914-4918 (outcome line, not-attempted for later runs, immediate return of err.exitCode || 1, earlier promotions kept by promoteSandbox), dry-run still delegates to promoteSandbox with dryRun:true (sandbox.cjs:1267-1275 resume plan and 1396-1417 plan return, merge block gated by !options.dryRun at 1314) so it merges and mutates nothing, and exit codes are 0 only when no dry-run refusal occurred (4921). Empirical check: node --test --test-name-pattern 00098 tests/sdw_sandbox.test.cjs passes 18/18 (AC1 ordering, AC2 refusal/pending-eval/conflict stops, AC3 reuse, AC4/AC5 dry-run and outcome lines, AC6 docs, AC7 mixed/duplicate ids, CR-001). No critical, warning, or info findings.",
+        "codeReview": {
+          "mode": "subagent",
+          "round": 2,
+          "maxIterations": 5,
+          "status": "completed",
+          "rounds": [
+            {
+              "round": 1,
+              "report": {
+                "passed": false,
+                "blockingCount": 1,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "dry-run-plan-suppressed-on-refusal",
+                    "file": "skills/sdw-run/scripts/sdw_run.cjs",
+                    "line": 4905,
+                    "evidence": "AC4 violated in the refused dry-run path. promoteSandbox runs all eligibility checks before building any plan (sandbox.cjs:1007-1135 refuse, e.g. paused state at 1008-1010; plan built only at 1155), so a refused run throws with no plan. The multi-promote catch at sdw_run.cjs:4905-4911 then prints a refused outcome for that run, marks every later given run not-attempted (4908-4910) and returns 4911 without ever calling promoteSandbox for them, so later eligible runs get no plan either. Reproduced empirically (temp fixture, paused run A then eligible run B, --dry-run): exit 1, Dry-run promotion plan count 0, B reported only as not-attempted. This contradicts spec 00098 AC4 (print the promotion plan for every given run; dry-run merges nothing, so the AC2 stop rationale does not apply) and orchestrator_protocol.md:302 (under --dry-run, one plan per given occurrence). Existing AC4 tests (tests/sdw_sandbox.test.cjs:2158, 2190) cover only eligible runs, so the gap is untested (AC7).",
+                    "suggestedFix": "--- a/skills/sdw-run/scripts/sdw_run.cjs\n+++ b/skills/sdw-run/scripts/sdw_run.cjs\n@@ catch (err) in cmdSandbox promote loop @@\n       } catch (err) {\n         console.error(`[sandbox] ${err.message}`);\n+        if (options.dryRun) {\n+          console.log(`[sandbox] Dry-run promotion plan for run \"${runId}\" (dry run, refused, no mutations): ${err.message}`);\n+          printOutcome(runId, /pending[- ]eval/i.test(String((err && err.message) || '')) ? 'pending-eval' : 'refused');\n+          dryRunFailed = true;\n+          continue;\n+        }\n         printOutcome(runId, /pending[- ]eval/i.test(String((err && err.message) || '')) ? 'pending-eval' : 'refused');\n         for (const laterRunId of runIds.slice(index + 1)) {\n           printOutcome(laterRunId, 'not-attempted');\n         }\n         return err && err.exitCode ? err.exitCode : 1;\n       }\n     }\n-    return 0;\n+    return dryRunFailed ? 1 : 0;\n(with `let dryRunFailed = false;` declared before the loop, plus a test: --dry-run with a refused first run and an eligible second run prints a plan for both, merges nothing, exits non-zero)",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/sandbox.cjs:1009",
+                      "skills/sdw-run/scripts/sandbox.cjs:1155",
+                      "skills/sdw-run/scripts/sdw_run.cjs:4908",
+                      "skills/sdw-run/references/orchestrator_protocol.md:302",
+                      "tests/sdw_sandbox.test.cjs:2158"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-002",
+                    "defectClass": "stale-promote-usage-text",
+                    "file": "skills/sdw-run/scripts/sdw_run.cjs",
+                    "line": 4938,
+                    "evidence": "CLI help and usage text were not updated for the new multi-promote flags: showHelp line 4938 still says sandbox promote takes only (--run-id, --dry-run for plan only), the unknown-action message at 4917 shows only --run-id <id>, and the --run-id option line at 4942 omits --run-ids. The sdw-run SKILL.md and orchestrator_protocol.md were updated correctly, so this is discoverability only.",
+                    "suggestedFix": "-  sandbox promote        Promote a successful sandbox run to its feature branch (--run-id, --dry-run for plan only)\n+  sandbox promote        Promote a successful sandbox run to its feature branch (--run-id/--run-ids for multi-promote, --dry-run for plan only)\n(same update for the unknown-action usage string at line 4917 and the --run-id option line at 4942)",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/sdw_run.cjs:4917",
+                      "skills/sdw-run/scripts/sdw_run.cjs:4942"
+                    ],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "Not passed: 1 blocking warning, 1 info. AC1, AC2, AC3, AC5 and AC6 hold on the reviewed paths and all 17 existing 00098 tests pass on Node 22, but AC4 fails when a --dry-run multi-promote includes a refused/ineligible run: no plan is printed for that run and every later given run (including eligible ones) is marked not-attempted with no plan, contradicting the every-given-run wording of spec 00098 AC4 and orchestrator_protocol.md:302 (CR-001, sdw_run.cjs:4905, reproduced empirically). Dry-run still merges nothing and exits non-zero, hence warning rather than critical. CR-002 is non-blocking stale CLI usage text."
+              },
+              "reportFile": ".sdw/state/00098-us-48-brainstorm-multi-agent-parallel-f/run-1797058330556-00098-us-48-brainstorm-multi-a/step-7-review-round-1.report.json"
+            },
+            {
+              "round": 2,
+              "report": {
+                "passed": true,
+                "blockingCount": 0,
+                "findings": [],
+                "summary": "Round 2 verification passes. CR-001 resolved: in skills/sdw-run/scripts/sdw_run.cjs:4908-4921 the --dry-run catch now prints a 'Dry-run promotion plan for run' header plus a refused/pending-eval outcome line (with feature branch via outcomeFeatureBranch at 4871-4887), sets dryRunFailed, continues to every later given run instead of marking it not-attempted, and returns 1 at the end if any given run was refused, satisfying AC4/AC5; the new test at tests/sdw_sandbox.test.cjs:2219-2249 proves two plan headers, refused+dry-run outcomes, zero not-attempted lines, non-zero exit, unchanged workspace/clone/metadata snapshots, and no gate/judge/review execution. CR-002 resolved: help text at skills/sdw-run/scripts/sdw_run.cjs:4924, 4945, 4949-4950 now documents repeatable --run-id and the --run-ids list (verified in --help output). No regressions in the updated diff: real-mode stop-on-first-failure is unchanged at sdw_run.cjs:4914-4918 (outcome line, not-attempted for later runs, immediate return of err.exitCode || 1, earlier promotions kept by promoteSandbox), dry-run still delegates to promoteSandbox with dryRun:true (sandbox.cjs:1267-1275 resume plan and 1396-1417 plan return, merge block gated by !options.dryRun at 1314) so it merges and mutates nothing, and exit codes are 0 only when no dry-run refusal occurred (4921). Empirical check: node --test --test-name-pattern 00098 tests/sdw_sandbox.test.cjs passes 18/18 (AC1 ordering, AC2 refusal/pending-eval/conflict stops, AC3 reuse, AC4/AC5 dry-run and outcome lines, AC6 docs, AC7 mixed/duplicate ids, CR-001). No critical, warning, or info findings."
+              },
+              "reportFile": ".sdw/state/00098-us-48-brainstorm-multi-agent-parallel-f/run-1797058330556-00098-us-48-brainstorm-multi-a/step-7-review-round-2.report.json"
+            }
+          ],
+          "skillsRoot": "skills"
+        }
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-12T07:19:20.782Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00098-us-48-brainstorm-multi-agent-parallel-f): implement 00098-us-48-brainstorm-multi-agent-parallel-f",
+        "specSlug": "00098-us-48-brainstorm-multi-agent-parallel-f",
+        "head": "feature/00098-us-48-brainstorm-multi-agent-parallel-f",
+        "base": "master",
+        "baseCommit": "5e8038be46f05372824d2bf019584c1a11ee404e",
+        "deliveryCommit": "7929ddcd3571ac211ce1bfc268b60a4fbbcedd4a",
+        "score": 9,
+        "completedAt": "2026-12-12T07:17:49.257Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "128",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/128",
+          "head": "feature/00098-us-48-brainstorm-multi-agent-parallel-f",
+          "base": "develop",
+          "reused": false,
+          "dryRun": false
+        },
+        "shipStatus": "delivered",
+        "pushedBranch": "feature/00098-us-48-brainstorm-multi-agent-parallel-f",
+        "branchingSync": {
+          "status": "skipped",
+          "reason": "pull request not observed as MERGED",
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-12T07:19:20.780Z"
+        },
+        "merge": {
+          "requested": true,
+          "attempted": true,
+          "ok": false,
+          "reason": null,
+          "error": "GitHub mergePullRequest failed: X Pull request jpolvora/spec-driven-workflow#128 is not mergeable: the base branch policy prohibits the merge.\nTo have the pull request merged after all the requirements have been met, add the `--auto` flag.\nTo use administrator privileges to immediately merge the pull request, add the `--admin` flag.",
+          "durationMs": 692
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": true,
+          "rounds": 2,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 6701,
+            "polls": 2
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        }
+      },
+      "completedAt": "2026-12-12T07:19:20.790Z"
+    }
+  },
+  "errors": [],
+  "codeReviewSkillsRoot": "skills",
+  "pullRequest": {
+    "number": "128",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/128",
+    "head": "feature/00098-us-48-brainstorm-multi-agent-parallel-f",
+    "base": "develop",
+    "reused": false,
+    "dryRun": false
+  },
+  "shipStatus": "delivered",
+  "merge": {
+    "requested": true,
+    "attempted": true,
+    "ok": false,
+    "reason": null,
+    "error": "GitHub mergePullRequest failed: X Pull request jpolvora/spec-driven-workflow#128 is not mergeable: the base branch policy prohibits the merge.\nTo have the pull request merged after all the requirements have been met, add the `--auto` flag.\nTo use administrator privileges to immediately merge the pull request, add the `--admin` flag.",
+    "durationMs": 692
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": true,
+    "rounds": 2,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": {
+      "detected": true,
+      "waitedMs": 6701,
+      "polls": 2
+    },
+    "issuesFixed": [],
+    "preemptions": 0,
+    "supersededChecks": []
+  },
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1797058330556-00098-us-48-brainstorm-multi-a --root \"/home/jone/source/spec-driven-workflow\"",
+  "retro": {
+    "status": "passed",
+    "reportMd": ".sdw/state/00098-us-48-brainstorm-multi-agent-parallel-f/run-1797058330556-00098-us-48-brainstorm-multi-a/run-1797058330556-00098-us-48-brainstorm-multi-a.retro.md",
+    "reportJson": ".sdw/state/00098-us-48-brainstorm-multi-agent-parallel-f/run-1797058330556-00098-us-48-brainstorm-multi-a/run-1797058330556-00098-us-48-brainstorm-multi-a.retro.json",
+    "error": null,
+    "ranAt": "2026-12-12T07:19:20.800Z"
+  }
+}

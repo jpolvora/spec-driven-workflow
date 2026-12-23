@@ -1,0 +1,59 @@
+{
+  "taskId": "task-2-impl",
+  "status": "success",
+  "acIds": ["AC9", "AC10", "AC11", "AC12", "AC13", "AC14", "AC15", "AC16"],
+  "filesChanged": [
+    "GLOSSARY.md",
+    "skills/sdw-project/scripts/sdw_project.cjs",
+    "skills/sdw-run/scripts/spec_derivation.cjs",
+    "skills/sdw-run/scripts/spec_grilling.cjs",
+    "skills/sdw-spec/SKILL.md",
+    "skills/sdw-spec/references/spec_standard.md",
+    "skills/sdw-spec/scripts/sdw_spec.cjs"
+  ],
+  "tests": [
+    {
+      "name": "focused TDD baseline of new AC9-AC16 tests (before changes)",
+      "status": "failed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_00166_workflows.test.cjs tests/sdw_00166_consumers.test.cjs tests/sdw_00166_project.test.cjs",
+      "result": "exit 1; 30 tests, 13 pass, 17 fail (intended red assertions before implementation)."
+    },
+    {
+      "name": "baseline of 11 assigned old-format test files (before changes)",
+      "status": "failed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_spec_dual_layer_areas.test.cjs tests/sdw_spec_dual_layer_consumers.test.cjs tests/sdw_spec_dual_layer_workflows.test.cjs tests/sdw_spec_dual_layer_reverse_scaffold.test.cjs tests/sdw_project_constitution_core.test.cjs tests/sdw_project_constitution_workflows.test.cjs tests/sdw_project_constitution_area_inference.test.cjs tests/sdw_project_constitution_reconstructive_core.test.cjs tests/sdw_project_constitution_reconstructive_gate_safety.test.cjs tests/sdw_project_constitution_reconstructive_workflows.test.cjs tests/sdw_project_reverse_specs.test.cjs",
+      "result": "exit 1; 235 tests, 184 pass, 51 fail (pre-existing old-format assertions)."
+    },
+    {
+      "name": "syntax check of changed production scripts",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; node --check skills/sdw-spec/scripts/sdw_spec.cjs && node --check skills/sdw-spec/scripts/spec_creator.cjs && node --check skills/sdw-run/scripts/spec_derivation.cjs && node --check skills/sdw-run/scripts/spec_grilling.cjs && node --check skills/sdw-run/scripts/sdw_run.cjs && node --check skills/sdw-project/scripts/sdw_project.cjs",
+      "result": "exit 0; SYNTAX_OK."
+    },
+    {
+      "name": "combined 00166 test suite (unit-1 + task-2 new tests)",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_00166_*.test.cjs",
+      "result": "exit 0; 47 tests, 47 pass, 0 fail."
+    },
+    {
+      "name": "post-change old-format assigned test files",
+      "status": "failed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_spec_dual_layer_areas.test.cjs tests/sdw_spec_dual_layer_consumers.test.cjs tests/sdw_spec_dual_layer_workflows.test.cjs tests/sdw_spec_dual_layer_reverse_scaffold.test.cjs tests/sdw_project_constitution_core.test.cjs tests/sdw_project_constitution_workflows.test.cjs tests/sdw_project_constitution_area_inference.test.cjs tests/sdw_project_constitution_reconstructive_core.test.cjs tests/sdw_project_constitution_reconstructive_gate_safety.test.cjs tests/sdw_project_constitution_reconstructive_workflows.test.cjs tests/sdw_project_reverse_specs.test.cjs",
+      "result": "exit 1; 235 tests, 140 pass, 95 fail. 51 pre-existing failures plus 44 old-behavior assertions (Part 1/Part 2 consumer parsing and spec-body-derived constitution prose) that are superseded by AC11/AC16 and await the step-8 test rewrite; test files were not edited."
+    },
+    {
+      "name": "sdw-rules doctor",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "exit 0; 15 skills verified with 0 violations."
+    },
+    {
+      "name": "in-repo specification corpus validation snapshot",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; node <script validating .sdw/specs/*.md with validateFile authoring mode>",
+      "result": "exit 0; 170 spec files, 0 pass, 170 fail (all pre-change specs fail closed as expected; dominant codes title-mismatch 170, plan-missing 135, prior-work 89, area-legacy-heading 68)."
+    }
+  ],
+  "summary": "Implemented AC9-AC16 workflows and consumers: removed --to-dual-layer parsing/help from sdw_spec.cjs (migrateLegacyToDualLayer was already absent from spec_creator.cjs after unit 1), switched spec_derivation.cjs and spec_grilling.cjs to validate_spec.splitCanonical with no retired-heading fallbacks or legacy synthesis, documented the canonical format and explicit rewrite flow in spec_standard.md, GLOSSARY.md, and sdw-spec/SKILL.md, and restricted sdw_project.cjs parseSpecFile to frontmatter metadata, slug, title, and area hints so constitution prose is not derived from specification bodies. Invariants considered: canonical parser as single format authority (fenced headings ignored, retired headings rejected); producers/consumers of deriveAgentSpec/isAgentReadySpec, splitCanonical, parseSpecFile/listImplementedSpecs/buildConstitution, and parseArgs options; sibling writers checked across skills/ found no remaining production references to --to-dual-layer or migrateLegacyToDualLayer; in-repo corpus differential check over 170 .sdw/specs files shows 170 pre-change specs now fail closed (0 pass, expected before rewrite); memo hints were supplied in dispatch context and no additional memo write was needed."
+}

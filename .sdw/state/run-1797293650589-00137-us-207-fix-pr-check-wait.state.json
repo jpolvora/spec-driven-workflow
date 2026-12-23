@@ -1,0 +1,836 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1797293650589-00137-us-207-fix-pr-check-wait",
+  "specSlug": "00137-us-207-fix-pr-check-wait-job-must-termi",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00137-us-207-fix-pr-check-wait-job-must-termi.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-15T00:14:11.416Z",
+  "updatedAt": "2026-12-15T01:29:09.635Z",
+  "baseCommit": "529829773be8a73c25f24b44aff3100948d68bf8",
+  "refineMode": false,
+  "mode": "turbo",
+  "turboForced": false,
+  "turboAuto": true,
+  "turboFallback": null,
+  "deliveryCommitCreated": true,
+  "branch": "feature/00137-us-207-fix-pr-check-wait-job-must-termi",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00137-us-207-fix-pr-check-wait-job-must-termi",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "synced",
+    "reason": null,
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-15T01:29:06.218Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": {
+    "useWorktrees": false,
+    "useFeatureBranches": true,
+    "worktreesSource": "turbo-default",
+    "featureBranchSource": "config"
+  },
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "26b741bf8411946eff8f69d984ebcadf8a490899",
+  "reviewCommit": null,
+  "score": null,
+  "scoreIteration": 0,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-1-test",
+      "role": "test_author",
+      "title": "00137-us-207-fix-pr-check-wait-job-must-termi — Test Authoring (Core Logic & Foundation)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_ship_pr_wait_progress.test.cjs",
+        "tests/sdw_ship_pr_convergence_checks.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Bounded, loud failure on unparseable check data: empty means broken, not pending. Applies to every PR-check wait surface (`sdw-ship-pr` convergence wait and documented manual recipes), reusing the 00132 progress-logging contract rather than inventing a second wait shape.",
+      "testPlan": "Empty JSON projection on every poll: expect bounded retries, then a loud error naming the empty rollup.",
+      "contextPrompt": "You are authoring tests for Task 1 of \"00137-us-207-fix-pr-check-wait-job-must-termi\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall map the `gh pr checks --json` bucket values `pass`, `fail`, `pending`, `skipping`, and `cancel` explicitly in terminal-state detection.\n- AC2: If a check rollup projection is empty or malformed, then the wait shall fail with a clear error after a bounded number of retries instead of waiting indefinitely.\n- AC3: When a wait fails on an unparseable or empty rollup, the system shall attach the raw output without suppressing stderr.\n\nArchitectural Approach:\nBounded, loud failure on unparseable check data: empty means broken, not pending. Applies to every PR-check wait surface (`sdw-ship-pr` convergence wait and documented manual recipes), reusing the 00132 progress-logging contract rather than inventing a second wait shape.\n\nTest Plan:\nEmpty JSON projection on every poll: expect bounded retries, then a loud error naming the empty rollup."
+    },
+    {
+      "id": "task-1-impl",
+      "role": "implementation",
+      "title": "00137-us-207-fix-pr-check-wait-job-must-termi — Core Logic & Foundation",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+        "skills/sdw-spec/scripts/providers/github.cjs",
+        ".sdw/specs/constitution/area-sdw-ship-pr.md"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Bounded, loud failure on unparseable check data: empty means broken, not pending. Applies to every PR-check wait surface (`sdw-ship-pr` convergence wait and documented manual recipes), reusing the 00132 progress-logging contract rather than inventing a second wait shape.",
+      "testPlan": "Empty JSON projection on every poll: expect bounded retries, then a loud error naming the empty rollup.",
+      "contextPrompt": "You are implementing Task 1 for \"00137-us-207-fix-pr-check-wait-job-must-termi\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: The system shall map the `gh pr checks --json` bucket values `pass`, `fail`, `pending`, `skipping`, and `cancel` explicitly in terminal-state detection.\n- AC2: If a check rollup projection is empty or malformed, then the wait shall fail with a clear error after a bounded number of retries instead of waiting indefinitely.\n- AC3: When a wait fails on an unparseable or empty rollup, the system shall attach the raw output without suppressing stderr.\n\nArchitectural Approach:\nBounded, loud failure on unparseable check data: empty means broken, not pending. Applies to every PR-check wait surface (`sdw-ship-pr` convergence wait and documented manual recipes), reusing the 00132 progress-logging contract rather than inventing a second wait shape.\n\nTest Plan:\nEmpty JSON projection on every poll: expect bounded retries, then a loud error naming the empty rollup."
+    },
+    {
+      "id": "task-2-test",
+      "role": "test_author",
+      "title": "00137-us-207-fix-pr-check-wait-job-must-termi — Test Authoring (Workflows & Integration)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC4",
+        "AC5"
+      ],
+      "level": 1,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_ship_pr_wait_progress.test.cjs",
+        "tests/sdw_ship_pr_convergence_checks.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Bounded, loud failure on unparseable check data: empty means broken, not pending. Applies to every PR-check wait surface (`sdw-ship-pr` convergence wait and documented manual recipes), reusing the 00132 progress-logging contract rather than inventing a second wait shape.",
+      "testPlan": "Empty JSON projection on every poll: expect bounded retries, then a loud error naming the empty rollup.",
+      "contextPrompt": "You are authoring tests for Task 2 of \"00137-us-207-fix-pr-check-wait-job-must-termi\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC4: While waiting in native-watch or bounded-poll mode, the system shall bound attempts and timeout and shall emit segmented progress logging.\n- AC5: When the regression test runs against an empty or bucket-missing rollup, the wait shall terminate with a clear error instead of looping.\n\nArchitectural Approach:\nBounded, loud failure on unparseable check data: empty means broken, not pending. Applies to every PR-check wait surface (`sdw-ship-pr` convergence wait and documented manual recipes), reusing the 00132 progress-logging contract rather than inventing a second wait shape.\n\nTest Plan:\nEmpty JSON projection on every poll: expect bounded retries, then a loud error naming the empty rollup."
+    },
+    {
+      "id": "task-2-impl",
+      "role": "implementation",
+      "title": "00137-us-207-fix-pr-check-wait-job-must-termi — Workflows & Integration",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC4",
+        "AC5"
+      ],
+      "level": 1,
+      "parallelizable": false,
+      "dependencies": [
+        "task-2-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+        "skills/sdw-spec/scripts/providers/github.cjs",
+        ".sdw/specs/constitution/area-sdw-ship-pr.md"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Bounded, loud failure on unparseable check data: empty means broken, not pending. Applies to every PR-check wait surface (`sdw-ship-pr` convergence wait and documented manual recipes), reusing the 00132 progress-logging contract rather than inventing a second wait shape.",
+      "testPlan": "Empty JSON projection on every poll: expect bounded retries, then a loud error naming the empty rollup.",
+      "contextPrompt": "You are implementing Task 2 for \"00137-us-207-fix-pr-check-wait-job-must-termi\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC4: While waiting in native-watch or bounded-poll mode, the system shall bound attempts and timeout and shall emit segmented progress logging.\n- AC5: When the regression test runs against an empty or bucket-missing rollup, the wait shall terminate with a clear error instead of looping.\n\nArchitectural Approach:\nBounded, loud failure on unparseable check data: empty means broken, not pending. Applies to every PR-check wait surface (`sdw-ship-pr` convergence wait and documented manual recipes), reusing the 00132 progress-logging contract rather than inventing a second wait shape.\n\nTest Plan:\nEmpty JSON projection on every poll: expect bounded retries, then a loud error naming the empty rollup."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00137-us-207-fix-pr-check-wait-job-must-termi/run-1797293650589-00137-us-207-fix-pr-check-wait",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-15T00:14:11.419Z",
+      "completedAt": "2026-12-15T00:14:11.424Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-15T00:14:11.426Z",
+      "completedAt": "2026-12-15T00:14:11.435Z",
+      "output": {
+        "hasGaps": true,
+        "gaps": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "options": [
+              "(Recommended) Persist to .sdw/state/{runId}.state.json",
+              "Store ephemeral state in memory without writing to disk",
+              "Persist state to repo root .state.json"
+            ],
+            "defaultChoice": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "gapsResolved": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "chosenOption": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "blueprint": {
+          "targetFiles": [
+            "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+            "skills/sdw-spec/scripts/providers/github.cjs",
+            "tests/sdw_ship_pr_wait_progress.test.cjs",
+            "tests/sdw_ship_pr_convergence_checks.test.cjs",
+            ".sdw/specs/constitution/area-sdw-ship-pr.md"
+          ],
+          "architecturalApproach": "Bounded, loud failure on unparseable check data: empty means broken, not pending. Applies to every PR-check wait surface (`sdw-ship-pr` convergence wait and documented manual recipes), reusing the 00132 progress-logging contract rather than inventing a second wait shape.",
+          "testPlan": "Empty JSON projection on every poll: expect bounded retries, then a loud error naming the empty rollup."
+        }
+      },
+      "artifact": ".sdw/state/00137-us-207-fix-pr-check-wait-job-must-termi/run-1797293650589-00137-us-207-fix-pr-check-wait/00137-us-207-fix-pr-check-wait-job-must-termi-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "completed",
+      "startedAt": "2026-12-15T00:35:44.897Z",
+      "completedAt": "2026-12-15T00:35:44.918Z",
+      "output": {
+        "complexity": {
+          "acCount": 5,
+          "touchpoints": [
+            "cli",
+            "state",
+            "vcs",
+            "pr",
+            "ui"
+          ],
+          "level": "standard",
+          "isComplex": false
+        },
+        "execMode": "sequential",
+        "taskCount": 2,
+        "totalTasks": 4,
+        "levels": [
+          [
+            "task-1-test",
+            "task-1-impl"
+          ],
+          [
+            "task-2-test",
+            "task-2-impl"
+          ]
+        ],
+        "fileDisjointness": {
+          "disjoint": false,
+          "disjointPairs": [],
+          "overlappingPairs": [
+            [
+              "task-1-impl",
+              "task-2-impl"
+            ]
+          ]
+        },
+        "taskFileDisjointness": {
+          "disjoint": false,
+          "disjointPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ],
+            [
+              "task-1-test",
+              "task-2-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-2-test"
+            ],
+            [
+              "task-2-test",
+              "task-2-impl"
+            ]
+          ],
+          "overlappingPairs": [
+            [
+              "task-1-test",
+              "task-2-test"
+            ],
+            [
+              "task-1-impl",
+              "task-2-impl"
+            ]
+          ]
+        },
+        "tasks": [
+          {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00137-us-207-fix-pr-check-wait-job-must-termi — Test Authoring (Core Logic & Foundation)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_ship_pr_wait_progress.test.cjs",
+              "tests/sdw_ship_pr_convergence_checks.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Bounded, loud failure on unparseable check data: empty means broken, not pending. Applies to every PR-check wait surface (`sdw-ship-pr` convergence wait and documented manual recipes), reusing the 00132 progress-logging contract rather than inventing a second wait shape.",
+            "testPlan": "Empty JSON projection on every poll: expect bounded retries, then a loud error naming the empty rollup.",
+            "contextPrompt": "You are authoring tests for Task 1 of \"00137-us-207-fix-pr-check-wait-job-must-termi\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall map the `gh pr checks --json` bucket values `pass`, `fail`, `pending`, `skipping`, and `cancel` explicitly in terminal-state detection.\n- AC2: If a check rollup projection is empty or malformed, then the wait shall fail with a clear error after a bounded number of retries instead of waiting indefinitely.\n- AC3: When a wait fails on an unparseable or empty rollup, the system shall attach the raw output without suppressing stderr.\n\nArchitectural Approach:\nBounded, loud failure on unparseable check data: empty means broken, not pending. Applies to every PR-check wait surface (`sdw-ship-pr` convergence wait and documented manual recipes), reusing the 00132 progress-logging contract rather than inventing a second wait shape.\n\nTest Plan:\nEmpty JSON projection on every poll: expect bounded retries, then a loud error naming the empty rollup."
+          },
+          {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00137-us-207-fix-pr-check-wait-job-must-termi — Core Logic & Foundation",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+              "skills/sdw-spec/scripts/providers/github.cjs",
+              ".sdw/specs/constitution/area-sdw-ship-pr.md"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Bounded, loud failure on unparseable check data: empty means broken, not pending. Applies to every PR-check wait surface (`sdw-ship-pr` convergence wait and documented manual recipes), reusing the 00132 progress-logging contract rather than inventing a second wait shape.",
+            "testPlan": "Empty JSON projection on every poll: expect bounded retries, then a loud error naming the empty rollup.",
+            "contextPrompt": "You are implementing Task 1 for \"00137-us-207-fix-pr-check-wait-job-must-termi\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: The system shall map the `gh pr checks --json` bucket values `pass`, `fail`, `pending`, `skipping`, and `cancel` explicitly in terminal-state detection.\n- AC2: If a check rollup projection is empty or malformed, then the wait shall fail with a clear error after a bounded number of retries instead of waiting indefinitely.\n- AC3: When a wait fails on an unparseable or empty rollup, the system shall attach the raw output without suppressing stderr.\n\nArchitectural Approach:\nBounded, loud failure on unparseable check data: empty means broken, not pending. Applies to every PR-check wait surface (`sdw-ship-pr` convergence wait and documented manual recipes), reusing the 00132 progress-logging contract rather than inventing a second wait shape.\n\nTest Plan:\nEmpty JSON projection on every poll: expect bounded retries, then a loud error naming the empty rollup."
+          },
+          {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00137-us-207-fix-pr-check-wait-job-must-termi — Test Authoring (Workflows & Integration)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC4",
+              "AC5"
+            ],
+            "level": 1,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_ship_pr_wait_progress.test.cjs",
+              "tests/sdw_ship_pr_convergence_checks.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Bounded, loud failure on unparseable check data: empty means broken, not pending. Applies to every PR-check wait surface (`sdw-ship-pr` convergence wait and documented manual recipes), reusing the 00132 progress-logging contract rather than inventing a second wait shape.",
+            "testPlan": "Empty JSON projection on every poll: expect bounded retries, then a loud error naming the empty rollup.",
+            "contextPrompt": "You are authoring tests for Task 2 of \"00137-us-207-fix-pr-check-wait-job-must-termi\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC4: While waiting in native-watch or bounded-poll mode, the system shall bound attempts and timeout and shall emit segmented progress logging.\n- AC5: When the regression test runs against an empty or bucket-missing rollup, the wait shall terminate with a clear error instead of looping.\n\nArchitectural Approach:\nBounded, loud failure on unparseable check data: empty means broken, not pending. Applies to every PR-check wait surface (`sdw-ship-pr` convergence wait and documented manual recipes), reusing the 00132 progress-logging contract rather than inventing a second wait shape.\n\nTest Plan:\nEmpty JSON projection on every poll: expect bounded retries, then a loud error naming the empty rollup."
+          },
+          {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00137-us-207-fix-pr-check-wait-job-must-termi — Workflows & Integration",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC4",
+              "AC5"
+            ],
+            "level": 1,
+            "parallelizable": false,
+            "dependencies": [
+              "task-2-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+              "skills/sdw-spec/scripts/providers/github.cjs",
+              ".sdw/specs/constitution/area-sdw-ship-pr.md"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Bounded, loud failure on unparseable check data: empty means broken, not pending. Applies to every PR-check wait surface (`sdw-ship-pr` convergence wait and documented manual recipes), reusing the 00132 progress-logging contract rather than inventing a second wait shape.",
+            "testPlan": "Empty JSON projection on every poll: expect bounded retries, then a loud error naming the empty rollup.",
+            "contextPrompt": "You are implementing Task 2 for \"00137-us-207-fix-pr-check-wait-job-must-termi\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC4: While waiting in native-watch or bounded-poll mode, the system shall bound attempts and timeout and shall emit segmented progress logging.\n- AC5: When the regression test runs against an empty or bucket-missing rollup, the wait shall terminate with a clear error instead of looping.\n\nArchitectural Approach:\nBounded, loud failure on unparseable check data: empty means broken, not pending. Applies to every PR-check wait surface (`sdw-ship-pr` convergence wait and documented manual recipes), reusing the 00132 progress-logging contract rather than inventing a second wait shape.\n\nTest Plan:\nEmpty JSON projection on every poll: expect bounded retries, then a loud error naming the empty rollup."
+          }
+        ]
+      },
+      "artifact": ".sdw/state/00137-us-207-fix-pr-check-wait-job-must-termi/run-1797293650589-00137-us-207-fix-pr-check-wait/00137-us-207-fix-pr-check-wait-job-must-termi-step-3.md",
+      "tasks": [
+        {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00137-us-207-fix-pr-check-wait-job-must-termi — Test Authoring (Core Logic & Foundation)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_ship_pr_wait_progress.test.cjs",
+            "tests/sdw_ship_pr_convergence_checks.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Bounded, loud failure on unparseable check data: empty means broken, not pending. Applies to every PR-check wait surface (`sdw-ship-pr` convergence wait and documented manual recipes), reusing the 00132 progress-logging contract rather than inventing a second wait shape.",
+          "testPlan": "Empty JSON projection on every poll: expect bounded retries, then a loud error naming the empty rollup.",
+          "contextPrompt": "You are authoring tests for Task 1 of \"00137-us-207-fix-pr-check-wait-job-must-termi\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall map the `gh pr checks --json` bucket values `pass`, `fail`, `pending`, `skipping`, and `cancel` explicitly in terminal-state detection.\n- AC2: If a check rollup projection is empty or malformed, then the wait shall fail with a clear error after a bounded number of retries instead of waiting indefinitely.\n- AC3: When a wait fails on an unparseable or empty rollup, the system shall attach the raw output without suppressing stderr.\n\nArchitectural Approach:\nBounded, loud failure on unparseable check data: empty means broken, not pending. Applies to every PR-check wait surface (`sdw-ship-pr` convergence wait and documented manual recipes), reusing the 00132 progress-logging contract rather than inventing a second wait shape.\n\nTest Plan:\nEmpty JSON projection on every poll: expect bounded retries, then a loud error naming the empty rollup."
+        },
+        {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00137-us-207-fix-pr-check-wait-job-must-termi — Core Logic & Foundation",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+            "skills/sdw-spec/scripts/providers/github.cjs",
+            ".sdw/specs/constitution/area-sdw-ship-pr.md"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Bounded, loud failure on unparseable check data: empty means broken, not pending. Applies to every PR-check wait surface (`sdw-ship-pr` convergence wait and documented manual recipes), reusing the 00132 progress-logging contract rather than inventing a second wait shape.",
+          "testPlan": "Empty JSON projection on every poll: expect bounded retries, then a loud error naming the empty rollup.",
+          "contextPrompt": "You are implementing Task 1 for \"00137-us-207-fix-pr-check-wait-job-must-termi\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: The system shall map the `gh pr checks --json` bucket values `pass`, `fail`, `pending`, `skipping`, and `cancel` explicitly in terminal-state detection.\n- AC2: If a check rollup projection is empty or malformed, then the wait shall fail with a clear error after a bounded number of retries instead of waiting indefinitely.\n- AC3: When a wait fails on an unparseable or empty rollup, the system shall attach the raw output without suppressing stderr.\n\nArchitectural Approach:\nBounded, loud failure on unparseable check data: empty means broken, not pending. Applies to every PR-check wait surface (`sdw-ship-pr` convergence wait and documented manual recipes), reusing the 00132 progress-logging contract rather than inventing a second wait shape.\n\nTest Plan:\nEmpty JSON projection on every poll: expect bounded retries, then a loud error naming the empty rollup."
+        },
+        {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00137-us-207-fix-pr-check-wait-job-must-termi — Test Authoring (Workflows & Integration)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC4",
+            "AC5"
+          ],
+          "level": 1,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_ship_pr_wait_progress.test.cjs",
+            "tests/sdw_ship_pr_convergence_checks.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Bounded, loud failure on unparseable check data: empty means broken, not pending. Applies to every PR-check wait surface (`sdw-ship-pr` convergence wait and documented manual recipes), reusing the 00132 progress-logging contract rather than inventing a second wait shape.",
+          "testPlan": "Empty JSON projection on every poll: expect bounded retries, then a loud error naming the empty rollup.",
+          "contextPrompt": "You are authoring tests for Task 2 of \"00137-us-207-fix-pr-check-wait-job-must-termi\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC4: While waiting in native-watch or bounded-poll mode, the system shall bound attempts and timeout and shall emit segmented progress logging.\n- AC5: When the regression test runs against an empty or bucket-missing rollup, the wait shall terminate with a clear error instead of looping.\n\nArchitectural Approach:\nBounded, loud failure on unparseable check data: empty means broken, not pending. Applies to every PR-check wait surface (`sdw-ship-pr` convergence wait and documented manual recipes), reusing the 00132 progress-logging contract rather than inventing a second wait shape.\n\nTest Plan:\nEmpty JSON projection on every poll: expect bounded retries, then a loud error naming the empty rollup."
+        },
+        {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00137-us-207-fix-pr-check-wait-job-must-termi — Workflows & Integration",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC4",
+            "AC5"
+          ],
+          "level": 1,
+          "parallelizable": false,
+          "dependencies": [
+            "task-2-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+            "skills/sdw-spec/scripts/providers/github.cjs",
+            ".sdw/specs/constitution/area-sdw-ship-pr.md"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Bounded, loud failure on unparseable check data: empty means broken, not pending. Applies to every PR-check wait surface (`sdw-ship-pr` convergence wait and documented manual recipes), reusing the 00132 progress-logging contract rather than inventing a second wait shape.",
+          "testPlan": "Empty JSON projection on every poll: expect bounded retries, then a loud error naming the empty rollup.",
+          "contextPrompt": "You are implementing Task 2 for \"00137-us-207-fix-pr-check-wait-job-must-termi\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC4: While waiting in native-watch or bounded-poll mode, the system shall bound attempts and timeout and shall emit segmented progress logging.\n- AC5: When the regression test runs against an empty or bucket-missing rollup, the wait shall terminate with a clear error instead of looping.\n\nArchitectural Approach:\nBounded, loud failure on unparseable check data: empty means broken, not pending. Applies to every PR-check wait surface (`sdw-ship-pr` convergence wait and documented manual recipes), reusing the 00132 progress-logging contract rather than inventing a second wait shape.\n\nTest Plan:\nEmpty JSON projection on every poll: expect bounded retries, then a loud error naming the empty rollup."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-15T00:32:06.919Z",
+      "output": {
+        "tasks": {
+          "task-turbo": {
+            "id": "task-turbo",
+            "title": "Turbo: 00137-us-207-fix-pr-check-wait-job-must-termi",
+            "status": "completed",
+            "promptPath": ".sdw/state/00137-us-207-fix-pr-check-wait-job-must-termi/run-1797293650589-00137-us-207-fix-pr-check-wait/task-task-turbo.prompt.md",
+            "evidencePath": ".sdw/state/00137-us-207-fix-pr-check-wait-job-must-termi/run-1797293650589-00137-us-207-fix-pr-check-wait/task-task-turbo.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-15T00:14:11.456Z",
+            "harnessAdapter": "dsh",
+            "model": "flash",
+            "effort": "low",
+            "commitSha": "fa241804d198d392281d1b0d912d0f2c2ad87257",
+            "checkpointTag": "sdw-checkpoint-run-1797293650589-00137-us-207-fix-pr-check-wait-task-turbo",
+            "filesChanged": [
+              "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+              "skills/sdw-spec/scripts/providers/github.cjs",
+              "tests/sdw_ship_pr_wait_progress.test.cjs",
+              "tests/sdw_ship_pr_convergence_checks.test.cjs",
+              ".sdw/specs/constitution/area-sdw-ship-pr.md",
+              "docs/constitution.html"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5"
+            ],
+            "acEvidence": {
+              "AC1": "tests/sdw_ship_pr_convergence_checks.test.cjs::00137 AC1: GitHub checkPrStatus maps pass/fail/pending/skipping/cancel buckets explicitly",
+              "AC2": "tests/sdw_ship_pr_convergence_checks.test.cjs::00137 AC2/AC5: an empty rollup on every poll terminates the wait with a clear bounded error",
+              "AC3": "tests/sdw_ship_pr_convergence_checks.test.cjs::00137 AC2/AC3: bucket-missing, empty, and malformed-JSON rollups are flagged with raw output and stderr",
+              "AC4": "tests/sdw_ship_pr_wait_progress.test.cjs::00137 AC4/AC5: the bounded poll emits segmented attempt progress on an empty rollup and then terminates",
+              "AC5": "tests/sdw_ship_pr_convergence_checks.test.cjs::00137 AC2/AC5/AC3: a bucket-missing rollup on every poll terminates the wait with raw output attached"
+            },
+            "summary": "GitHub provider now maps pass/fail/pending/skipping/cancel buckets explicitly, flags empty/malformed/bucket-missing rollups with raw output and stderr, and sdw-ship-pr waits (checks-start bounded poll, native-watch segments, confirmation, merge settle) retry only within existing bounds with segmented attempt progress before terminating loudly with the raw rollup error. Regression tests cover every bucket, malformed JSON with stderr, empty and bucket-missing termination, and segmented bounded-poll progress; constitution source and its generated page updated.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-15T00:30:07.211Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 119697
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-turbo": {
+          "id": "task-turbo",
+          "title": "Turbo: 00137-us-207-fix-pr-check-wait-job-must-termi",
+          "status": "completed",
+          "promptPath": ".sdw/state/00137-us-207-fix-pr-check-wait-job-must-termi/run-1797293650589-00137-us-207-fix-pr-check-wait/task-task-turbo.prompt.md",
+          "evidencePath": ".sdw/state/00137-us-207-fix-pr-check-wait-job-must-termi/run-1797293650589-00137-us-207-fix-pr-check-wait/task-task-turbo.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-15T00:14:11.456Z",
+          "harnessAdapter": "dsh",
+          "model": "flash",
+          "effort": "low",
+          "commitSha": "fa241804d198d392281d1b0d912d0f2c2ad87257",
+          "checkpointTag": "sdw-checkpoint-run-1797293650589-00137-us-207-fix-pr-check-wait-task-turbo",
+          "filesChanged": [
+            "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+            "skills/sdw-spec/scripts/providers/github.cjs",
+            "tests/sdw_ship_pr_wait_progress.test.cjs",
+            "tests/sdw_ship_pr_convergence_checks.test.cjs",
+            ".sdw/specs/constitution/area-sdw-ship-pr.md",
+            "docs/constitution.html"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5"
+          ],
+          "acEvidence": {
+            "AC1": "tests/sdw_ship_pr_convergence_checks.test.cjs::00137 AC1: GitHub checkPrStatus maps pass/fail/pending/skipping/cancel buckets explicitly",
+            "AC2": "tests/sdw_ship_pr_convergence_checks.test.cjs::00137 AC2/AC5: an empty rollup on every poll terminates the wait with a clear bounded error",
+            "AC3": "tests/sdw_ship_pr_convergence_checks.test.cjs::00137 AC2/AC3: bucket-missing, empty, and malformed-JSON rollups are flagged with raw output and stderr",
+            "AC4": "tests/sdw_ship_pr_wait_progress.test.cjs::00137 AC4/AC5: the bounded poll emits segmented attempt progress on an empty rollup and then terminates",
+            "AC5": "tests/sdw_ship_pr_convergence_checks.test.cjs::00137 AC2/AC5/AC3: a bucket-missing rollup on every poll terminates the wait with raw output attached"
+          },
+          "summary": "GitHub provider now maps pass/fail/pending/skipping/cancel buckets explicitly, flags empty/malformed/bucket-missing rollups with raw output and stderr, and sdw-ship-pr waits (checks-start bounded poll, native-watch segments, confirmation, merge settle) retry only within existing bounds with segmented attempt progress before terminating loudly with the raw rollup error. Regression tests cover every bucket, malformed JSON with stderr, empty and bucket-missing termination, and segmented bounded-poll progress; constitution source and its generated page updated.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-15T00:30:07.211Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 119697
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "sequence": 1,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [],
+          "hashes": {},
+          "head": "529829773be8a73c25f24b44aff3100948d68bf8"
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "skipped",
+      "startedAt": "2026-12-15T00:35:44.921Z",
+      "completedAt": "2026-12-15T00:37:15.770Z",
+      "output": {
+        "reason": "turbo",
+        "mode": "turbo"
+      },
+      "artifact": null
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-15T00:32:09.998Z",
+      "completedAt": "2026-12-15T00:32:10.299Z",
+      "output": {
+        "deliveryCommit": "26b741bf8411946eff8f69d984ebcadf8a490899",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "skipped",
+      "startedAt": null,
+      "completedAt": "2026-12-15T01:26:30.309Z",
+      "output": {
+        "reason": "turbo",
+        "mode": "turbo"
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-15T01:29:09.398Z",
+      "completedAt": "2026-12-15T01:29:09.478Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00137-us-207-fix-pr-check-wait-job-must-termi): implement 00137-us-207-fix-pr-check-wait-job-must-termi",
+        "specSlug": "00137-us-207-fix-pr-check-wait-job-must-termi",
+        "head": "feature/00137-us-207-fix-pr-check-wait-job-must-termi",
+        "base": "master",
+        "baseCommit": "529829773be8a73c25f24b44aff3100948d68bf8",
+        "deliveryCommit": "26b741bf8411946eff8f69d984ebcadf8a490899",
+        "score": null,
+        "mode": "turbo",
+        "turboDisclosure": "Turbo delivery: judge scoring (Step 5) and local code review (Step 7) were skipped by explicit user choice; review is delegated to CI. A Step 8 loop converging with zero review threads is not a passed review.",
+        "completedAt": "2026-12-15T01:26:30.315Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "216",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/216",
+          "head": "feature/00137-us-207-fix-pr-check-wait-job-must-termi",
+          "base": "develop",
+          "reused": true,
+          "dryRun": false
+        },
+        "shipStatus": "delivered",
+        "pushedBranch": "feature/00137-us-207-fix-pr-check-wait-job-must-termi",
+        "branchingSync": {
+          "status": "synced",
+          "reason": null,
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-15T01:29:06.218Z"
+        },
+        "merge": {
+          "requested": true,
+          "attempted": true,
+          "ok": true,
+          "reason": null,
+          "settled": true,
+          "result": {
+            "merged": true,
+            "dryRun": false,
+            "prNumber": 216,
+            "method": "merge",
+            "auto": true
+          },
+          "status": "merged",
+          "durationMs": 5111
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": true,
+          "rounds": 1,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 811,
+            "polls": 1
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        }
+      }
+    }
+  },
+  "errors": [],
+  "harnessReload": {
+    "previousSlug": "00138-us-208-fix-fail-fast-when-test-and-sdw",
+    "changedFiles": [
+      "skills/sdw-run/scripts/node_version_check.cjs",
+      "skills/sdw-run/scripts/sdw_run.cjs"
+    ],
+    "atHead": "529829773be8a73c25f24b44aff3100948d68bf8"
+  },
+  "pullRequest": {
+    "number": "216",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/216",
+    "head": "feature/00137-us-207-fix-pr-check-wait-job-must-termi",
+    "base": "develop",
+    "reused": true,
+    "dryRun": false
+  },
+  "shipStatus": "delivered",
+  "merge": {
+    "requested": true,
+    "attempted": true,
+    "ok": true,
+    "reason": null,
+    "settled": true,
+    "result": {
+      "merged": true,
+      "dryRun": false,
+      "prNumber": 216,
+      "method": "merge",
+      "auto": true
+    },
+    "status": "merged",
+    "durationMs": 5111
+  },
+  "retro": {
+    "status": "passed",
+    "reportMd": ".sdw/state/00137-us-207-fix-pr-check-wait-job-must-termi/run-1797293650589-00137-us-207-fix-pr-check-wait/run-1797293650589-00137-us-207-fix-pr-check-wait.retro.md",
+    "reportJson": ".sdw/state/00137-us-207-fix-pr-check-wait-job-must-termi/run-1797293650589-00137-us-207-fix-pr-check-wait/run-1797293650589-00137-us-207-fix-pr-check-wait.retro.json",
+    "error": null,
+    "ranAt": "2026-12-15T01:29:09.491Z"
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": true,
+    "rounds": 1,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": {
+      "detected": true,
+      "waitedMs": 811,
+      "polls": 1
+    },
+    "issuesFixed": [],
+    "preemptions": 0,
+    "supersededChecks": []
+  },
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1797293650589-00137-us-207-fix-pr-check-wait --root \"/home/jone/source/spec-driven-workflow\""
+}

@@ -1,0 +1,17 @@
+{
+  "score": 10,
+  "verdicts": [
+    { "id": "AC1", "verdict": "verified", "evidence": "scripts/build-site.cjs:353 writeConstitutionPage renders <aside class=\"constitution-sidebar\"><nav aria-label=\"Constitution topics\"> with one <a href=\"#id\"> per topic at scripts/build-site.cjs:371-400; `node scripts/build-site.cjs` on Node 22 exits 0 and prints 'generated docs/constitution.html from constitution sources'; docs/constitution.html:131-339 carries the left nav menu (verified: 1 <nav>, 1 <aside>, 204 topic links)" },
+    { "id": "AC2", "verdict": "verified", "evidence": "scripts/build-site.cjs:275-292 markdownToHtml assigns a slugified id to every heading with usedIds disambiguation; docs/constitution.html has 204 headings, all 204 with an id attribute, 204 unique ids, 0 duplicates; regeneration is byte-identical so ids are stable" },
+    { "id": "AC3", "verdict": "verified", "evidence": "docs/constitution.html:134-337 nav hrefs: 204 links, 0 broken (every fragment matches an existing id), 0 duplicate hrefs; collision suffix logic at scripts/build-site.cjs:282-288 prevents duplicate ids; covered by tests/sdw_site.test.cjs:1674 '00198 AC3'" },
+    { "id": "AC4", "verdict": "verified", "evidence": "docs/constitution.html:341 and :404 keep <a href=\"./index.html\">Back to main page</a>; docs/index.html keeps the relative constitution.html link; tests/sdw_site.test.cjs:1695 '00198 AC4' plus existing 00114 AC2 test (tests/sdw_site.test.cjs:606) pass" },
+    { "id": "AC5", "verdict": "verified", "evidence": "package.json unchanged in this delivery (no dependencies added; only devDependency @opencode/cli 2.5.1 pre-existing); full `npm test` on Node 22.23.5 (NODE_TEST_CONTEXT unset) passed: 2493 tests, 2492 pass, 0 fail, 1 skipped" },
+    { "id": "AC6", "verdict": "verified", "evidence": "Fresh `node scripts/build-site.cjs` left docs/constitution.html byte-identical (git status shows no change to docs/); tests/sdw_site.test.cjs:1714 '00198 AC6' and the 00114 freshness/equality tests (tests/sdw_site.test.cjs:546, 588) pass in the full suite" }
+  ],
+  "qualitativeFindings": {
+    "quality": "Implementation is correct and readable: slugifyHeading normalizes to [a-z0-9-], a shared usedIds Set spans the main document and all area files so ids are unique page-wide, and topics collect heading text plus id at level <= 2 in source order. The empty-heading case is naturally skipped (plain && level <= 2), and empty slugs fall back to 'section'. Nav and body are produced from the same heading pass, so links cannot drift from targets. The supplied diff was truncated inline (120000-byte cap); verification used the uncapped diff artifact plus the actual tree and executed tests.",
+    "simplicity": "YAGNI-compliant: a Set, an array of {text,id}, and a small template string; no hand-maintained topic list, no client-side JS, no new abstraction. CSS is minimal (grid, sticky sidebar, one media query).",
+    "performance": "Single linear pass over sources; O(n) id lookup via Set. No redundant reads or re-renders."
+  },
+  "notes": "Judged on the actual tree with the uncapped diff (the inline prompt diff was truncated). Note: the supplied diff also contains unrelated uncommitted working-tree changes (bin/review-dry-run.cjs source-branch/verbose flags, .sdw/specs/index.specs.md registry row); they add no dependencies and do not affect any criterion, but they are out of scope for 00198 and should be confirmed as intentional before delivery."
+}

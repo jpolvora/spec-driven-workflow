@@ -1,0 +1,54 @@
+{
+  "taskId": "task-2-impl",
+  "status": "success",
+  "acIds": [
+    "AC5",
+    "AC6"
+  ],
+  "filesChanged": [
+    ".github/workflows/agentic-code-review.yml",
+    "AGENTS.md"
+  ],
+  "exactFileWaivers": [],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "tests": [
+    {
+      "name": "baseline parity suite tests/sdw_review_dry_run_parity.test.cjs (pre-change)",
+      "status": "failed",
+      "command": "unset NODE_TEST_CONTEXT; node --test tests/sdw_review_dry_run_parity.test.cjs",
+      "result": "exit 1; 6 pass, 4 fail (AC2 workflow 1200000, AC4 pin x2, AC5 docs) confirming TDD red before edits"
+    },
+    {
+      "name": "AC2 focused tests in tests/sdw_review_dry_run_parity.test.cjs",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT; node --test --test-name-pattern=\"AC2\" tests/sdw_review_dry_run_parity.test.cjs",
+      "result": "exit 0; 2 pass, 0 fail (local timeout env-or-180000 and CI workflow var-or-180000 with no 1200000)"
+    },
+    {
+      "name": "AC5 focused test in tests/sdw_review_dry_run_parity.test.cjs",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT; node --test --test-name-pattern=\"AC5\" tests/sdw_review_dry_run_parity.test.cjs",
+      "result": "exit 0; 1 pass, 0 fail (AGENTS.md section 9 latest/CI/skew/local-only non-v2 patch, no pinned 2.5.1 claim)"
+    },
+    {
+      "name": "AC6 focused test in tests/sdw_review_dry_run_parity.test.cjs",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT; node --test --test-name-pattern=\"AC6\" tests/sdw_review_dry_run_parity.test.cjs",
+      "result": "exit 0; 1 pass, 0 fail (v2 engine/model/variant, stack, prompt, score-min, patterns, max rounds, excludes parity preserved)"
+    },
+    {
+      "name": "post-change full parity suite tests/sdw_review_dry_run_parity.test.cjs",
+      "status": "failed",
+      "command": "unset NODE_TEST_CONTEXT; node --test tests/sdw_review_dry_run_parity.test.cjs",
+      "result": "exit 1; 8 pass, 2 fail; only the two AC4 subtests fail (bin/review-dry-run.cjs still pins 2.5.1), deferred outside this fence per dispatch instruction"
+    },
+    {
+      "name": "literal greps for removed overrides",
+      "status": "passed",
+      "command": "grep -n \"1200000\" .github/workflows/agentic-code-review.yml; grep -n \"2.5.1\" AGENTS.md",
+      "result": "both no match (exit 1 from grep), confirming no hardcoded 1200000 in workflow and no 2.5.1 claim in AGENTS.md"
+    }
+  ],
+  "summary": "Removed the hardcoded AGENTIC_CODE_REVIEWERS_TIMEOUT_MS \"1200000\" from the workflow execute step so job-level vars.SDW_CODE_REVIEW_TIMEOUT_MS || '180000' is the single CI timeout source (AC2), and rewrote AGENTS.md section 9/10 to document latest-@opencode/cli CI parity with accepted skew risk and the local-only non-v2 run.sh patch (AC5); AC6 lock verified unchanged. Invariants considered: single timeout source (CI var-or-180000, local env-or-180000), every workflow timeout assignment line must match the var pattern, v2 invocation parameters byte-stable. Sibling writers checked by grep/read: bin/review-dry-run.cjs buildReviewerEnv/DEFAULT_TIMEOUT_MS and workflow job env (producers, untouched except deleting the execute-step override), package.json @opencode/cli pin (untouched, out of fence), README.md/FEATURES.md pin mentions (out of fence, noted). No inference/mapping logic changed, differential check n/a. AC4 (bin/package pin removal) not claimed: it sits in task-1-impl's fence and lands as a host manual fix after the DAG; the two remaining AC4 subtest failures are recorded honestly above. Host correction: AC2 criterion ownership sits with task-1 group; this task delivers the workflow hunk AC2 requires but claims only assigned AC5/AC6 in acIds."
+}

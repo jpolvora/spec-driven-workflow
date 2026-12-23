@@ -1,0 +1,25 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": [
+    "AC1"
+  ],
+  "filesChanged": [
+    "tests/sdw_run_status_reconcile.test.cjs"
+  ],
+  "tests": [
+    {
+      "name": "AC1 status reconciliation tests (focused, TDD red)",
+      "status": "failed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; node --test tests/sdw_run_status_reconcile.test.cjs",
+      "result": "exit 1; 6 tests, 1 pass (genuine-failure guard), 5 fail (AC1 reconciliation assertions report status failed instead of completed) on Node v22.23.5"
+    },
+    {
+      "name": "full test suite",
+      "status": "failed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; npm test",
+      "result": "exit 1; 989 tests, 983 pass, 5 fail (the 5 new AC1 red tests), 1 skipped"
+    }
+  ],
+  "summary": "Authored tests/sdw_run_status_reconcile.test.cjs asserting AC1: a run with all 8 steps completed, score 10/10, delivered Step 8 facts, and a superseded recorded Step 8 error reconciles to terminal completed (human and JSON status, persisted state with superseded error cleared, Step 8 redelivery via updateStepState, and retroCommand recorded), while a genuinely failed Step 8 stays failed. No production code was modified; the 5 reconciliation tests fail red as intended."
+}

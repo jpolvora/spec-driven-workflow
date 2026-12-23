@@ -1,0 +1,39 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3"],
+  "filesChanged": ["skills/sdw-run/scripts/fault_injection.cjs"],
+  "tests": [
+    {
+      "name": "fault injection focused suite (iteration 1, TAP regex bug)",
+      "status": "failed",
+      "command": "node --check skills/sdw-run/scripts/fault_injection.cjs && node skills/sdw-run/scripts/fault_injection.cjs --help; node --test tests/sdw_fault_injection.test.cjs",
+      "result": "exit 1 overall for test command: 6 pass, 3 fail (failingTests extraction missed TAP names, detected faults reported undetected); fixed regex by removing stray literal"
+    },
+    {
+      "name": "fault injection focused suite (iteration 2, nested runner env)",
+      "status": "failed",
+      "command": "node --test tests/sdw_fault_injection.test.cjs",
+      "result": "exit 1: 6 pass, 3 fail (inner node --test inherited NODE_TEST_CONTEXT=child-v8 from outer runner and skipped execution, detected exitCode 0); fixed by deleting NODE_TEST_CONTEXT from child env"
+    },
+    {
+      "name": "fault injection focused suite final",
+      "status": "passed",
+      "command": "node --test tests/sdw_fault_injection.test.cjs",
+      "result": "exit 0: 9 pass, 0 fail"
+    },
+    {
+      "name": "sdw-rules doctor",
+      "status": "passed",
+      "command": "node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "exit 0: 15 skills verified with 0 violations"
+    },
+    {
+      "name": "full test suite",
+      "status": "passed",
+      "command": "npm test",
+      "result": "exit 0: 1085 tests, 1084 pass, 1 skipped, 0 fail"
+    }
+  ],
+  "summary": "Created skills/sdw-run/scripts/fault_injection.cjs: deterministic stdlib CLI with --help documenting exit 0=all faults detected, 1=at least one fault undetected, 2=invalid/isolation fail closed; --json per-fault schema (id/file/anchor/replacement/testCommand/exitCode/failingTests/detected/restored/durationMs plus sha256 hash/preFaultHash/restoredHash) and summary counts; faults applied only in an isolated temp copy (excluding .git/node_modules/.sdw/state/.sdw/sandbox) with byte-identical restoration hash check, never writing the original tree. Invariants considered: exact-one anchor occurrence, missing-field and malformed-option fail-closed exit 2 with fault/field named, detection requires non-zero test exit plus a named failing test (optional expectTest), catalog accepts {faults:[...]} or bare array, nested node --test must not inherit NODE_TEST_CONTEXT. Sibling writers checked by grep for fault_injection/faults.json producers/consumers across repo and skills: no prior producer/consumer or sibling writer exists besides the spec and the new test file; .sdw/config.json, index and state files untouched. Differential/corpus check: not applicable (new standalone CLI, no existing parsing/inference logic changed), diff count 0."
+}

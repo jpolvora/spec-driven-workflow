@@ -1,0 +1,27 @@
+{
+  "taskId": "task-2-impl",
+  "status": "success",
+  "acIds": ["AC4", "AC5", "AC6"],
+  "filesChanged": ["skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs"],
+  "tests": [
+    {
+      "name": "pre-change focused delivery-summary suites (baseline red)",
+      "status": "failed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_ship_pr_delivery_summary_integration.test.cjs tests/sdw_ship_pr_delivery_summary.test.cjs",
+      "result": "14 tests: 13 pass, 1 fail (AC5 oversized delivery summary was 2013 characters, exceeding the 800-character bound)"
+    },
+    {
+      "name": "syntax check and focused delivery-summary suites (AC1-AC6)",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --check skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs && node --test tests/sdw_ship_pr_delivery_summary_integration.test.cjs tests/sdw_ship_pr_delivery_summary.test.cjs",
+      "result": "exit 0; 14 tests: 14 pass, 0 fail (9 integration AC4-AC6 tests, 5 delivery-summary AC1-AC3 tests)"
+    },
+    {
+      "name": "ship-pr and turbo consumer regression suites",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_ship_pr.test.cjs tests/sdw_run_turbo.test.cjs",
+      "result": "exit 0; 118 tests: 118 pass, 0 fail"
+    }
+  ],
+  "summary": "Added a 12-line/800-character bound to buildDeliverySummaryLines via truncateDeliveryLine and boundDeliverySummaryLines, trimming the longest rendered line (or trailing lines when it cannot absorb the overflow) while keeping AC4's omission behavior and AC6's explicit-body early return untouched. Invariants considered: buildDeliverySummaryLines has one production caller (buildPrBody) and no sibling writers or persisted-format changes; missing/partial summary still returns [] with no heading, and AC1-AC3 normal-spec outputs remain inside the bound unchanged; differential diff count N/A because no inference, mapping, parsing, or classification logic changed; memo bootstrap and memo search were run (memo present, no applicable trap)."
+}

@@ -1,0 +1,31 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3", "AC4"],
+  "filesChanged": ["tests/sdw_00197_ship_pr_live_progress.test.cjs"],
+  "exactFileWaivers": [
+    { "path": "tests/sdw_ship_pr_wait_progress.test.cjs", "reason": "Existing 00132 suite remains green unchanged; new tests/sdw_00197_ship_pr_live_progress.test.cjs covers AC1-AC4 without modifying it." },
+    { "path": "tests/sdw_ship_pr.test.cjs", "reason": "Existing strict --json stdout coverage remains green unchanged; no edit needed for AC1-AC4." },
+    { "path": "tests/sdw_ship_pr_convergence_checks.test.cjs", "reason": "Existing convergence assertions remain green unchanged; no edit needed for AC1-AC4." },
+    { "path": "tests/sdw_ship_pr_merge_settle.test.cjs", "reason": "Existing merge-settle assertions remain green unchanged; no edit needed for AC1-AC4." },
+    { "path": "tests/sdw_run_ack_prepare.test.cjs", "reason": "Existing delegation harness remains green unchanged; new suite reuses its pattern for AC1-AC4." },
+    { "path": "tests/sdw_run_resume_review_pending.test.cjs", "reason": "Existing resume assertions remain green unchanged; no edit needed for AC1-AC4." }
+  ],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "tests": [
+    {
+      "name": "sdw_00197_ship_pr_live_progress.test.cjs red run",
+      "status": "failed",
+      "command": "node --test tests/sdw_00197_ship_pr_live_progress.test.cjs",
+      "result": "exit code 1; 4 of 7 tests failed for intended pre-implementation reasons (helper absent, tee absent, delegation announce/completion absent); 3 passed"
+    },
+    {
+      "name": "syntax check",
+      "status": "passed",
+      "command": "node --check tests/sdw_00197_ship_pr_live_progress.test.cjs",
+      "result": "exit code 0"
+    }
+  ],
+  "summary": "Authored failing-first tests for AC1-AC4 covering resolveShipPrLogPath template, runShipPr tee behavior, dry-run/no-identity/no-write cases, and sdw-run delegation announce/completion lines."
+}

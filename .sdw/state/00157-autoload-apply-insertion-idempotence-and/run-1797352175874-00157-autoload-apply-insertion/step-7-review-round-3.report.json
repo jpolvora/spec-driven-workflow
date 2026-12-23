@@ -1,0 +1,34 @@
+{
+  "passed": false,
+  "blockingCount": 2,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "markdown-h1-anchor-fence-and-frontmatter-misparse",
+      "file": "skills/sdw-config/scripts/sdw_config.cjs",
+      "line": 2026,
+      "evidence": "findFirstH1Line strips the UTF-8 BOM only for the frontmatter opener check (firstStripped, line 2017) but not while scanning lines for the first ATX H1, so a BOM-prefixed H1 on line 1 is not recognized and the block is inserted at top instead of after that H1. Exact repro: create fixture root with .agents/skills/{sdw-router,sdw-rules}/SKILL.md; write AGENTS.md as UTF-8 bytes \"\\uFEFF# Real Title\\nBody\\n\"; run `node skills/sdw-config/scripts/sdw_config.cjs autoload-apply --file AGENTS.md --root <root>`; exits 0 with action inserted, but output lines are [`<!-- sdw-autoload:start -->`, `@<root>/.agents/skills/sdw-router/SKILL.md`, `<!-- sdw-autoload:end -->`, `\\uFEFF# Real Title`, `Body`]. The block must sit after the H1 (`# Real Title` at index 0); CommonMark parses a leading BOM as an encoding marker, and the same BOM fix applied to frontmatter must apply to H1 detection. All four round-2 repros are inverted correctly (fence-length ````md/```, BOM frontmatter, unclosed leading ---, dangling outside symlink refused) and genuine fence/symlink cases pass (longer tilde close, shorter tilde no-close, info-string no-close, CRLF byte-identical rerun).",
+      "suggestedFix": "-    const line = lines[i].replace(/\\r$/, '');\n+    const line = (i === 0 ? lines[i].replace(/^\\uFEFF/, '') : lines[i]).replace(/\\r$/, '');\n (normalize only the detection copy so the original BOM-bearing line 0 is preserved byte-for-byte when the block is spliced after it)",
+      "otherLocations": [
+        "skills/sdw-config/scripts/sdw_config.cjs:2017"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "symlink-path-escape-dangling-target",
+      "file": "skills/sdw-config/scripts/sdw_config.cjs",
+      "line": 2086,
+      "evidence": "The absent-target create branch resolves a dangling symlink only when the final path component itself is a symlink (`fs.lstatSync(targetAbs).isSymbolicLink()`). When an intermediate parent directory is an inside-root dangling symlink, `isRealPathInside` allows the target, but `lstatSync(targetAbs)` throws ENOENT, the catch keeps the lexical parent, and `mkdirSync` fails instead of creating the file at the resolved inside target. Exact repro: create fixture root with .agents/skills/{sdw-router,sdw-rules}/SKILL.md; `ln -s <root>/docs <root>/linkdir` with `<root>/docs` absent; run `node skills/sdw-config/scripts/sdw_config.cjs autoload-apply --file linkdir/new.md --root <root>`; exits 1 with `ENOENT: no such file or directory, mkdir '<root>/linkdir'` and `<root>/docs/new.md` is not created, even though the link resolves inside --root and AC2 requires minimal creation with parents under root only. Verified working: r1 symlink parent/target escapes, r2 dangling-target escape and chained dangling escape refused with no outside write; final dangling-inside symlink and chained dangling-inside targets create successfully; existing inside symlink updates successfully; symlink loop refused; relative escaping parent refused. Only the dangling-parent-symlink creation shape fails.",
+      "suggestedFix": "Resolve symlink components across the whole target path (bounded readlink walk from the deepest existing prefix, reusing the isRealPathInside resolution) before creating parents, instead of checking only `lstatSync(targetAbs).isSymbolicLink()`. Return the resolved inside-root target path and create at it:\n-      let parentDir = path.dirname(targetAbs);\n-      try {\n-        if (fs.lstatSync(targetAbs).isSymbolicLink()) {\n-          let cur = targetAbs;\n-          for (let i = 0; i < 20; i++) {\n-            let st;\n-            try { st = fs.lstatSync(cur); } catch (_) { break; }\n-            if (!st.isSymbolicLink()) break;\n-            cur = path.resolve(path.dirname(cur), fs.readlinkSync(cur));\n-          }\n-          if (isRealPathInside(cur, targetRoot)) parentDir = path.dirname(cur);\n-        }\n-      } catch (_) { /* plain missing path: keep the lexical parent */ }\n-      fs.mkdirSync(parentDir, { recursive: true });\n-      fs.writeFileSync(targetAbs, `# Project\\n\\n${snippet}\\n`, 'utf8');\n+      const resolvedTarget = resolveDanglingInsideTarget(targetAbs, targetRoot); // follows symlink components including dangling parents; null when outside\n+      if (!resolvedTarget) { /* refuse */ }\n+      fs.mkdirSync(path.dirname(resolvedTarget), { recursive: true });\n+      fs.writeFileSync(resolvedTarget, `# Project\\n\\n${snippet}\\n`, 'utf8');",
+      "otherLocations": [
+        "skills/sdw-config/scripts/sdw_config.cjs:106",
+        "skills/sdw-config/scripts/sdw_config.cjs:2084",
+        "skills/sdw-config/scripts/sdw_config.cjs:2097",
+        "skills/sdw-config/scripts/sdw_config.cjs:2098"
+      ],
+      "severity": "warning"
+    }
+  ],
+  "summary": "Round-3 review of 8dbeebc: 0 critical, 2 blocking warnings (blockingCount 2, passed false). Independent probes: 16 total, 14 pass, 2 fail; all 4 round-2 repros are inverted correctly (fence length, BOM frontmatter, unclosed --- thematic break, dangling outside symlink refused) and all 8 genuine cases pass (longer tilde close, shorter tilde no-close, info-string no-close, dangling final inside creation, chained dangling outside refusal, chained dangling inside creation, existing inside symlink update, symlink loop refusal), plus CRLF byte-identical rerun and relative escaping parent refusal pass. Two residual blocking shapes remain: (1) BOM-prefixed H1 on line 1 misanchors insertion at top because BOM strip is applied only to frontmatter detection (same defect class as r2 CR-001); (2) dangling symlink parent directory inside --root is allowed by the guard but create branch fails with ENOENT mkdir because only the final target component is resolved (same defect class as r2 CR-002, inside-root functionality failure, no escape). Verification: Node 22.23.5; node --test tests/sdw_config.test.cjs 60/60 pass; npm test 1826 pass, 0 fail, 1 pre-existing skip (1827 total); site tests 48 pass, 1 skipped; spec 00157 validation PASS; sdw-rules doctor 15 skills, 0 violations; memo bootstrap ran (memo present; active traps list truncated 0 of 46 shown, 5 active decisions, no session-end writes). No review submit run; only report file written."
+}

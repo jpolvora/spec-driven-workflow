@@ -1,0 +1,31 @@
+{
+  "score": 10,
+  "verdicts": [
+    {
+      "id": "AC1",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/implementation_runner.cjs:102-117: both anchors are checked with includes() and every missing one is collected into the thrown Error message before any replace runs, so no partially rewritten text can be returned; tests/sdw_run_implementation.test.cjs:1167-1223 cover first-anchor-missing, second-anchor-missing, both-missing, and post-drift re-render"
+    },
+    {
+      "id": "AC2",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/implementation_runner.cjs:106-121,384: with both anchors present it applies exactly 'Reply to the parent agent' -> 'Reply to the CLI' and 'the parent will abandon' -> 'the CLI will abandon', the same bytes the previous inline chain produced; tests/sdw_run_implementation.test.cjs:1150-1165,1225-1271 assert the exact wording and the renderTaskPrompt consumer path"
+    },
+    {
+      "id": "AC3",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/implementation_runner.cjs:381-390: only the command branch changed; subagent and legacy no-mode branches still emit the template's parent wording. tests/sdw_run_prompt_templates.test.cjs is untouched (0-line diff) and its golden hash pins pass in a targeted Node 22 re-run (58/58 across tests/sdw_run_implementation.test.cjs + tests/sdw_run_prompt_templates.test.cjs, NODE_TEST_CONTEXT unset)"
+    },
+    {
+      "id": "AC4",
+      "verdict": "verified",
+      "evidence": "Reusable Step 4 gate record on the identical tree: .sdw/state/00191-us-307-fix-sdw-run-command-mode-prompt/run-1797614276089-00191-us-307-fix-sdw-run-comma/step-5-judge.prompt.md:298-301 (status passed). Full-suite pass is also recorded in task-task-1-impl.evidence.json:40-45 (npm test: 2435 tests, 2434 pass, 0 fail, 1 skipped on Node 22). Full suite intentionally not rerun per the Step 4 instruction"
+    }
+  ],
+  "qualitativeFindings": {
+    "quality": "Sound and correct: the fail-closed check runs before any rewrite, the error names every missing anchor, and the replacement preserves the previous command-mode bytes exactly. Tests cover both single-anchor failure paths, the both-missing path, a template-drift re-render, and the black-box renderTaskPrompt path for command, subagent, and legacy modes. Minor: the test helper expectedCommandContract191 reimplements the same two replaces, so that single equality is somewhat self-referential, but the explicit wording assertions and the consumer-path test compensate.",
+    "simplicity": "YAGNI compliant: one small pure helper replaces a 3-line inline replace chain, with no new config, no abstraction layers, and no adjacent refactors. The non-string guard is a small defensive extra, not overengineering. The module export exists so the spec-named symbol can be unit-tested directly.",
+    "performance": "Negligible: two includes() scans and two string replaces per command-mode render; no I/O, no repeated rendering, no hot-path concern."
+  },
+  "notes": "Diff reviewed matches the committed tree (HEAD 79e98a8, clean working tree; only implementation_runner.cjs and sdw_run_implementation.test.cjs changed since 5ba1f7e). Targeted suites passed on Node 22.23.5. AC4 relies on the reusable Step 4 gate record (affected scope) plus the recorded full-suite pass in the task evidence, since rerunning the full suite is prohibited at this step."
+}

@@ -1,0 +1,80 @@
+{
+  "passed": false,
+  "blockingCount": 3,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "contract-drift-parse-effective-llmconfig",
+      "file": "skills/sdw-config/scripts/sdw_config.cjs",
+      "line": 3347,
+      "evidence": "cmdParse() does not call llmConfigHelper.buildEffectiveLlmConfig(rawConfig) (unlike loadConfig() at line 2187) and does not populate top-level activeProfile/profiles. Running `node skills/sdw-config/scripts/sdw_config.cjs parse --json` on this repository emits `resolved.activeProfile: \"antigravity\"` alongside unmerged `resolved.llmConfig` where every role is still `\"current\"`, contradicting README.md:383, config_spec.md:609, and spec 00200 Telemetry ('sdw-config parse --json exposes activeProfile, profiles, and the effective merged llmConfig'). Sibling probed: cmdCheck() line 3295 also prints the stale precedence header 'Effective LLM configuration (llmConfig > legacy > current):', omitting activeProfile.",
+      "suggestedFix": "-   for (const [key, value] of Object.entries(rawConfig)) {\n-     ...\n-   }\n+   if (rawConfig && rawConfig.profiles && typeof rawConfig.profiles === 'object' && !Array.isArray(rawConfig.profiles) && llmConfigHelper && typeof llmConfigHelper.buildEffectiveLlmConfig === 'function') {\n+     resolved.llmConfig = llmConfigHelper.buildEffectiveLlmConfig(rawConfig);\n+   }\n+   // In cmdCheck console output line 3295:\n-   console.log('Effective LLM configuration (llmConfig > legacy > current):');\n+   console.log('Effective LLM configuration (llmConfig override > activeProfile > legacy > current):');",
+      "otherLocations": [
+        "skills/sdw-config/references/config_spec.md:609",
+        "README.md:383",
+        "skills/sdw-config/scripts/sdw_config.cjs:3295"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "schema-validation-gap-empty-profiles-and-builtins",
+      "file": "skills/sdw-config/scripts/sdw_config.cjs",
+      "line": 2083,
+      "evidence": "When `profiles` is explicitly set to `{}` and `activeProfile` is `\"default\"`, `profileKeys.length === 0 && activeName !== 'default'` evaluates false, so `validateConfigSchema({ specsDir: '{projectRoot}/.sdw/specs', activeProfile: 'default', profiles: {} })` returns `{ valid: true, errors: [] }` even though `\"default\"` is absent from the explicit `profiles` map (AC9). Sibling probed: in all three JSON schema copies, `profiles.properties.default`, `opencode`, and `antigravity` declare only `{ type: \"object\", default: ... }` without the 9-role `properties` / `additionalProperties: false` constraint; because JSON Schema `additionalProperties` only governs keys absent from `properties`, external JSON Schema validators skip role/effort validation on the three built-in profile names.",
+      "suggestedFix": "-   if (profileKeys.length > 0 && !Object.prototype.hasOwnProperty.call(config.profiles, activeName)) {\n-     errors.push(`Property \"activeProfile\" value \"${activeName}\" is not defined in \"profiles\".`);\n-   } else if (profileKeys.length === 0 && activeName !== 'default') {\n-     errors.push(`Property \"activeProfile\" value \"${activeName}\" requires \"profiles.${activeName}\" to be defined.`);\n-   }\n+   if (hasProfilesObj && !Object.prototype.hasOwnProperty.call(config.profiles, activeName)) {\n+     errors.push(`Property \"activeProfile\" value \"${activeName}\" is not defined in \"profiles\".`);\n+   } else if (!hasProfilesObj && activeName !== 'default') {\n+     errors.push(`Property \"activeProfile\" value \"${activeName}\" requires \"profiles.${activeName}\" to be defined.`);\n+   }",
+      "otherLocations": [
+        ".sdw/config.schema.json:698",
+        "skills/sdw-config/references/config.schema.json:698",
+        "skills/sdw-config/scripts/sdw_config.cjs:1183",
+        ".sdw/config.schema.json:744",
+        "skills/sdw-config/references/config.schema.json:744",
+        "skills/sdw-config/scripts/sdw_config.cjs:1229"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-003",
+      "defectClass": "unrequested-scope-json-model-catalog",
+      "file": "skills/sdw-config/scripts/sdw_config.cjs",
+      "line": 2739,
+      "evidence": "parseModelCatalog() adds a JSON-array parsing branch (`raw.startsWith('[')` -> `JSON.parse`) that is not requested by any AC or ordered step in spec 00200 and diverges from skills/sdw-config/SKILL.md:37 ('--models <path>: a text file with one model ID per line; blank lines and # comments are ignored'). The only consumer is the new test fixture tests/sdw_llm_profiles.test.cjs:535 writing models.json instead of a newline-delimited catalog file.",
+      "suggestedFix": "-   const raw = String(text).trim();\n-   if (raw.startsWith('[')) {\n-     try {\n-       const parsed = JSON.parse(raw);\n-       if (Array.isArray(parsed)) {\n-         return parsed\n-           .filter(entry => typeof entry === 'string')\n-           .map(entry => entry.trim())\n-           .filter(entry => entry.length > 0);\n-       }\n-     } catch (_) {\n-       // Fall through to newline-delimited parsing if not valid JSON.\n-     }\n-   }\n    return String(text)\n      .split(/\\r?\\n/)\n      .map(line => line.trim())\n      .filter(line => line.length > 0 && !line.startsWith('#'));",
+      "otherLocations": [
+        "tests/sdw_llm_profiles.test.cjs:535",
+        "skills/sdw-config/SKILL.md:37"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-004",
+      "defectClass": "redundant-builtin-profiles-and-schema-duplication",
+      "file": "skills/sdw-config/scripts/llm_config.cjs",
+      "line": 6,
+      "evidence": "BUILTIN_PROFILES (lines 6-40, exported at line 226) has zero references across skills/ and tests/ and creates a fourth copy of the three preset objects already stored in the three schema copies, risking silent drift. Additionally, the `anyOf` role schema is repeated 9 times per schema copy (27 identical blocks), and the `resolveActiveProfileName` fallback ternary is duplicated in collectConfiguredModels (line 2853) and cmdCheck (line 3262) even though llm_config.cjs is a sibling module.",
+      "suggestedFix": "-   const activeName = (llmConfigHelper && typeof llmConfigHelper.resolveActiveProfileName === 'function')\n-     ? llmConfigHelper.resolveActiveProfileName(config)\n-     : (config && typeof config.activeProfile === 'string' && config.activeProfile.trim() ? config.activeProfile.trim() : 'default');\n+   const activeName = llmConfigHelper.resolveActiveProfileName(config);",
+      "otherLocations": [
+        "skills/sdw-config/scripts/llm_config.cjs:226",
+        "skills/sdw-config/scripts/sdw_config.cjs:1229",
+        ".sdw/config.schema.json:744",
+        "skills/sdw-config/references/config.schema.json:744",
+        "skills/sdw-config/scripts/sdw_config.cjs:2853",
+        "skills/sdw-config/scripts/sdw_config.cjs:3262"
+      ],
+      "severity": "info"
+    },
+    {
+      "id": "CR-005",
+      "defectClass": "missing-test-coverage-ac11-overrides-legacy-and-parse",
+      "file": "tests/sdw_llm_profiles.test.cjs",
+      "line": 489,
+      "evidence": "The AC11 test verifies only skipping an inactive profile and rejecting an unknown model in the active profile. It omits assertions for explicit `llmConfig` overrides and legacy keys (`scoring.judgeModel`, `codeReview.model`) being catalog-checked alongside `profiles`, does not test `sdw-config parse --json` returning merged `llmConfig` (would have caught CR-001), and line 401 omits the `{ activeProfile: 'default', profiles: {} }` case (would have caught CR-002).",
+      "suggestedFix": "+ // Add assertions covering:\n+ // 1. Unknown explicit llmConfig.<role> override fails llm_models_canonical with activeProfile set\n+ // 2. sdw-config parse --json emits effective merged resolved.llmConfig for the active profile\n+ // 3. validateConfigSchema({ specsDir: '{projectRoot}/.sdw/specs', activeProfile: 'default', profiles: {} }) fails naming activeProfile",
+      "otherLocations": [
+        "tests/sdw_llm_profiles.test.cjs:401"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Round 1 read-only review of 00200-add-named-llm-configuration-profiles-def: sdw-rules doctor (15 skills, 0 violations) and 148/149 targeted tests pass (1 skipped manual post-deploy site test). Found 3 blocking warnings and 2 informational findings: CR-001 cmdParse omits buildEffectiveLlmConfig merge promised by config_spec.md/README.md/spec telemetry (plus stale cmdCheck precedence label); CR-002 validateConfigSchema accepts activeProfile='default' with explicit empty profiles={} and built-in profile schema keys omit the 9-role JSON Schema constraint; CR-003 unrequested JSON-array branch in parseModelCatalog diverges from SKILL.md; CR-004 unused BUILTIN_PROFILES copy and repeated schema/fallback blocks; CR-005 AC11/AC9/parse test coverage gaps. Also note: memo search \"llmConfig profiles\" returned no matching records."
+}

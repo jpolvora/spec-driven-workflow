@@ -1,0 +1,62 @@
+{
+  "passed": false,
+  "blockingCount": 1,
+  "findings": [
+    {
+      "id": "CR-002",
+      "defectClass": "history secret redaction residual: multi-whitespace api-key separator and 3-char/mixed separator runs leak verbatim (round-7 sibling narrowed again, re-confirmed round 8 re-dispatch ceiling 10)",
+      "file": "skills/sdw-memory/scripts/sdw_memory.cjs",
+      "line": 469,
+      "evidence": "Code unchanged since prior round 8 (HEAD f76903f round-7 fix, clean tree); independently re-probed via redactHistorySecrets under Node v22.23.5, NODE_TEST_CONTEXT unset, sentinel SECLEAK12345. Claimed-fixed shapes still CLEAN: sweep R-clean 1370 cases (21 keys incl. single-separator api/access variants and affixed/upper-case forms x 1-2 char assignment separators x bare/quoted/single-quoted/array/object values x plain, quoted-key, JSON and JSON-note layers, plus multiline claimed shapes) = 0 leaks, 0 idempotence failures; regressions verified (token bracket, //authority, PASSWORD=/API_KEY= uppercase, same-line sibling preserved, valid JSON stays parseable and idempotent). RESIDUAL LEAKS CONFIRMED, exact reproductions (sentinel in, sentinel verbatim in output, output idempotent so no later pass rescues it): (1) multi-whitespace inside the api-key phrase: 'api  key: SECLEAK12345' (two spaces) -> unchanged; 'api \\t key: SECLEAK12345' (space-tab-space) -> unchanged; '{\"api  key\":\"SECLEAK12345\"}' -> unchanged; 'api  key=[\"SECLEAK12345\"]' -> unchanged. Sweep X1: 102/102 cases leak (6 whitespace runs [2 spaces, tab-tab, space-tab-space, space-tab, tab-space, 3 spaces] x separators :/=/:== x 5 value shapes, plus JSON-pair forms). Cause: HISTORY_SENSITIVE_KEY separator at line 469 allows at most one separator char (?:[_-]|\\s|...)? and isSensitiveHistoryKey at line 549 uses api[\\s_-]?key, so a whitespace run matches neither; access-token double-space redacts only via the bare 'token' substring (verified clean in all layers). Single space/tab redact (verified). (2) assignment separator runs of 3 or more :/= chars, or :/= followed by '>': 'password::=[\"SECLEAK12345\"]' -> 'password:[redacted]\"SECLEAK12345\"]'; 'password=>\"SECLEAK12345\"' -> 'password=[redacted]\"SECLEAK12345\"'; 'password=> [\"SECLEAK12345\"]' family likewise via 'password=>[\"SECLEAK12345\"]' -> 'password=[redacted]\"SECLEAK12345\"]'; 'password ::= [\"SECLEAK12345\"]' -> 'password :[redacted] [\"SECLEAK12345\"]'; 'password::= SECLEAK12345' -> 'password:[redacted] SECLEAK12345'; '{\"password\"::=\"SECLEAK12345\"}' -> '{\"password\":[redacted]\"SECLEAK12345\"}'. Sweep X2: 252/312 cases leak (12 runs ::=, :==, ===, :::, ==:, :=:, =>, :=>, ==>, ::>, spaced ' ::= ' and ' => ' x 5 keys x 5 value shapes, plus JSON-ish forms; the 60 clean cases are unspaced bare values where the fallback char class incidentally eats the extra separator char). Cause: HISTORY_KEY_PREFIX at line 474 caps the separator at (?:\\s*[:=]\\s*){1,2} and the standalone-separator guards at lines 908/911 block the fallback from consuming the quoted/composite tail, leaving the secret after a partial [redacted]. AC4 requires secrets redacted in history hints; each shape above returns its secret verbatim from the sole redaction gate (redactHistorySecrets, line 918, called by parseHistoryRecord).",
+      "suggestedFix": "- separator allows at most one separator character between 'api' and 'key' (line 469)\n+ Allow a whitespace run between phrase words: separator alternative \\s+ (keeping [_-], \\u005f, \\u002d), and widen isSensitiveHistoryKey 'api[\\s_-]?key' / 'access[\\s_-]?token' at line 549 to a run quantifier (e.g. api[\\s_-]+key restricted so [_-] stay single-or-run only for whitespace: api(?:\\s+|[_-])?key) so bare, quoted and JSON-pair layers agree on 'api  key' / 'api \\t key'.\n- HISTORY_KEY_PREFIX separator (?:\\s*[:=]\\s*){1,2}  // capped at two separator chars (line 474)\n+ Allow separator runs of the same assignment class: one run of ':'/'=' characters (length 1-3, optionally space-separated) with an optional trailing '>' (covers '::=', '===', '=>', ':=>', '==>'), keeping the standalone-separator guards at lines 908/911 so outputs stay idempotent and 'Authorization::=...' is routed to the composite/quoted passes instead of partial fallback redaction. Add exact-output regression cases for every reproduction above, asserting no sentinel in output, idempotence, sibling preservation, and JSON.parse where the input parses.",
+      "otherLocations": [
+        "skills/sdw-memory/scripts/sdw_memory.cjs:474",
+        "skills/sdw-memory/scripts/sdw_memory.cjs:549",
+        "skills/sdw-memory/scripts/sdw_memory.cjs:908",
+        "skills/sdw-memory/scripts/sdw_memory.cjs:911",
+        "skills/sdw-memory/scripts/sdw_memory.cjs:918",
+        "tests/sdw_memory_history_workflows.test.cjs:583"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-008",
+      "defectClass": "history redaction boundary shapes: separator/lexicon inventions beyond claimed classes and fresh-key continuation lines survive by design trade-off (info only)",
+      "file": "skills/sdw-memory/scripts/sdw_memory.cjs",
+      "line": 745,
+      "evidence": "Info only, not counted blocking (new lexicon/separator inventions, not whitespace or :/=/> generalizations of existing sensitive keys). Sweep X3: 78/80 cases leak in these boundary classes only: arrow/other invented assignment separators ('password->SECLEAK12345' -> unchanged, 'password>=SECLEAK12345' -> unchanged, 'password:-\"SECLEAK12345\"' -> 'password:[redacted]\"SECLEAK12345\"'); multi-char internal separators other than whitespace ('api__key:', 'api--key:', 'api_-key:', 'api._key:' survive verbatim, all value shapes); out-of-lexicon key words ('passphrase:', 'private_key:', 'api.key:', 'credential:' survive in bare/quoted/composite forms; 'Bearer:' as a key name survives although 'Bearer <token>' values redact at line 907); and fresh-key continuation lines ('password: [\"x\"\\nnote: SECLEAK12345\\nuser: bob' -> 'password: [redacted]\\nnote: SECLEAK12345\\nuser: bob', where the secret line parses as a fresh non-sensitive 'note:' assignment that unbalanced-composite handling deliberately preserves as a sibling; non-fresh continuations redact). These are recorded as the explicit lexicon/geometry boundary; CR-002 blocking shapes use only whitespace runs inside the already-claimed api+key phrase and :/=/> runs in the already-claimed assignment-separator class.",
+      "suggestedFix": "+ Record the boundary explicitly (sensitive-key lexicon list, assignment-separator class :/= with optional trailing >, fresh-key sibling stop) in memory_protocol.md or test comments; do not widen one invention at a time without a stated lexicon/separator policy.",
+      "otherLocations": [
+        "skills/sdw-memory/scripts/sdw_memory.cjs:795",
+        "skills/sdw-memory/scripts/sdw_memory.cjs:465"
+      ],
+      "severity": "info"
+    },
+    {
+      "id": "CR-004",
+      "defectClass": "history candidate cap ranked by path only, silent truncation on large state corpora (unchanged)",
+      "file": "skills/sdw-memory/scripts/sdw_memory.cjs",
+      "line": 375,
+      "evidence": "Carryover from rounds 1-8, info severity, unchanged in current code: HISTORY_MAX_FILES=600 at line 375; historyFileList slices to the cap at line 944 (early return at line 936) after ranking candidates purely by query keywords in the relative path, with no truncation marker in sources. Slug/task-id queries rank well; content/touched-file queries can still miss relevant records silently on corpora over 600 files. Not worsened by the redactor code under review.",
+      "suggestedFix": "+ When files.length > HISTORY_MAX_FILES, surface the truncation (for example a 'history:truncated' source entry from queryMemory/consultMemory) and rank candidates by basename/slug/task tokens before the alphabetical fallback.",
+      "otherLocations": [
+        "skills/sdw-memory/scripts/sdw_memory.cjs:936",
+        "skills/sdw-memory/scripts/sdw_memory.cjs:944"
+      ],
+      "severity": "info"
+    },
+    {
+      "id": "CR-007",
+      "defectClass": "history redaction no-leak prose artifact (info only)",
+      "file": "skills/sdw-memory/scripts/sdw_memory.cjs",
+      "line": 911,
+      "evidence": "No-leak artifact verified by direct probe, info at most per blocking discipline: 'password: mention only here' -> 'password: [redacted] only here' (colon-mention prose loses its first word, no secret present). Regression guards verified clean in the same probes: 'token: [SECLEAK12345]' -> 'token: [redacted]', 'https://user:SECLEAK12345@example.com/x' -> 'https://user:[redacted]@example.com/x', 'PASSWORD=SECLEAK12345' and 'API_KEY=[\"SECLEAK12345\"]' redact, same-line siblings preserved ('password: [\"SECLEAK12345\"], user: bob' -> 'password: [redacted], user: bob'), quoted-key JSON stays parseable ('{\"password\":\"SECLEAK12345\",\"user\":\"bob\"}' -> '{\"password\":\"[redacted]\",\"user\":\"bob\"}'), and every output in sweeps R-clean/X1/X2/X3 is idempotent (0 failures).",
+      "suggestedFix": "+ Optionally leave colon-mention prose without a value shape untouched; no AC4 impact while no secret surfaces.",
+      "otherLocations": [
+        "skills/sdw-memory/scripts/sdw_memory.cjs:476"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Round 8 re-dispatch (fresh context, ceiling raised to maxIterations=10, code unchanged: HEAD f76903f round-7 fix, clean tree) review of spec 00136: 1 blocking warning (CR-002), 3 info. Verdict on prior round-8 residuals CONFIRMED by independent direct redactHistorySecrets probes (Node v22.23.5, NODE_TEST_CONTEXT unset): (1) multi-whitespace api-key leaks, e.g. 'api  key: SECLEAK12345' and 'api \\t key: SECLEAK12345' (space-tab-space) survive verbatim bare/quoted/composite/JSON; sweep X1 102/102 leak. (2) 3-char/mixed assignment separators leak, e.g. 'password::=[\"SECLEAK12345\"]' -> 'password:[redacted]\"SECLEAK12345\"]' and 'password=>\"SECLEAK12345\"' -> 'password=[redacted]\"SECLEAK12345\"'; sweep X2 252/312 leak. Both are whitespace/separator generalizations of existing sensitive keys, so blocking per dispatch discipline, each with exact reproduction in CR-002. Claimed-fixed shapes CLEAN: sweep R-clean 1370 cases 0 leaks, 0 idempotence failures; single-space/tab api key and 1-2 char separators (incl. ':=', '::') redact; access-token variants clean via 'token' substring. Boundary inventions are info only (CR-008): '->'/',>=' /':-' separators, '__'/'--'/'._' internal separators, passphrase/private_key/api.key/Bearer-as-key lexicon, fresh-key continuation lines (X3 78/80 leak, classified info). No-leak artifacts info (CR-007 colon-mention prose; guards pass). CR-004 cap-600 info unchanged. Tests: node --test sdw_memory_history_workflows + sdw_memory_constitution_query + sdw_memory_degradation_and_judge_fencing + sdw_config = 62/62 pass; sdw-rules doctor passes (15 skills, 0 violations). CR-001/003/005/006 remain fixed per prior rounds and are not regressed by any probe here. memo present on PATH (no memo skip). Read-only review: only this report file written."
+}

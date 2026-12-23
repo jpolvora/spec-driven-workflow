@@ -1,0 +1,31 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3"],
+  "filesChanged": ["scripts/build-site.cjs", "docs/constitution.html"],
+  "exactFileWaivers": [],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "noChangeReason": "",
+  "tests": [
+    {
+      "name": "build-site syntax check",
+      "status": "passed",
+      "command": "node --check scripts/build-site.cjs",
+      "result": "exit 0, no syntax errors"
+    },
+    {
+      "name": "regenerate constitution page",
+      "status": "passed",
+      "command": "node scripts/build-site.cjs",
+      "result": "exit 0, generated docs/constitution.html from constitution sources; repeated run produced identical sha256 40358ac0c56b21f743b390ec43aec15afd1aa59b809f1b626e9f4661dd3e92a9"
+    },
+    {
+      "name": "sdw_site and sdw_site_interactions tests",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT; node --test tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs",
+      "result": "exit 0, 99 tests: 98 pass, 0 fail, 1 skipped"
+    }
+  ],
+  "summary": "Updated writeConstitutionPage() in scripts/build-site.cjs to override html/body overflow-x to clip inside the constitution page, bound .constitution-sidebar to calc(100vh - 2rem) with overflow-y:auto (reset on the existing max-width:768px block), and add a single fixed bottom-right rounded keyboard-focusable anchor control labeled Back to top with an upward arrow; regenerated docs/constitution.html via build-site. Invariants considered: writeConstitutionPage is the sole producer of docs/constitution.html and delivery-hook regeneration stays deterministic; heading ids/topics order and relative back links unchanged; shared docs/assets/css/style.css untouched so non-constitution pages keep their existing overflow rules; consumers checked were tests/sdw_site.test.cjs (00114, 00198, 00207) and tests/sdw_site_interactions.test.cjs; sibling writers checked were the delivery constitution hook and main() path in scripts/build-site.cjs; no parsing/classification logic changed so no differential corpus check applies."
+}

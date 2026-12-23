@@ -1,0 +1,736 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1797233231836-00132-us-197-sdw-ship-pr-conve",
+  "specSlug": "00132-us-197-sdw-ship-pr-convergence-waits-lo",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00132-us-197-sdw-ship-pr-convergence-waits-lo.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-14T07:27:12.598Z",
+  "updatedAt": "2026-12-14T08:16:21.272Z",
+  "baseCommit": "de92aff2f027f92468bae24e7d952e79e9ae88eb",
+  "refineMode": false,
+  "deliveryCommitCreated": true,
+  "branch": "feature/00132-us-197-sdw-ship-pr-convergence-waits-lo",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00132-us-197-sdw-ship-pr-convergence-waits-lo",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "synced",
+    "reason": null,
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-14T08:16:17.608Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": null,
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "84c5ec174784390a13ca78da200d2faf9aeea67e",
+  "reviewCommit": "84c5ec174784390a13ca78da200d2faf9aeea67e",
+  "score": 10,
+  "scoreIteration": 4,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-1-test",
+      "role": "test_author",
+      "title": "Author Tests for 00132-us-197-sdw-ship-pr-convergence-waits-lo",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [],
+      "status": "pending",
+      "targetFiles": [],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for sdw-ship-pr: convergence waits log no progress, so healthy native-watch and poll waits look like hangs.",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are authoring tests for the feature \"00132-us-197-sdw-ship-pr-convergence-waits-lo\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When sdw-ship-pr waits in a native check watch or poll sleep beyond one poll interval, the system shall log periodic progress lines with elapsed time and the current check summary.\n- AC2: When the pre-PR test gate starts, the system shall log that the gate is running before execution, so long gate waits are distinguishable from hangs.\n- AC3: The system shall preserve all existing settle bounds (maximum rounds, confirmation settle, merge settle timeout) while adding progress logging.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for sdw-ship-pr: convergence waits log no progress, so healthy native-watch and poll waits look like hangs.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+    },
+    {
+      "id": "task-1-impl",
+      "role": "implementation",
+      "title": "Implement 00132-us-197-sdw-ship-pr-convergence-waits-lo",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for sdw-ship-pr: convergence waits log no progress, so healthy native-watch and poll waits look like hangs.",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are implementing the feature \"00132-us-197-sdw-ship-pr-convergence-waits-lo\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: When sdw-ship-pr waits in a native check watch or poll sleep beyond one poll interval, the system shall log periodic progress lines with elapsed time and the current check summary.\n- AC2: When the pre-PR test gate starts, the system shall log that the gate is running before execution, so long gate waits are distinguishable from hangs.\n- AC3: The system shall preserve all existing settle bounds (maximum rounds, confirmation settle, merge settle timeout) while adding progress logging.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for sdw-ship-pr: convergence waits log no progress, so healthy native-watch and poll waits look like hangs.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00132-us-197-sdw-ship-pr-convergence-waits-lo/run-1797233231836-00132-us-197-sdw-ship-pr-conve",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-14T07:27:12.600Z",
+      "completedAt": "2026-12-14T07:27:12.602Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-14T07:27:12.603Z",
+      "completedAt": "2026-12-14T07:27:12.611Z",
+      "output": {
+        "hasGaps": true,
+        "gaps": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "options": [
+              "(Recommended) Persist to .sdw/state/{runId}.state.json",
+              "Store ephemeral state in memory without writing to disk",
+              "Persist state to repo root .state.json"
+            ],
+            "defaultChoice": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "gapsResolved": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "chosenOption": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "blueprint": {
+          "targetFiles": [
+            "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for sdw-ship-pr: convergence waits log no progress, so healthy native-watch and poll waits look like hangs.",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        }
+      },
+      "artifact": ".sdw/state/00132-us-197-sdw-ship-pr-convergence-waits-lo/run-1797233231836-00132-us-197-sdw-ship-pr-conve/00132-us-197-sdw-ship-pr-convergence-waits-lo-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "completed",
+      "startedAt": "2026-12-14T07:27:12.612Z",
+      "completedAt": "2026-12-14T07:27:12.620Z",
+      "output": {
+        "complexity": {
+          "acCount": 3,
+          "touchpoints": [
+            "cli",
+            "state",
+            "vcs",
+            "pr",
+            "ui"
+          ],
+          "level": "low",
+          "isComplex": false
+        },
+        "execMode": "sequential",
+        "taskCount": 1,
+        "totalTasks": 2,
+        "levels": [
+          [
+            "task-1-test",
+            "task-1-impl"
+          ]
+        ],
+        "fileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [],
+          "overlappingPairs": []
+        },
+        "taskFileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ]
+          ],
+          "overlappingPairs": []
+        },
+        "tasks": [
+          {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "Author Tests for 00132-us-197-sdw-ship-pr-convergence-waits-lo",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [],
+            "status": "pending",
+            "targetFiles": [],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for sdw-ship-pr: convergence waits log no progress, so healthy native-watch and poll waits look like hangs.",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are authoring tests for the feature \"00132-us-197-sdw-ship-pr-convergence-waits-lo\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When sdw-ship-pr waits in a native check watch or poll sleep beyond one poll interval, the system shall log periodic progress lines with elapsed time and the current check summary.\n- AC2: When the pre-PR test gate starts, the system shall log that the gate is running before execution, so long gate waits are distinguishable from hangs.\n- AC3: The system shall preserve all existing settle bounds (maximum rounds, confirmation settle, merge settle timeout) while adding progress logging.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for sdw-ship-pr: convergence waits log no progress, so healthy native-watch and poll waits look like hangs.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+          },
+          {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "Implement 00132-us-197-sdw-ship-pr-convergence-waits-lo",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for sdw-ship-pr: convergence waits log no progress, so healthy native-watch and poll waits look like hangs.",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are implementing the feature \"00132-us-197-sdw-ship-pr-convergence-waits-lo\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: When sdw-ship-pr waits in a native check watch or poll sleep beyond one poll interval, the system shall log periodic progress lines with elapsed time and the current check summary.\n- AC2: When the pre-PR test gate starts, the system shall log that the gate is running before execution, so long gate waits are distinguishable from hangs.\n- AC3: The system shall preserve all existing settle bounds (maximum rounds, confirmation settle, merge settle timeout) while adding progress logging.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for sdw-ship-pr: convergence waits log no progress, so healthy native-watch and poll waits look like hangs.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+          }
+        ]
+      },
+      "artifact": ".sdw/state/00132-us-197-sdw-ship-pr-convergence-waits-lo/run-1797233231836-00132-us-197-sdw-ship-pr-conve/00132-us-197-sdw-ship-pr-convergence-waits-lo-step-3.md",
+      "tasks": [
+        {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "Author Tests for 00132-us-197-sdw-ship-pr-convergence-waits-lo",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [],
+          "status": "pending",
+          "targetFiles": [],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for sdw-ship-pr: convergence waits log no progress, so healthy native-watch and poll waits look like hangs.",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are authoring tests for the feature \"00132-us-197-sdw-ship-pr-convergence-waits-lo\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When sdw-ship-pr waits in a native check watch or poll sleep beyond one poll interval, the system shall log periodic progress lines with elapsed time and the current check summary.\n- AC2: When the pre-PR test gate starts, the system shall log that the gate is running before execution, so long gate waits are distinguishable from hangs.\n- AC3: The system shall preserve all existing settle bounds (maximum rounds, confirmation settle, merge settle timeout) while adding progress logging.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for sdw-ship-pr: convergence waits log no progress, so healthy native-watch and poll waits look like hangs.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        },
+        {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "Implement 00132-us-197-sdw-ship-pr-convergence-waits-lo",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for sdw-ship-pr: convergence waits log no progress, so healthy native-watch and poll waits look like hangs.",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are implementing the feature \"00132-us-197-sdw-ship-pr-convergence-waits-lo\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: When sdw-ship-pr waits in a native check watch or poll sleep beyond one poll interval, the system shall log periodic progress lines with elapsed time and the current check summary.\n- AC2: When the pre-PR test gate starts, the system shall log that the gate is running before execution, so long gate waits are distinguishable from hangs.\n- AC3: The system shall preserve all existing settle bounds (maximum rounds, confirmation settle, merge settle timeout) while adding progress logging.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for sdw-ship-pr: convergence waits log no progress, so healthy native-watch and poll waits look like hangs.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-14T07:45:01.508Z",
+      "output": {
+        "tasks": {
+          "task-1-test": {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "Author Tests for 00132-us-197-sdw-ship-pr-convergence-waits-lo",
+            "status": "completed",
+            "promptPath": ".sdw/state/00132-us-197-sdw-ship-pr-convergence-waits-lo/run-1797233231836-00132-us-197-sdw-ship-pr-conve/task-task-1-test.prompt.md",
+            "evidencePath": ".sdw/state/00132-us-197-sdw-ship-pr-convergence-waits-lo/run-1797233231836-00132-us-197-sdw-ship-pr-conve/task-task-1-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-14T07:27:12.625Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/deepseek-v4.1-flash",
+            "effort": "high",
+            "commitSha": "3d3b73c75b3809f499702b1b3beb69e210f41c65",
+            "checkpointTag": "sdw-checkpoint-run-1797233231836-00132-us-197-sdw-ship-pr-conve-task-1-test",
+            "filesChanged": [
+              "tests/sdw_ship_pr_wait_progress.test.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "summary": "Added tests/sdw_ship_pr_wait_progress.test.cjs asserting AC1 convergence-wait progress lines (elapsed time plus check summary, poll cadence, no line without a wait, native-watch budget) and AC2 pre-PR test-gate expected-duration announcement, plus AC3 settle-bound preservation (max rounds, confirmation settle, merge settle timeout). No production code was modified; the AC1/AC2 tests are intentionally red until the feature task implements the logging.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-14T07:36:00.809Z"
+          },
+          "task-1-impl": {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "Implement 00132-us-197-sdw-ship-pr-convergence-waits-lo",
+            "status": "completed",
+            "promptPath": ".sdw/state/00132-us-197-sdw-ship-pr-convergence-waits-lo/run-1797233231836-00132-us-197-sdw-ship-pr-conve/task-task-1-impl.prompt.md",
+            "evidencePath": ".sdw/state/00132-us-197-sdw-ship-pr-convergence-waits-lo/run-1797233231836-00132-us-197-sdw-ship-pr-conve/task-task-1-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "sequence": 2,
+            "dispatchedAt": "2026-12-14T07:36:18.105Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/muse-ember-1.1-free",
+            "effort": "xhigh",
+            "commitSha": "7755e01394b1dda5f9a454038bb7f8dcb44b8757",
+            "checkpointTag": "sdw-checkpoint-run-1797233231836-00132-us-197-sdw-ship-pr-conve-task-1-impl",
+            "filesChanged": [
+              "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "summary": "Added wait-progress logging to skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs: the pre-PR runAllTests gate now logs its expected-duration timeout budget before executing, the native check watch announces its wait budget before the support probe and before blocking, and poll/confirmation-settle sleeps go through sleepWithProgress which logs elapsed time plus a last-known check summary on the poll cadence without changing any settle total. Invariants considered: max convergence rounds, confirmation settle max(pollIntervalMs,1000), and merge settle timeout unchanged; prior log substrings (waiting, converged) preserved as prefixes; structured JSON report shape untouched; no extra checkPrStatus polls added (summary reuses the awaitChecksToStart snapshot) so scripted check sequences and call ordering are preserved; sibling writers/callers checked by grep: all waitForNextRound callers (primary settle, preemption, failing-fix, thread-settle, confirmation) funnel through the single updated function, log/warn are the only consumers (operator terminal and test captures), and the separate merge-settle loop was left untouched; differential/corpus check not applicable (no selection, parsing, or classification logic changed; the check summary is display-only), diff count n/a.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-14T07:43:02.114Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 119385
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-1-test": {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "Author Tests for 00132-us-197-sdw-ship-pr-convergence-waits-lo",
+          "status": "completed",
+          "promptPath": ".sdw/state/00132-us-197-sdw-ship-pr-convergence-waits-lo/run-1797233231836-00132-us-197-sdw-ship-pr-conve/task-task-1-test.prompt.md",
+          "evidencePath": ".sdw/state/00132-us-197-sdw-ship-pr-convergence-waits-lo/run-1797233231836-00132-us-197-sdw-ship-pr-conve/task-task-1-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-14T07:27:12.625Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/deepseek-v4.1-flash",
+          "effort": "high",
+          "commitSha": "3d3b73c75b3809f499702b1b3beb69e210f41c65",
+          "checkpointTag": "sdw-checkpoint-run-1797233231836-00132-us-197-sdw-ship-pr-conve-task-1-test",
+          "filesChanged": [
+            "tests/sdw_ship_pr_wait_progress.test.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "summary": "Added tests/sdw_ship_pr_wait_progress.test.cjs asserting AC1 convergence-wait progress lines (elapsed time plus check summary, poll cadence, no line without a wait, native-watch budget) and AC2 pre-PR test-gate expected-duration announcement, plus AC3 settle-bound preservation (max rounds, confirmation settle, merge settle timeout). No production code was modified; the AC1/AC2 tests are intentionally red until the feature task implements the logging.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-14T07:36:00.809Z"
+        },
+        "task-1-impl": {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "Implement 00132-us-197-sdw-ship-pr-convergence-waits-lo",
+          "status": "completed",
+          "promptPath": ".sdw/state/00132-us-197-sdw-ship-pr-convergence-waits-lo/run-1797233231836-00132-us-197-sdw-ship-pr-conve/task-task-1-impl.prompt.md",
+          "evidencePath": ".sdw/state/00132-us-197-sdw-ship-pr-convergence-waits-lo/run-1797233231836-00132-us-197-sdw-ship-pr-conve/task-task-1-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "sequence": 2,
+          "dispatchedAt": "2026-12-14T07:36:18.105Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/muse-ember-1.1-free",
+          "effort": "xhigh",
+          "commitSha": "7755e01394b1dda5f9a454038bb7f8dcb44b8757",
+          "checkpointTag": "sdw-checkpoint-run-1797233231836-00132-us-197-sdw-ship-pr-conve-task-1-impl",
+          "filesChanged": [
+            "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "summary": "Added wait-progress logging to skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs: the pre-PR runAllTests gate now logs its expected-duration timeout budget before executing, the native check watch announces its wait budget before the support probe and before blocking, and poll/confirmation-settle sleeps go through sleepWithProgress which logs elapsed time plus a last-known check summary on the poll cadence without changing any settle total. Invariants considered: max convergence rounds, confirmation settle max(pollIntervalMs,1000), and merge settle timeout unchanged; prior log substrings (waiting, converged) preserved as prefixes; structured JSON report shape untouched; no extra checkPrStatus polls added (summary reuses the awaitChecksToStart snapshot) so scripted check sequences and call ordering are preserved; sibling writers/callers checked by grep: all waitForNextRound callers (primary settle, preemption, failing-fix, thread-settle, confirmation) funnel through the single updated function, log/warn are the only consumers (operator terminal and test captures), and the separate merge-settle loop was left untouched; differential/corpus check not applicable (no selection, parsing, or classification logic changed; the check summary is display-only), diff count n/a.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-14T07:43:02.114Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 119385
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "sequence": 2,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [],
+          "hashes": {},
+          "head": "3d3b73c75b3809f499702b1b3beb69e210f41c65"
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "completed",
+      "startedAt": "2026-12-14T07:45:11.456Z",
+      "completedAt": "2026-12-14T08:09:02.430Z",
+      "output": {
+        "score": 10,
+        "passed": true,
+        "minScore": 9,
+        "totalAcs": 3,
+        "verifiedCount": 3,
+        "failingCount": 0,
+        "verifiedAcs": [
+          {
+            "id": "AC1",
+            "text": "When sdw-ship-pr waits in a native check watch or poll sleep beyond one poll interval, the system shall log periodic progress lines with elapsed time and the current check summary.",
+            "evidence": "The native watch now emits elapsed+summary progress lines; the round-2 defect (a setInterval heartbeat that cannot tick while execSync blocks) is gone (no setInterval remains except the explanatory comment at skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:1810). Mechanism: the watch is segmented, `for (let segment = 0; segment < maxSegments; segment++)` at 1838 with `timeoutMs: segmentMs` passed to `provider.watchPrChecks` at 1841 and `segmentMs = Math.max(1000, pollIntervalMs)` at 1821; a chunk killed by its timeout is detected via the provider's translated entry (skills/sdw-spec/scripts/providers/github.cjs:381-383 honors timeoutMs, 408 runs `gh run watch ... --exit-status --interval N`, 410-416 maps timedOut (ETIMEDOUT or killed+SIGTERM) to `{ok:false, reason:'watch timed out after <ms>ms'}`), matched by isTimeoutText/isTimeoutEntry at 1824-1825, and between chunks `refreshSnapshotAndLog` (1827-1835) re-reads provider.checkPrStatus and emits the line defined at 1819: `Waiting for checks: elapsed <ms>; <N> checks (pass: p, pending: q, fail: f) (native check watch, PR #N; poll interval <ms>ms).` An entry heartbeat is logged before the first chunk (1820), and the budget is announced before any blocking watch at 1749-1751. Poll sleeps and the confirmation settle route through sleepWithProgress (1637-1653, memoized summary via summarizeChecks at 1615-1634; call sites 1877 and 1891) which logs at wait start and once per cadence chunk. Independent production-shaped probe (read-only, /tmp/opencode/blocking-watch-probe.cjs): fake executor whose `gh run watch --exit-status` really blocks with `execSync('sleep 5', {...opts})`, so the segment timeout kills it exactly as in production; pollIntervalMs=1000, maxIterations=2 produced 3 watch calls, killed chunks 1-2 with code=ETIMEDOUT signal=SIGTERM, progress lines at +17ms, +1025ms and +2029ms between the killed chunks, completion on chunk 3, no fallback warning, round advanced, total 2028ms. Node's real timeout shape was confirmed separately (`code=ETIMEDOUT signal=SIGTERM`), which is exactly what the provider translates. Regression test tests/sdw_ship_pr_wait_progress.test.cjs:247-311 asserts 3 segments, each chunk timeout === max(1000,pollIntervalMs), at least one elapsed+summary native line between every consecutive pair of segments, and no poll-interval fallback."
+          },
+          {
+            "id": "AC2",
+            "text": "When the pre-PR test gate starts, the system shall log that the gate is running before execution, so long gate waits are distinguishable from hangs.",
+            "evidence": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:1367 logs `[sdw-ship-pr] Running runAllTests test gate (<testCmd>); expected duration up to <verificationTimeoutMs>ms (timeout budget).` strictly before the gate executes at 1369, with verificationTimeoutMs in scope from 1155 and the real outcome still recorded on the success/failure paths; the line remains greppable by the legacy `runAllTests` token. tests/sdw_ship_pr_wait_progress.test.cjs:380-410 asserts the announcement (regex allows 'expected|up to|budget|seconds') appears in the ordered event stream before the `npm test` executor call, and that `report.prePrBoard` still records the gate as pass; it passes (suite run: 12/12)."
+          },
+          {
+            "id": "AC3",
+            "text": "The system shall preserve all existing settle bounds (maximum rounds, confirmation settle, merge settle timeout) while adding progress logging.",
+            "evidence": "No bound changed. Max rounds: `const maxRounds = options.maxIterations || 3` at skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:1741 and `while (round < maxRounds && !converged)` at 1941 are untouched. Confirmation settle: `const settleMs = Math.max(pollIntervalMs, 1000)` at 1886 and the residual wait at 1891 only swaps a bare setTimeout for sleepWithProgress(settleMs - elapsedMs, startedAt), whose chunk loop (1645-1652) sums to exactly the requested sleepMs. Merge settle: defaults mergePollIntervalMs/mergeSettleTimeoutMs at 2307-2310 and the bound test `Date.now() - settleStartedAt + mergePollIntervalMs > mergeSettleTimeoutMs` break at 2344 precede the new sleep at 2345, so the break point and iteration count are unchanged. Tests: 00132 AC3 max-rounds (tests/sdw_ship_pr_wait_progress.test.cjs:412-435, rounds===2, review_pending), non-zero confirmation settle (:437-461, elapsed>=900ms with settle 1000ms), bounded merge settle (:463-500, elapsed<15000ms with mergeSettleTimeoutMs 1200, status awaiting_merge, success false) all pass; the pre-existing suites stay green, 107/107 across tests/sdw_ship_pr.test.cjs, tests/sdw_ship_pr_convergence_checks.test.cjs and tests/sdw_ship_pr_merge_settle.test.cjs, including the 00108 case that still reports 'required checks did not settle within 300ms'."
+          }
+        ],
+        "failingAcs": [],
+        "touchedFiles": [
+          "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+          "tests/sdw_ship_pr_wait_progress.test.cjs"
+        ],
+        "evidenceLinks": {},
+        "judge": {
+          "mode": "submitted",
+          "criticity": "strict",
+          "model": "opencode-go/deepseek-v4.1-flash",
+          "provider": null,
+          "effort": "high",
+          "apiEndpoint": null,
+          "reportedScore": 10,
+          "scoreMismatch": false,
+          "notes": "Judged only the spec acceptance criteria (.sdw/specs/00132-us-197-sdw-ship-pr-convergence-waits-lo.md AC1-AC3) plus the diff computed as `git diff de92aff..HEAD -- skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs tests/sdw_ship_pr_wait_progress.test.cjs` (HEAD b9f9073, 2 files, +631/-26). Round-1 and round-2 verdicts were not trusted; both defects were re-checked in the current tree: no setInterval heartbeat remains (only the comment at 1810), and the merge-settle and poll sleeps route through sleepWithProgress. The provider-side claim was verified in the untouched skills/sdw-spec/scripts/providers/github.cjs (timeoutMs honoured at 381-383, timeout translated to a reason string at 410-416); that file is outside the diff, so the segmentation depends on it, which is satisfied today. All three ACs verified; score = round(3/3*10) = 10. Empirical checks on Node v22.23.5 ($HOME/.nvm/versions/node/v22.23.5/bin, NODE_TEST_CONTEXT unset): tests/sdw_ship_pr_wait_progress.test.cjs 12/12 pass; tests/sdw_ship_pr.test.cjs + tests/sdw_ship_pr_convergence_checks.test.cjs + tests/sdw_ship_pr_merge_settle.test.cjs 107/107 pass; plus the read-only blocking probe in /tmp/opencode/blocking-watch-probe.cjs showing 3 watch chunks with progress lines at +17ms/+1025ms/+2029ms under a real execSync-blocked event loop. Proposed-fix documentation of wait budgets in skills/sdw-ship-pr/references/ship_protocol.md was not delivered (that file is untouched), which is outside the three ACs and recorded here only for triage. No production or test files were modified.",
+          "diffBytes": 21045,
+          "diffTruncated": false
+        },
+        "feedback": "Conformance score is 10/10 (meets or exceeds required threshold 9/10). 3/3 acceptance criteria judged verified against the diff.",
+        "verdict": {
+          "score": 10,
+          "verdicts": [
+            {
+              "id": "AC1",
+              "verdict": "verified",
+              "evidence": "The native watch now emits elapsed+summary progress lines; the round-2 defect (a setInterval heartbeat that cannot tick while execSync blocks) is gone (no setInterval remains except the explanatory comment at skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:1810). Mechanism: the watch is segmented, `for (let segment = 0; segment < maxSegments; segment++)` at 1838 with `timeoutMs: segmentMs` passed to `provider.watchPrChecks` at 1841 and `segmentMs = Math.max(1000, pollIntervalMs)` at 1821; a chunk killed by its timeout is detected via the provider's translated entry (skills/sdw-spec/scripts/providers/github.cjs:381-383 honors timeoutMs, 408 runs `gh run watch ... --exit-status --interval N`, 410-416 maps timedOut (ETIMEDOUT or killed+SIGTERM) to `{ok:false, reason:'watch timed out after <ms>ms'}`), matched by isTimeoutText/isTimeoutEntry at 1824-1825, and between chunks `refreshSnapshotAndLog` (1827-1835) re-reads provider.checkPrStatus and emits the line defined at 1819: `Waiting for checks: elapsed <ms>; <N> checks (pass: p, pending: q, fail: f) (native check watch, PR #N; poll interval <ms>ms).` An entry heartbeat is logged before the first chunk (1820), and the budget is announced before any blocking watch at 1749-1751. Poll sleeps and the confirmation settle route through sleepWithProgress (1637-1653, memoized summary via summarizeChecks at 1615-1634; call sites 1877 and 1891) which logs at wait start and once per cadence chunk. Independent production-shaped probe (read-only, /tmp/opencode/blocking-watch-probe.cjs): fake executor whose `gh run watch --exit-status` really blocks with `execSync('sleep 5', {...opts})`, so the segment timeout kills it exactly as in production; pollIntervalMs=1000, maxIterations=2 produced 3 watch calls, killed chunks 1-2 with code=ETIMEDOUT signal=SIGTERM, progress lines at +17ms, +1025ms and +2029ms between the killed chunks, completion on chunk 3, no fallback warning, round advanced, total 2028ms. Node's real timeout shape was confirmed separately (`code=ETIMEDOUT signal=SIGTERM`), which is exactly what the provider translates. Regression test tests/sdw_ship_pr_wait_progress.test.cjs:247-311 asserts 3 segments, each chunk timeout === max(1000,pollIntervalMs), at least one elapsed+summary native line between every consecutive pair of segments, and no poll-interval fallback."
+            },
+            {
+              "id": "AC2",
+              "verdict": "verified",
+              "evidence": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:1367 logs `[sdw-ship-pr] Running runAllTests test gate (<testCmd>); expected duration up to <verificationTimeoutMs>ms (timeout budget).` strictly before the gate executes at 1369, with verificationTimeoutMs in scope from 1155 and the real outcome still recorded on the success/failure paths; the line remains greppable by the legacy `runAllTests` token. tests/sdw_ship_pr_wait_progress.test.cjs:380-410 asserts the announcement (regex allows 'expected|up to|budget|seconds') appears in the ordered event stream before the `npm test` executor call, and that `report.prePrBoard` still records the gate as pass; it passes (suite run: 12/12)."
+            },
+            {
+              "id": "AC3",
+              "verdict": "verified",
+              "evidence": "No bound changed. Max rounds: `const maxRounds = options.maxIterations || 3` at skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:1741 and `while (round < maxRounds && !converged)` at 1941 are untouched. Confirmation settle: `const settleMs = Math.max(pollIntervalMs, 1000)` at 1886 and the residual wait at 1891 only swaps a bare setTimeout for sleepWithProgress(settleMs - elapsedMs, startedAt), whose chunk loop (1645-1652) sums to exactly the requested sleepMs. Merge settle: defaults mergePollIntervalMs/mergeSettleTimeoutMs at 2307-2310 and the bound test `Date.now() - settleStartedAt + mergePollIntervalMs > mergeSettleTimeoutMs` break at 2344 precede the new sleep at 2345, so the break point and iteration count are unchanged. Tests: 00132 AC3 max-rounds (tests/sdw_ship_pr_wait_progress.test.cjs:412-435, rounds===2, review_pending), non-zero confirmation settle (:437-461, elapsed>=900ms with settle 1000ms), bounded merge settle (:463-500, elapsed<15000ms with mergeSettleTimeoutMs 1200, status awaiting_merge, success false) all pass; the pre-existing suites stay green, 107/107 across tests/sdw_ship_pr.test.cjs, tests/sdw_ship_pr_convergence_checks.test.cjs and tests/sdw_ship_pr_merge_settle.test.cjs, including the 00108 case that still reports 'required checks did not settle within 300ms'."
+            }
+          ],
+          "qualitativeFindings": {
+            "quality": "The round-3 design is sound for the stated goal: it removes the timer dependency rather than widening timeouts, keeps one shared progress helper, and hoists check classification once (1600-1634) instead of duplicating it inside the convergence block (the old copy at the former 1812-1825 is gone). Timeout-vs-failure discrimination is correct in the main direction: a chunk counts as a retryable timeout only when every failure entry is a timeout (1856-1858, all-ok-or-timeout), so a real failure such as 'no Actions run is associated' or a failed run exits the loop and falls back to the poll interval as before (1870, 1874). One deliberate looseness: isTimeoutText (1824) matches any message containing 'timed out', so a genuine gh network timeout inside a chunk is retried as a timeout chunk rather than ending the wait; that is benign (a network timeout is retryable) but broader than 'chunk timeout'. Watch success semantics are preserved exactly: `completed` returns from waitForNextRound (1865) before any poll sleep, matching the old `return` at the pre-diff 1754.",
+            "simplicity": "sleepWithProgress, summarizeChecks and the segment loop are local closures beside their consumers, no new config keys, modules, or CLI flags. Cost: the converged path now calls provider.checkPrStatus once more per gap (1829) and watchPrChecks itself re-derives run ids with another checkPrStatus per chunk (skills/sdw-spec/scripts/providers/github.cjs:388-402); that is two extra gh reads per segment relative to the single-call watch, which is how the progress summary stays live but also the source of the budget drift noted under performance.",
+            "performance": "The 600000ms watch ceiling is preserved as a watchdog, not as a wall-clock bound. maxSegments = ceil(600000/segmentMs) (1822-1823) bounds the number of chunks, but each chunk costs segmentMs of watch plus roughly two extra gh status reads (provider run-id derivation and the between-chunk refresh), so worst-case wall time exceeds 600s by about 2 x per-call gh latency x maxSegments. At the default pollIntervalMs=20000 (30 chunks) that is a modest overhead; with a small configured interval (for example --poll-interval 1, segmentMs 1000, 600 chunks) the ceiling can stretch well past 600s. Not an AC3 item (AC3 enumerates max rounds, confirmation settle, merge settle timeout) but worth a follow-up such as passing min(segmentMs, remainingBudget) and computing remaining budget from a single watchStartedAt.",
+            "testing": "The new regression test is the right shape and does fail a round-2-style implementation: with a single unbounded watch the first ETIMEDOUT would end the wait, so watchSegments would be 1 and the chunk-timeout and between-segment assertions would fail; the test pins exactly that (lines 287-305). Its residual limit is that the fake executor throws synchronously (tests/sdw_ship_pr_wait_progress.test.cjs:264-270), so the test alone cannot demonstrate event-loop blocking; the blocking property was confirmed here only by an out-of-repo probe. Adding a chunk that blocks for about one cadence with a real short `execSync` sleep, then asserting a bounded progress cadence, would close that gap without new production code. Secondary: progress summaries depend on lastChecksSnapshot refreshed at 1782, 1830, 1897, 1956 and 2343; if a provider status read fails the line honestly reports 'no checks reported yet' (1620), which is desirable but is not matched by the tests' summary regex."
+          },
+          "notes": "Judged only the spec acceptance criteria (.sdw/specs/00132-us-197-sdw-ship-pr-convergence-waits-lo.md AC1-AC3) plus the diff computed as `git diff de92aff..HEAD -- skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs tests/sdw_ship_pr_wait_progress.test.cjs` (HEAD b9f9073, 2 files, +631/-26). Round-1 and round-2 verdicts were not trusted; both defects were re-checked in the current tree: no setInterval heartbeat remains (only the comment at 1810), and the merge-settle and poll sleeps route through sleepWithProgress. The provider-side claim was verified in the untouched skills/sdw-spec/scripts/providers/github.cjs (timeoutMs honoured at 381-383, timeout translated to a reason string at 410-416); that file is outside the diff, so the segmentation depends on it, which is satisfied today. All three ACs verified; score = round(3/3*10) = 10. Empirical checks on Node v22.23.5 ($HOME/.nvm/versions/node/v22.23.5/bin, NODE_TEST_CONTEXT unset): tests/sdw_ship_pr_wait_progress.test.cjs 12/12 pass; tests/sdw_ship_pr.test.cjs + tests/sdw_ship_pr_convergence_checks.test.cjs + tests/sdw_ship_pr_merge_settle.test.cjs 107/107 pass; plus the read-only blocking probe in /tmp/opencode/blocking-watch-probe.cjs showing 3 watch chunks with progress lines at +17ms/+1025ms/+2029ms under a real execSync-blocked event loop. Proposed-fix documentation of wait budgets in skills/sdw-ship-pr/references/ship_protocol.md was not delivered (that file is untouched), which is outside the three ACs and recorded here only for triage. No production or test files were modified."
+        },
+        "judgeResolution": "submitted",
+        "judgePromptPath": ".sdw/state/00132-us-197-sdw-ship-pr-convergence-waits-lo/run-1797233231836-00132-us-197-sdw-ship-pr-conve/step-5-judge.prompt.md",
+        "judgeVerdictPath": ".sdw/state/00132-us-197-sdw-ship-pr-convergence-waits-lo/run-1797233231836-00132-us-197-sdw-ship-pr-conve/step-5-judge.verdict.json",
+        "judgeAcIds": [
+          "AC1",
+          "AC2",
+          "AC3"
+        ],
+        "judgedAt": "2026-12-14T08:09:02.429Z"
+      },
+      "artifact": ".sdw/state/00132-us-197-sdw-ship-pr-convergence-waits-lo/run-1797233231836-00132-us-197-sdw-ship-pr-conve/00132-us-197-sdw-ship-pr-convergence-waits-lo-step-5.md"
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-14T08:09:02.688Z",
+      "completedAt": "2026-12-14T08:09:02.833Z",
+      "output": {
+        "deliveryCommit": "84c5ec174784390a13ca78da200d2faf9aeea67e",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": null,
+      "output": {
+        "passed": true,
+        "blockingCount": 0,
+        "findings": [],
+        "summary": "Clean review. All 3 ACs verified: poll/native-watch/merge-settle waits emit elapsed+summary progress (entry heartbeat plus per-cadence lines), the pre-PR test gate announces itself with its timeout budget before executing, and settle bounds are preserved (max rounds, non-zero confirmation settle, bounded merge settle). Full sdw_ship_pr suite passes 119/119 on pinned Node 22 (12/12 in the new 00132 test file). Segmented native watch correctly reuses the scm_contract timeoutMs option and matches the github provider timeout reason/code shapes; check-state classification move is verbatim (no behavior change); scope is surgical (1 script + 1 new test + 2 spec status flips). No blocking findings. Memo CLI present (0.38.1), no memory write performed (read-only review). Notes (non-blocking, not filed): PENDING_CHECK_STATES remains unused (pre-existing dead code moved verbatim); summarizeChecks buckets superseded checks as pending; native watch budget 600000ms is hardcoded but matches ship_protocol default.",
+        "codeReview": {
+          "mode": "subagent",
+          "round": 1,
+          "maxIterations": 5,
+          "status": "completed",
+          "rounds": [
+            {
+              "round": 1,
+              "report": {
+                "passed": true,
+                "blockingCount": 0,
+                "findings": [],
+                "summary": "Clean review. All 3 ACs verified: poll/native-watch/merge-settle waits emit elapsed+summary progress (entry heartbeat plus per-cadence lines), the pre-PR test gate announces itself with its timeout budget before executing, and settle bounds are preserved (max rounds, non-zero confirmation settle, bounded merge settle). Full sdw_ship_pr suite passes 119/119 on pinned Node 22 (12/12 in the new 00132 test file). Segmented native watch correctly reuses the scm_contract timeoutMs option and matches the github provider timeout reason/code shapes; check-state classification move is verbatim (no behavior change); scope is surgical (1 script + 1 new test + 2 spec status flips). No blocking findings. Memo CLI present (0.38.1), no memory write performed (read-only review). Notes (non-blocking, not filed): PENDING_CHECK_STATES remains unused (pre-existing dead code moved verbatim); summarizeChecks buckets superseded checks as pending; native watch budget 600000ms is hardcoded but matches ship_protocol default."
+              },
+              "reportFile": ".sdw/state/00132-us-197-sdw-ship-pr-convergence-waits-lo/run-1797233231836-00132-us-197-sdw-ship-pr-conve/step-7-review-round-1.report.json"
+            }
+          ],
+          "skillsRoot": "skills"
+        }
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-14T08:16:21.093Z",
+      "completedAt": "2026-12-14T08:16:21.155Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00132-us-197-sdw-ship-pr-convergence-waits-lo): implement 00132-us-197-sdw-ship-pr-convergence-waits-lo",
+        "specSlug": "00132-us-197-sdw-ship-pr-convergence-waits-lo",
+        "head": "feature/00132-us-197-sdw-ship-pr-convergence-waits-lo",
+        "base": "master",
+        "baseCommit": "de92aff2f027f92468bae24e7d952e79e9ae88eb",
+        "deliveryCommit": "84c5ec174784390a13ca78da200d2faf9aeea67e",
+        "score": 10,
+        "completedAt": "2026-12-14T08:11:27.221Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "202",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/202",
+          "head": "feature/00132-us-197-sdw-ship-pr-convergence-waits-lo",
+          "base": "develop",
+          "reused": false,
+          "dryRun": false
+        },
+        "shipStatus": "delivered",
+        "pushedBranch": "feature/00132-us-197-sdw-ship-pr-convergence-waits-lo",
+        "branchingSync": {
+          "status": "synced",
+          "reason": null,
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-14T08:16:17.608Z"
+        },
+        "merge": {
+          "requested": true,
+          "attempted": true,
+          "ok": true,
+          "reason": null,
+          "settled": true,
+          "result": {
+            "merged": true,
+            "dryRun": false,
+            "prNumber": 202,
+            "method": "merge",
+            "auto": true
+          },
+          "status": "merged",
+          "durationMs": 4640
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": true,
+          "rounds": 2,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 6059,
+            "polls": 2
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        }
+      }
+    }
+  },
+  "errors": [],
+  "codeReviewSkillsRoot": "skills",
+  "pullRequest": {
+    "number": "202",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/202",
+    "head": "feature/00132-us-197-sdw-ship-pr-convergence-waits-lo",
+    "base": "develop",
+    "reused": false,
+    "dryRun": false
+  },
+  "shipStatus": "delivered",
+  "merge": {
+    "requested": true,
+    "attempted": true,
+    "ok": true,
+    "reason": null,
+    "settled": true,
+    "result": {
+      "merged": true,
+      "dryRun": false,
+      "prNumber": 202,
+      "method": "merge",
+      "auto": true
+    },
+    "status": "merged",
+    "durationMs": 4640
+  },
+  "retro": {
+    "status": "passed",
+    "reportMd": ".sdw/state/00132-us-197-sdw-ship-pr-convergence-waits-lo/run-1797233231836-00132-us-197-sdw-ship-pr-conve/run-1797233231836-00132-us-197-sdw-ship-pr-conve.retro.md",
+    "reportJson": ".sdw/state/00132-us-197-sdw-ship-pr-convergence-waits-lo/run-1797233231836-00132-us-197-sdw-ship-pr-conve/run-1797233231836-00132-us-197-sdw-ship-pr-conve.retro.json",
+    "error": null,
+    "ranAt": "2026-12-14T08:16:21.165Z"
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": true,
+    "rounds": 2,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": {
+      "detected": true,
+      "waitedMs": 6059,
+      "polls": 2
+    },
+    "issuesFixed": [],
+    "preemptions": 0,
+    "supersededChecks": []
+  },
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1797233231836-00132-us-197-sdw-ship-pr-conve --root \"/home/jone/source/spec-driven-workflow\""
+}

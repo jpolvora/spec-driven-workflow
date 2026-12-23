@@ -1,0 +1,6 @@
+{
+  "passed": true,
+  "blockingCount": 0,
+  "findings": [],
+  "summary": "Reviewed scripts/build-site.cjs constitution rendering, generated docs/constitution.html, and site tests. Heading anchor ids are derived via shared slugification with numeric-suffix collision handling; topic list collects h1/h2 in source order; left nav renders one anchor per topic; layout/CSS and responsive collapse present; back links remain relative. Full npm test suite passes (2492 pass, 0 fail) on Node 22, including all 00198 AC tests and freshness/equality checks."
+}

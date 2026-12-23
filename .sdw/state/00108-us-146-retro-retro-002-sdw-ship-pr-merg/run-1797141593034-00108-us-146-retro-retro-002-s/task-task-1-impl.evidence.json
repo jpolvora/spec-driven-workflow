@@ -1,0 +1,52 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": [
+    "AC1"
+  ],
+  "filesChanged": [
+    "skills/sdw-spec/scripts/providers/github.cjs",
+    "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+    "skills/sdw-ship-pr/SKILL.md",
+    "skills/sdw-run/references/orchestrator_protocol.md"
+  ],
+  "tests": [
+    {
+      "name": "TDD red: merge settle tests before fix",
+      "status": "failed",
+      "command": "node --test tests/sdw_ship_pr_merge_settle.test.cjs",
+      "result": "0 pass / 6 fail before production changes (TDD red confirmed)"
+    },
+    {
+      "name": "syntax check touched production files",
+      "status": "passed",
+      "command": "node --check skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs && node --check skills/sdw-spec/scripts/providers/github.cjs",
+      "result": "exit 0"
+    },
+    {
+      "name": "merge settle tests after fix",
+      "status": "passed",
+      "command": "node --test tests/sdw_ship_pr_merge_settle.test.cjs",
+      "result": "exit 0; 6 pass / 0 fail"
+    },
+    {
+      "name": "related ship-pr, branch-sync, retro suites",
+      "status": "passed",
+      "command": "node --test tests/sdw_ship_pr.test.cjs tests/sdw_branch_sync.test.cjs tests/sdw_retro_autonomous_candidates.test.cjs",
+      "result": "exit 0; 101 pass / 0 fail"
+    },
+    {
+      "name": "sdw-rules doctor",
+      "status": "passed",
+      "command": "node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "exit 0; 15 skills verified with 0 violations"
+    },
+    {
+      "name": "full test suite",
+      "status": "passed",
+      "command": "npm test",
+      "result": "exit 0; 1040 tests, 1039 pass, 0 fail, 1 skipped"
+    }
+  ],
+  "summary": "GitHub mergePullRequest now supports auto:true (--auto, combined with method) and rejects non-boolean auto, unknown methods, and non-numeric PR numbers. sdw-ship-pr gates --merge on bounded provider checkPrStatus settlement (mergeSettleTimeoutMs/mergePollIntervalMs), prefers GitHub --auto, records success only on observed MERGED, and maps refusals, unsettled checks, and unobserved merges to awaiting_merge in the report and run state. Skill and orchestrator docs updated to match."
+}

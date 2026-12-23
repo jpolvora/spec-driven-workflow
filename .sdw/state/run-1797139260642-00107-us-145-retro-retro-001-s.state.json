@@ -1,0 +1,800 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1797139260642-00107-us-145-retro-retro-001-s",
+  "specSlug": "00107-us-145-retro-retro-001-sdw-batch-resume",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00107-us-145-retro-retro-001-sdw-batch-resume.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-13T05:21:01.437Z",
+  "updatedAt": "2026-12-13T05:55:22.139Z",
+  "baseCommit": "3877984becfee19a7aebf65ce559a8c8c455b86b",
+  "refineMode": false,
+  "deliveryCommitCreated": true,
+  "branch": "feature/00107-us-145-retro-retro-001-sdw-batch-resume",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00107-us-145-retro-retro-001-sdw-batch-resume",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "skipped",
+    "reason": "pull request not observed as MERGED",
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-13T05:55:22.000Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": null,
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "006238cacf19da5e6fb722b636abd5719fa64d70",
+  "reviewCommit": "608c4c5cf20ff2f32e6ae01172f6703886e013d1",
+  "score": 10,
+  "scoreIteration": 2,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-1-test",
+      "role": "test_author",
+      "title": "Author Tests for 00107-us-145-retro-retro-001-sdw-batch-resume",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC1"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [],
+      "status": "pending",
+      "targetFiles": [],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Retro RETRO-001: sdw-batch resume must reconcile paused run before already-implemented registry skip.",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are authoring tests for the feature \"00107-us-145-retro-retro-001-sdw-batch-resume\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall deliver requirements for remote work item #145: Retro RETRO-001: sdw-batch resume must reconcile paused run before already-implemented registry skip\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Retro RETRO-001: sdw-batch resume must reconcile paused run before already-implemented registry skip.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+    },
+    {
+      "id": "task-1-impl",
+      "role": "implementation",
+      "title": "Implement 00107-us-145-retro-retro-001-sdw-batch-resume",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC1"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        ".sdw/specs/00105-sdw-batch-resume-reconcile-paused-run-before-registry-skip.md"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Retro RETRO-001: sdw-batch resume must reconcile paused run before already-implemented registry skip.",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are implementing the feature \"00107-us-145-retro-retro-001-sdw-batch-resume\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: The system shall deliver requirements for remote work item #145: Retro RETRO-001: sdw-batch resume must reconcile paused run before already-implemented registry skip\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Retro RETRO-001: sdw-batch resume must reconcile paused run before already-implemented registry skip.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00107-us-145-retro-retro-001-sdw-batch-resume/run-1797139260642-00107-us-145-retro-retro-001-s",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-13T05:21:01.441Z",
+      "completedAt": "2026-12-13T05:21:01.445Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-13T05:21:01.446Z",
+      "completedAt": "2026-12-13T05:21:01.454Z",
+      "output": {
+        "hasGaps": false,
+        "gaps": [],
+        "gapsResolved": [],
+        "blueprint": {
+          "targetFiles": [
+            ".sdw/specs/00105-sdw-batch-resume-reconcile-paused-run-before-registry-skip.md"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Retro RETRO-001: sdw-batch resume must reconcile paused run before already-implemented registry skip.",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        }
+      },
+      "artifact": ".sdw/state/00107-us-145-retro-retro-001-sdw-batch-resume/run-1797139260642-00107-us-145-retro-retro-001-s/00107-us-145-retro-retro-001-sdw-batch-resume-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "completed",
+      "startedAt": "2026-12-13T05:21:01.457Z",
+      "completedAt": "2026-12-13T05:21:01.466Z",
+      "output": {
+        "complexity": {
+          "acCount": 1,
+          "touchpoints": [
+            "cli",
+            "state",
+            "vcs",
+            "pr",
+            "ui"
+          ],
+          "level": "low",
+          "isComplex": false
+        },
+        "execMode": "sequential",
+        "taskCount": 1,
+        "totalTasks": 2,
+        "levels": [
+          [
+            "task-1-test",
+            "task-1-impl"
+          ]
+        ],
+        "fileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [],
+          "overlappingPairs": []
+        },
+        "taskFileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ]
+          ],
+          "overlappingPairs": []
+        },
+        "tasks": [
+          {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "Author Tests for 00107-us-145-retro-retro-001-sdw-batch-resume",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC1"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [],
+            "status": "pending",
+            "targetFiles": [],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Retro RETRO-001: sdw-batch resume must reconcile paused run before already-implemented registry skip.",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are authoring tests for the feature \"00107-us-145-retro-retro-001-sdw-batch-resume\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall deliver requirements for remote work item #145: Retro RETRO-001: sdw-batch resume must reconcile paused run before already-implemented registry skip\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Retro RETRO-001: sdw-batch resume must reconcile paused run before already-implemented registry skip.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+          },
+          {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "Implement 00107-us-145-retro-retro-001-sdw-batch-resume",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC1"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              ".sdw/specs/00105-sdw-batch-resume-reconcile-paused-run-before-registry-skip.md"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Retro RETRO-001: sdw-batch resume must reconcile paused run before already-implemented registry skip.",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are implementing the feature \"00107-us-145-retro-retro-001-sdw-batch-resume\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: The system shall deliver requirements for remote work item #145: Retro RETRO-001: sdw-batch resume must reconcile paused run before already-implemented registry skip\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Retro RETRO-001: sdw-batch resume must reconcile paused run before already-implemented registry skip.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+          }
+        ]
+      },
+      "artifact": ".sdw/state/00107-us-145-retro-retro-001-sdw-batch-resume/run-1797139260642-00107-us-145-retro-retro-001-s/00107-us-145-retro-retro-001-sdw-batch-resume-step-3.md",
+      "tasks": [
+        {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "Author Tests for 00107-us-145-retro-retro-001-sdw-batch-resume",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC1"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [],
+          "status": "pending",
+          "targetFiles": [],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Retro RETRO-001: sdw-batch resume must reconcile paused run before already-implemented registry skip.",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are authoring tests for the feature \"00107-us-145-retro-retro-001-sdw-batch-resume\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall deliver requirements for remote work item #145: Retro RETRO-001: sdw-batch resume must reconcile paused run before already-implemented registry skip\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Retro RETRO-001: sdw-batch resume must reconcile paused run before already-implemented registry skip.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        },
+        {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "Implement 00107-us-145-retro-retro-001-sdw-batch-resume",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC1"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            ".sdw/specs/00105-sdw-batch-resume-reconcile-paused-run-before-registry-skip.md"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Retro RETRO-001: sdw-batch resume must reconcile paused run before already-implemented registry skip.",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are implementing the feature \"00107-us-145-retro-retro-001-sdw-batch-resume\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: The system shall deliver requirements for remote work item #145: Retro RETRO-001: sdw-batch resume must reconcile paused run before already-implemented registry skip\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Retro RETRO-001: sdw-batch resume must reconcile paused run before already-implemented registry skip.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-13T05:26:59.905Z",
+      "output": {
+        "tasks": {
+          "task-1-test": {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "Author Tests for 00107-us-145-retro-retro-001-sdw-batch-resume",
+            "status": "completed",
+            "promptPath": ".sdw/state/00107-us-145-retro-retro-001-sdw-batch-resume/run-1797139260642-00107-us-145-retro-retro-001-s/task-task-1-test.prompt.md",
+            "evidencePath": ".sdw/state/00107-us-145-retro-retro-001-sdw-batch-resume/run-1797139260642-00107-us-145-retro-retro-001-s/task-task-1-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-13T05:21:01.473Z",
+            "harnessAdapter": "opencode",
+            "model": "current",
+            "effort": "low",
+            "commitSha": "78d35a16d2dcf04373a2867dd5e83afe08156488",
+            "checkpointTag": "sdw-checkpoint-run-1797139260642-00107-us-145-retro-retro-001-s-task-1-test",
+            "filesChanged": [
+              "tests/sdw_batch_resume_reconcile.test.cjs",
+              "tests/sdw_batch.test.cjs"
+            ],
+            "acIds": [
+              "AC1"
+            ],
+            "summary": "Added tests/sdw_batch_resume_reconcile.test.cjs reproducing the Step 6 registry-completed -> Step 7 pause -> batch resume sequence: paused/in_progress runs must delegate sdw-run resume and completed runs must reconcile before the already_implemented registry skip, while items with no open run still skip. Updated the contradictory resume registry test in tests/sdw_batch.test.cjs to the pending-item scenario its title describes (paused item resumes, pending registry-completed item skips).",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-13T05:23:34.720Z"
+          },
+          "task-1-impl": {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "Implement 00107-us-145-retro-retro-001-sdw-batch-resume",
+            "status": "completed",
+            "promptPath": ".sdw/state/00107-us-145-retro-retro-001-sdw-batch-resume/run-1797139260642-00107-us-145-retro-retro-001-s/task-task-1-impl.prompt.md",
+            "evidencePath": ".sdw/state/00107-us-145-retro-retro-001-sdw-batch-resume/run-1797139260642-00107-us-145-retro-retro-001-s/task-task-1-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "sequence": 2,
+            "dispatchedAt": "2026-12-13T05:23:43.786Z",
+            "harnessAdapter": "opencode",
+            "model": "current",
+            "effort": "high",
+            "commitSha": "59d8f613f3cd9d5c1141240fbf1f3745a2d8f098",
+            "checkpointTag": "sdw-checkpoint-run-1797139260642-00107-us-145-retro-retro-001-s-task-1-impl",
+            "filesChanged": [
+              "skills/sdw-batch/scripts/batch_queue.cjs"
+            ],
+            "acIds": [
+              "AC1"
+            ],
+            "summary": "executeQueue now reconciles a recorded run before the already-implemented registry skip: paused/in_progress runs delegate sdw-run resume and completed run states reconcile to completed, while registry-completed items with no open run still skip as already_implemented.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-13T05:25:52.900Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 66994
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-1-test": {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "Author Tests for 00107-us-145-retro-retro-001-sdw-batch-resume",
+          "status": "completed",
+          "promptPath": ".sdw/state/00107-us-145-retro-retro-001-sdw-batch-resume/run-1797139260642-00107-us-145-retro-retro-001-s/task-task-1-test.prompt.md",
+          "evidencePath": ".sdw/state/00107-us-145-retro-retro-001-sdw-batch-resume/run-1797139260642-00107-us-145-retro-retro-001-s/task-task-1-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-13T05:21:01.473Z",
+          "harnessAdapter": "opencode",
+          "model": "current",
+          "effort": "low",
+          "commitSha": "78d35a16d2dcf04373a2867dd5e83afe08156488",
+          "checkpointTag": "sdw-checkpoint-run-1797139260642-00107-us-145-retro-retro-001-s-task-1-test",
+          "filesChanged": [
+            "tests/sdw_batch_resume_reconcile.test.cjs",
+            "tests/sdw_batch.test.cjs"
+          ],
+          "acIds": [
+            "AC1"
+          ],
+          "summary": "Added tests/sdw_batch_resume_reconcile.test.cjs reproducing the Step 6 registry-completed -> Step 7 pause -> batch resume sequence: paused/in_progress runs must delegate sdw-run resume and completed runs must reconcile before the already_implemented registry skip, while items with no open run still skip. Updated the contradictory resume registry test in tests/sdw_batch.test.cjs to the pending-item scenario its title describes (paused item resumes, pending registry-completed item skips).",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-13T05:23:34.720Z"
+        },
+        "task-1-impl": {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "Implement 00107-us-145-retro-retro-001-sdw-batch-resume",
+          "status": "completed",
+          "promptPath": ".sdw/state/00107-us-145-retro-retro-001-sdw-batch-resume/run-1797139260642-00107-us-145-retro-retro-001-s/task-task-1-impl.prompt.md",
+          "evidencePath": ".sdw/state/00107-us-145-retro-retro-001-sdw-batch-resume/run-1797139260642-00107-us-145-retro-retro-001-s/task-task-1-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "sequence": 2,
+          "dispatchedAt": "2026-12-13T05:23:43.786Z",
+          "harnessAdapter": "opencode",
+          "model": "current",
+          "effort": "high",
+          "commitSha": "59d8f613f3cd9d5c1141240fbf1f3745a2d8f098",
+          "checkpointTag": "sdw-checkpoint-run-1797139260642-00107-us-145-retro-retro-001-s-task-1-impl",
+          "filesChanged": [
+            "skills/sdw-batch/scripts/batch_queue.cjs"
+          ],
+          "acIds": [
+            "AC1"
+          ],
+          "summary": "executeQueue now reconciles a recorded run before the already-implemented registry skip: paused/in_progress runs delegate sdw-run resume and completed run states reconcile to completed, while registry-completed items with no open run still skip as already_implemented.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-13T05:25:52.900Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 66994
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "sequence": 2,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [],
+          "hashes": {}
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "completed",
+      "startedAt": "2026-12-13T05:27:06.418Z",
+      "completedAt": "2026-12-13T05:27:26.891Z",
+      "output": {
+        "score": 10,
+        "passed": true,
+        "minScore": 8,
+        "totalAcs": 1,
+        "verifiedCount": 1,
+        "failingCount": 0,
+        "verifiedAcs": [
+          {
+            "id": "AC1",
+            "text": "The system shall deliver requirements for remote work item #145: Retro RETRO-001: sdw-batch resume must reconcile paused run before already-implemented registry skip",
+            "evidence": "skills/sdw-batch/scripts/batch_queue.cjs:34-52 (hasOpenRun gate + skipReason clear); tests/sdw_batch_resume_reconcile.test.cjs:188-231 (judgment-paused run resumed via sdw-run resume despite registry completed)"
+          }
+        ],
+        "failingAcs": [],
+        "touchedFiles": [
+          "skills/sdw-batch/scripts/batch_queue.cjs",
+          "tests/sdw_batch.test.cjs",
+          "tests/sdw_batch_resume_reconcile.test.cjs"
+        ],
+        "evidenceLinks": {},
+        "judge": {
+          "mode": "submitted",
+          "criticity": "strict",
+          "model": "opencode-go/muse-spark-1.3-contributor",
+          "provider": null,
+          "effort": "high",
+          "apiEndpoint": null,
+          "reportedScore": 10,
+          "scoreMismatch": false,
+          "notes": "AC1 verified: batch_queue.cjs reconciles open runs before registry skip and preserves skip for no-open-run items; covered by 6 new reconcile tests plus updated resume skip test. No truncation; judged on visible diff only.",
+          "diffBytes": 16147,
+          "diffTruncated": false
+        },
+        "feedback": "Conformance score is 10/10 (meets or exceeds required threshold 8/10). 1/1 acceptance criteria judged verified against the diff.",
+        "verdict": {
+          "score": 10,
+          "verdicts": [
+            {
+              "id": "AC1",
+              "verdict": "verified",
+              "evidence": "skills/sdw-batch/scripts/batch_queue.cjs:34-52 (hasOpenRun gate + skipReason clear); tests/sdw_batch_resume_reconcile.test.cjs:188-231 (judgment-paused run resumed via sdw-run resume despite registry completed)"
+            }
+          ],
+          "qualitativeFindings": {
+            "performance": "Negligible overhead: one readRunState per queue item on resume/execute path; no loops or repeated I/O added.",
+            "quality": "Correct and sound: hasOpenRun gates both the registry-skip assignment and the already_implemented continue, clearing skipReason when an open run exists so delivery proceeds via sdw-run resume; completed run reconciles without re-execution per test.",
+            "simplicity": "YAGNI-compliant: minimal inline guard (~14 lines) in executeQueue, no new config, CLI, or abstractions; new test file is focused regression coverage for RETRO-001."
+          },
+          "notes": "AC1 verified: batch_queue.cjs reconciles open runs before registry skip and preserves skip for no-open-run items; covered by 6 new reconcile tests plus updated resume skip test. No truncation; judged on visible diff only."
+        },
+        "judgeResolution": "submitted",
+        "judgePromptPath": ".sdw/state/00107-us-145-retro-retro-001-sdw-batch-resume/run-1797139260642-00107-us-145-retro-retro-001-s/step-5-judge.prompt.md",
+        "judgeVerdictPath": ".sdw/state/00107-us-145-retro-retro-001-sdw-batch-resume/run-1797139260642-00107-us-145-retro-retro-001-s/step-5-judge.verdict.json",
+        "judgeAcIds": [
+          "AC1"
+        ],
+        "judgedAt": "2026-12-13T05:27:26.889Z"
+      },
+      "artifact": ".sdw/state/00107-us-145-retro-retro-001-sdw-batch-resume/run-1797139260642-00107-us-145-retro-retro-001-s/00107-us-145-retro-retro-001-sdw-batch-resume-step-5.md"
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-13T05:27:27.187Z",
+      "completedAt": "2026-12-13T05:27:27.381Z",
+      "output": {
+        "deliveryCommit": "006238cacf19da5e6fb722b636abd5719fa64d70",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": null,
+      "output": {
+        "passed": true,
+        "blockingCount": 0,
+        "findings": [
+          {
+            "id": "CR-001",
+            "defectClass": "stale-current-state-documentation",
+            "file": ".sdw/specs/constitution/area-sdw-batch.md",
+            "line": 16,
+            "evidence": "The sdw-batch current-state area prose still states the pre-RETRO-001 rule without the open-run exception: 'Specifications already `completed` or `archived` in the registry are skipped as `already_implemented` before delegation, including on resume'. batch_queue.cjs:984-1001 now inverts exactly that case: an item with a recorded `paused`, `in_progress`, `completed`, or `failed` run is un-skipped (paused/in_progress resumed, completed reconciled, failed re-delegated), so the sentence is materially false for the incident shape this specification fixes. sdw-project `update`/non-force `bootstrap` preserve agent-state prose verbatim (skills/sdw-project/SKILL.md:55), so the pending Step 8 constitution fold will not correct this sentence; `check` only starts reporting `stale area prose: sdw-batch` after 00107 enters the ledger (marker is `synthesized-through: 32`). The delivery refreshed README.md, FEATURES.md, skills/sdw-batch/SKILL.md, batch_protocol.md, and the docs island but not this surface, so the product's 'always-current reading surface' contradicts the shipped behavior.",
+            "suggestedFix": "- Specifications already `completed` or `archived` in the registry are skipped as\n-  `already_implemented` before delegation, including on resume; the batch never refines,\n-  since refinement is an explicit `sdw-run` second pass.\n+ Specifications recorded as `completed` or `archived` in the registry are skipped as\n+  `already_implemented` before delegation, including on resume, only when the item records\n+  no open run; a recorded `paused`/`in_progress` run is resumed, a `completed` run is\n+  reconciled, and a `failed` run is delegated again, so an item is never skipped past\n+  delivery or masked as implemented. The batch never refines, since refinement is an\n+  explicit `sdw-run` second pass.",
+            "otherLocations": [
+              ".sdw/specs/constitution/area-sdw-batch.md:37"
+            ],
+            "severity": "info"
+          },
+          {
+            "id": "CR-002",
+            "defectClass": "reference-contract-narrower-than-code",
+            "file": "skills/sdw-batch/references/batch_protocol.md",
+            "line": 88,
+            "evidence": "The §2 skip rule says the un-skip is keyed on the recorded `runId` state ('An item whose recorded `runId` state is `paused`, `in_progress`, `completed`, or `failed` is not skipped'), but batch_queue.cjs:986-989 also un-skips when the manifest item status is `in_progress`, `awaiting_implementation`, `awaiting_judgment`, or `failed` and a `runId` is set, even when the run-state file is absent or unparsable (`readRunState` returns null). That fallback is the round-3 fix and is locked by tests/sdw_batch_resume_reconcile.test.cjs:351-401, yet the reference contract does not describe it, so an implementer following the protocol alone would reintroduce the registry skip for a crashed/truncated state file.",
+            "suggestedFix": "- An item whose recorded `runId` state is `paused`, `in_progress`, `completed`, or `failed` is not skipped: a `completed` run reconciles, and a `paused`, `in_progress`, or `failed` run is delegated again with that runId (see section 4),\n+ An item whose recorded `runId` state is `paused`, `in_progress`, `completed`, or `failed`, or whose manifest item status is `in_progress`, `awaiting_implementation`, `awaiting_judgment`, or `failed` with a recorded runId, is not skipped: a `completed` run reconciles, and a `paused`, `in_progress`, or `failed` run is delegated again with that runId, even when the run-state file is missing or unreadable (see section 4),",
+            "otherLocations": [
+              "skills/sdw-batch/scripts/batch_queue.cjs:986",
+              "skills/sdw-batch/references/batch_protocol.md:119"
+            ],
+            "severity": "info"
+          }
+        ],
+        "summary": "The round-3 blocking gap is closed: `failed` is now in the manifest-status fallback of `hasOpenRun`, so an item recorded failed with an absent or unparsable run-state file is delegated again instead of being rewritten to `already_implemented` (new regression tests cover both variants). The core RETRO-001 behavior is sound and correctly ordered in `executeQueue`: an item with a recorded `paused`/`in_progress` run is delegated through `sdw-run resume`, a `completed` run reconciles without re-execution, a `failed` run is delegated again with its recorded runId, and the registry skip applies only to items with no open run; `already_implemented` items with an open run clear `skipReason` and are un-skipped. Verified on Node 22.23.5: `npm test` -> 1034 tests, 1033 pass, 1 skipped, 0 fail; `validate_spec.cjs --mode=authoring` PASS; `sdw-rules doctor` 15 skills, 0 violations; the docs/index.html skills-data island is byte-identical to the current skills/*/SKILL.md text (no regeneration drift). SKILL.md, batch_protocol.md, README.md, FEATURES.md, the spec registry, and the spec frontmatter are consistent with the code. No blocking findings. Two non-blocking documentation gaps: the sdw-batch constitution area prose still asserts the unconditional registry skip (Step 8 fold preserves agent-state prose, so it needs an explicit refresh), and batch_protocol §2 does not mention the manifest-status fallback that the round-3 fix added.",
+        "codeReview": {
+          "mode": "subagent",
+          "round": 4,
+          "maxIterations": 5,
+          "status": "completed",
+          "rounds": [
+            {
+              "round": 1,
+              "report": {
+                "passed": false,
+                "blockingCount": 1,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "stale-product-documentation",
+                    "file": "skills/sdw-batch/SKILL.md",
+                    "line": 29,
+                    "evidence": "The shipped behavior changed but the product contract still states the old rule. SKILL.md:29 says specs recorded `completed`/`archived` in index.specs.md are skipped (`already_implemented`) before delegation, including on resume, with no open-run exception; batch_queue.cjs:983-999 now delegates an item whose recorded run state is `paused`/`in_progress`/`completed` even when the registry row reads `completed`. The same contradiction exists in skills/sdw-batch/references/batch_protocol.md:88 (\"skips every spec recorded as `completed` or `archived` ... again per item before delegation, so a spec completed since the batch started (or during a resume) is never implemented twice\") and batch_protocol.md:119 (\"Resume skips items that are `completed` or `already_implemented`; neither is delegated again\"), which the new code directly violates for an `already_implemented` item carrying an open run. AGENTS.md section 7 requires references and behavior to stay current in the same change, and these files are agent-consumed contract text, so a future operator or agent reads the opposite of the delivered behavior.",
+                    "suggestedFix": "-Specs recorded as `completed` or `archived` in `index.specs.md` are skipped (`already_implemented`) before delegation, including on resume.\n+Specs recorded as `completed` or `archived` in `index.specs.md` are skipped (`already_implemented`) before delegation, including on resume, unless the item records a run whose state is `paused`, `in_progress`, or `completed`: that run is reconciled first and the item is never skipped past delivery.\n\n # batch_protocol.md:88\n-Before an item is delegated, `sdw-batch` reads the specification registry (`{specsDir}/index.specs.md`) and skips every spec recorded as `completed` or `archived`, recording the queue item as `already_implemented` with a `skipReason`.\n+Before an item is delegated, `sdw-batch` reads the specification registry (`{specsDir}/index.specs.md`) and skips every spec recorded as `completed` or `archived` that has no open recorded run, recording the queue item as `already_implemented` with a `skipReason`. An item whose recorded `runId` state is `paused`, `in_progress`, or `completed` is reconciled first (see section 4), because Step 6 writes the registry row to `completed` before Step 8 delivers.\n\n # batch_protocol.md:119\n-- Resume skips items that are `completed` or `already_implemented`; neither is delegated again.\n+- Resume skips items that are `completed`, and `already_implemented` items with no open recorded run; an `already_implemented` item whose recorded run is `paused` or `in_progress` is resumed, and one whose run is already `completed` is reconciled, never skipped past delivery.",
+                    "otherLocations": [
+                      "skills/sdw-batch/references/batch_protocol.md:88",
+                      "skills/sdw-batch/references/batch_protocol.md:119"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-002",
+                    "defectClass": "failure-status-masked-by-registry-skip",
+                    "file": "skills/sdw-batch/scripts/batch_queue.cjs",
+                    "line": 984,
+                    "evidence": "`hasOpenRun` treats only `paused`, `in_progress`, and `completed` run states as open. A run that failed after Step 6 (state status `failed`, written by sdw_run.cjs) leaves its registry row already `completed`, so the next `sdw-batch resume` still rewrites the item to `already_implemented`, drops the failure, exits 0, and never reaches Step 8 delivery. This is the same skip-past-delivery class RETRO-001 targets, reached through the `failed` status rather than `paused`; the manifest-level failure signal and its `error` text are lost. Not introduced by this diff, and the specification's expected behavior names only paused/in-progress runs, so it is reported as non-blocking follow-up.",
+                    "suggestedFix": "+    const openRunStatuses = ['paused', 'in_progress', 'completed', 'failed'];\n     const hasOpenRun = Boolean(item.runId) && (\n-      (priorRunState && ['paused', 'in_progress', 'completed'].includes(priorRunState.status))\n+      (priorRunState && openRunStatuses.includes(priorRunState.status))\n       || ['in_progress', 'awaiting_implementation', 'awaiting_judgment'].includes(item.status)\n     );",
+                    "otherLocations": [
+                      "skills/sdw-batch/scripts/batch_queue.cjs:988"
+                    ],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "Core fix is sound and empirically verified. batch_queue.cjs:977-999 now computes an open-run flag before applying the already-implemented registry skip, so a paused/in-progress/completed recorded run is resumed or reconciled instead of being marked already_implemented, and the registry skip still applies to items with no open run. Five new tests in tests/sdw_batch_resume_reconcile.test.cjs reproduce the Step 6 -> Step 7 pause -> batch resume sequence and cover re-pause, in_progress, completed-reconcile, no-open-run skip, and unknown batch id; tests/sdw_batch.test.cjs:570-608 was legitimately re-pointed because its old assertion encoded the bug. Verified locally on Node 22.23.5: node --test tests/*.test.cjs -> 1029 pass, 1 skipped, 0 fail; sdw-rules doctor passed (15 skills, 0 violations); audit-spec on 00107 passed. Blocking: product documentation still states the pre-fix rule (SKILL.md:29, batch_protocol.md:88 and :119). Non-blocking: the registry skip still masks a `failed` post-Step-6 run as already_implemented."
+              },
+              "reportFile": ".sdw/state/00107-us-145-retro-retro-001-sdw-batch-resume/run-1797139260642-00107-us-145-retro-retro-001-s/step-7-review-round-1.report.json"
+            },
+            {
+              "round": 2,
+              "report": {
+                "passed": false,
+                "blockingCount": 1,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "stale-product-documentation",
+                    "file": "README.md",
+                    "line": 456,
+                    "evidence": "The shipped resume rule changed, but the user-facing product README still states it unconditionally: 'Specifications already recorded as `completed` or `archived` in `index.specs.md` are skipped, so a queue never re-implements delivered work.' That sentence is now false for the exact case this delivery fixes. batch_queue.cjs:984-1001 computes `hasOpenRun` first and skips the registry check when the item records a run in state `paused`, `in_progress`, `completed`, or `failed` (or a manifest status of `in_progress`/`awaiting_implementation`/`awaiting_judgment`), so a registry row that reads `completed` after Step 6 no longer causes a skip; the run is resumed or reconciled. The round-1 fix updated skills/sdw-batch/SKILL.md:29 and batch_protocol.md:88/:119 for this same defect class but left README.md untouched, and AGENTS.md section 7 requires README.md/FEATURES.md to stay in sync when behavior changes.",
+                    "suggestedFix": "-Queue state lives in `.sdw/state/batch-{batchId}.json`. Dispatch (`4`) and judgment (`5`) pauses stop the loop; the host agent drives the paused run and then resumes the queue. Specifications already recorded as `completed` or `archived` in `index.specs.md` are skipped, so a queue never re-implements delivered work.\n+Queue state lives in `.sdw/state/batch-{batchId}.json`. Dispatch (`4`) and judgment (`5`) pauses stop the loop; the host agent drives the paused run and then resumes the queue. Specifications recorded as `completed` or `archived` in `index.specs.md` are skipped only when the item records no open run; an item whose recorded run is `paused`, `in_progress`, or `completed` is resumed or reconciled first (a `failed` run is delegated again), so a queue never skips past delivery or masks a failure as implemented.",
+                    "otherLocations": [
+                      "FEATURES.md:258"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-002",
+                    "defectClass": "missing-regression-test-for-incident-manifest-shape",
+                    "file": "tests/sdw_batch_resume_reconcile.test.cjs",
+                    "line": 89,
+                    "evidence": "The bug evidence in the specification (`.sdw/state/batch-1797124825481.json`, item 1 `already_implemented` with a paused `runId`) is the manifest shape the fix must handle, but no test builds it. Every new test exercises a non-`already_implemented` item status (`awaiting_judgment`, `in_progress`, `failed`, `pending`), so the un-skip branch at batch_queue.cjs:995-1001 (`if (item.status === 'already_implemented') { ... item.skipReason = null; }`) is never executed by the suite. An ad-hoc simulation (registry `completed`, item status `already_implemented`, `runId` with state `paused`) confirms the code resumes with `resume: true` and clears `skipReason`, but nothing in the suite locks that regression, so a future refactor can silently restore the reported bug for the exact recorded-manifest state.",
+                    "suggestedFix": "+test('resume: an already_implemented item with a paused recorded run is resumed, not skipped again', () => {\n+  const { root, specs } = setup();\n+  try {\n+    const config = queue.loadConfig(root);\n+    const manifest = queue.createManifest({ specs, options: { batchId: 'batch-incident' }, config });\n+    manifest.status = 'paused';\n+    manifest.queue[0].status = 'already_implemented';\n+    manifest.queue[0].runId = 'run-incident';\n+    manifest.queue[0].skipReason = 'already implemented (index.specs.md status: completed)';\n+    queue.saveManifest(config, manifest);\n+    writeState(root, 'run-incident', 'paused');\n+    writeRegistry(root, [{ prefix: '00001', slug: '00001-alpha', status: 'completed' }, { prefix: '00002', slug: '00002-beta', status: 'pending' }]);\n+    const calls = [];\n+    const { result } = captureLogs(() => queue.resumeBatch('batch-incident', {\n+      root, noSync: true,\n+      _invoke: ({ runId, resume }) => { calls.push({ runId, resume }); writeState(root, runId, 'completed', { deliveryCommit: 'incident-done' }); return 0; }\n+    }));\n+    assert.equal(result, 0);\n+    assert.deepEqual(calls[0], { runId: 'run-incident', resume: true });\n+    const updated = queue.loadManifest(config, 'batch-incident');\n+    assert.equal(updated.queue[0].status, 'completed');\n+    assert.equal(updated.queue[0].skipReason, null);\n+  } finally {\n+    fs.rmSync(root, { recursive: true, force: true });\n+  }\n+});",
+                    "otherLocations": [
+                      "skills/sdw-batch/scripts/batch_queue.cjs:995"
+                    ],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "Core fix is sound. batch_queue.cjs:977-1001 computes `hasOpenRun` from the recorded run state before applying the already-implemented registry skip, so a run paused at Step 7 (registry already `completed` from Step 6) is resumed or reconciled instead of being skipped past delivery; the CR-002 follow-up correctly extends this to `failed` runs. Verified on Node 22.23.5: node --test tests/*.test.cjs -> 1030 pass, 1 skipped, 0 fail; sdw-rules doctor passes (15 skills, 0 violations); validate_spec.cjs authoring passes; an ad-hoc simulation of the incident manifest shape (item `already_implemented`, paused `runId`, registry `completed`) resumes with `resume: true` and completes. Blocking: README.md:456 still states the unconditional registry skip that this change removes (same defect class as round-1 CR-001, which patched SKILL.md and batch_protocol.md only). Non-blocking: no suite test covers the recorded manifest shape from the incident, leaving the un-skip branch at batch_queue.cjs:995-1001 untested."
+              },
+              "reportFile": ".sdw/state/00107-us-145-retro-retro-001-sdw-batch-resume/run-1797139260642-00107-us-145-retro-retro-001-s/step-7-review-round-2.report.json"
+            },
+            {
+              "round": 3,
+              "report": {
+                "passed": false,
+                "blockingCount": 1,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "failure-masked-as-already-implemented",
+                    "file": "skills/sdw-batch/scripts/batch_queue.cjs",
+                    "line": 988,
+                    "evidence": "The RETRO-001 guard is incomplete for the failure case it claims to close. `hasOpenRun` falls back to manifest item status only for `in_progress`, `awaiting_implementation`, and `awaiting_judgment`; manifest status `failed` is missing from that list, and `openRunStatuses` only covers run-state files that parse. So an item recorded `failed` in the manifest (runId set, error recorded) whose run-state file is absent or unparsable (crashed/truncated write, cleaned `.sdw/state`, `readRunState` catch at batch_queue.cjs:196-200 returning null) falls through to the registry skip: `!hasOpenRun` is true, the item is rewritten to `already_implemented` at line 990-993, `continue` at line 998 skips it, Step 8 is never delegated, and the failure is dropped. Reproduced with a one-spec fixture (manifest item0 status `failed`, runId `run-failed`, error `step 8 exploded`, truncated `run-failed.state.json`, registry row `completed`): `resumeBatch` returned exit code `0`, `_invoke` was called 0 times, the queue item became `already_implemented`, and the manifest finished `completed` with no delegation. That is exactly the `failed` run masked as implemented which skills/sdw-batch/SKILL.md:29, skills/sdw-batch/references/batch_protocol.md:88 and 119, README.md:456, and FEATURES.md:258 state is impossible; only the state-file-present variant is covered by tests/sdw_batch_resume_reconcile.test.cjs ('resume: a failed run is delegated again before the registry skip').",
+                    "suggestedFix": "-      || ['in_progress', 'awaiting_implementation', 'awaiting_judgment'].includes(item.status)\n+      || ['in_progress', 'awaiting_implementation', 'awaiting_judgment', 'failed'].includes(item.status)",
+                    "otherLocations": [
+                      "skills/sdw-batch/references/batch_protocol.md:88",
+                      "skills/sdw-batch/references/batch_protocol.md:119",
+                      "skills/sdw-batch/SKILL.md:29",
+                      "README.md:456",
+                      "FEATURES.md:258"
+                    ],
+                    "severity": "warning"
+                  }
+                ],
+                "summary": "The central RETRO-001 fix is correct and well covered: the registry skip now runs only when no run is open, a paused/in_progress recorded run is delegated through `sdw-run resume`, a completed run reconciles, and the round-1/round-2 documentation drift (SKILL.md, batch_protocol.md, README.md, FEATURES.md, docs island) is resolved. `node --test tests/sdw_batch_resume_reconcile.test.cjs tests/sdw_batch.test.cjs` passes 28/28 and `npm test` passes 1031/1032 (1 skipped) under Node 22. One blocking gap remains: manifest-recorded `failed` items are left out of the `hasOpenRun` status fallback, so a failed run whose state file is missing or unparsable is silently rewritten to `already_implemented` and the batch exits 0 without delegating, contradicting the documented invariant that a failed run is delegated again and never masked as implemented. One-line fix at batch_queue.cjs:988 plus a regression test for the missing-state failure case."
+              },
+              "reportFile": ".sdw/state/00107-us-145-retro-retro-001-sdw-batch-resume/run-1797139260642-00107-us-145-retro-retro-001-s/step-7-review-round-3.report.json"
+            },
+            {
+              "round": 4,
+              "report": {
+                "passed": true,
+                "blockingCount": 0,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "stale-current-state-documentation",
+                    "file": ".sdw/specs/constitution/area-sdw-batch.md",
+                    "line": 16,
+                    "evidence": "The sdw-batch current-state area prose still states the pre-RETRO-001 rule without the open-run exception: 'Specifications already `completed` or `archived` in the registry are skipped as `already_implemented` before delegation, including on resume'. batch_queue.cjs:984-1001 now inverts exactly that case: an item with a recorded `paused`, `in_progress`, `completed`, or `failed` run is un-skipped (paused/in_progress resumed, completed reconciled, failed re-delegated), so the sentence is materially false for the incident shape this specification fixes. sdw-project `update`/non-force `bootstrap` preserve agent-state prose verbatim (skills/sdw-project/SKILL.md:55), so the pending Step 8 constitution fold will not correct this sentence; `check` only starts reporting `stale area prose: sdw-batch` after 00107 enters the ledger (marker is `synthesized-through: 32`). The delivery refreshed README.md, FEATURES.md, skills/sdw-batch/SKILL.md, batch_protocol.md, and the docs island but not this surface, so the product's 'always-current reading surface' contradicts the shipped behavior.",
+                    "suggestedFix": "- Specifications already `completed` or `archived` in the registry are skipped as\n-  `already_implemented` before delegation, including on resume; the batch never refines,\n-  since refinement is an explicit `sdw-run` second pass.\n+ Specifications recorded as `completed` or `archived` in the registry are skipped as\n+  `already_implemented` before delegation, including on resume, only when the item records\n+  no open run; a recorded `paused`/`in_progress` run is resumed, a `completed` run is\n+  reconciled, and a `failed` run is delegated again, so an item is never skipped past\n+  delivery or masked as implemented. The batch never refines, since refinement is an\n+  explicit `sdw-run` second pass.",
+                    "otherLocations": [
+                      ".sdw/specs/constitution/area-sdw-batch.md:37"
+                    ],
+                    "severity": "info"
+                  },
+                  {
+                    "id": "CR-002",
+                    "defectClass": "reference-contract-narrower-than-code",
+                    "file": "skills/sdw-batch/references/batch_protocol.md",
+                    "line": 88,
+                    "evidence": "The §2 skip rule says the un-skip is keyed on the recorded `runId` state ('An item whose recorded `runId` state is `paused`, `in_progress`, `completed`, or `failed` is not skipped'), but batch_queue.cjs:986-989 also un-skips when the manifest item status is `in_progress`, `awaiting_implementation`, `awaiting_judgment`, or `failed` and a `runId` is set, even when the run-state file is absent or unparsable (`readRunState` returns null). That fallback is the round-3 fix and is locked by tests/sdw_batch_resume_reconcile.test.cjs:351-401, yet the reference contract does not describe it, so an implementer following the protocol alone would reintroduce the registry skip for a crashed/truncated state file.",
+                    "suggestedFix": "- An item whose recorded `runId` state is `paused`, `in_progress`, `completed`, or `failed` is not skipped: a `completed` run reconciles, and a `paused`, `in_progress`, or `failed` run is delegated again with that runId (see section 4),\n+ An item whose recorded `runId` state is `paused`, `in_progress`, `completed`, or `failed`, or whose manifest item status is `in_progress`, `awaiting_implementation`, `awaiting_judgment`, or `failed` with a recorded runId, is not skipped: a `completed` run reconciles, and a `paused`, `in_progress`, or `failed` run is delegated again with that runId, even when the run-state file is missing or unreadable (see section 4),",
+                    "otherLocations": [
+                      "skills/sdw-batch/scripts/batch_queue.cjs:986",
+                      "skills/sdw-batch/references/batch_protocol.md:119"
+                    ],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "The round-3 blocking gap is closed: `failed` is now in the manifest-status fallback of `hasOpenRun`, so an item recorded failed with an absent or unparsable run-state file is delegated again instead of being rewritten to `already_implemented` (new regression tests cover both variants). The core RETRO-001 behavior is sound and correctly ordered in `executeQueue`: an item with a recorded `paused`/`in_progress` run is delegated through `sdw-run resume`, a `completed` run reconciles without re-execution, a `failed` run is delegated again with its recorded runId, and the registry skip applies only to items with no open run; `already_implemented` items with an open run clear `skipReason` and are un-skipped. Verified on Node 22.23.5: `npm test` -> 1034 tests, 1033 pass, 1 skipped, 0 fail; `validate_spec.cjs --mode=authoring` PASS; `sdw-rules doctor` 15 skills, 0 violations; the docs/index.html skills-data island is byte-identical to the current skills/*/SKILL.md text (no regeneration drift). SKILL.md, batch_protocol.md, README.md, FEATURES.md, the spec registry, and the spec frontmatter are consistent with the code. No blocking findings. Two non-blocking documentation gaps: the sdw-batch constitution area prose still asserts the unconditional registry skip (Step 8 fold preserves agent-state prose, so it needs an explicit refresh), and batch_protocol §2 does not mention the manifest-status fallback that the round-3 fix added."
+              },
+              "reportFile": ".sdw/state/00107-us-145-retro-retro-001-sdw-batch-resume/run-1797139260642-00107-us-145-retro-retro-001-s/step-7-review-round-4.report.json"
+            }
+          ],
+          "skillsRoot": "skills"
+        }
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-13T05:55:22.003Z",
+      "completedAt": "2026-12-13T05:55:22.012Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00107-us-145-retro-retro-001-sdw-batch-resume): implement 00107-us-145-retro-retro-001-sdw-batch-resume",
+        "specSlug": "00107-us-145-retro-retro-001-sdw-batch-resume",
+        "head": "feature/00107-us-145-retro-retro-001-sdw-batch-resume",
+        "base": "master",
+        "baseCommit": "3877984becfee19a7aebf65ce559a8c8c455b86b",
+        "deliveryCommit": "006238cacf19da5e6fb722b636abd5719fa64d70",
+        "score": 10,
+        "completedAt": "2026-12-13T05:53:17.589Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "152",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/152",
+          "head": "feature/00107-us-145-retro-retro-001-sdw-batch-resume",
+          "base": "develop",
+          "reused": false,
+          "dryRun": false
+        },
+        "shipStatus": "review_pending",
+        "pushedBranch": "feature/00107-us-145-retro-retro-001-sdw-batch-resume",
+        "branchingSync": {
+          "status": "skipped",
+          "reason": "pull request not observed as MERGED",
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-13T05:55:22.000Z"
+        },
+        "merge": {
+          "requested": true,
+          "attempted": false,
+          "ok": null,
+          "reason": "review did not converge"
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": false,
+          "rounds": 3,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 6221,
+            "polls": 2
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        }
+      }
+    }
+  },
+  "errors": [],
+  "codeReviewSkillsRoot": "skills",
+  "pullRequest": {
+    "number": "152",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/152",
+    "head": "feature/00107-us-145-retro-retro-001-sdw-batch-resume",
+    "base": "develop",
+    "reused": false,
+    "dryRun": false
+  },
+  "shipStatus": "review_pending",
+  "merge": {
+    "requested": true,
+    "attempted": false,
+    "ok": null,
+    "reason": "review did not converge"
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": false,
+    "rounds": 3,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": {
+      "detected": true,
+      "waitedMs": 6221,
+      "polls": 2
+    },
+    "issuesFixed": [],
+    "preemptions": 0,
+    "supersededChecks": []
+  },
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1797139260642-00107-us-145-retro-retro-001-s --root \"/home/jone/source/spec-driven-workflow\"",
+  "retro": {
+    "status": "passed",
+    "reportMd": ".sdw/state/00107-us-145-retro-retro-001-sdw-batch-resume/run-1797139260642-00107-us-145-retro-retro-001-s/run-1797139260642-00107-us-145-retro-retro-001-s.retro.md",
+    "reportJson": ".sdw/state/00107-us-145-retro-retro-001-sdw-batch-resume/run-1797139260642-00107-us-145-retro-retro-001-s/run-1797139260642-00107-us-145-retro-retro-001-s.retro.json",
+    "error": null,
+    "ranAt": "2026-12-13T05:55:22.024Z"
+  }
+}

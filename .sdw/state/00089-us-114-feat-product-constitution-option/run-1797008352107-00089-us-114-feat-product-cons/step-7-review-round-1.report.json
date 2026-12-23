@@ -1,0 +1,94 @@
+{
+  "passed": false,
+  "blockingCount": 5,
+  "counts": {
+    "errors": 0,
+    "warnings": 5,
+    "suggestions": 1
+  },
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "docs-inventory-drift",
+      "file": "README.md",
+      "line": 168,
+      "evidence": "README still states \"Expected: `15` discoverable skills — the 14 `sdw-*` skills plus `ws-memo`\" while `skills/` now holds 15 `sdw-*` directories (sdw-project added, 14 before), so the correct count is 16. Both copy-paste install commands (README.md:190, README.md:210) omit `--skill sdw-project`, and `skills/sdw-doctor/scripts/sdw_doctor.cjs` now lists `sdw-project` in EXPECTED_SKILLS, so a consumer following the documented install gets a doctor missing-skill violation and no `sdw-project` for the ship-pr hook. FEATURES.md ends at section 18 (`sdw-changelog`), GLOSSARY.md has no Product Constitution entry, and `.sdw/directory-structure.md` has no `constitution.md` / `constitution/` inventory, violating the repository lifecycle-sync rule (AGENTS.md §7) for a change that adds a skill, config keys, and new default files.",
+      "suggestedFix": "README.md:168: change to \"Expected: `16` discoverable skills — the 15 `sdw-*` skills plus `ws-memo`\"; add a `sdw-project` row to the skill table; append `--skill sdw-project` to both `npx skills add` commands; add a FEATURES.md section, a GLOSSARY.md \"Product Constitution\" term, and `.sdw/specs/constitution.md` plus `.sdw/specs/constitution/` to `.sdw/directory-structure.md`.",
+      "otherLocations": [
+        "README.md:190",
+        "README.md:210",
+        "FEATURES.md:271",
+        "GLOSSARY.md:9",
+        ".sdw/directory-structure.md:9"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "ship-pr-constitution-script-path-off-by-one",
+      "file": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+      "line": 1163,
+      "evidence": "The third fallback candidate is `path.join(__dirname, '..', 'sdw-project', 'scripts', 'sdw_project.cjs')`. `__dirname` is `skills/sdw-ship-pr/scripts`, so `'..'` yields `skills/sdw-ship-pr` and the candidate resolves to a nonexistent `skills/sdw-ship-pr/sdw-project/scripts/sdw_project.cjs`. In the canonical repository candidate 1 (`{projectRoot}/skills/...`) exists, so tests pass, but in hybrid/global installs the skills live under `$HOME/.agents/skills` and the consumer project has neither `skills/` nor `.agents/skills/`, so no candidate matches, the hook throws `sdw-project script not found`, and every delivery records a constitution failure without ever updating it. The sibling retro loader in the same file uses the correct `require('../../sdw-retro/scripts/retro.cjs')` depth.",
+      "suggestedFix": "-            path.join(__dirname, '..', 'sdw-project', 'scripts', 'sdw_project.cjs')\n+            path.join(__dirname, '..', '..', 'sdw-project', 'scripts', 'sdw_project.cjs')",
+      "otherLocations": [
+        "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:1161",
+        "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:1162"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-003",
+      "defectClass": "constitution-current-state-appends-history",
+      "file": "skills/sdw-project/scripts/sdw_project.cjs",
+      "line": 302,
+      "evidence": "`areaContent()` pushes every area specification's Summary plus Description one after another under a single `## Current state` heading, so behavior superseded by later specifications is appended instead of rewritten out. This directly contradicts the shipped reference the skill loads (`skills/sdw-project/references/constitution_format.md:36-37` \"behavior superseded by later specifications is rewritten out, never appended as history\" and line 58 \"A later specification touching an area rewrites its *Current state*\"). Related defect in the same synthesis path: `areaSummary()` (line 289) always returns the first (oldest) specification's first line as the router's one-line area summary, so the index summarizes the area as it was at its earliest delivery.",
+      "suggestedFix": "Replace the per-spec concatenation in `areaContent()` with the current-state prose for the area (accept host-agent synthesized text, or at minimum render only the newest specification's state), and make `areaSummary()` read the newest spec (`areaSpecs[areaSpecs.length - 1]`) rather than the first.",
+      "otherLocations": [
+        "skills/sdw-project/scripts/sdw_project.cjs:289",
+        "skills/sdw-project/references/constitution_format.md:36",
+        "skills/sdw-project/references/constitution_format.md:58"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-004",
+      "defectClass": "spec-scanner-collides-with-constitution-file",
+      "file": "skills/sdw-spec/scripts/spec_index.cjs",
+      "line": 295,
+      "evidence": "`scanSpecsDir()` enumerates every `*.md` in `{specsDir}` except `index.specs.md`, so with the AC1 default `constitution.file = {specsDir}/constitution.md` the router is scanned as a specification. Verified in a temp project: `scanSpecsDir({root})` returns a second entry `{slug: 'constitution', prefix: '', validation: 'FAIL'}`, and `sdw-spec index` would write that bogus row into `index.specs.md`. `skills/sdw-spec/scripts/spec_sync.cjs:60` uses the same unfiltered enumeration, so sync also treats the router (and any stray area file) as an on-disk spec. The specification's safety claim (`.sdw/specs/00089-us-114-feat-product-constitution-option.md:135`, \"sdw-spec scans root files matching /^(\\d{5})-.*\\.md$/ ... include a regression test\") holds only for `sdw_spec.cjs:407`; no regression test was added and these scanners were not updated.",
+      "suggestedFix": "Filter by the specification filename pattern in both scanners, e.g. `fs.readdirSync(specsDir).filter(f => /^\\d{5}-.*\\.md$/.test(f))`, or explicitly skip `constitution.md` (and the constitution directory), and add the regression test required by the specification.",
+      "otherLocations": [
+        "skills/sdw-spec/scripts/spec_sync.cjs:60",
+        "skills/sdw-spec/scripts/spec_index.cjs:85",
+        ".sdw/specs/00089-us-114-feat-product-constitution-option.md:135"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-005",
+      "defectClass": "bootstrap-folds-registry-row-without-spec-file",
+      "file": "skills/sdw-project/scripts/sdw_project.cjs",
+      "line": 239,
+      "evidence": "`listImplementedSpecs()` falls back to a synthetic placeholder when a `completed` registry row has no matching spec file: `bySlug.get(row.slug) || { slug, prefix, title: row.title, currentState: '', ... }`. Bootstrap and update then write that row into the ledger and render the registry title into the area content, so the constitution describes a feature with no implemented specification file (AC8: content derives only from implemented specification files). `cmdCheck()` (line 472) treats exactly that state as drift, so `bootstrap` followed by `check` on the same tree reports \"ledger entry without a specification file\".",
+      "suggestedFix": "-      const spec = bySlug.get(row.slug) || {\n-        slug: row.slug,\n-        ...\n-      };\n-      ordered.push(spec);\n+      const spec = bySlug.get(row.slug);\n+      if (!spec) continue; // missing file stays visible through `check` drift\n+      ordered.push(spec);",
+      "otherLocations": [
+        "skills/sdw-project/scripts/sdw_project.cjs:472"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-006",
+      "defectClass": "dead-bootstrap-force-flag",
+      "file": "skills/sdw-project/scripts/sdw_project.cjs",
+      "line": 65,
+      "evidence": "`--force` is parsed into `options.force` (line 57 and line 65) and documented as `bootstrap [--force]` in `skills/sdw-project/SKILL.md:37` and in the specification (\"`--force` overwrites existing managed files\"), but nothing after argument parsing reads `options.force`; `bootstrap --force` on identical content still returns `skipped: unchanged`. A documented CLI option has no effect, so the documented overwrite contract cannot be met.",
+      "suggestedFix": "Either implement it (`bootstrap` passes `force` into `generate` so `writeIfChanged` writes unconditionally) or remove the flag from the parser, the usage string (line 488), and SKILL.md.",
+      "otherLocations": [
+        "skills/sdw-project/SKILL.md:37",
+        "skills/sdw-project/scripts/sdw_project.cjs:488"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "5 blocking warnings and 1 info finding. Blocking: (1) README/FEATURES/GLOSSARY/directory-structure were not updated for the new sdw-project skill and constitution configuration, leaving the documented install incomplete and the stated skill count wrong; (2) the sdw-ship-pr constitution hook's relative fallback path is one '..' short, so global/hybrid installs never find sdw_project.cjs and always record a failed hook; (3) the area writer appends every spec's summary to 'Current state' instead of writing current state, contradicting the shipped format reference, and the router area summary uses the oldest spec; (4) sdw-spec's scanSpecsDir/spec_sync scanners pick up {specsDir}/constitution.md as a bogus pending spec, and the required regression test is missing; (5) bootstrap/update fold completed registry rows whose spec file is missing, violating AC8 and producing ledger entries that `check` immediately flags as drift. Info: `bootstrap --force` is parsed and documented but never used. Verified: both new test files pass (35/35); full `npm test` shows 735 pass and 1 unrelated pre-existing failure in tests/sdw_retro.test.cjs:750 (zstd frame counting differs under Node 26, outside this diff)."
+}

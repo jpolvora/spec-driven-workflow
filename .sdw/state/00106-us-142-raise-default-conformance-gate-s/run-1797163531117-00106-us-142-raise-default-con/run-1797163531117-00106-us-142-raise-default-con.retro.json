@@ -1,0 +1,376 @@
+{
+  "runId": "run-1797163531117-00106-us-142-raise-default-con",
+  "specSlug": "00106-us-142-raise-default-conformance-gate-s",
+  "status": "completed",
+  "statePath": ".sdw/state/run-1797163531117-00106-us-142-raise-default-con.state.json",
+  "artifactsDir": ".sdw/state/00106-us-142-raise-default-conformance-gate-s/run-1797163531117-00106-us-142-raise-default-con",
+  "generatedAt": "2026-12-13T12:47:31.661Z",
+  "transcriptMode": "captured",
+  "inputs": [
+    ".sdw/state/00106-us-142-raise-default-conformance-gate-s/run-1797163531117-00106-us-142-raise-default-con/00106-us-142-raise-default-conformance-gate-s-step-2.md",
+    ".sdw/state/00106-us-142-raise-default-conformance-gate-s/run-1797163531117-00106-us-142-raise-default-con/00106-us-142-raise-default-conformance-gate-s-step-3.md",
+    ".sdw/state/00106-us-142-raise-default-conformance-gate-s/run-1797163531117-00106-us-142-raise-default-con/00106-us-142-raise-default-conformance-gate-s-step-5.md",
+    ".sdw/state/00106-us-142-raise-default-conformance-gate-s/run-1797163531117-00106-us-142-raise-default-con/task-task-1-test.prompt.md",
+    ".sdw/state/00106-us-142-raise-default-conformance-gate-s/run-1797163531117-00106-us-142-raise-default-con/task-task-1-test.evidence.json",
+    ".sdw/state/00106-us-142-raise-default-conformance-gate-s/run-1797163531117-00106-us-142-raise-default-con/task-task-1-impl.prompt.md",
+    ".sdw/state/00106-us-142-raise-default-conformance-gate-s/run-1797163531117-00106-us-142-raise-default-con/task-task-1-impl.evidence.json",
+    ".sdw/state/00106-us-142-raise-default-conformance-gate-s/run-1797163531117-00106-us-142-raise-default-con/task-task-2-test.prompt.md",
+    ".sdw/state/00106-us-142-raise-default-conformance-gate-s/run-1797163531117-00106-us-142-raise-default-con/task-task-2-test.evidence.json",
+    ".sdw/state/00106-us-142-raise-default-conformance-gate-s/run-1797163531117-00106-us-142-raise-default-con/task-task-2-impl.prompt.md",
+    ".sdw/state/00106-us-142-raise-default-conformance-gate-s/run-1797163531117-00106-us-142-raise-default-con/task-task-2-impl.evidence.json",
+    ".sdw/state/00106-us-142-raise-default-conformance-gate-s/run-1797163531117-00106-us-142-raise-default-con/step-5-judge.prompt.md",
+    ".sdw/state/00106-us-142-raise-default-conformance-gate-s/run-1797163531117-00106-us-142-raise-default-con/step-5-judge.verdict.json",
+    ".sdw/state/retro-session-batch-1797144572858.md"
+  ],
+  "transcripts": [
+    {
+      "path": ".sdw/state/retro-session-batch-1797144572858.md",
+      "lines": 24,
+      "mode": "captured"
+    }
+  ],
+  "excludedInputs": [],
+  "artifacts": [
+    {
+      "path": ".sdw/state/00106-us-142-raise-default-conformance-gate-s/run-1797163531117-00106-us-142-raise-default-con/00106-us-142-raise-default-conformance-gate-s-step-2.md",
+      "expectedBy": "steps.2.artifact",
+      "exists": true,
+      "bytes": 11660,
+      "lines": 194
+    },
+    {
+      "path": ".sdw/state/00106-us-142-raise-default-conformance-gate-s/run-1797163531117-00106-us-142-raise-default-con/00106-us-142-raise-default-conformance-gate-s-step-3.md",
+      "expectedBy": "steps.3.artifact",
+      "exists": true,
+      "bytes": 7659,
+      "lines": 86
+    },
+    {
+      "path": ".sdw/state/00106-us-142-raise-default-conformance-gate-s/run-1797163531117-00106-us-142-raise-default-con/00106-us-142-raise-default-conformance-gate-s-step-5.md",
+      "expectedBy": "steps.5.artifact",
+      "exists": true,
+      "bytes": 3377,
+      "lines": 68
+    },
+    {
+      "path": ".sdw/state/00106-us-142-raise-default-conformance-gate-s/run-1797163531117-00106-us-142-raise-default-con/task-task-1-test.prompt.md",
+      "expectedBy": "steps.4.tasks.task-1-test.promptPath",
+      "exists": true,
+      "bytes": 7958,
+      "lines": 117
+    },
+    {
+      "path": ".sdw/state/00106-us-142-raise-default-conformance-gate-s/run-1797163531117-00106-us-142-raise-default-con/task-task-1-test.evidence.json",
+      "expectedBy": "steps.4.tasks.task-1-test.evidencePath",
+      "exists": true,
+      "bytes": 2676,
+      "lines": 43
+    },
+    {
+      "path": ".sdw/state/00106-us-142-raise-default-conformance-gate-s/run-1797163531117-00106-us-142-raise-default-con/task-task-1-impl.prompt.md",
+      "expectedBy": "steps.4.tasks.task-1-impl.promptPath",
+      "exists": true,
+      "bytes": 9409,
+      "lines": 133
+    },
+    {
+      "path": ".sdw/state/00106-us-142-raise-default-conformance-gate-s/run-1797163531117-00106-us-142-raise-default-con/task-task-1-impl.evidence.json",
+      "expectedBy": "steps.4.tasks.task-1-impl.evidencePath",
+      "exists": true,
+      "bytes": 4510,
+      "lines": 53
+    },
+    {
+      "path": ".sdw/state/00106-us-142-raise-default-conformance-gate-s/run-1797163531117-00106-us-142-raise-default-con/task-task-2-test.prompt.md",
+      "expectedBy": "steps.4.tasks.task-2-test.promptPath",
+      "exists": true,
+      "bytes": 9930,
+      "lines": 121
+    },
+    {
+      "path": ".sdw/state/00106-us-142-raise-default-conformance-gate-s/run-1797163531117-00106-us-142-raise-default-con/task-task-2-test.evidence.json",
+      "expectedBy": "steps.4.tasks.task-2-test.evidencePath",
+      "exists": true,
+      "bytes": 4014,
+      "lines": 47
+    },
+    {
+      "path": ".sdw/state/00106-us-142-raise-default-conformance-gate-s/run-1797163531117-00106-us-142-raise-default-con/task-task-2-impl.prompt.md",
+      "expectedBy": "steps.4.tasks.task-2-impl.promptPath",
+      "exists": true,
+      "bytes": 9623,
+      "lines": 133
+    },
+    {
+      "path": ".sdw/state/00106-us-142-raise-default-conformance-gate-s/run-1797163531117-00106-us-142-raise-default-con/task-task-2-impl.evidence.json",
+      "expectedBy": "steps.4.tasks.task-2-impl.evidencePath",
+      "exists": true,
+      "bytes": 2770,
+      "lines": 49
+    },
+    {
+      "path": ".sdw/state/00106-us-142-raise-default-conformance-gate-s/run-1797163531117-00106-us-142-raise-default-con/step-5-judge.prompt.md",
+      "expectedBy": "steps.5.output.judgePromptPath",
+      "exists": true,
+      "bytes": 124119,
+      "lines": 470
+    },
+    {
+      "path": ".sdw/state/00106-us-142-raise-default-conformance-gate-s/run-1797163531117-00106-us-142-raise-default-con/step-5-judge.verdict.json",
+      "expectedBy": "steps.5.output.judgeVerdictPath",
+      "exists": true,
+      "bytes": 3135,
+      "lines": 1
+    }
+  ],
+  "inspection": {
+    "artifacts": [
+      {
+        "path": ".sdw/state/00106-us-142-raise-default-conformance-gate-s/run-1797163531117-00106-us-142-raise-default-con/00106-us-142-raise-default-conformance-gate-s-step-2.md",
+        "expectedBy": "steps.2.artifact",
+        "exists": true,
+        "bytes": 11660,
+        "lines": 194
+      },
+      {
+        "path": ".sdw/state/00106-us-142-raise-default-conformance-gate-s/run-1797163531117-00106-us-142-raise-default-con/00106-us-142-raise-default-conformance-gate-s-step-3.md",
+        "expectedBy": "steps.3.artifact",
+        "exists": true,
+        "bytes": 7659,
+        "lines": 86
+      },
+      {
+        "path": ".sdw/state/00106-us-142-raise-default-conformance-gate-s/run-1797163531117-00106-us-142-raise-default-con/00106-us-142-raise-default-conformance-gate-s-step-5.md",
+        "expectedBy": "steps.5.artifact",
+        "exists": true,
+        "bytes": 3377,
+        "lines": 68
+      },
+      {
+        "path": ".sdw/state/00106-us-142-raise-default-conformance-gate-s/run-1797163531117-00106-us-142-raise-default-con/task-task-1-test.prompt.md",
+        "expectedBy": "steps.4.tasks.task-1-test.promptPath",
+        "exists": true,
+        "bytes": 7958,
+        "lines": 117
+      },
+      {
+        "path": ".sdw/state/00106-us-142-raise-default-conformance-gate-s/run-1797163531117-00106-us-142-raise-default-con/task-task-1-test.evidence.json",
+        "expectedBy": "steps.4.tasks.task-1-test.evidencePath",
+        "exists": true,
+        "bytes": 2676,
+        "lines": 43
+      },
+      {
+        "path": ".sdw/state/00106-us-142-raise-default-conformance-gate-s/run-1797163531117-00106-us-142-raise-default-con/task-task-1-impl.prompt.md",
+        "expectedBy": "steps.4.tasks.task-1-impl.promptPath",
+        "exists": true,
+        "bytes": 9409,
+        "lines": 133
+      },
+      {
+        "path": ".sdw/state/00106-us-142-raise-default-conformance-gate-s/run-1797163531117-00106-us-142-raise-default-con/task-task-1-impl.evidence.json",
+        "expectedBy": "steps.4.tasks.task-1-impl.evidencePath",
+        "exists": true,
+        "bytes": 4510,
+        "lines": 53
+      },
+      {
+        "path": ".sdw/state/00106-us-142-raise-default-conformance-gate-s/run-1797163531117-00106-us-142-raise-default-con/task-task-2-test.prompt.md",
+        "expectedBy": "steps.4.tasks.task-2-test.promptPath",
+        "exists": true,
+        "bytes": 9930,
+        "lines": 121
+      },
+      {
+        "path": ".sdw/state/00106-us-142-raise-default-conformance-gate-s/run-1797163531117-00106-us-142-raise-default-con/task-task-2-test.evidence.json",
+        "expectedBy": "steps.4.tasks.task-2-test.evidencePath",
+        "exists": true,
+        "bytes": 4014,
+        "lines": 47
+      },
+      {
+        "path": ".sdw/state/00106-us-142-raise-default-conformance-gate-s/run-1797163531117-00106-us-142-raise-default-con/task-task-2-impl.prompt.md",
+        "expectedBy": "steps.4.tasks.task-2-impl.promptPath",
+        "exists": true,
+        "bytes": 9623,
+        "lines": 133
+      },
+      {
+        "path": ".sdw/state/00106-us-142-raise-default-conformance-gate-s/run-1797163531117-00106-us-142-raise-default-con/task-task-2-impl.evidence.json",
+        "expectedBy": "steps.4.tasks.task-2-impl.evidencePath",
+        "exists": true,
+        "bytes": 2770,
+        "lines": 49
+      },
+      {
+        "path": ".sdw/state/00106-us-142-raise-default-conformance-gate-s/run-1797163531117-00106-us-142-raise-default-con/step-5-judge.prompt.md",
+        "expectedBy": "steps.5.output.judgePromptPath",
+        "exists": true,
+        "bytes": 124119,
+        "lines": 470
+      },
+      {
+        "path": ".sdw/state/00106-us-142-raise-default-conformance-gate-s/run-1797163531117-00106-us-142-raise-default-con/step-5-judge.verdict.json",
+        "expectedBy": "steps.5.output.judgeVerdictPath",
+        "exists": true,
+        "bytes": 3135,
+        "lines": 1
+      }
+    ],
+    "missingArtifacts": [],
+    "excludedInputs": [],
+    "inputs": [
+      ".sdw/state/00106-us-142-raise-default-conformance-gate-s/run-1797163531117-00106-us-142-raise-default-con/00106-us-142-raise-default-conformance-gate-s-step-2.md",
+      ".sdw/state/00106-us-142-raise-default-conformance-gate-s/run-1797163531117-00106-us-142-raise-default-con/00106-us-142-raise-default-conformance-gate-s-step-3.md",
+      ".sdw/state/00106-us-142-raise-default-conformance-gate-s/run-1797163531117-00106-us-142-raise-default-con/00106-us-142-raise-default-conformance-gate-s-step-5.md",
+      ".sdw/state/00106-us-142-raise-default-conformance-gate-s/run-1797163531117-00106-us-142-raise-default-con/task-task-1-test.prompt.md",
+      ".sdw/state/00106-us-142-raise-default-conformance-gate-s/run-1797163531117-00106-us-142-raise-default-con/task-task-1-test.evidence.json",
+      ".sdw/state/00106-us-142-raise-default-conformance-gate-s/run-1797163531117-00106-us-142-raise-default-con/task-task-1-impl.prompt.md",
+      ".sdw/state/00106-us-142-raise-default-conformance-gate-s/run-1797163531117-00106-us-142-raise-default-con/task-task-1-impl.evidence.json",
+      ".sdw/state/00106-us-142-raise-default-conformance-gate-s/run-1797163531117-00106-us-142-raise-default-con/task-task-2-test.prompt.md",
+      ".sdw/state/00106-us-142-raise-default-conformance-gate-s/run-1797163531117-00106-us-142-raise-default-con/task-task-2-test.evidence.json",
+      ".sdw/state/00106-us-142-raise-default-conformance-gate-s/run-1797163531117-00106-us-142-raise-default-con/task-task-2-impl.prompt.md",
+      ".sdw/state/00106-us-142-raise-default-conformance-gate-s/run-1797163531117-00106-us-142-raise-default-con/task-task-2-impl.evidence.json",
+      ".sdw/state/00106-us-142-raise-default-conformance-gate-s/run-1797163531117-00106-us-142-raise-default-con/step-5-judge.prompt.md",
+      ".sdw/state/00106-us-142-raise-default-conformance-gate-s/run-1797163531117-00106-us-142-raise-default-con/step-5-judge.verdict.json",
+      ".sdw/state/retro-session-batch-1797144572858.md"
+    ]
+  },
+  "signals": {
+    "runId": "run-1797163531117-00106-us-142-raise-default-con",
+    "timestamps": {
+      "createdAt": "2026-12-13T12:05:31.900Z",
+      "updatedAt": "2026-12-13T12:44:26.811Z",
+      "durationMs": 2334911,
+      "steps": [
+        {
+          "step": 1,
+          "name": "derivation",
+          "status": "skipped",
+          "startedAt": "2026-12-13T12:05:31.903Z",
+          "completedAt": "2026-12-13T12:05:31.906Z"
+        },
+        {
+          "step": 2,
+          "name": "refinement",
+          "status": "completed",
+          "startedAt": "2026-12-13T12:05:31.907Z",
+          "completedAt": "2026-12-13T12:05:31.915Z"
+        },
+        {
+          "step": 3,
+          "name": "dag_generation",
+          "status": "completed",
+          "startedAt": "2026-12-13T12:05:31.917Z",
+          "completedAt": "2026-12-13T12:05:31.933Z"
+        },
+        {
+          "step": 4,
+          "name": "implementation",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": "2026-12-13T12:20:46.906Z"
+        },
+        {
+          "step": 5,
+          "name": "scoring",
+          "status": "completed",
+          "startedAt": "2026-12-13T12:20:47.091Z",
+          "completedAt": "2026-12-13T12:28:44.699Z"
+        },
+        {
+          "step": 6,
+          "name": "delivery_commit",
+          "status": "completed",
+          "startedAt": "2026-12-13T12:28:44.988Z",
+          "completedAt": "2026-12-13T12:28:45.153Z"
+        },
+        {
+          "step": 7,
+          "name": "code_review",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": null
+        },
+        {
+          "step": 8,
+          "name": "pr_preparation",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": "2026-12-13T12:46:59.135Z"
+        }
+      ]
+    },
+    "retries": {
+      "scoreIterations": 2,
+      "reviewIterations": 0,
+      "reviewRounds": 1,
+      "dispatchAbandonments": 0,
+      "total": 3
+    },
+    "abandonedDispatches": [],
+    "scoreIterations": {
+      "score": 10,
+      "minScore": 9,
+      "passed": true,
+      "judgeScore": 10,
+      "iteration": 2,
+      "ref": "#steps.5.output"
+    },
+    "gateRepairs": [],
+    "reviewFindings": {
+      "total": 0,
+      "open": 0,
+      "bySeverity": {},
+      "blockingCount": 0,
+      "findings": []
+    },
+    "unresolvedThreads": {
+      "available": true,
+      "active": 0,
+      "resolved": 0,
+      "pending": []
+    },
+    "missingArtifacts": [],
+    "leftover_run": [],
+    "repeated_run_invocation": [],
+    "transcript_unreadable": []
+  },
+  "candidates": [],
+  "candidateContract": {
+    "fields": [
+      "id",
+      "title",
+      "severity",
+      "category",
+      "evidence",
+      "proposedChange"
+    ],
+    "severity": [
+      "critical",
+      "high",
+      "medium",
+      "low"
+    ],
+    "category": [
+      "memory",
+      "harness-directive",
+      "reviewer-standard",
+      "automated-check",
+      "navigation-pointer",
+      "no-op-deletion"
+    ],
+    "targetScope": [
+      "upstream",
+      "consumer"
+    ]
+  },
+  "candidateMode": null,
+  "suggestedSpecifications": [],
+  "upstreamIssues": [],
+  "warnings": [],
+  "outputs": {
+    "markdown": ".sdw/state/00106-us-142-raise-default-conformance-gate-s/run-1797163531117-00106-us-142-raise-default-con/run-1797163531117-00106-us-142-raise-default-con.retro.md",
+    "json": ".sdw/state/00106-us-142-raise-default-conformance-gate-s/run-1797163531117-00106-us-142-raise-default-con/run-1797163531117-00106-us-142-raise-default-con.retro.json"
+  }
+}

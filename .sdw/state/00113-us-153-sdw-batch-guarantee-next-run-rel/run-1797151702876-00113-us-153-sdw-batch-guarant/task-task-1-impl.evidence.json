@@ -1,0 +1,61 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": [
+    "AC1",
+    "AC2",
+    "AC3"
+  ],
+  "filesChanged": [
+    "skills/sdw-batch/scripts/batch_queue.cjs",
+    "skills/sdw-batch/references/batch_protocol.md",
+    "skills/sdw-run/scripts/sdw_run.cjs",
+    "skills/sdw-run/scripts/artifact_writer.cjs",
+    "skills/sdw-run/references/orchestrator_protocol.md"
+  ],
+  "tests": [
+    {
+      "name": "Red-phase focused harness-reload suite before implementation",
+      "status": "failed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; node --test tests/sdw_batch_harness_reload.test.cjs",
+      "result": "Node v22.23.5: 0 pass, 10 fail (expected red phase)"
+    },
+    {
+      "name": "Syntax check of touched scripts",
+      "status": "passed",
+      "command": "node --check skills/sdw-batch/scripts/batch_queue.cjs && node --check skills/sdw-run/scripts/sdw_run.cjs && node --check skills/sdw-run/scripts/artifact_writer.cjs",
+      "result": "exit 0 (SYNTAX_OK) on Node v22.23.5 via nvm"
+    },
+    {
+      "name": "Focused harness-reload suite after implementation (AC1-AC3)",
+      "status": "passed",
+      "command": "node --test tests/sdw_batch_harness_reload.test.cjs",
+      "result": "exit 0: 10 pass, 0 fail on Node v22.23.5 via nvm"
+    },
+    {
+      "name": "Neighboring batch and Step 2 artifact suites",
+      "status": "passed",
+      "command": "node --test tests/sdw_batch.test.cjs tests/sdw_batch_resume_reconcile.test.cjs tests/sdw_step_artifacts.test.cjs",
+      "result": "exit 0: 34 pass, 0 fail"
+    },
+    {
+      "name": "Awaiting-merge and retro batch suites",
+      "status": "passed",
+      "command": "node --test tests/sdw_batch_awaiting_merge.test.cjs tests/sdw_batch_retro.test.cjs",
+      "result": "exit 0: 38 pass, 0 fail"
+    },
+    {
+      "name": "sdw-rules doctor",
+      "status": "passed",
+      "command": "node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "15 skills verified with 0 violations"
+    },
+    {
+      "name": "Full test suite once before reporting",
+      "status": "passed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; npm test",
+      "result": "1126 tests: 1125 pass, 0 fail, 1 skipped (~80s) on Node v22.23.5"
+    }
+  ],
+  "summary": "batch_queue now records a per-delegation harnessDigest (SHA-256 of HEAD tree/blob ids for skills/, .agents/skills/, AGENTS.md; exact null when no HEAD) plus harnessHead on the manifest item before delegation, detects changes against the most recent prior delegated item only when it completed, prints the exact '[sdw-batch] Harness changed by <slug>: reload before next delegation: <files>' notice, and records harnessReload {previousSlug, changedFiles, atHead} on the next item and in its _invoke/invokeOrchestrator handoff (--harness-reload JSON); cmdRun normalizes that record into state.harnessReload (preserved on resume) and artifact_writer renders it in the Step 2 artifact, and both protocols state the host-driven re-read obligation. Invariants/sibling writers checked by grep and code inspection: no prior production producers/consumers of harnessDigest/harnessReload existed (tests/spec only); manifest sibling writers (createManifest deliberately sets no digest so legacy items stay undefined without fabrication, completed-skip, awaiting_merge reconcile, registry already_implemented skip, prior-completed reconcile which never delegates, pause/resume via paused state, retro follow-up appends, finishFailure) were all traced so detection fires exactly once per crossing, failed predecessors silently rebaseline, resumed items keep their record verbatim (gate: harnessDigest !== undefined), and legacy/non-git fallbacks (undefined/null) never notice; run-state sibling writers (createRunState/restore branch in cmdRun, cmdResume spreading options into cmdRun, updateStepState load/save round-trips) preserve the new field, and writeStep2Artifact is the only Step 2 writer; differential over the fixture commits in the focused suite: alpha changed 2 files and exactly 1 (skills/example/harness.cjs) classified as harness-changed while src/feature.txt was excluded, and the full suite diff was 0 failures (1125 pass, 1 skipped); memo CLI was absent from PATH in this worker shell (command not found), so vault recall was unavailable and work proceeded on repo evidence per AGENTS fallback."
+}

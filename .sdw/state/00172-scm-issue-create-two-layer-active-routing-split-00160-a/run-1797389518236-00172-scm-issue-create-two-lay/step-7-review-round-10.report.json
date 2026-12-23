@@ -1,0 +1,71 @@
+{
+  "passed": false,
+  "blockingCount": 4,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "title-derivation-residue",
+      "file": "skills/sdw-router/scripts/sdw_router.cjs",
+      "line": 1145,
+      "evidence": "titleFromAuthoringPrompt() strips relative clauses only after whitespace (\\s+that|which|...), and never strips trailing separators or titled/called/named lead-ins. Live routePrompt on the active path (fake gh captured --title): 'create a spec for login.' -> title 'Login.'; 'create a spec for export, that must include header' -> 'Export,'; 'create a spec for export; that must include header' -> 'Export;'; 'please create a spec for login, which must lock accounts' -> 'Login,'; 'create a spec titled CSV export' -> 'Titled CSV export'; 'create a spec called CSV export that must include a header row' -> 'Called CSV export'. Published SCM titles carry residue that round-9 CR-003 was meant to eliminate.",
+      "suggestedFix": "- title = title.replace(/\\s+(?:that|which|who|whom|whose|where|when|while)\\s+...$/i, '');\n+ title = title.replace(/\\s*[,;:]\\s+(?:that|which|who|whom|whose|where|when|while)\\s+...$/i, '').replace(/^(?:titled|called|named)\\s+/i, '').replace(/[\\s.,;:!?]+$/, '');",
+      "otherLocations": [
+        "skills/sdw-router/scripts/sdw_router.cjs:1133",
+        "skills/sdw-router/scripts/sdw_router.cjs:1146"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "directive-strip-residue-in-criterion",
+      "file": "skills/sdw-router/scripts/sdw_router.cjs",
+      "line": 785,
+      "evidence": "On the separator-less branch of stripAuthoringDirective(), a single-word modifier keeps its article because /^(?:a|an|the)\\s+/ needs trailing whitespace: 'create a spec that must lock accounts' publishes AC1 'The a spec shall lock accounts.'. The noSep rest branch at line 789 also keeps leading separator punctuation: 'create a spec -- the app should show a banner' publishes AC1 'The -- the app shall show a banner.' (title is clean, criterion is not). Both are subject-phrase residue from the same directive-strip path that round-9 CR-002 targeted.",
+      "suggestedFix": "- const subject = modifiers.replace(/^(?:a|an|the)\\s+/i, '').trim();\n+ const subject = modifiers.replace(/^(?:a|an|the)(?:\\s+|$)/i, '').trim();\n...\n- clause = rest.replace(/^(?:titled|called|named)\\s+/i, '').trim() || rest;\n+ clause = rest.replace(/^[\\s:;\\-\"']+/, '').replace(/^(?:titled|called|named)\\s+/i, '').trim() || rest;",
+      "otherLocations": [
+        "skills/sdw-router/scripts/sdw_router.cjs:789",
+        "skills/sdw-router/scripts/sdw_router.cjs:776"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-003",
+      "defectClass": "explicit-clause-split-drops-subject",
+      "file": "skills/sdw-router/scripts/sdw_router.cjs",
+      "line": 566,
+      "evidence": "extractRequestClauses() splits on ';' and keeps the trailing fragment as the only explicit clause, so the subject that precedes the semicolon is lost. Live probe: 'create a spec for export; that must include header' -> published AC1 'The system shall include header.' (subject 'export' gone, criterion broader than the request). Round-9 CR-002 fixed only the separator-less shape; the semicolon-split shape of the same subject-loss class still publishes an unscoped requirement.",
+      "suggestedFix": "- for (const piece of cleaned.split(/(?<=[.!?])\\s+|;\\s+/)) {\n+ // keep a directive/subject head with the relative-clause fragment that follows it (create a spec for X; that must Y -> the X noun phrase is prepended to the fragment before criteria derivation)",
+      "otherLocations": [
+        "skills/sdw-router/scripts/sdw_router.cjs:988",
+        "skills/sdw-router/scripts/sdw_router.cjs:989"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-004",
+      "defectClass": "imperative-misclassified-as-interrogative",
+      "file": "skills/sdw-router/scripts/sdw_router.cjs",
+      "line": 716,
+      "evidence": "isInterrogativeClause() treats any clause that starts with an aux in INTERROGATIVE_AUX_RE and whose second token is not an aux or 'to' as a question. Imperative negatives are therefore dropped: '- Do not export archived rows.' and '- Do include a header row.' and '- Have the export include a header row.' produce no criterion, and a single-requirement request is refused with 'refused before provider call [area2-steps, area2-done-when, area2-acceptance-criteria, acceptance-criteria]'. The round-8 build (5449716) kept the same clause as 'The system shall do not export archived rows.', so round 9 turned a retained requirement into a silent loss with a misleading error. Genuine questions ('Can users export CSV', 'Does export include headers', 'Is archived data excluded from exports?') are still dropped correctly.",
+      "suggestedFix": "- && !AUX_WORD_RE.test(tokens[1])) {\n+ && !AUX_WORD_RE.test(tokens[1]) && !/^(?:not|never|n't)$/i.test(tokens[1])) {",
+      "otherLocations": [
+        "skills/sdw-router/scripts/sdw_router.cjs:700",
+        "skills/sdw-router/scripts/sdw_router.cjs:491"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-005",
+      "defectClass": "contraction-aux-not-in-lexicon",
+      "file": "skills/sdw-router/scripts/sdw_router.cjs",
+      "line": 491,
+      "evidence": "AUX_WORD_RE lists \"can't\" and \"cannot\" but not \"don't\", \"doesn't\", \"won't\", \"shouldn't\", so '- Don't export archived rows.' publishes AC1 'The system shall don't export archived rows.' (ungrammatical EARS, not blocking).",
+      "suggestedFix": "- const AUX_WORD_RE = /^(?:cannot|can't|can|...)$/i;\n+ const AUX_WORD_RE = /^(?:cannot|can't|don't|doesn't|won't|shouldn't|can|...)$/i;",
+      "otherLocations": [
+        "skills/sdw-router/scripts/sdw_router.cjs:716"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Round 10 verdict: not passed, 4 blocking warnings (CR-001..CR-004) and 1 info (CR-005). Round-9 recovery fixes hold: a title-only match with a different body stays outcome unknown with no second create (probed S2/S6), an exact title+body match is reused with created:false/reused:true (S3/S4/S5), and the unit suites pass (126/126). Remaining defects are on the active-path siblings of the round-9 fixes: title residue from trailing separators and titled/called/named lead-ins, subject article and separator residue in noSep-derived criteria, subject loss on semicolon-split relative clauses, and imperative 'Do not' clauses over-classified as questions (a regression from round 8)."
+}

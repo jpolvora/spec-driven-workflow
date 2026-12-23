@@ -1,0 +1,49 @@
+{
+  "passed": false,
+  "blockingCount": 1,
+  "findings": [
+    {
+      "id": "CR-002",
+      "defectClass": "history quoted-secret redaction double-processes values and misses JSON-escaped quotes (round 1 fix residual)",
+      "file": "skills/sdw-memory/scripts/sdw_memory.cjs",
+      "line": 382,
+      "evidence": "All round 1 probed shapes now redact (MY_API_KEY=, OPENCODE_API_KEY=, client_secret:, aws_secret_access_key spaced =, password double/single-quoted, https://user:pass@ URL userinfo; verified by direct redactHistorySecrets probes). Two residual shapes in the same defect class: (1) REGRESSION from the fix: quoted values are processed by line 381 and then again by line 382, whose value class stops at the ']' of '[redacted]', so 'password: \"supersecretvalue123\"' returns 'password: [redacted]]\"' and '{\"password\":\"supersecretvalue123\"}' returns '{\"password\":[redacted]]\",...}' (no leak, but every quoted-secret hint is malformed). (2) LEAK: a quoted assignment inside a JSON string value, the normal serialized form in .json evidence artifacts, JSON.stringify({note:'password: \"supersecretvalue123\" end'}), returns the raw secret unchanged because line 381's value pattern allows no backslash before the quotes. AC4 requires secrets redacted in history hints; hints are built from this redacted text (parseHistoryRecord line 417/historySnippet). Sibling shapes probed: scheme-less '//user:pass@host' and '[password]: value' also leak (exotic, same class, not round 1 shapes); URL password containing a raw '@' leaks the remainder after the first '@'; plain URL userinfo, compound keys, spaced '=', x-api-key/client-secret/config.password forms, and JSON double-quoted keys all redact correctly; 'tokenizer_type:'/'token_count:' over-redact (accepted tradeoff of the round 1 suggested pattern). The new CR-002 regression test (tests/sdw_memory_history_workflows.test.cjs:299) asserts only secret absence and /redacted/, so it passes despite the malformed output and never probes the escaped-quote shape.",
+      "suggestedFix": "-  out = out.replace(/([\"']?[\\w.-]*(?:password|passwd|pwd|secret|token|api[_-]?key|access[_-]?token)[\\w.-]*[\"']?\\s*[:=]\\s*)(\"[^\"]*\"|'[^']*')/gi, '$1\"[redacted]\"');\n-  out = out.replace(/([\"']?[\\w.-]*(?:password|passwd|pwd|secret|token|api[_-]?key|access[_-]?token)[\\w.-]*[\"']?\\s*[:=]\\s*)[\"']?[^\\s,;\"'\\]]+/gi, '$1[redacted]');\n+  out = out.replace(/([\"']?[\\w.-]*(?:password|passwd|pwd|secret|token|api[_-]?key|access[_-]?token)[\\w.-]*[\"']?\\s*[:=]\\s*)(\\\\?[\"'])[^\"'\\\\]*(\\\\?[\"'])/gi, '$1$2[redacted]$3');\n+  out = out.replace(/([\"']?[\\w.-]*(?:password|passwd|pwd|secret|token|api[_-]?key|access[_-]?token)[\\w.-]*[\"']?\\s*[:=]\\s*)[\"']?(?!\\[redacted\\])[^\\s,;\"'\\]]+/gi, '$1[redacted]');",
+      "otherLocations": [
+        "skills/sdw-memory/scripts/sdw_memory.cjs:378",
+        "skills/sdw-memory/scripts/sdw_memory.cjs:381",
+        "tests/sdw_memory_history_workflows.test.cjs:299"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-005",
+      "defectClass": "post-fix source labels and protocol docs still describe the pre-fix merge (small-limit mislabel)",
+      "file": "skills/sdw-memory/scripts/sdw_memory.cjs",
+      "line": 637,
+      "evidence": "CR-001 core fix verified: at the default limit a crowded-traps fixture (6 trap rows, enabled constitution+history) now returns constitution+history+traps hints and sources counts match returned hints ('memory-traps:3 hints', 'constitution:1 hints', 'history:1 hints'); explicit-backend queries unchanged. Residual labeling defect at limits below the populated-backend count: lines 637-638 report 'memory-traps:consult-skipped'/'memory-files:consult-skipped' whenever returned is 0, even when the backend was consulted and held hints (probe at limit 2 returned only constitution+history while consultMemory held 5 trap hints, yet sources claimed traps consult-skipped; vault/constitution/history correctly report '0 hints' via their skipped flags at lines 639-641). Stale docs from the same fix: skills/sdw-memory/references/memory_protocol.md:105 still states merge order 'traps, then files, then vault, then constitution, then history' (now round-robin constitution/history first), memory_protocol.md:50 example backends object omits constitution/history, and the comment at skills/sdw-memory/scripts/sdw_memory.cjs:89 lists only wsMemo/traps/files. Non-blocking: default-limit behavior and counts are correct; consultMemory consumers (sdw-run dispatch, sdw-fixer) unaffected.",
+      "suggestedFix": "-    returned.traps > 0 ? `memory-traps:${returned.traps} hints` : 'memory-traps:consult-skipped',\n-    returned.files > 0 ? `memory-files:${returned.files} hints` : 'memory-files:consult-skipped',\n+    c.traps.skipped ? 'memory-traps:consult-skipped' : `memory-traps:${returned.traps} hints`,\n+    c.files.skipped ? 'memory-files:consult-skipped' : `memory-files:${returned.files} hints`,\nAlso update memory_protocol.md section 4 step 6 to the round-robin merge and add constitution/history to memory_protocol.md:50 and sdw_memory.cjs:89.",
+      "otherLocations": [
+        "skills/sdw-memory/scripts/sdw_memory.cjs:638",
+        "skills/sdw-memory/references/memory_protocol.md:105",
+        "skills/sdw-memory/references/memory_protocol.md:50",
+        "skills/sdw-memory/scripts/sdw_memory.cjs:89"
+      ],
+      "severity": "info"
+    },
+    {
+      "id": "CR-004",
+      "defectClass": "history candidate cap ranked by path only, silent truncation on large state corpora (unchanged)",
+      "file": "skills/sdw-memory/scripts/sdw_memory.cjs",
+      "line": 387,
+      "evidence": "Carryover from round 1, deliberately untouched by the fix round (info severity, outside dispatch scope). historyFileList still caps at HISTORY_MAX_FILES=600 (line 374) ranking purely by query keywords in the relative path (lines 405-411) before content scoring, with no truncation marker in sources; this repo's .sdw/state already exceeds the cap. Slug/task-id queries rank well; content/touched-file queries can still miss relevant records silently. No regression introduced by the round 1 fix in this area.",
+      "suggestedFix": "+ When files.length > HISTORY_MAX_FILES, surface the truncation (for example a 'history:truncated' source entry from queryMemory/consultMemory) and rank candidates by basename/slug/task tokens before the alphabetical fallback. Optionally cache the parsed history index per batch in sdw-fixer consultKnowledge so rule+file lookups do not re-scan the corpus.",
+      "otherLocations": [
+        "skills/sdw-memory/scripts/sdw_memory.cjs:374",
+        "skills/sdw-fixer/scripts/sdw_fixer.cjs:356"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Round 2 review of spec 00136 fix commit 70e564d: 1 blocking (CR-002 residual), 2 info. Per-finding verdicts: CR-001 FIXED (round-robin interleave at sdw_memory.cjs:616-635 verified with a crowded-traps fixture: default-limit auto query returns constitution+history hints and sources counts match returned hints; explicit-backend merges unchanged; queryTraps untouched). CR-002 NOT FULLY FIXED: every round 1 probed shape now redacts, but the fix double-processes quoted values (line 382 re-matches line 381 output, yielding '[redacted]]\"' on all quoted shapes including JSON double-quoted keys) and a quoted assignment inside a JSON string value (escaped quotes, the normal form in .json evidence artifacts) still leaks the raw secret, violating AC4; exotic siblings '//user:pass@host' and '[password]: value' also leak. CR-003 FIXED: constitution/history present with type boolean + default true in .sdw/config.schema.json, skills/sdw-config/references/config.schema.json (byte-identical, diff verified), DEFAULT_SCHEMA and DEFAULT_CONFIG and repo .sdw/config.json in sdw_config.cjs, the hand validator key list (sdw_config.cjs:1583, non-boolean now rejected, covered by new test), and config_spec.md example schema plus memory.backends table rows (lines 360-361); residual stale examples noted under info CR-005. CR-004 unchanged info (history cap path-only ranking, silent truncation). Verification under Node v22.23.5 (NODE_TEST_CONTEXT unset): 85/85 pass across sdw_memory_constitution_query, sdw_memory_history_workflows, sdw_memory_degradation_and_judge_fencing, sdw_memory, sdw_config, sdw_config_defaults, sdw_config_models; sdw_fixer suite + history workflows 24/24 pass; sdw-rules doctor passes (15 skills, 0 violations). Redaction probes run via a file-based script against redactHistorySecrets directly; working tree clean apart from this report."
+}

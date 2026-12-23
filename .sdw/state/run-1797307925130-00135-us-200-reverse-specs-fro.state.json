@@ -1,0 +1,536 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1797307925130-00135-us-200-reverse-specs-fro",
+  "specSlug": "00135-us-200-reverse-specs-from-constitution-only",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00135-us-200-reverse-specs-from-constitution-only.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-15T04:12:06.016Z",
+  "updatedAt": "2026-12-15T04:34:17.258Z",
+  "baseCommit": "b8e935e44f1df8429d8809335f6fc3a96227e84d",
+  "refineMode": false,
+  "mode": "turbo",
+  "turboForced": false,
+  "turboAuto": true,
+  "turboFallback": null,
+  "deliveryCommitCreated": true,
+  "branch": "feature/00135-us-200-reverse-specs-from-constitution-only",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00135-us-200-reverse-specs-from-constitution-only",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "synced",
+    "reason": null,
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-15T04:34:15.665Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": {
+    "useWorktrees": false,
+    "useFeatureBranches": true,
+    "worktreesSource": "turbo-default",
+    "featureBranchSource": "config"
+  },
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "93fe2897a8a38f1f46030980c638f5fb38d691fc",
+  "reviewCommit": null,
+  "score": null,
+  "scoreIteration": 0,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-turbo",
+      "title": "Turbo: 00135-us-200-reverse-specs-from-constitution-only",
+      "description": "Implement the whole specification in one task (turbo short path: DAG decomposition skipped). Map every acceptance criterion in evidence acEvidence to an existing project-relative file.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3",
+        "AC4",
+        "AC5",
+        "AC6",
+        "AC7",
+        "AC8",
+        "AC9"
+      ],
+      "dependencies": [],
+      "status": "pending",
+      "level": 0,
+      "parallelizable": false,
+      "turbo": true,
+      "targetFiles": [
+        "skills/sdw-project/scripts/sdw_project.cjs"
+      ],
+      "contextPrompt": "You are implementing the feature \"00135-us-200-reverse-specs-from-constitution-only\" in turbo mode. Satisfy every acceptance criterion:\n- AC1: When `sdw-project reverse-specs` runs, the system shall read only the constitution bundle (router file plus its linked files inside the constitution directory, in split or inline mode) and shall not read original specification files, the spec registry, or product code.\n- AC2: The system shall write only under `{areasDir}/reverse-specs` with locally numbered files, shall never overwrite original specifications or `index.specs.md`, shall refuse a non-empty output directory without `--force` leaving existing files untouched, and with `--force` shall replace the whole directory.\n- AC3: The system shall generate one reverse-spec per constitution area in router order, plus one project-level architecture spec first when project-level architecture content exists.\n- AC4: The system shall generate each reverse-spec as a self-contained current-state specification valid in `sdw-spec` authoring mode, with no references to original spec files and only neutral constitution provenance metadata.\n- AC5: The system shall express binding behavior and observable contracts as requirements in generated reverse-specs, and the system shall express the current stack as the replaceable choice recorded by the architecture content.\n- AC6: When constitution detail needed for a spec is missing or a constitution link is broken, the system shall report it and mark the gap in the output, continuing from the readable remainder; when the router file is missing or unreadable, the system shall fail non-zero and write nothing.\n- AC7: While `constitution.enabled` is not `true`, the system shall make `reverse-specs` exit `0` writing nothing, and the system shall never invoke `reverse-specs` automatically as part of a delivery hook.\n- AC8: When a fixture removes original specs and code after enriched bootstrap (00134), the system shall generate reverse-specs from the constitution bundle alone such that every generated spec passes `validate_spec.cjs --mode=authoring` with superseded behavior absent.\n- AC9: The system shall keep all writes atomic, Node.js standard-library-only, and inside the project root, and `sdw-spec` scanners shall never mistake `reverse-specs/` output for real specifications."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00135-us-200-reverse-specs-from-constitution-only/run-1797307925130-00135-us-200-reverse-specs-fro",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-15T04:12:06.021Z",
+      "completedAt": "2026-12-15T04:12:06.025Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-15T04:12:06.027Z",
+      "completedAt": "2026-12-15T04:12:06.036Z",
+      "output": {
+        "hasGaps": true,
+        "gaps": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "options": [
+              "(Recommended) Persist to .sdw/state/{runId}.state.json",
+              "Store ephemeral state in memory without writing to disk",
+              "Persist state to repo root .state.json"
+            ],
+            "defaultChoice": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "gapsResolved": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "chosenOption": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "blueprint": {
+          "targetFiles": [
+            "skills/sdw-project/scripts/sdw_project.cjs"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for experimental reverse-specs generated only from the constitution bundle, fenced away from the real specification set.",
+          "testPlan": "Non-empty output without `--force`: refusal leaves all files hash-identical."
+        }
+      },
+      "artifact": ".sdw/state/00135-us-200-reverse-specs-from-constitution-only/run-1797307925130-00135-us-200-reverse-specs-fro/00135-us-200-reverse-specs-from-constitution-only-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "skipped",
+      "startedAt": null,
+      "completedAt": "2026-12-15T04:12:06.046Z",
+      "output": {
+        "reason": "turbo",
+        "mode": "turbo",
+        "acCount": 9,
+        "targetFileCount": 1,
+        "targetFiles": [
+          "skills/sdw-project/scripts/sdw_project.cjs"
+        ],
+        "guardrail": "pass",
+        "tasks": [
+          {
+            "id": "task-turbo",
+            "title": "Turbo: 00135-us-200-reverse-specs-from-constitution-only",
+            "description": "Implement the whole specification in one task (turbo short path: DAG decomposition skipped). Map every acceptance criterion in evidence acEvidence to an existing project-relative file.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5",
+              "AC6",
+              "AC7",
+              "AC8",
+              "AC9"
+            ],
+            "dependencies": [],
+            "status": "pending",
+            "level": 0,
+            "parallelizable": false,
+            "turbo": true,
+            "targetFiles": [
+              "skills/sdw-project/scripts/sdw_project.cjs"
+            ],
+            "contextPrompt": "You are implementing the feature \"00135-us-200-reverse-specs-from-constitution-only\" in turbo mode. Satisfy every acceptance criterion:\n- AC1: When `sdw-project reverse-specs` runs, the system shall read only the constitution bundle (router file plus its linked files inside the constitution directory, in split or inline mode) and shall not read original specification files, the spec registry, or product code.\n- AC2: The system shall write only under `{areasDir}/reverse-specs` with locally numbered files, shall never overwrite original specifications or `index.specs.md`, shall refuse a non-empty output directory without `--force` leaving existing files untouched, and with `--force` shall replace the whole directory.\n- AC3: The system shall generate one reverse-spec per constitution area in router order, plus one project-level architecture spec first when project-level architecture content exists.\n- AC4: The system shall generate each reverse-spec as a self-contained current-state specification valid in `sdw-spec` authoring mode, with no references to original spec files and only neutral constitution provenance metadata.\n- AC5: The system shall express binding behavior and observable contracts as requirements in generated reverse-specs, and the system shall express the current stack as the replaceable choice recorded by the architecture content.\n- AC6: When constitution detail needed for a spec is missing or a constitution link is broken, the system shall report it and mark the gap in the output, continuing from the readable remainder; when the router file is missing or unreadable, the system shall fail non-zero and write nothing.\n- AC7: While `constitution.enabled` is not `true`, the system shall make `reverse-specs` exit `0` writing nothing, and the system shall never invoke `reverse-specs` automatically as part of a delivery hook.\n- AC8: When a fixture removes original specs and code after enriched bootstrap (00134), the system shall generate reverse-specs from the constitution bundle alone such that every generated spec passes `validate_spec.cjs --mode=authoring` with superseded behavior absent.\n- AC9: The system shall keep all writes atomic, Node.js standard-library-only, and inside the project root, and `sdw-spec` scanners shall never mistake `reverse-specs/` output for real specifications."
+          }
+        ],
+        "totalTasks": 1
+      },
+      "artifact": null,
+      "tasks": [
+        {
+          "id": "task-turbo",
+          "title": "Turbo: 00135-us-200-reverse-specs-from-constitution-only",
+          "description": "Implement the whole specification in one task (turbo short path: DAG decomposition skipped). Map every acceptance criterion in evidence acEvidence to an existing project-relative file.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5",
+            "AC6",
+            "AC7",
+            "AC8",
+            "AC9"
+          ],
+          "dependencies": [],
+          "status": "pending",
+          "level": 0,
+          "parallelizable": false,
+          "turbo": true,
+          "targetFiles": [
+            "skills/sdw-project/scripts/sdw_project.cjs"
+          ],
+          "contextPrompt": "You are implementing the feature \"00135-us-200-reverse-specs-from-constitution-only\" in turbo mode. Satisfy every acceptance criterion:\n- AC1: When `sdw-project reverse-specs` runs, the system shall read only the constitution bundle (router file plus its linked files inside the constitution directory, in split or inline mode) and shall not read original specification files, the spec registry, or product code.\n- AC2: The system shall write only under `{areasDir}/reverse-specs` with locally numbered files, shall never overwrite original specifications or `index.specs.md`, shall refuse a non-empty output directory without `--force` leaving existing files untouched, and with `--force` shall replace the whole directory.\n- AC3: The system shall generate one reverse-spec per constitution area in router order, plus one project-level architecture spec first when project-level architecture content exists.\n- AC4: The system shall generate each reverse-spec as a self-contained current-state specification valid in `sdw-spec` authoring mode, with no references to original spec files and only neutral constitution provenance metadata.\n- AC5: The system shall express binding behavior and observable contracts as requirements in generated reverse-specs, and the system shall express the current stack as the replaceable choice recorded by the architecture content.\n- AC6: When constitution detail needed for a spec is missing or a constitution link is broken, the system shall report it and mark the gap in the output, continuing from the readable remainder; when the router file is missing or unreadable, the system shall fail non-zero and write nothing.\n- AC7: While `constitution.enabled` is not `true`, the system shall make `reverse-specs` exit `0` writing nothing, and the system shall never invoke `reverse-specs` automatically as part of a delivery hook.\n- AC8: When a fixture removes original specs and code after enriched bootstrap (00134), the system shall generate reverse-specs from the constitution bundle alone such that every generated spec passes `validate_spec.cjs --mode=authoring` with superseded behavior absent.\n- AC9: The system shall keep all writes atomic, Node.js standard-library-only, and inside the project root, and `sdw-spec` scanners shall never mistake `reverse-specs/` output for real specifications."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-15T04:27:16.374Z",
+      "output": {
+        "tasks": {
+          "task-turbo": {
+            "id": "task-turbo",
+            "title": "Turbo: 00135-us-200-reverse-specs-from-constitution-only",
+            "status": "completed",
+            "promptPath": ".sdw/state/00135-us-200-reverse-specs-from-constitution-only/run-1797307925130-00135-us-200-reverse-specs-fro/task-task-turbo.prompt.md",
+            "evidencePath": ".sdw/state/00135-us-200-reverse-specs-from-constitution-only/run-1797307925130-00135-us-200-reverse-specs-fro/task-task-turbo.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5",
+              "AC6",
+              "AC7",
+              "AC8",
+              "AC9"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-15T04:12:06.053Z",
+            "harnessAdapter": "dsh",
+            "model": "flash",
+            "effort": "low",
+            "commitSha": "74f98dea68e8c16dd2b9e3f121eb8c5625dc9c72",
+            "checkpointTag": "sdw-checkpoint-run-1797307925130-00135-us-200-reverse-specs-fro-task-turbo",
+            "filesChanged": [
+              "skills/sdw-project/scripts/sdw_project.cjs",
+              "skills/sdw-project/SKILL.md",
+              "skills/sdw-project/references/constitution_format.md",
+              "skills/sdw-router/SKILL.md",
+              "skills/sdw-router/references/routing_table.md",
+              "docs/index.html",
+              "tests/sdw_project_reverse_specs.test.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5",
+              "AC6",
+              "AC7",
+              "AC8",
+              "AC9"
+            ],
+            "acEvidence": {
+              "AC1": "tests/sdw_project_reverse_specs.test.cjs::AC1: only the constitution bundle is read; escaping links are not followed and related in-bundle links are",
+              "AC2": "tests/sdw_project_reverse_specs.test.cjs::AC2: non-empty output refuses without --force untouched; --force replaces the whole directory; originals and registry untouched",
+              "AC3": "tests/sdw_project_reverse_specs.test.cjs::AC3 inline mode: one spec per area in router order, architecture first only when present",
+              "AC4": "tests/sdw_project_reverse_specs.test.cjs::AC8 round trip: enriched bootstrap, originals removed, bundle alone regenerates authoring-valid specs without superseded wording",
+              "AC5": "tests/sdw_project_reverse_specs.test.cjs::AC8 round trip: enriched bootstrap, originals removed, bundle alone regenerates authoring-valid specs without superseded wording",
+              "AC6": "tests/sdw_project_reverse_specs.test.cjs::AC6: broken area link is reported, marked as a gap, and remaining areas still convert",
+              "AC7": "tests/sdw_project_reverse_specs.test.cjs::AC7: disabled constitution exits 0 writing nothing and no delivery hook invokes reverse-specs",
+              "AC8": "tests/sdw_project_reverse_specs.test.cjs::AC8 round trip: enriched bootstrap, originals removed, bundle alone regenerates authoring-valid specs without superseded wording",
+              "AC9": "tests/sdw_project_reverse_specs.test.cjs::AC9: sdw-spec scanners never mistake reverse-specs output for real specifications"
+            },
+            "summary": "Added the experimental bundle-only sdw-project reverse-specs subcommand (router plus in-constitution linked files in split or inline mode, generate-then-swap output fenced to {areasDir}/reverse-specs with refusal without --force, router-order numbering with architecture first, broken-link/missing-detail gaps marked in output, missing router failing non-zero, disabled no-op) plus sdw-project/router docs, regenerated site island, and a 9-test black-box suite covering AC1-AC9 including the 00134 round trip with originals removed.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-15T04:25:09.439Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 126921
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-turbo": {
+          "id": "task-turbo",
+          "title": "Turbo: 00135-us-200-reverse-specs-from-constitution-only",
+          "status": "completed",
+          "promptPath": ".sdw/state/00135-us-200-reverse-specs-from-constitution-only/run-1797307925130-00135-us-200-reverse-specs-fro/task-task-turbo.prompt.md",
+          "evidencePath": ".sdw/state/00135-us-200-reverse-specs-from-constitution-only/run-1797307925130-00135-us-200-reverse-specs-fro/task-task-turbo.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5",
+            "AC6",
+            "AC7",
+            "AC8",
+            "AC9"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-15T04:12:06.053Z",
+          "harnessAdapter": "dsh",
+          "model": "flash",
+          "effort": "low",
+          "commitSha": "74f98dea68e8c16dd2b9e3f121eb8c5625dc9c72",
+          "checkpointTag": "sdw-checkpoint-run-1797307925130-00135-us-200-reverse-specs-fro-task-turbo",
+          "filesChanged": [
+            "skills/sdw-project/scripts/sdw_project.cjs",
+            "skills/sdw-project/SKILL.md",
+            "skills/sdw-project/references/constitution_format.md",
+            "skills/sdw-router/SKILL.md",
+            "skills/sdw-router/references/routing_table.md",
+            "docs/index.html",
+            "tests/sdw_project_reverse_specs.test.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5",
+            "AC6",
+            "AC7",
+            "AC8",
+            "AC9"
+          ],
+          "acEvidence": {
+            "AC1": "tests/sdw_project_reverse_specs.test.cjs::AC1: only the constitution bundle is read; escaping links are not followed and related in-bundle links are",
+            "AC2": "tests/sdw_project_reverse_specs.test.cjs::AC2: non-empty output refuses without --force untouched; --force replaces the whole directory; originals and registry untouched",
+            "AC3": "tests/sdw_project_reverse_specs.test.cjs::AC3 inline mode: one spec per area in router order, architecture first only when present",
+            "AC4": "tests/sdw_project_reverse_specs.test.cjs::AC8 round trip: enriched bootstrap, originals removed, bundle alone regenerates authoring-valid specs without superseded wording",
+            "AC5": "tests/sdw_project_reverse_specs.test.cjs::AC8 round trip: enriched bootstrap, originals removed, bundle alone regenerates authoring-valid specs without superseded wording",
+            "AC6": "tests/sdw_project_reverse_specs.test.cjs::AC6: broken area link is reported, marked as a gap, and remaining areas still convert",
+            "AC7": "tests/sdw_project_reverse_specs.test.cjs::AC7: disabled constitution exits 0 writing nothing and no delivery hook invokes reverse-specs",
+            "AC8": "tests/sdw_project_reverse_specs.test.cjs::AC8 round trip: enriched bootstrap, originals removed, bundle alone regenerates authoring-valid specs without superseded wording",
+            "AC9": "tests/sdw_project_reverse_specs.test.cjs::AC9: sdw-spec scanners never mistake reverse-specs output for real specifications"
+          },
+          "summary": "Added the experimental bundle-only sdw-project reverse-specs subcommand (router plus in-constitution linked files in split or inline mode, generate-then-swap output fenced to {areasDir}/reverse-specs with refusal without --force, router-order numbering with architecture first, broken-link/missing-detail gaps marked in output, missing router failing non-zero, disabled no-op) plus sdw-project/router docs, regenerated site island, and a 9-test black-box suite covering AC1-AC9 including the 00134 round trip with originals removed.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-15T04:25:09.439Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 126921
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "sequence": 1,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [],
+          "hashes": {},
+          "head": "b8e935e44f1df8429d8809335f6fc3a96227e84d"
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "skipped",
+      "startedAt": null,
+      "completedAt": "2026-12-15T04:27:27.037Z",
+      "output": {
+        "reason": "turbo",
+        "mode": "turbo"
+      },
+      "artifact": null
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-15T04:27:27.420Z",
+      "completedAt": "2026-12-15T04:27:27.704Z",
+      "output": {
+        "deliveryCommit": "93fe2897a8a38f1f46030980c638f5fb38d691fc",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "skipped",
+      "startedAt": null,
+      "completedAt": "2026-12-15T04:27:27.705Z",
+      "output": {
+        "reason": "turbo",
+        "mode": "turbo"
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-15T04:34:17.014Z",
+      "completedAt": "2026-12-15T04:34:17.095Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00135-us-200-reverse-specs-from-constitution-only): implement 00135-us-200-reverse-specs-from-constitution-only",
+        "specSlug": "00135-us-200-reverse-specs-from-constitution-only",
+        "head": "feature/00135-us-200-reverse-specs-from-constitution-only",
+        "base": "master",
+        "baseCommit": "b8e935e44f1df8429d8809335f6fc3a96227e84d",
+        "deliveryCommit": "93fe2897a8a38f1f46030980c638f5fb38d691fc",
+        "score": null,
+        "mode": "turbo",
+        "turboDisclosure": "Turbo delivery: judge scoring (Step 5) and local code review (Step 7) were skipped by explicit user choice; review is delegated to CI. A Step 8 loop converging with zero review threads is not a passed review.",
+        "completedAt": "2026-12-15T04:27:27.709Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "224",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/224",
+          "head": "feature/00135-us-200-reverse-specs-from-constitution-only",
+          "base": "develop",
+          "reused": false,
+          "dryRun": false
+        },
+        "shipStatus": "delivered",
+        "pushedBranch": "feature/00135-us-200-reverse-specs-from-constitution-only",
+        "branchingSync": {
+          "status": "synced",
+          "reason": null,
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-15T04:34:15.665Z"
+        },
+        "merge": {
+          "requested": true,
+          "attempted": true,
+          "ok": true,
+          "reason": null,
+          "settled": true,
+          "result": {
+            "merged": true,
+            "dryRun": false,
+            "prNumber": 224,
+            "method": "merge",
+            "auto": true
+          },
+          "status": "merged",
+          "durationMs": 4683
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": true,
+          "rounds": 2,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 670,
+            "polls": 1
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        }
+      }
+    }
+  },
+  "errors": [],
+  "harnessReload": {
+    "previousSlug": "00134-us-200-feat-reconstructable-constitutio",
+    "changedFiles": [
+      "AGENTS.md",
+      "skills/sdw-project/SKILL.md",
+      "skills/sdw-project/references/constitution_format.md",
+      "skills/sdw-project/scripts/sdw_project.cjs"
+    ],
+    "atHead": "b8e935e44f1df8429d8809335f6fc3a96227e84d"
+  },
+  "pullRequest": {
+    "number": "224",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/224",
+    "head": "feature/00135-us-200-reverse-specs-from-constitution-only",
+    "base": "develop",
+    "reused": false,
+    "dryRun": false
+  },
+  "shipStatus": "delivered",
+  "merge": {
+    "requested": true,
+    "attempted": true,
+    "ok": true,
+    "reason": null,
+    "settled": true,
+    "result": {
+      "merged": true,
+      "dryRun": false,
+      "prNumber": 224,
+      "method": "merge",
+      "auto": true
+    },
+    "status": "merged",
+    "durationMs": 4683
+  },
+  "retro": {
+    "status": "passed",
+    "reportMd": ".sdw/state/00135-us-200-reverse-specs-from-constitution-only/run-1797307925130-00135-us-200-reverse-specs-fro/run-1797307925130-00135-us-200-reverse-specs-fro.retro.md",
+    "reportJson": ".sdw/state/00135-us-200-reverse-specs-from-constitution-only/run-1797307925130-00135-us-200-reverse-specs-fro/run-1797307925130-00135-us-200-reverse-specs-fro.retro.json",
+    "error": null,
+    "ranAt": "2026-12-15T04:34:17.104Z"
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": true,
+    "rounds": 2,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": {
+      "detected": true,
+      "waitedMs": 670,
+      "polls": 1
+    },
+    "issuesFixed": [],
+    "preemptions": 0,
+    "supersededChecks": []
+  },
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1797307925130-00135-us-200-reverse-specs-fro --root \"/home/jone/source/spec-driven-workflow\""
+}

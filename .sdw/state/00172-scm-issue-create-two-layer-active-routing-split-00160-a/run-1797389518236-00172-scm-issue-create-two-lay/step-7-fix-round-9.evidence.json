@@ -1,0 +1,30 @@
+{
+  "runId": "run-1797389518236-00172-scm-issue-create-two-lay",
+  "iteration": 9,
+  "modifiedFiles": [
+    "skills/sdw-spec/scripts/spec_creator.cjs",
+    "skills/sdw-router/scripts/sdw_router.cjs",
+    "tests/sdw_spec_dual_layer_workflows.test.cjs",
+    "tests/sdw_router_issue_default.test.cjs"
+  ],
+  "findingsFixed": [
+    "CR-001",
+    "CR-002",
+    "CR-003",
+    "CR-004"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --check skills/sdw-spec/scripts/spec_creator.cjs && node --check skills/sdw-router/scripts/sdw_router.cjs",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_router_issue_default.test.cjs tests/sdw_spec_dual_layer_areas.test.cjs tests/sdw_spec_dual_layer_workflows.test.cjs tests/sdw_spec_issue_roundtrip.test.cjs tests/sdw_scm_provider.test.cjs tests/sdw_spec_bugfix_type_and_router_intent.test.cjs",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_router_issue_default.test.cjs",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_spec_dual_layer_areas.test.cjs",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_spec_dual_layer_workflows.test.cjs",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_spec_issue_roundtrip.test.cjs",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_scm_provider.test.cjs",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_spec_bugfix_type_and_router_intent.test.cjs"
+    ]
+  },
+  "summary": "CR-001 recovery now adopts only exact title+body matches (query returns bodies, GitHub --json includes body), keeps pending outcome-unknown on title-only body mismatch, preserves scoped absence proof only for zero title candidates, and flags recovered items created:false/reused:true; CR-002 separator-less directives preserve the noun-phrase subject across relative requirement clauses (The login spec shall lock accounts.); CR-003 titles strip leading separators and relative clauses and fall back to the directive noun phrase; CR-004 aux-led inversion drops noun-subject questions without '?' while declarative subject+aux shapes stay unchanged. Post-fix re-audit re-checked recoverRemoteIssueByTitle callers (pending retry and no-id creation recovery), finalizeRecordedRemoteIssue/readRecordedRemoteIssue record writers/readers, createRemoteIssue return-flag consumers in sdw_router createScmIssueViaSpecCli and applyActiveScmAuthoringDefault, stripAuthoringDirective and AUTHORING_NOSEP_RE consumers in remoteIssueInputFromPrompt, titleFromAuthoringPrompt consumer in applyActiveScmAuthoringDefault, and isInterrogativeClause consumers and wh-inversion branch. Shapes considered were title-only body mismatch with newer human issue and closed pre-existing issue, exact title+body recovered closed issue, unscoped/scoped empty search, separator-less directives with relative that/which and modifiers, prior for-login relative shape, colon/dash titles, leading and trailing relative-clause titles, multi-line titles, aux-led questions with pronoun and noun-phrase subjects without '?', '?'-terminated and wh-inverted questions, and declarative subject+aux clauses; CR-005 info-level search lag is left unchanged per the conservative pending-on-title-candidate behavior and zero-title-candidate scoped absence rule, and .sdw/config.json/ado.cjs were not touched."
+}

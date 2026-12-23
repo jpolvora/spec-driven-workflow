@@ -1,0 +1,87 @@
+{
+  "taskId": "task-2-impl",
+  "status": "success",
+  "acIds": ["AC4", "AC5", "AC6"],
+  "filesChanged": [
+    "docs/index.html",
+    "skills/sdw-fixer/SKILL.md",
+    "skills/sdw-fixer/references/fixer_protocol.md",
+    "skills/sdw-fixer/scripts/sdw_fixer.cjs",
+    "skills/sdw-memory/SKILL.md",
+    "skills/sdw-memory/references/memory_protocol.md",
+    "skills/sdw-memory/scripts/sdw_memory.cjs",
+    "skills/sdw-run/references/orchestrator_protocol.md",
+    "skills/sdw-run/scripts/implementation_runner.cjs",
+    "skills/sdw-run/scripts/review_evaluator.cjs",
+    "skills/sdw-run/scripts/sdw_run.cjs"
+  ],
+  "tests": [
+    {
+      "name": "TDD red baseline (focused history workflows file before implementation)",
+      "status": "failed",
+      "command": "node --test tests/sdw_memory_history_workflows.test.cjs",
+      "result": "exit 1: 13 tests, 0 pass, 13 fail (expected red)"
+    },
+    {
+      "name": "AC4 history backend focused tests",
+      "status": "passed",
+      "command": "node --test --test-name-pattern=\"AC4\" tests/sdw_memory_history_workflows.test.cjs",
+      "result": "exit 0: 8 tests, 8 pass, 0 fail"
+    },
+    {
+      "name": "AC5 dispatch Project context focused tests",
+      "status": "passed",
+      "command": "node --test --test-name-pattern=\"AC5\" tests/sdw_memory_history_workflows.test.cjs",
+      "result": "exit 0: 2 tests, 2 pass, 0 fail"
+    },
+    {
+      "name": "AC6 fixer sourcesConsulted focused tests",
+      "status": "passed",
+      "command": "node --test --test-name-pattern=\"AC6\" tests/sdw_memory_history_workflows.test.cjs",
+      "result": "exit 0: 3 tests, 3 pass, 0 fail"
+    },
+    {
+      "name": "Focused history workflows file (all assigned ACs)",
+      "status": "passed",
+      "command": "node --test tests/sdw_memory_history_workflows.test.cjs",
+      "result": "exit 0: 13 tests, 13 pass, 0 fail"
+    },
+    {
+      "name": "Related regression batch (memory, constitution, fixer, prompt templates, worker environment)",
+      "status": "passed",
+      "command": "node --test tests/sdw_memory.test.cjs tests/sdw_memory_constitution_query.test.cjs tests/sdw_memory_history_workflows.test.cjs tests/sdw_fixer.test.cjs tests/sdw_run_prompt_templates.test.cjs tests/sdw_worker_environment.test.cjs",
+      "result": "exit 0: 70 tests, 70 pass, 0 fail (includes prompt hash pins)"
+    },
+    {
+      "name": "Related regression batch (sandbox, fresh-context review, review loop, fixer briefs, site)",
+      "status": "passed",
+      "command": "node --test tests/sdw_sandbox.test.cjs tests/sdw_fresh_context_code_review.test.cjs tests/sdw_review_loop_same_class_sweep.test.cjs tests/sdw_fixer_brief_evidence_schema.test.cjs tests/sdw_fixer_reaudit_retro_hints.test.cjs tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs",
+      "result": "exit 0: 196 tests, 195 pass, 0 fail, 1 skipped (manual post-deploy AC14)"
+    },
+    {
+      "name": "Skill doctors (sdw-rules, sdw-memory, sdw-fixer)",
+      "status": "passed",
+      "command": "node skills/sdw-rules/scripts/sdw_rules.cjs doctor; node skills/sdw-memory/scripts/sdw_memory.cjs doctor --json; node skills/sdw-fixer/scripts/sdw_fixer.cjs doctor --json",
+      "result": "exit 0: sdw-rules doctor passed (15 skills, 0 violations); sdw-memory doctor passed; sdw-fixer doctor passed"
+    },
+    {
+      "name": "Repo corpus repeat-query differential (history ranking determinism)",
+      "status": "passed",
+      "command": "SDW_MEMORY_NO_MEMO=1 node -e \"<queryMemory backend=history twice for spec slug, touched file, and task id on repo root; compare JSON>\"",
+      "result": "exit 0: 3 queries x 5 hints, repeatIdentical=true for all (differential diff count 0); exact slug paths rank first after cap prioritization fix"
+    },
+    {
+      "name": "Memo vault consult",
+      "status": "skipped",
+      "command": "memo bootstrap/search (not run)",
+      "result": "skipped by design: assigned tests pin SDW_MEMORY_NO_MEMO=1 and production code paths under test never require the vault; memo CLI availability confirmed via sdw-memory doctor (memo: available)"
+    },
+    {
+      "name": "Full test suite (npm test)",
+      "status": "passed",
+      "command": "npm test",
+      "result": "exit 0: 1588 tests, 1587 pass, 0 fail, 1 skipped (manual post-deploy AC14), duration 135836ms"
+    }
+  ],
+  "summary": "Added a read-only `history` backend to sdw-memory (placed after constitution in consult/query merge): scans .sdw/state artifacts (task prompts/evidence, step-7 fix rounds, run state, legacy plain-text notes), returns redacted <=1000-char snippets with source=history plus specSlug/taskId/runId/path/file/provenance and filesChanged, dedupes identical content by SHA-256 preferring structured artifacts, ranks deterministically (score desc, path asc, structured bonus), caps scanned files at 600 prioritizing exact-path then keyword-count matches, and degrades disabled/missing state to exactly `history:consult-skipped` with empty hints; wired AC5 by having sdw-run build a bounded (4000-char, prioritized constitution-first then history-prompt-first) `## Project context (sdw-memory)` section through consultMemory and pass it explicitly to renderTaskPrompt/buildFixerPrompt from dispatchNextTask, command-mode dispatch, and cmdReviewSubmit (builders render it only when passed, and the helper returns '' with no hints, preserving prompt hash pins); wired AC6 by having sdw-fixer also consult constitution/history per finding file+rule and record `constitution:<n> hints`/`history:<n> hints` or the exact consult-skipped entries in sourcesConsulted (plus constitutionHints/historyHints detail fields, cached per rule+file); updated memory/orchestrator/fixer protocol references and sdw-memory/sdw-fixer SKILL.md and regenerated the docs island via node scripts/build-site.cjs. Invariants considered: consultMemory consumers (queryMemory merge order and explicit-backend semantics preserved, existing sources strings unchanged apart from the additive history entry, queryTraps restricted to traps/files/vault backends to preserve its shape and avoid history scans, fixer cache now per rule+file, Step 5 judge remains a non-consumer with no memory context added), prompt hash pins (no projectContext on direct builder calls, empty section omitted), deterministic ordering and identical-content dedup, secret redaction before snippet extraction, and legacy plain-text records without structured markers. Sibling writers checked: sdw-run producers of .sdw/state (dispatch prompts, task and fix-round evidence, run state JSON, reviewer/fixer prompt paths) via grep for renderTaskPrompt/buildFixerPrompt/dispatchNextTask/cmdReviewSubmit and sdw-memory backendsEnabled/consultMemory/queryMemory callers across skills/, sdw-fixer report writer (history stays read-only), and constitution producers (owned by sdw-project, read-only here). Differential/corpus check: repeated history queries (spec slug, touched file, task id) over the repo .sdw/state corpus returned byte-identical results, differential diff count 0."
+}

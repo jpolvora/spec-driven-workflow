@@ -1,0 +1,44 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": [
+    "AC1",
+    "AC2"
+  ],
+  "filesChanged": [
+    "skills/sdw-run/scripts/dag_planner.cjs"
+  ],
+  "tests": [
+    {
+      "name": "baseline sdw_00162_dag_max_units (pre-implementation TDD red)",
+      "status": "failed",
+      "command": "node --test tests/sdw_00162_dag_max_units.test.cjs",
+      "result": "exit 1: 7 tests, 4 pass (3 AC1 + sdw_run config-forwarding source test), 3 fail (AC2 planner cases)"
+    },
+    {
+      "name": "syntax check dag_planner.cjs",
+      "status": "passed",
+      "command": "node --check skills/sdw-run/scripts/dag_planner.cjs",
+      "result": "exit 0"
+    },
+    {
+      "name": "sdw_00162_dag_max_units AC1/AC2 targeted suite",
+      "status": "passed",
+      "command": "node --test tests/sdw_00162_dag_max_units.test.cjs",
+      "result": "exit 0: 7 tests, 7 pass, 0 fail (was 4 pass / 3 fail at baseline)"
+    },
+    {
+      "name": "adjacent DAG planner regression suites",
+      "status": "passed",
+      "command": "node --test tests/sdw_dag_workflows.test.cjs tests/sdw_dag_micro.test.cjs tests/sdw_dag_target_files.test.cjs tests/sdw_dag_spec_named_target_files.test.cjs",
+      "result": "exit 0: 53 tests, 53 pass, 0 fail"
+    },
+    {
+      "name": "differential corpus: absent dag vs explicit dag defaults over in-repo specs",
+      "status": "passed",
+      "command": "node -e differential script comparing generateDagPlan(spec, {}) vs generateDagPlan(spec, {config:{dag:{maxUnits:5,maxAcsPerUnit:5,maxFilesPerUnit:3}}}) for every .sdw/specs/*.md",
+      "result": "exit 0: specs=164 refused=13 diffs=0"
+    }
+  ],
+  "summary": "Added DEFAULT_DAG_THRESHOLDS (5/5/3) and resolveDagThresholds(opts) to dag_planner.cjs (scalar option > opts.dag > opts.config.dag, per-key positive-integer fallback to defaults), threaded maxUnits/maxAcsPerUnit/maxFilesPerUnit through generateDagPlan complex decomposition, the cap-exceeded refusal (error text, declaration, recorded cap), and AC/file chunking; classifier boundaries and the max(3,...) floor unchanged. Invariants considered: absent dag resolves exactly to today's 5/5/3 with byte-identical default plans (differential diff count 0 over 164 specs); a partial dag object never erases sibling defaults; non-positive-integer values fall back to defaults in the planner instead of throwing (config validation is a later task); splitProposal shape unchanged. Sibling writers/producers checked: sdw_run.cjs Step 3 call sites and dag preview already forward the resolved config object into generateDagPlan (verified by the AC2 source test, no edit needed), and refuseDagPlan renders plan.error so the configured cap reaches run output; no other writer of the cap exists in production code."
+}

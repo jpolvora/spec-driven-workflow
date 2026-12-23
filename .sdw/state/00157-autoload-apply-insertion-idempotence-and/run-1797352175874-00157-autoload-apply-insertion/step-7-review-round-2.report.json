@@ -1,0 +1,34 @@
+{
+  "passed": false,
+  "blockingCount": 2,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "markdown-h1-anchor-fence-and-frontmatter-misparse",
+      "file": "skills/sdw-config/scripts/sdw_config.cjs",
+      "line": 1998,
+      "evidence": "findFirstH1Line still misparses valid CommonMark shapes, so the block is inserted inside a fenced code block or YAML frontmatter. Exact repro A (fence length): write AGENTS.md = \"````md\\n```\\n# not heading\\n````\\n\\n# Real Title\\nBody\\n\", run `node skills/sdw-config/scripts/sdw_config.cjs autoload-apply --file AGENTS.md --root <fixture>`; line 2 \"```\" closes the 4-backtick fence even though CommonMark requires the closing fence to be at least as long as the opener, so \"# not heading\" is returned as the H1 and the block is inserted after it, inside the fenced code block. Exact repro B (BOM frontmatter): write AGENTS.md = \"\\uFEFF---\\n# config comment\\ntitle: x\\n---\\n# Real Title\\nBody\\n\", run apply; line 1991 compares the BOM-prefixed first line to '---' and misses the frontmatter, so \"# config comment\" is returned as the H1 and the block is inserted into the YAML frontmatter. Exact repro C (thematic break): AGENTS.md = \"---\\n\\n# Real Title\\nBody\\n\"; frontmatter state never closes, findFirstH1Line returns -1, and the block is inserted at top instead of after \"# Real Title\". Round-1 repros (plain fence, plain frontmatter, 2-space indented H1) are inverted correctly, as are tilde fences and 4-space-indented non-headings, but these residual shapes remain in the same parser.",
+      "suggestedFix": "-    const fence = line.match(/^ {0,3}(`{3,}|~{3,})/);\n-    if (fence) {\n-      if (!inFence) { inFence = true; fenceChar = fence[1][0]; }\n-      else if (fence[1][0] === fenceChar) inFence = false;\n-      continue;\n-    }\n+    const fence = line.match(/^ {0,3}(`{3,}|~{3,})/);\n+    if (fence) {\n+      if (!inFence) { inFence = true; fenceChar = fence[1][0]; fenceLen = fence[1].length; }\n+      else if (fence[1][0] === fenceChar && fence[1].length >= fenceLen) inFence = false;\n+      continue;\n+    }\n and strip a leading BOM before the frontmatter check (`lines[0].replace(/^\\uFEFF/, '')`) while only entering frontmatter mode when a closing `---`/`...` delimiter exists later in the file.",
+      "otherLocations": [
+        "skills/sdw-config/scripts/sdw_config.cjs:1991",
+        "skills/sdw-config/scripts/sdw_config.cjs:2001"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "symlink-path-escape-dangling-target",
+      "file": "skills/sdw-config/scripts/sdw_config.cjs",
+      "line": 107,
+      "evidence": "A dangling symlink target inside --root that points to a non-existent path outside root bypasses both isPathInside and isRealPathInside, and cmdAutoloadApply writes through it outside root. Root cause: fs.existsSync(probe) follows the symlink and returns false for a dangling link, so the probe loop walks up to the root, path.relative(probe, childPath) re-appends 'AGENTS.md', and resolved lands inside parentReal. cmdAutoloadApply then also treats the target as absent (fs.existsSync false) and writeFileSync follows the dangling link, creating the outside file. Exact repro: create fixture root with .agents/skills/{sdw-router,sdw-rules}/SKILL.md; create symlink root/AGENTS.md -> /tmp/<outside>/new.md where /tmp/<outside>/new.md does not exist; run `node skills/sdw-config/scripts/sdw_config.cjs autoload-apply --file AGENTS.md --root <root>`; exits 0 and creates /tmp/<outside>/new.md with content \"# Project\\n\\n<!-- sdw-autoload:start -->\\n@<root>/.agents/skills/sdw-router/SKILL.md\\n<!-- sdw-autoload:end -->\\n\". Verified working refusals: symlinked parent dir to outside (exit 1), missing nested target under symlinked parent (exit 1), existing symlinked target file to outside (exit 1, outside untouched), chained symlink parent (exit 1), and symlink target inside root allowed. Only the dangling-target shape escapes.",
+      "suggestedFix": "Detect symlinks without following them during the ancestor/target checks, e.g. replace `!fs.existsSync(probe)` with an lstat-based existence check, and resolve symlink readlink targets relative to path.dirname before the containment check (looping/bounding link resolution). For the target itself, if `fs.lstatSync(targetAbs).isSymbolicLink()` resolve its target even when missing and refuse when the resolved target is outside parentReal (or when realpathSync throws ENOENT), rather than falling into the create branch.",
+      "otherLocations": [
+        "skills/sdw-config/scripts/sdw_config.cjs:103",
+        "skills/sdw-config/scripts/sdw_config.cjs:2025",
+        "skills/sdw-config/scripts/sdw_config.cjs:2046"
+      ],
+      "severity": "warning"
+    }
+  ],
+  "summary": "Round-2 fix 2eff6cb inverts all three round-1 repros (fence/frontmatter H1 skip, indented H1 anchor, CRLF preservation in both clean-insert and paired-marker-update paths, symlinked parent/target refusal) and the full suite passes (53/53), spec validation PASS, sdw-rules doctor PASS, site tests 48 pass/1 skipped. Genuine cases verified: paired marker update CRLF byte-identical on rerun, minimal nested creation under root, indented genuine marker block update, 4-space-indented non-heading skipped. Two residual blocking findings remain: fence-length and BOM/unclosed-frontmatter misparsing in findFirstH1Line (inserts block inside fenced code or YAML frontmatter), and dangling symlink target escaping --root with a write outside root in isRealPathInside/cmdAutoloadApply."
+}

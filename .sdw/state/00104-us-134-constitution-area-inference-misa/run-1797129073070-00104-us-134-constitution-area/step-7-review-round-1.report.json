@@ -1,0 +1,42 @@
+{
+  "passed": false,
+  "blockingCount": 1,
+  "errorCount": 0,
+  "warningCount": 1,
+  "suggestionCount": 1,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "over-narrow-leading-token-window-drops-legitimate-domain-words",
+      "file": "skills/sdw-project/scripts/sdw_project.cjs",
+      "line": 250,
+      "evidence": "leadingDomainTokens truncates the leading phrase to three tokens (`return leading.slice(0, 3);`), and the slug cleanup only removes a 5-digit prefix, so the `us-<n>` filler that every specification slug carries burns two of the three slots (`00105-us-135-...` -> ['us','135',...]). A family word that sits after the third token of an otherwise clean leading phrase is therefore dropped and the spec falls back to `general`, which is the same class of misassignment this spec exists to fix. Measured against this repository's 90 real specifications with the pre-00104 inference as baseline, 5 specs change area and 4 of them lose a correct family area: 00031-sdw-delivery-records-retro-learning-lifecycle (sdw-retro -> general; title token 4 is 'retrospective'), 00051-issue-linkage-imported-scm-issues-close- (scm -> general; 'scm' is token 4 of the title), 00080-us-97-always-carry-the-scm-closing-refe (scm -> general; slug tokens after 00080 are ['us','97','always'], title tokens are ['always','carry','the','scm']), 00092-sdw-static-site-github-pages (scm -> general; 'github' is token 5 of the title). Existing folded specs keep their area through ledger precedence (skills/sdw-project/scripts/sdw_project.cjs:675 and :662), so the regression hits newly folded specs and any `bootstrap --force` rebuild. Removing the three-token cap and skipping generic numeric/'us' slug segments leaves all 90 specs at their pre-00104 area while still fixing the three reported cases: 00007 '... with credentials kept worker-local' -> general, 00008 '... with hybrid packaging for local install' -> general, 00009 'Secretary ... for new hires' -> general, and the leading-keyword positives 00015 -> sdw-security-checks, 00016 -> packaging are unchanged.",
+      "suggestedFix": " skills/sdw-project/scripts/sdw_project.cjs\n-  if (dropNumericPrefix && tokens.length > 0 && /^\\d{5}$/.test(tokens[0])) tokens.shift();\n+  if (dropNumericPrefix) {\n+    while (tokens.length && (/^\\d+$/.test(tokens[0]) || tokens[0] === 'us')) tokens.shift();\n+  }\n   const starterIndex = tokens.findIndex((token, index) => index > 0 && INCIDENTAL_CLAUSE_STARTERS.has(token));\n   const leading = starterIndex === -1 ? tokens : tokens.slice(0, starterIndex);\n-  return leading.slice(0, 3);\n+  return leading;\n\n skills/sdw-project/references/constitution_format.md\n-5. **Keyword family**: ordered word families over the leading slug/title domain phrase (first three tokens, stopping at a trailing clause introduced by `with`/`for`/`and`/`while`/`via`/`using`), ...\n+5. **Keyword family**: ordered word families over the leading slug/title domain phrase (stopping at a trailing clause introduced by `with`/`for`/`and`/`while`/`via`/`using`/`when`), ...\n\n skills/sdw-project/SKILL.md\n-... then ordered keyword families over leading exact slug/title tokens (incidental trailing-clause or in-token substrings do not count), then `general` ...\n+... then ordered keyword families over the exact tokens of the leading slug/title phrase (incidental trailing-clause or in-token substrings do not count), then `general` ...\n\nIf the three-token window is kept instead, the slug cleanup must still drop `us` and all numeric segments, and tests must pin the affected position-4 cases below.",
+      "otherLocations": [
+        "skills/sdw-project/scripts/sdw_project.cjs:247",
+        "skills/sdw-project/references/constitution_format.md:73",
+        "skills/sdw-project/SKILL.md:62",
+        ".sdw/specs/00031-sdw-delivery-records-retro-learning-lifecycle.md:4",
+        ".sdw/specs/00051-issue-linkage-imported-scm-issues-close-.md:4",
+        ".sdw/specs/00080-us-97-always-carry-the-scm-closing-refe.md:4",
+        ".sdw/specs/00092-sdw-static-site-github-pages.md:4"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "negative-only-test-assertions-leave-regression-unpinned",
+      "file": "tests/sdw_project_constitution_area_inference.test.cjs",
+      "line": 141,
+      "evidence": "The three misassignment cases assert only `assert.notEqual(area, '<wrong family area>')` (tests/sdw_project_constitution_area_inference.test.cjs:141, :158, :175), so any other area, including `general`, satisfies them; the value the fix actually produces for those titles is never pinned, and the specification's Expected outcome ('so provisioning/MVP specs land in worker/product areas', .sdw/specs/00104-us-134-constitution-area-inference-misa.md:25) is never asserted. No case places a family word after the third token of the slug or title, so the CR-001 regression is invisible to this suite: an implementation that always returns `general` passes all 8 tests except the five `assert.equal` positives at :186-:228.",
+      "suggestedFix": "+test('AC1 (00104): a family word later in the leading phrase still assigns its family area', (t) => {\n+  const { rows, areas } = bootstrapAreas(t, 'scm-late-token', [\n+    specFor('00080', 'us-97-always-carry-the-scm-closing-refe', 'Always carry the SCM closing reference for specs imported from a provider')\n+  ]);\n+  assert.equal(areas.get(rows[0].slug), 'scm');\n+});\n+\n // in the existing provisioning/MVP cases, pin the chosen contract explicitly:\n-  assert.notEqual(area, 'sdw-security-checks', '...');\n+  assert.equal(area, 'general', 'no family word in the leading phrase, so the documented fallback applies');",
+      "otherLocations": [
+        "tests/sdw_project_constitution_area_inference.test.cjs:158",
+        "tests/sdw_project_constitution_area_inference.test.cjs:175",
+        ".sdw/specs/00104-us-134-constitution-area-inference-misa.md:25"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "One blocking finding. The area-inference change is directionally correct and the reported misassignments (worker provisioning with trailing credentials, MVP with trailing packaging/install words, 'secretary' matching 'secret') are fixed, with subsystem/Notes/sdw-* precedence preserved and 8 new black-box CLI tests passing. However the new three-token leading-phrase window, combined with slugs that keep the 'us-<n>' filler after the numeric prefix is dropped, discards legitimate domain words: 4 of this repository's 90 specifications regress from a correct family area (sdw-retro, scm, scm, scm) to 'general'. Dropping the token cap and skipping numeric/'us' slugs keeps all 90 specs unchanged while preserving the fix. The new tests assert only the negative outcome, so this regression is untested; adding a position-4 family-word case and asserting the chosen fallback closes that gap. Verified read-only: `node --test tests/sdw_project_constitution_area_inference.test.cjs` (8/8 pass), `node --test tests/sdw_project_constitution_core.test.cjs tests/sdw_project_constitution_workflows.test.cjs` (66/66 pass), plus an old-vs-new inference comparison over .sdw/specs."
+}

@@ -1,0 +1,36 @@
+{
+  "score": 10,
+  "verdicts": [
+    {
+      "id": "AC1",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/sdw_run.cjs:5558-5583,5432-5508,5611 (evidence runId/iteration/findingsFixed subset rejection before scope validation; runReviewFixVerification executes configured verification, prints captured stdout/stderr naming failing tests, returns refusal with round left at awaiting_review_fix)"
+    },
+    {
+      "id": "AC2",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/sdw_run.cjs:5423-5456,5466-5488 (isReviewFixSharedDeltaFile widens skills/**, .agents/skills/**, templates, docs/** and scripts/build-site.cjs to full testCommand; narrow deltas use affected selection, fail-closed on empty/error)"
+    },
+    {
+      "id": "AC3",
+      "verdict": "verified",
+      "evidence": "skills/sdw-rules/scripts/sdw_rules.cjs:146-157 (cmdDoctor scans skills/*/SKILL.md with /\\b(AGENTS|README|GLOSSARY|FEATURES)\\.md\\b/gi and pushes one harness_document_reference violation per match naming skills/<skill>/SKILL.md and 1-based line; doctor exits 0 on current tree)"
+    },
+    {
+      "id": "AC4",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/templates/fixer-instructions.md:6-10 and skills/sdw-run/templates/fixer-evidence-schema.md:11-15, both rendered by buildFixerPrompt (skills/sdw-run/scripts/review_evaluator.cjs:548-560); rendered-prompt diff vs base 4bb0465 is only these 6 added lines per template and golden hash pin updated in tests/sdw_run_prompt_templates.test.cjs:114"
+    },
+    {
+      "id": "AC5",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/sdw_run.cjs:5615-5655 (uses existing reviewEvaluator.formatFixCommitMessage, captures stageAndCommitOnly result, refuses when committed is false, verifies git show --name-only intersection with listed modifiedFiles before advancing codeReviewState.round)"
+    }
+  ],
+  "qualitativeFindings": {
+    "quality": "Implementation is correct and well-guarded: binding checks precede scope validation, verification failure leaves Step 7 retryable and the tree untouched, round advancement requires a real commit containing a listed file, and round fallback uses round || 1 consistently. Minor non-AC gap: the fixer evidence schema example in render (review_evaluator.cjs:551-560) still shows only modifiedFiles/findingsFixed/verification/summary and does not list the newly required evidence.runId and evidence.iteration fields, so a fixer following the schema literally would need the brief header context to satisfy the binding gate.",
+    "simplicity": "Reasonable scope enclosure: one doctor regex block, one isReviewFixSharedDeltaFile predicate, one runReviewFixVerification helper; reuses existing resolveVerificationTestScope, recordedVerificationOf, testSelection.selectAffectedTests, validateFixScope, formatFixCommitMessage, and stageAndCommitOnly without changing their contracts. No new dependencies or speculative abstractions.",
+    "performance": "No meaningful overhead: doctor adds one linear regex scan per SKILL.md; fix-finish adds one configured verification command per commit attempt and one git show call after a commit; shared-delta deltas correctly choose the full command without extra selection work."
+  },
+  "notes": "All 5 ACs verified with strict criticity. Independently ran on Node 22.23.5 with NODE_TEST_CONTEXT unset: focused suites (sdw_rules, sdw_review_fix_fence_regression_tests, sdw_fixer_brief_evidence_schema, sdw_run_prompt_templates, sdw_site, sdw_site_interactions) and full npm test (1931 tests, 1930 pass, 1 skipped, 0 fail); sdw-rules doctor exits 0 (15 skills, 0 violations); spec authoring validation exits 0. Checkpoint b1720f9 golden-hash reconciliation independently confirmed: base rendered prompt hash f7a4b13f... matches prior pin, HEAD hash 96878a75... matches new pin, and rendered-prompt diff vs 4bb0465 adds only the 6 AC4 lines per template. Diff is not truncated in the uncapped source and all 5 criteria were judged directly."
+}

@@ -1,0 +1,46 @@
+{
+  "score": 10,
+  "verdicts": [
+    {
+      "id": "AC1",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:14 (ADAPTER_REGISTRY with aliases agy/deepseek-harness/claude/cursor-sdk-engine/cursor-cli/grok/opencode2/meta-muse/unknown), :35-40 (resolveCanonicalAdapter), :236-243 (formatDispatch canonicalises and warns + falls back to generic); alias->canonical mapping independently exercised for all 17 names at tests/sdw_harness_adapters.test.cjs:925, unregistered name fallback with warning at :984"
+    },
+    {
+      "id": "AC2",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:63-129 (per-adapter env-prefix gathering plus per-adapter fs markers, CURSOR_SDK_ excluded from cursor); per-adapter env-only marker cases at tests/sdw_harness_adapters.test.cjs:996 and fs-only marker cases at :1027"
+    },
+    {
+      "id": "AC3",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:14-23 (registry order = precedence) and :145-158 (diagnoseHarness returns winner + every match with markers, in order); documented order at skills/sdw-run/references/orchestrator_protocol.md:341; suffix-of-precedence collision matrix tests/sdw_harness_adapters.test.cjs:1104, full-collision naming at :1133, cursor-over-opencode at :1159, CURSOR_SDK_ attribution at :1177"
+    },
+    {
+      "id": "AC4",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:147 (adapter 'generic', matches [] when none) and :117-129 (inspectedHarnessMarkers lists ANTIGRAVITY_*/AGY_*, DSH_*, CLAUDE_*, CURSOR_SDK_*, CURSOR_*, GROK_*, OPENCODE_*, MUSE_* and fs markers); unmatched and near-miss diagnostics at tests/sdw_harness_adapters.test.cjs:1237 and :1270"
+    },
+    {
+      "id": "AC5",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:145-158 (diagnoseHarness with options.taskContext emits adapter, marker (null when generic), and dispatch envelope from formatDispatch); exact antigravity command, generic null-marker dispatch, and all-adapter parity tests at tests/sdw_harness_adapters.test.cjs:1315, :1337, :1356"
+    },
+    {
+      "id": "AC6",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:29-33 (VALID_ADAPTERS derived from registry); skills/sdw-config/scripts/sdw_config.cjs:21-37 (enum sourced from the registry with a standalone fallback that lists the same ids/aliases), :925 (DEFAULT_SCHEMA enum = [...HARNESS_ADAPTERS]), :1238 (validator uses the same list); both schema copies match registry and are byte-identical (.sdw/config.schema.json, skills/sdw-config/references/config.schema.json); registry-driven enum/no-duplicate/validator tests at tests/sdw_harness_adapters.test.cjs:1411, :1434, :1450, :1464"
+    },
+    {
+      "id": "AC7",
+      "verdict": "verified",
+      "evidence": "Independently executed on Node v22.23.5: `node skills/sdw-rules/scripts/sdw_rules.cjs doctor` exit 0, \"15 skills verified with 0 violations\"; `npm test` (NODE_TEST_CONTEXT unset) 1463 pass / 0 fail / 1 skip (pre-existing root-only permission test in tests/sdw_evals.test.cjs:391). Gate wiring pinned at tests/sdw_harness_adapters.test.cjs:1508 and :1524"
+    }
+  ],
+  "qualitativeFindings": {
+    "quality": "Implementation is correct and coherent: one declarative registry (canonical id, aliases, env prefixes) now drives VALID_ADAPTERS, alias resolution, detection, precedence and the config enum, so detection and diagnostics cannot diverge. Failure paths are present (unrecognized name warns and emits the exact generic envelope; unregistered config value produces one descriptive error; near-miss DSH prefix stays generic). Two maintainability risks: (1) special markers (dsh DSH_USER_AGENT_SUFFIX/DSH_HOME, muse XDG path, antigravity gemini path) are hand-written twice, in collectHarnessMatches and inspectedHarnessMarkers, so a future marker added to one would leave AC4 diagnostics under-reporting; moving them into the registry (e.g. envMarkers/fsMarkers fields) would remove the drift. (2) sdw_config keeps an 18-value literal fallback list for standalone installs; it is justified and currently identical, but it is a second list that tests do not force to track future registry edits when sdw-run is absent. Legacy 00091 assertions were intentionally superseded (dsh env-only premise, cursor-over-opencode order) with comments; the replacement AC3 tests cover the new behavior, though the stale test title 'existing detection precedence unchanged' should be retitled.",
+    "simplicity": "Mostly YAGNI-compliant: no new CLI or config surface, registry is a plain table, and diagnoseHarness reuses detectHarness/formatDispatch instead of a parallel path. diagnoseHarness currently has no production caller (only detectHarness and tests), so it is a diagnostics API introduced ahead of a consumer; acceptable for AC4/AC5 but it is surface that nothing but tests exercises. The duplicated marker declarations noted above are the main avoidable redundancy.",
+    "performance": "Negligible overhead: detection is O(adapters x env keys) with at most a handful of fs.existsSync probes (3 homedir probes, plus DSH_HOME/XDG probes) per detect/diagnose call; inspectedHarnessMarkers rebuilds a small array per call. No hot loops or repeated expensive work introduced; earlier-returning detection became a full ordered scan, which is still trivial in size and is what makes multi-match diagnostics possible."
+  },
+  "notes": "Judge prompt was supplied at a run directory name that does not exist (…-add-agy-d); the actual run directory is …/run-1797239248247-00133-us-201-harness-auto-dete, where this verdict is written. Provided diff verified byte-identical to `git diff 16e7403..HEAD` on feature/00133-us-201-harness-auto-detection-add-agy-d, so the full diff was judged (no truncation). AC7 was verified by execution, not by transcript."
+}

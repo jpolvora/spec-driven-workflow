@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "gate": "test",
+  "status": "passed",
+  "runId": "run-1797614276089-00191-us-307-fix-sdw-run-comma",
+  "specSlug": "00191-us-307-fix-sdw-run-command-mode-prompt",
+  "treeHash": "0d7c4d0c17543a5ba1446de45f9a0da74338ee3d93646977800ef9af33b66f4b",
+  "head": "79e98a84a4056d1cab91cbacaece2a6b32f4dc5a",
+  "generatedAt": "2026-12-18T17:30:40.639Z",
+  "evidence": {
+    "scope": "affected",
+    "fallbackReason": null,
+    "selected": [
+      {
+        "file": "tests/my_test.test.cjs",
+        "reason": "direct-import: skills/sdw-run/scripts/implementation_runner.cjs"
+      },
+      {
+        "file": "tests/sdw_00161_parallel_dag_finish.test.cjs",
+        "reason": "direct-import: skills/sdw-run/scripts/implementation_runner.cjs"
+      },
+      {
+        "file": "tests/sdw_00161_parallel_dag_resume.test.cjs",
+        "reason": "direct-import: skills/sdw-run/scripts/implementation_runner.cjs"
+      },
+      {
+        "file": "tests/sdw_00161_parallel_dag_worktree_cleanup.test.cjs",
+        "reason": "direct-import: skills/sdw-run/scripts/implementation_runner.cjs"
+      },
+      {
+        "file": "tests/sdw_00168_preflight_staleness.test.cjs",
+        "reason": "direct-import: skills/sdw-run/scripts/implementation_runner.cjs"
+      },
+      {
+        "file": "tests/sdw_00169_task_write_set.test.cjs",
+        "reason": "direct-import: skills/sdw-run/scripts/implementation_runner.cjs"
+      },
+      {
+        "file": "tests/sdw_effort_variants.test.cjs",
+        "reason": "direct-import: skills/sdw-run/scripts/implementation_runner.cjs"
+      },
+      {
+        "file": "tests/sdw_enable_testing_features.test.cjs",
+        "reason": "direct-import: skills/sdw-run/scripts/implementation_runner.cjs"
+      },
+      {
+        "file": "tests/sdw_invariants_brief_quality.test.cjs",
+        "reason": "direct-import: skills/sdw-run/scripts/implementation_runner.cjs"
+      },
+      {
+        "file": "tests/sdw_run_evidence_schema.test.cjs",
+        "reason": "direct-import: skills/sdw-run/scripts/implementation_runner.cjs"
+      },
+      {
+        "file": "tests/sdw_run_implementation.test.cjs",
+        "reason": "changed-test-file"
+      },
+      {
+        "file": "tests/sdw_run_no_change_finish.test.cjs",
+        "reason": "direct-import: skills/sdw-run/scripts/implementation_runner.cjs"
+      },
+      {
+        "file": "tests/sdw_run_prompt_templates.test.cjs",
+        "reason": "direct-import: skills/sdw-run/scripts/implementation_runner.cjs"
+      },
+      {
+        "file": "tests/sdw_sandbox.test.cjs",
+        "reason": "direct-import: skills/sdw-run/scripts/implementation_runner.cjs"
+      },
+      {
+        "file": "tests/sdw_step_artifacts.test.cjs",
+        "reason": "direct-import: skills/sdw-run/scripts/implementation_runner.cjs"
+      },
+      {
+        "file": "tests/sdw_worker_environment.test.cjs",
+        "reason": "direct-import: skills/sdw-run/scripts/implementation_runner.cjs"
+      }
+    ],
+    "total": 164,
+    "durationMs": 69750,
+    "selectorMs": 230
+  }
+}

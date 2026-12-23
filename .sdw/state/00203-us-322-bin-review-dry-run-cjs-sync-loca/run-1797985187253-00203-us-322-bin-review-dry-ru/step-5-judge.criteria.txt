@@ -1,0 +1,8 @@
+- AC1: When `AGENTIC_CODE_REVIEWERS_SOURCE_BRANCH` is set, the system shall pass its value as `--source-branch` in the dry-run invocation, taking precedence over git auto-detection including on detached HEAD.
+- AC2: The system shall resolve the review timeout from `vars.SDW_CODE_REVIEW_TIMEOUT_MS` (default `180000`) in both the CI workflow and the local dry-run, with no hardcoded `1200000` override in the workflow.
+- AC3: When a feature branch has an open pull request and no target-branch env override is set, the system shall default the dry-run target to that pull request's base branch.
+- AC4: The system shall resolve the latest `@opencode/cli` in the local dry-run, matching CI version resolution, and shall not force the former `2.5.1` pin.
+- AC5: The system shall document in `AGENTS.md` §9 the latest-version parity policy (including accepted skew risk) and the local-only non-v2 runner patch divergence.
+- AC6: While the v2 engine is used, the system shall keep the already-synced invocation parameters (engine/model/variant, patterns, score-min, stack, prompt asset, max rounds) identical between local dry-run and CI.
+- AC7: The system shall default `AGENTIC_CODE_REVIEWERS_VERBOSE` to `true` when unset in the local dry-run env construction, matching the CI var-or-`true` rule.
+- AC8: The system shall pass `tests/sdw_review_dry_run_parity.test.cjs` and `npm test` on Node 22 without network access to the review runner.

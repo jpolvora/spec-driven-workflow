@@ -1,0 +1,52 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": [
+    "AC1"
+  ],
+  "filesChanged": [
+    "skills/sdw-run/references/orchestrator_protocol.md",
+    "skills/sdw-batch/references/batch_protocol.md",
+    "skills/sdw-run/SKILL.md",
+    "docs/index.html"
+  ],
+  "tests": [
+    {
+      "name": "focused exhaustion recovery test (red, before docs)",
+      "status": "failed",
+      "command": "node --test tests/sdw_review_loop_exhaustion_recovery.test.cjs",
+      "result": "exit 1: 3 pass, 4 fail (documentation tests missing; 3 behavioral anchors passed)"
+    },
+    {
+      "name": "focused exhaustion recovery test (after docs)",
+      "status": "passed",
+      "command": "node --test tests/sdw_review_loop_exhaustion_recovery.test.cjs",
+      "result": "exit 0: 7 pass, 0 fail"
+    },
+    {
+      "name": "sdw-rules doctor",
+      "status": "passed",
+      "command": "node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "exit 0: 15 skills verified with 0 violations"
+    },
+    {
+      "name": "full suite (first run, before island regeneration)",
+      "status": "failed",
+      "command": "npm test",
+      "result": "exit non-zero: 1167 pass, 1 fail (sdw_site_interactions AC9 skills-data island stale after sdw-run SKILL.md edit), 1 skipped; fixed by regenerating island with node scripts/build-site.cjs (1-line docs/index.html diff)"
+    },
+    {
+      "name": "focused exhaustion + site interactions (after island regeneration)",
+      "status": "passed",
+      "command": "node --test tests/sdw_review_loop_exhaustion_recovery.test.cjs tests/sdw_site_interactions.test.cjs",
+      "result": "exit 0: 21 pass, 0 fail, 1 skipped"
+    },
+    {
+      "name": "full suite (final)",
+      "status": "passed",
+      "command": "npm test",
+      "result": "exit 0: 1168 pass, 0 fail, 1 skipped, 1169 tests"
+    }
+  ],
+  "summary": "Docs-only: added review-loop exhaustion recovery sequence (submit at ceiling records review_failed, resume with --review-max-iterations <higher> overwrites recorded maxIterations and re-dispatches a fresh-context reviewer at the same round, fixer loop resumes) plus raise-vs-maintainer-waiver guidance to orchestrator_protocol.md Step 7 (§8), the same recovery for a halted queue item to batch_protocol.md §5 Failure Policy, a pointer line in sdw-run SKILL.md Step 7, and regenerated the docs/index.html skills-data island via scripts/build-site.cjs so the embedded sdw-run SKILL.md matches verbatim. Invariants considered: producer sdw_run.cjs parseArgs --review-max-iterations (space and = forms); resolver review_evaluator.cjs resolveReviewConfig (valid raised CLI value overwrites configured/recorded ceiling, invalid values fall back to exactly 5, inputs not mutated) and isMaxIterationsReached (default ceiling 5 for legacy records); config default codeReview.maxIterations=5 in .sdw/config.json; no behavior change. Sibling writers/consumers checked by grep for review-max-iterations/reviewMaxIterations/maxIterations/review_failed: sdw_run.cjs Step 7 dispatch (overwrites codeReviewState.maxIterations at line 2706) and review submit (writes review_failed at ceiling, lines 4602-4605), review_evaluator.cjs (resolver, untouched), sandbox.cjs (resolveReviewConfig consumer, untouched), sdw_code_review.cjs (separate legacy CLI maxIterations capped 1-10, untouched), batch_protocol.md and sdw-run SKILL.md (updated consumers), docs/index.html island (regenerated sibling consumer). Differential diff count: 0; no inference, mapping, parsing, or classification logic changed, so no differential/corpus check applies."
+}

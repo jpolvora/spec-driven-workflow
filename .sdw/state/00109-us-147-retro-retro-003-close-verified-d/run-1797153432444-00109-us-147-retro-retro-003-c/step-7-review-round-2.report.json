@@ -1,0 +1,21 @@
+{
+  "passed": true,
+  "blockingCount": 0,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "ado-terminal-state-hardcoded-agile-only",
+      "file": "skills/sdw-spec/scripts/providers/ado.cjs",
+      "line": 481,
+      "evidence": "ADO closure is hardcoded to the Agile process terminal state: closeIssue issues `az boards work-item update --id <id> --state Closed`, and the already-closed pre-checks compare only the literal state `closed` (skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:211, skills/sdw-batch/scripts/batch_queue.cjs:773). Azure DevOps work-item state names are process-template specific: Scrum uses New/Approved/Committed/Done/Removed, so `--state Closed` is rejected there and the record becomes `failed` on every run (retried each ship/resume), while an item already `Done` is not detected as closed and is updated again. GitHub is unaffected and the failure is recorded, so delivery truth is not corrupted. Confidence on the exact Scrum rejection is medium; no ADO CLI is installed on this host, so this could not be exercised empirically.",
+      "suggestedFix": "-      this.executor(`az boards work-item update --id ${issueId} --state Closed${commentArg}`);\n+      // Verified against the project's process template states; Scrum uses Done.\n+      this.executor(`az boards work-item update --id ${issueId} --state ${processState}${commentArg}`);\n\n# skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:211\n-        if (state === 'closed') {\n+        if (state === 'closed' || state === 'done') {",
+      "otherLocations": [
+        "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:211",
+        "skills/sdw-batch/scripts/batch_queue.cjs:773",
+        "skills/sdw-batch/scripts/batch_queue.cjs:780"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Round-2 review of the round-1 fix commit: all three round-1 findings are correctly resolved at the reviewed head (fetchWorkItem now takes and validates a repo coordinate and the closure pre-check passes sourceRepo; providerLabel is always the spec's tracker provider in both sdw-ship-pr and sdw-batch; the repo validation regex no longer admits shell metacharacters). Verified empirically under Node 22.23.5: tests/sdw_close_delivered_issues.test.cjs 22/22 pass, plus the focused provider/ship-pr/batch suites (27, 95, 81) and the full suite (1150 pass, 1 skip) pass. No behavior-changing defect was found in the close-on-observed-MERGED flow: dry-run, not-merged, already-closed, missing, failed-then-retried, legacy-id, cross-repo, cross-provider, and batch resume paths are all exercised and behave as the specification requires. One non-blocking info note is filed for the ADO terminal-state assumption (Agile-only `Closed`). Per the review policy, documentation drift and the duplicated closure helper between ship-pr and batch are not filed as defect threads."
+}

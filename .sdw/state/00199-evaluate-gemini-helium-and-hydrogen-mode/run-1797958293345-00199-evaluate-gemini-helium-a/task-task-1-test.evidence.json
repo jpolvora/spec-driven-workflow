@@ -1,0 +1,23 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3", "AC4", "AC5"],
+  "filesChanged": ["tests/sdw_harness_adapters.test.cjs"],
+  "exactFileWaivers": [
+    {
+      "path": "tests/sdw_config_models.test.cjs",
+      "reason": "AC1-AC5 all target harness_adapters.cjs (isSessionEvidence, detectHarness, formatDispatch), which is covered by tests/sdw_harness_adapters.test.cjs; no changes to sdw_config_models.test.cjs are needed for these criteria."
+    }
+  ],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "tests": [
+    {
+      "name": "tests/sdw_harness_adapters.test.cjs (TDD red run)",
+      "status": "failed",
+      "command": "unset NODE_TEST_CONTEXT; node --test tests/sdw_harness_adapters.test.cjs",
+      "result": "exit 1; 57 pass, 4 fail (00199 AC1, AC2, AC4, AC5 fail as expected before implementation; AC3 passes as regression guard)"
+    }
+  ],
+  "summary": "Added failing-first TDD tests for spec 00199 AC1-AC5 in tests/sdw_harness_adapters.test.cjs covering Antigravity session evidence classification, detectHarness precedence, and formatDispatch --effort handling. Waived tests/sdw_config_models.test.cjs because AC1-AC5 belong solely to harness_adapters.cjs."
+}

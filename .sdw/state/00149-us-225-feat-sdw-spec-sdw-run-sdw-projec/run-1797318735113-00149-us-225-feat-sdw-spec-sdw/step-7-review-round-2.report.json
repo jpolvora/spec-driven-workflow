@@ -1,0 +1,21 @@
+{
+  "passed": true,
+  "blockingCount": 0,
+  "findings": [
+    {
+      "id": "CR-002",
+      "defectClass": "column-zero-heading-convention-leading-indent",
+      "file": "skills/sdw-spec/scripts/validate_spec.cjs",
+      "line": 38,
+      "evidence": "Indented area markers (e.g. '  ## Part 1 — For humans') are not recognized by the validator (nearMissAreaMarker requires '^##\\s+' and headingLineIndex is '^'-anchored), so a legacy spec containing an indented near-miss marker with otherwise valid required sections validates as single-layer with ok=true. Consumers (spec_derivation, spec_grilling, sdw-project) trim lines before comparing, so they detect the same indented marker as dual-layer, creating a validator/consumer format-detection mismatch. This follows the repository's column-0 heading convention and is not a regression of the round-1 separator-whitespace widening; reported as non-blocking informational.",
+      "suggestedFix": "- if desired, align validator and consumers on a single heading convention (either trim everywhere or anchor everywhere); current convention is column-0 headings.\n+ (no change required for this review; document the convention)",
+      "otherLocations": [
+        "skills/sdw-run/scripts/spec_derivation.cjs:21",
+        "skills/sdw-run/scripts/spec_grilling.cjs:13",
+        "skills/sdw-project/scripts/sdw_project.cjs:423"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "CR-001 (zero-whitespace-after-separator near-miss markers) verified fixed: 878 area-attempt shapes (including zero-whitespace before/after separator, ASCII hyphen/en dash/em dash, colon, missing separator, casing, trailing phrases) all fail closed as dual-layer/area-malformed; 0 leaks. Unrelated headings (## Part 1: Something else, ## Part 3 — For humans, etc.) stay single-layer; 1 trailing-extra pinned-phrase heading (## Part 2 — For the implementing agent extra no) is treated as a near-miss, which is consistent with the pinned-phrase trailing rule. Corpus scan: 104 distinct ## headings, 0 near-miss; no spec file mutated. Exact-pin well-formed dual-layer spec validates (format dual-layer). Leading-indented markers follow the column-0 heading convention (non-blocking, see CR-002). Full suite: 1663 pass, 0 fail, 1 skip; dual-layer tests 50 pass. No blocking findings."
+}

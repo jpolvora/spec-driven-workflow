@@ -1,0 +1,56 @@
+{
+  "score": 10,
+  "verdicts": [
+    {
+      "id": "AC1",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/score_evaluator.cjs:538-570 (buildJudgePrompt embeds only capDiffInput(options.diff).text; options.uncappedDiff is never read), skills/sdw-run/scripts/score_evaluator.cjs:683-716 (supplementary split prompt embeds only capDiffInput of the subset diff), skills/sdw-run/scripts/sdw_run.cjs:3098-3101 (uncapped artifact written beside the capped diff when truncated), skills/sdw-run/scripts/sdw_run.cjs:3176,3198,3208 (judgeUncappedDiffPath advertised), skills/sdw-run/templates/judge-split-truncated.md (names the uncapped file, never its text). Pinned by tests/sdw_00177_judge_review_slim.test.cjs AC1 and existing tests/sdw_split_judge_truncated_diff.test.cjs."
+    },
+    {
+      "id": "AC2",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/sdw_run.cjs:3069-3073 (reads state.steps[4].gates.test, recomputes computeTreeFingerprint(targetRoot), passes gateReuse to buildJudgePrompt), skills/sdw-run/scripts/sdw_run.cjs:3162 (same descriptor to buildJudgeEnvelope), skills/sdw-run/scripts/score_evaluator.cjs:281-289 (envelope forwarding), skills/sdw-run/scripts/score_evaluator.cjs:519-531 plus skills/sdw-run/templates/judge-step4-gate.md (gate status/scope/selected/total/duration, 'Rely on this gate result', 'Do not rerun the full test suite. You may run affected or targeted suites only.'). The Step 5 prompt for this run shows the reusable section with status passed, scope affected, total 162, duration 228630 ms. Pinned by tests/sdw_00177_judge_review_slim.test.cjs AC2 tests."
+    },
+    {
+      "id": "AC3",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/sdw_run.cjs:1005-1034 (buildGateReuseDescriptor: missing-gate, gate-not-passed, missing-fingerprint, fingerprint-mismatch; reuse only when status passed and both fingerprints present and equal), skills/sdw-run/scripts/score_evaluator.cjs:489-509 (normalizeGateReuse fail-closed for absent/unknown descriptors), skills/sdw-run/templates/judge-step4-gate-unavailable.md (states reuse unavailable, tells the judge to run required tests, carries no full-suite prohibition and no fabricated pass). Pinned by the four AC3 fallback tests plus the absent-descriptor test in tests/sdw_00177_judge_review_slim.test.cjs."
+    },
+    {
+      "id": "AC4",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/sdw_run.cjs:6292-6307 (cmdReviewSubmit completes Step 7 after round 1 only when blockingCount === 0, passed !== false, and !hasMustFixFindings(findings); no fixer envelope and no round 2), skills/sdw-run/scripts/review_evaluator.cjs:649-665 (hasMustFixFindings: open critical/warning, normalizeSeverity maps nitpick to info). CLI Step 7 loop skills/sdw-run/scripts/sdw_run.cjs:3773 runs only while !reviewReport.passed, and skills/sdw-code-review/scripts/sdw_code_review.cjs:624-629 derives blockingCount from open critical+warning and passed = blockingCount === 0, so a clean CLI round 1 also completes after round 1 with reviewIteration 0. Pinned by the advisory-only and nitpick-alias AC4 tests."
+    },
+    {
+      "id": "AC5",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/sdw_run.cjs:6310-6408 keeps the existing max-iteration refusal, fixer envelope build/dispatch, and round advance; the CLI loop and round-2 re-review path skills/sdw-run/scripts/sdw_run.cjs:3773-3814 are untouched. The AC5 stateful test proves a critical round 1 dispatches a scoped fixer (targetFiles ['app.cjs']), records the scoped fix commit 'fix(slim-judge-spec): address code review findings (round 1)', and opens round 2; the adversarial test proves an open critical finding with blockingCount 0/passed true still enters the fix path."
+    },
+    {
+      "id": "AC6",
+      "verdict": "verified",
+      "evidence": "git diff 11b04f9 -- skills/sdw-run/scripts/score_evaluator.cjs contains zero removed lines (only additions for the envelope gateReuse and judge gate section), so validateVerdict/applyVerdict and the default 9 threshold are untouched; the two AC6 tests in tests/sdw_00177_judge_review_slim.test.cjs assert the 9/8 boundary, explicit minScore, VERDICT_VALUES, top-level and per-AC verdict shape, and the unchanged rejection cases, and pass."
+    },
+    {
+      "id": "AC7",
+      "verdict": "verified",
+      "evidence": "The sdw_run.cjs diff hunks (@@ -2,6, -965,6, -1158,7, -1168,7, -1193,7, -3002,8, -3092,6, -6221,7, -7017,6) touch no turbo branch; skills/sdw-run/scripts/sdw_run.cjs:3819-3820 keeps Step 7 skipped with reason turbo (Step 5 skip branch unchanged). The AC7 test drives a real turbo run and asserts steps 5 and 7 are skipped with reason turbo and no step-5-judge/step-7 artifacts exist; turbo and batch-turbo suites pass."
+    },
+    {
+      "id": "AC8",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/sdw_run.cjs:976-1002 (computeTreeFingerprint: SHA-256 over sorted git ls-files tracked paths + NUL + working-tree bytes + NUL, read-only, null on git/read failure or empty set), recorded on all three steps.4.gates.test write paths at skills/sdw-run/scripts/sdw_run.cjs:1223 (passed), :1233 (test failure), :1258 (secret-leak failure), and exported at :7089. Pinned by the three AC8 tests (stable identical-tree fingerprint, tracked edit changes it, existing fields preserved and tree/git status unchanged)."
+    },
+    {
+      "id": "AC9",
+      "verdict": "verified",
+      "evidence": "tests/sdw_00177_judge_review_slim.test.cjs has 20 passing tests pinning capped-only prompt (uncapped text absent, truncation marker, advertised artifact), reusable identical-tree gate, all four fail-closed fallbacks plus absent descriptor, clean-round-1 early stop, must-fix continuation to fixer/fix commit/round 2, the adversarial severity case, unchanged score/verdict contract, turbo skips, and the end-to-end Step 4 fingerprint -> judge reuse/mismatch handoff; the uncapped-artifact-on-disk pin lives in tests/sdw_split_judge_truncated_diff.test.cjs (all green)."
+    }
+  ],
+  "qualitativeFindings": {
+    "quality": "Solid, fail-closed implementation. The fingerprint is a deterministic read-only SHA-256 over sorted tracked paths and working-tree bytes (null on any git/read failure or empty set), so a stale gate can never be reused. normalizeGateReuse is defensive against malformed descriptors, and the fallback template deliberately omits the full-suite prohibition. Minor gaps: fallbackReason is carried in the descriptor/envelope but not rendered in judge-step4-gate.md even though ordered step 2 lists it among reusable summary fields; the reusable line renders an empty 'selected suites' list as 'selected suites ;' (cosmetic).",
+    "simplicity": "YAGNI-compliant: two small helpers (computeTreeFingerprint, buildGateReuseDescriptor), one shared predicate (hasMustFixFindings), two template fragments, no new dependencies or abstractions. One deviation from Ordered Step 4: hasMustFixFindings is not literally called inside the CLI Step 7 while-loop. The behavior is equivalent because sdw_code_review already sets passed = (open critical + warning) === 0, and AC4/AC5 are worded behaviorally, so this is not a criterion failure; literal sharing would nevertheless make the intent explicit and prevent drift if the CLI passed semantics ever change.",
+    "performance": "The fingerprint hashes the tracked tree twice per run (Step 4 gate, then Step 5 capture), which is O(tree bytes) and negligible against the test suite; the payoff is that the judge no longer reruns the full suite when the gate is reusable. No redundant or repeated calls were introduced in the prompt builders."
+  },
+  "notes": "Judged the current tree at HEAD ec60775 against base 11b04f9: git diff 11b04f9 is exactly the judged 10-file/65881-byte diff. The Step 4 gate record is genuinely reusable on this tree (recorded fingerprint 606a9c14... equals the recomputed current fingerprint 606a9c14...), so I relied on its affected-scope pass and limited myself to targeted and full verification: tests/sdw_00177_judge_review_slim.test.cjs 20/20; neighbors sdw_run_scoring/sdw_fresh_context_judge/sdw_split_judge_truncated_diff/sdw_run_turbo/sdw_batch_turbo 124/124; review and prompt-template batch (incl. sdw_run_prompt_templates, 00152/00153 fix rounds, exhaustion recovery, severity enum, fresh-context review, judge timeout) 75/75; full npm test 2357 tests, 2356 pass, 0 fail, 1 skipped (pre-existing memo skip), 229s. All 9 criteria verified; score 10 = round(9/9*10)."
+}

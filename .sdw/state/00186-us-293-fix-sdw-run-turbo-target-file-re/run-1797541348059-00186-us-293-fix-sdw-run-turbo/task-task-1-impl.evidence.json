@@ -1,0 +1,49 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": [
+    "AC1",
+    "AC2",
+    "AC3",
+    "AC4"
+  ],
+  "filesChanged": [
+    "skills/sdw-run/scripts/dag_planner.cjs"
+  ],
+  "tests": [
+    {
+      "name": "syntax check dag_planner.cjs",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --check skills/sdw-run/scripts/dag_planner.cjs",
+      "result": "exit 0; SYNTAX OK"
+    },
+    {
+      "name": "focused 00186 red tests now green",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test --test-name-pattern=\"00186\" tests/sdw_run_turbo.test.cjs tests/sdw_run_runtime.test.cjs",
+      "result": "exit 0; tests 6, pass 6, fail 0 (AC1 resolver, AC4 batch/Step 3 agreement, AC1 targetFiles, AC2 finish, AC2 undeclared-file rejection, AC3 no-declaration)"
+    },
+    {
+      "name": "declared test suites full run",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_run_turbo.test.cjs tests/sdw_run_runtime.test.cjs",
+      "result": "exit 0; tests 50, pass 50, fail 0"
+    },
+    {
+      "name": "consumer regression suites",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_00169_write_set_coverage.test.cjs tests/sdw_00169_dag_config_fixture.test.cjs tests/sdw_batch_turbo.test.cjs",
+      "result": "exit 0; tests 48, pass 48, fail 0"
+    },
+    {
+      "name": "differential corpus check before/after",
+      "status": "passed",
+      "command": "node script comparing dagPlanner.extractExactFiles and resolveDeclaredTargetFiles over 360 in-repo .sdw/specs and tests files, before vs after the change",
+      "result": "360 files compared; 14 changed, all canonical-heading specs now resolving their real declared paths; 0 spurious symbol tokens; 346 byte-identical"
+    }
+  ],
+  "summary": "Changed only skills/sdw-run/scripts/dag_planner.cjs: extractExactFiles now reads both the inline 'Exact files and symbols:' line (unchanged) and a '### Exact files and symbols' heading paragraph, stopping at the next heading and accepting only project-path-like backticked spans so symbol names named after em-dashes or in parentheses are excluded. Invariants considered: resolveDeclaredTargetFiles remains the single shared count consumed by turbo Step 3 targetFiles/guardrail, batch preflight (batch_queue.countNamedExistingTargetFiles), the cmdTaskFinish write-set gate, declaredRegressionTestFiles, and full-mode generateDagPlan exactFileCoverage; command-span exclusion is preserved by the section boundary plus the existing spec_grilling filter; AC3 no-declaration resolution stays byte-identical; legacy persisted run states are untouched. Sibling writers checked: sdw_run.cjs (turbo Step 3 task creation, declaredRegressionTestFiles, cmdTaskFinish), sdw-batch/scripts/batch_queue.cjs (preflight count and modeDecision), and dagPlanner.generateDagPlan (coverage table); none were edited and no shared state file writer changed. Differential check: 360 files compared, 14 changed (canonical-heading specs only), 0 spurious tokens, 346 unchanged. .sdw/config.json host harness.adapter change was left untouched.",
+  "exactFileWaivers": {
+    "skills/sdw-run/scripts/sdw_run.cjs": "Inspected as a consumer of the shared resolver: turbo Step 3 task creation, declaredRegressionTestFiles, and cmdTaskFinish all read dagPlanner.resolveDeclaredTargetFiles unchanged, so no edit was required; the fix is entirely in dag_planner.cjs extractExactFiles."
+  }
+}

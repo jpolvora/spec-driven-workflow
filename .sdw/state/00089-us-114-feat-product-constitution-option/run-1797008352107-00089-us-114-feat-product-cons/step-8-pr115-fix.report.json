@@ -1,0 +1,103 @@
+{
+  "batchId": "ship-pr-fix-1797010771395",
+  "status": "completed",
+  "reportPath": "/home/jone/source/spec-driven-workflow/.sdw/state/00089-us-114-feat-product-constitution-option/run-1797008352107-00089-us-114-feat-product-cons/step-8-pr115-fix.report.json",
+  "threads": [
+    {
+      "threadId": "PRRT_kwDOVPKGU87DAPwM",
+      "status": "fixed",
+      "defectClass": "silent-coercion-of-invalid-constitution-config",
+      "filesChanged": [
+        "skills/sdw-project/scripts/sdw_project.cjs",
+        "tests/sdw_project_constitution_workflows.test.cjs"
+      ],
+      "summary": "resolveConstitutionConfig now pushes named errors for a non-object constitution ('constitution must be an object.') and for a splitLines that is not a non-negative integer ('constitution.splitLines must be a non-negative integer.'), instead of silently falling back to {} / 300. main already surfaces paths.errors in check before the disabled short-circuit, so check now exits 1 naming the invalid key even while disabled; valid absent/disabled config keeps the AC2 no-op exit 0, and enabled update/bootstrap reject the same errors via the existing post-disabled gate. This resolves the feedback because sdw-project check no longer reports clean (exit 0) for splitLines:\"10\", splitLines:-1, or constitution:\"yes\". Sibling sweep in the same resolver: a present-but-invalid specsDir is no longer silently coerced to the default either ('specsDir must be a non-empty string.'), and backslash separators are normalized before token expansion/resolution so the inside-root check sees portable traversals.",
+      "comment": "<!-- resolution-reply -->\nResolved review issue: fixed silent-coercion-of-invalid-constitution-config at skills/sdw-project/scripts/sdw_project.cjs:111 (constitution shape) and :132 (constitution.splitLines). resolveConstitutionConfig now records named errors instead of coercing a non-object constitution to {} or an invalid splitLines to 300, and check surfaces those errors before the disabled short-circuit (exit 1 naming the key), while valid disabled/absent config remains a no-op exit 0 (AC2). Regression test added in tests/sdw_project_constitution_workflows.test.cjs."
+    },
+    {
+      "threadId": "PRRT_kwDOVPKGU87DAPxV",
+      "status": "fixed",
+      "defectClass": "stale-managed-area-subfiles-not-pruned-on-bootstrap",
+      "filesChanged": [
+        "skills/sdw-project/scripts/sdw_project.cjs",
+        "tests/sdw_project_constitution_workflows.test.cjs"
+      ],
+      "summary": "Bootstrap is a full rebuild, so cmdBootstrap now calls pruneStaleAreas after generate: every regular area-<slug>.md file under areasDir that is absent from the generated file set is unlinked and reported as removed (text 'removed: <path>' lines and a removed array in --json). Raising splitLines above the router size, or removing an area's last specification, therefore restores the documented clean state (no subfiles below splitLines, no orphan check cannot clear), and sdw-ship-pr no longer keeps stale subfiles because they no longer exist on disk. Only files matching /^area-[a-z0-9-]+\\.md$/ that are regular files are removed; unmanaged files in areasDir are spared. Update deliberately does not prune: the spec area model states update never renames or deletes an area, so pruning is scoped to bootstrap only.",
+      "comment": "<!-- resolution-reply -->\nResolved review issue: fixed stale-managed-area-subfiles-not-pruned-on-bootstrap at skills/sdw-project/scripts/sdw_project.cjs:408 (pruneStaleAreas) wired into cmdBootstrap only. Bootstrap now removes managed area-<slug>.md subfiles absent from the generated set (and reports them as removed), so raising splitLines or removing an area's last spec restores the documented clean state and a following check is clean; unmanaged files are untouched and update still never deletes areas per the spec. Regression test added in tests/sdw_project_constitution_workflows.test.cjs."
+    },
+    {
+      "threadId": "PRRT_kwDOVPKGU87DAPyl",
+      "status": "fixed",
+      "defectClass": "rootless-constitution-path-escape-validation",
+      "filesChanged": [
+        "skills/sdw-config/scripts/sdw_config.cjs",
+        "skills/sdw-doctor/scripts/sdw_doctor.cjs",
+        "tests/sdw_project_constitution_core.test.cjs",
+        "tests/sdw_doctor.test.cjs"
+      ],
+      "summary": "sdw-doctor checkWorkspace now passes its project root into validateConfigSchema(config, root), so doctor uses the rooted resolver instead of the rootless fallback and an absolute outside-root constitution.file is reported as workspace-config-schema naming constitution.file. The rootless fallback constitutionPathEscapes now normalizes backslashes to '/' before segmenting (so '..\\outside' traversals count as .. segments), rejects every absolute form (leading '/', UNC, drive-letter) because a bare absolute cannot be proven inside an unknown root, anchors {projectRoot} at depth zero, and counts {specsDir}/{fileDir}/{skillsRoot} as one segment below the root so valid token-relative paths such as {specsDir}/constitution.md and {specsDir}/../constitution.md pass. The rooted resolver got the same sibling fixes: resolveConstitutionPath normalizes backslashes before token expansion and preserves drive-letter absolutes for the inside-root check, and isPathInsideRoot rejects a drive that does not match the root drive, so rooted validation also rejects backslash and Windows-absolute escapes on POSIX while {specsDir}/../constitution.md inside the root passes.",
+      "comment": "<!-- resolution-reply -->\nResolved review issue: fixed rootless-constitution-path-escape-validation at skills/sdw-config/scripts/sdw_config.cjs:1099 (constitutionPathEscapes) and skills/sdw-doctor/scripts/sdw_doctor.cjs:258 (root passed through). Doctor now validates against the workspace root so absolute outside-root constitution paths are rejected; the rootless fallback rejects absolute/UNC/drive forms and backslash .. traversals while valid token-relative paths pass, and the rooted resolver normalizes backslashes the same way. Regression tests added in tests/sdw_project_constitution_core.test.cjs and tests/sdw_doctor.test.cjs."
+    }
+  ],
+  "fixed": [
+    { "threadId": "PRRT_kwDOVPKGU87DAPwM", "file": "skills/sdw-project/scripts/sdw_project.cjs", "line": 111, "defectClass": "silent-coercion-of-invalid-constitution-config" },
+    { "threadId": "PRRT_kwDOVPKGU87DAPxV", "file": "skills/sdw-project/scripts/sdw_project.cjs", "line": 408, "defectClass": "stale-managed-area-subfiles-not-pruned-on-bootstrap" },
+    { "threadId": "PRRT_kwDOVPKGU87DAPyl", "file": "skills/sdw-config/scripts/sdw_config.cjs", "line": 1099, "defectClass": "rootless-constitution-path-escape-validation" },
+    { "threadId": "PRRT_kwDOVPKGU87DAPyl", "file": "skills/sdw-doctor/scripts/sdw_doctor.cjs", "line": 258, "defectClass": "rootless-constitution-path-escape-validation" }
+  ],
+  "skipped": [],
+  "covered": [],
+  "wouldFix": [],
+  "comments": [
+    {
+      "threadId": "PRRT_kwDOVPKGU87DAPwM",
+      "comment": "<!-- resolution-reply -->\nResolved review issue: fixed silent-coercion-of-invalid-constitution-config at skills/sdw-project/scripts/sdw_project.cjs:111 (constitution shape) and :132 (constitution.splitLines). resolveConstitutionConfig now records named errors instead of coercing a non-object constitution to {} or an invalid splitLines to 300, and check surfaces those errors before the disabled short-circuit (exit 1 naming the key), while valid disabled/absent config remains a no-op exit 0 (AC2). Regression test added in tests/sdw_project_constitution_workflows.test.cjs."
+    },
+    {
+      "threadId": "PRRT_kwDOVPKGU87DAPxV",
+      "comment": "<!-- resolution-reply -->\nResolved review issue: fixed stale-managed-area-subfiles-not-pruned-on-bootstrap at skills/sdw-project/scripts/sdw_project.cjs:408 (pruneStaleAreas) wired into cmdBootstrap only. Bootstrap now removes managed area-<slug>.md subfiles absent from the generated set (and reports them as removed), so raising splitLines or removing an area's last spec restores the documented clean state and a following check is clean; unmanaged files are untouched and update still never deletes areas per the spec. Regression test added in tests/sdw_project_constitution_workflows.test.cjs."
+    },
+    {
+      "threadId": "PRRT_kwDOVPKGU87DAPyl",
+      "comment": "<!-- resolution-reply -->\nResolved review issue: fixed rootless-constitution-path-escape-validation at skills/sdw-config/scripts/sdw_config.cjs:1099 (constitutionPathEscapes) and skills/sdw-doctor/scripts/sdw_doctor.cjs:258 (root passed through). Doctor now validates against the workspace root so absolute outside-root constitution paths are rejected; the rootless fallback rejects absolute/UNC/drive forms and backslash .. traversals while valid token-relative paths pass, and the rooted resolver normalizes backslashes the same way. Regression tests added in tests/sdw_project_constitution_core.test.cjs and tests/sdw_doctor.test.cjs."
+    }
+  ],
+  "amendments": [
+    {
+      "at": "2026-12-11T00:00:00Z",
+      "file": "skills/sdw-project/scripts/sdw_project.cjs",
+      "line": 442,
+      "rule": "review_thread_feedback",
+      "from": "prune stale areas in update and bootstrap",
+      "to": "prune stale areas in bootstrap only",
+      "reason": "Finding evidence and spec 00089 area model state update never renames or deletes an area; cleanup belongs to a full bootstrap rebuild. The regression test asserts update leaves a stale subfile in place and bootstrap removes it.",
+      "evidence": "step-8-pr115-findings.json thread PRRT_kwDOVPKGU87DAPxV suggested fix; spec lines 83-88 area model"
+    }
+  ],
+  "learned": [
+    {
+      "rule": "silent-coercion-of-invalid-constitution-config",
+      "slug": "sdw-project-silent-coercion",
+      "recorded": false,
+      "reason": "not recorded by fixer subagent; orchestrator owns memory registration and commits"
+    }
+  ],
+  "verification": {
+    "status": "passed",
+    "exitCode": 0,
+    "nodeVersion": "v22.23.5 (nvm use, repo .nvmrc pin 22)",
+    "tests": [
+      { "command": "node --check skills/sdw-project/scripts/sdw_project.cjs && node --check skills/sdw-config/scripts/sdw_config.cjs && node --check skills/sdw-doctor/scripts/sdw_doctor.cjs && node --check tests/sdw_project_constitution_core.test.cjs && node --check tests/sdw_project_constitution_workflows.test.cjs && node --check tests/sdw_doctor.test.cjs", "outcome": "pass (ALL_SYNTAX_OK)" },
+      { "command": "node --test tests/sdw_project_constitution_core.test.cjs tests/sdw_project_constitution_workflows.test.cjs", "outcome": "pass: 39 tests, 39 pass, 0 fail (includes new PR115 regression tests for threads PRRT_kwDOVPKGU87DAPwM, PRRT_kwDOVPKGU87DAPxV, and rooted/rootless PRRT_kwDOVPKGU87DAPyl validation)" },
+      { "command": "node --test tests/sdw_config.test.cjs", "outcome": "pass: 10 tests, 10 pass, 0 fail" },
+      { "command": "node --test tests/sdw_doctor.test.cjs", "outcome": "pass: 12 tests, 12 pass, 0 fail (includes 2 new doctor root-passing regression tests and the existing sandbox smoke test)" },
+      { "command": "node --test tests/sdw_ship_pr.test.cjs", "outcome": "pass (extra suite): 73 tests, 73 pass, 0 fail" },
+      { "command": "node -e spot checks of resolveConstitutionConfig and validateConfigSchema (rooted and rootless)", "outcome": "pass: invalid splitLines / non-object constitution / invalid specsDir / backslash escape named in sdw_project errors; absolute and backslash escapes rejected rootless and rooted; {specsDir}/../constitution.md passes rooted validation" }
+    ]
+  },
+  "notes": [
+    "No existing test assertions were modified: git diff for tests/ is additions only (tests/sdw_doctor.test.cjs +44/-0, tests/sdw_project_constitution_core.test.cjs +42/-0, tests/sdw_project_constitution_workflows.test.cjs +63/-0).",
+    "No git commit/push/branch/checkout/worktree/tag was performed; working tree changes are left for the orchestrator.",
+    "Sibling sweep: same silent-coercion pattern fixed for specsDir in resolveConstitutionConfig; same escape pattern fixed in the rooted sdw-config resolver and in sdw-project token expansion/resolution (backslash normalization, drive-letter absolutes). sdw-ship-pr constitutionDeliveryFiles needed no change: bootstrap now deletes stale subfiles from disk so they are no longer existing delivery candidates, and its existing ../ filtering already guards resolved escapes."
+  ]
+}

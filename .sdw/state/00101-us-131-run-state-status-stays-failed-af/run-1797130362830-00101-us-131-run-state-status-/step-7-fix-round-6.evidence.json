@@ -1,0 +1,20 @@
+{
+  "modifiedFiles": [
+    "skills/sdw-run/scripts/state_manager.cjs",
+    "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+    "tests/sdw_run_status_reconcile.test.cjs"
+  ],
+  "findingsFixed": [
+    "CR-001",
+    "CR-002"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; node --test tests/sdw_run_status_reconcile.test.cjs tests/sdw_ship_pr.test.cjs",
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; node --test tests/sdw_run_status_reconcile.test.cjs",
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; npm test"
+    ]
+  },
+  "summary": "CR-001: reconcile and writer supersede checks fall back to step timestamp when completedAt is absent and sdw-ship-pr now writes completedAt on Step 8 completion; CR-002: updateStepState error-parameter entries are tagged stepFailure:true so all distinct attempts clear on completion while untagged advisories survive, with regression tests for both."
+}

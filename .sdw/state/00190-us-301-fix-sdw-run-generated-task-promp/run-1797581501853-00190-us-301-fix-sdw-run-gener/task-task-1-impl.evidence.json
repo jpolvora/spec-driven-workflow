@@ -1,0 +1,57 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3"],
+  "filesChanged": [
+    "skills/sdw-run/scripts/implementation_runner.cjs",
+    "skills/sdw-run/scripts/sdw_run.cjs"
+  ],
+  "exactFileWaivers": [
+    {
+      "path": "skills/sdw-run/SKILL.md",
+      "reason": "Step 4 already states the correct ownership: the host spawns one worker per envelope, waits for its report, then submits task finish. The defect was confined to the generated prompt text, so no SKILL.md edit was needed."
+    },
+    {
+      "path": "skills/sdw-run/references/orchestrator_protocol.md",
+      "reason": "Command-mode audit confirmed the contract is already stated correctly in section 6: line 148 assigns task finish to the host in subagent mode and line 154 says command mode corroborates evidence on zero exit status with no dispatch state. Since the audit did not change the stated contract, the spec's conditional documentation clause does not apply."
+    },
+    {
+      "path": "skills/sdw-spec/scripts/validate_spec.cjs",
+      "reason": "Specification validation is unrelated to task-prompt submission ownership; no rendering, parsing, or schema path in this file participates in the AC1-AC3 fix."
+    }
+  ],
+  "noChange": false,
+  "tests": [
+    {
+      "name": "TDD baseline: focused implementation suite is red",
+      "status": "failed",
+      "command": "node --test tests/sdw_run_implementation.test.cjs (before change)",
+      "result": "exit 1; 15 pass / 5 fail; the five new 00190 tests fail on the worker-addressed runnable finish command and the missing submitter/next-action ownership text"
+    },
+    {
+      "name": "Syntax check of both changed production files",
+      "status": "passed",
+      "command": "node --check skills/sdw-run/scripts/implementation_runner.cjs && node --check skills/sdw-run/scripts/sdw_run.cjs",
+      "result": "exit 0; both files parse cleanly on Node 22"
+    },
+    {
+      "name": "Focused implementation suite after change",
+      "status": "failed",
+      "command": "node --test tests/sdw_run_implementation.test.cjs",
+      "result": "exit 1; 19 pass / 1 fail. All five 00190 AC1-AC3 tests pass. The single remaining failure is the pre-existing Spec 028 assertion at line 155, which requires a subagent prompt to include the runnable string `task finish --run-id`: that assertion is the exact contract this spec reverses and is logically incompatible with 00190 AC1. Spec step 3 assigns updating that pin to the test task that owns AC4-AC6 (task-2-test); production code cannot satisfy both assertions."
+    },
+    {
+      "name": "Prompt template and evidence-schema suites (hash pins, waivers, noChange)",
+      "status": "passed",
+      "command": "node --test tests/sdw_run_prompt_templates.test.cjs tests/sdw_run_evidence_schema.test.cjs",
+      "result": "exit 0; 43 pass / 0 fail; golden prompt hashes remain byte-identical because the no-mode render path is unchanged"
+    },
+    {
+      "name": "Broader sdw-run regression sweep",
+      "status": "failed",
+      "command": "node --test tests/sdw_run*.test.cjs tests/sdw_00161_parallel_dag_dispatch.test.cjs tests/sdw_00174*.test.cjs",
+      "result": "exit 1; 277 pass / 1 fail; the only failure is the same stale Spec 028 line 155 runnable-finish-command assertion owned by task-2-test"
+    }
+  ],
+  "summary": "Added an explicit dispatchMode option to renderTaskPrompt and passed it from both sdw_run.cjs render call sites: subagent prompts now tell the worker not to run `task finish` and name the parent/host as submitter after the report, command prompts name the CLI as submitter after subprocess exit, and the Report Contract next-action line uses the same owner in both modes. Invariants checked: renderTaskPrompt is the sole producer of the submission section with exactly two consumers (command dispatch line 2750, task-next/subagent dispatch line 4896); the report-contract template has one consumer; envelope finishCommand lines are host-addressed and untouched; no shared state file, checkpoint, wave-integration order, or ordering metadata was modified; legacy no-mode rendering is byte-identical (all golden hash pins pass), so the differential diff count for non-mode renders is 0 and only the intended submission section differs per mode; sdw-memory context was supplied by the dispatch, and the memo CLI was available but its remote daemon was unreachable. Known conflict: the pre-existing Spec 028 assertion at tests/sdw_run_implementation.test.cjs:155 requires the runnable `task finish --run-id` string that AC1 forbids; that stale pin is owned by task-2-test per spec step 3."
+}

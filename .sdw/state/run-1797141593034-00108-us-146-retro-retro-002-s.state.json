@@ -1,0 +1,810 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1797141593034-00108-us-146-retro-retro-002-s",
+  "specSlug": "00108-us-146-retro-retro-002-sdw-ship-pr-merg",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00108-us-146-retro-retro-002-sdw-ship-pr-merg.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-13T05:59:53.803Z",
+  "updatedAt": "2026-12-13T06:41:09.353Z",
+  "baseCommit": "f7712227aab20de601254c8f1e8b5662e8fdc4dc",
+  "refineMode": false,
+  "deliveryCommitCreated": true,
+  "branch": "feature/00108-us-146-retro-retro-002-sdw-ship-pr-merg",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00108-us-146-retro-retro-002-sdw-ship-pr-merg",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "synced",
+    "reason": null,
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-13T06:43:16.053Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": null,
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "6707aac14670e19560d8103230224b3cf62c2e97",
+  "reviewCommit": "6c2bb041acc7f1966b039e039083278867fdb6a1",
+  "score": 10,
+  "scoreIteration": 2,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-1-test",
+      "role": "test_author",
+      "title": "Author Tests for 00108-us-146-retro-retro-002-sdw-ship-pr-merg",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC1"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [],
+      "status": "pending",
+      "targetFiles": [],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Retro RETRO-002: sdw-ship-pr merge must wait for required checks to settle (auto-merge semantics).",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are authoring tests for the feature \"00108-us-146-retro-retro-002-sdw-ship-pr-merg\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall deliver requirements for remote work item #146: Retro RETRO-002: sdw-ship-pr merge must wait for required checks to settle (auto-merge semantics)\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Retro RETRO-002: sdw-ship-pr merge must wait for required checks to settle (auto-merge semantics).\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+    },
+    {
+      "id": "task-1-impl",
+      "role": "implementation",
+      "title": "Implement 00108-us-146-retro-retro-002-sdw-ship-pr-merg",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC1"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        ".sdw/state/run-1797124825508-00100-us-130-sdw-run-step-8-ca.state.json#steps.8.output",
+        ".sdw/specs/00106-ship-pr-merge-after-required-checks-settle.md"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Retro RETRO-002: sdw-ship-pr merge must wait for required checks to settle (auto-merge semantics).",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are implementing the feature \"00108-us-146-retro-retro-002-sdw-ship-pr-merg\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: The system shall deliver requirements for remote work item #146: Retro RETRO-002: sdw-ship-pr merge must wait for required checks to settle (auto-merge semantics)\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Retro RETRO-002: sdw-ship-pr merge must wait for required checks to settle (auto-merge semantics).\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00108-us-146-retro-retro-002-sdw-ship-pr-merg/run-1797141593034-00108-us-146-retro-retro-002-s",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-13T05:59:53.807Z",
+      "completedAt": "2026-12-13T05:59:53.809Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-13T05:59:53.811Z",
+      "completedAt": "2026-12-13T05:59:53.819Z",
+      "output": {
+        "hasGaps": true,
+        "gaps": [
+          {
+            "dimension": "concurrency_and_ordering",
+            "question": "How should task execution ordering be scheduled?",
+            "options": [
+              "(Recommended) Execute sequentially by default, parallelizing only independent DAG tasks",
+              "Execute all tasks sequentially without parallelization",
+              "Execute all tasks concurrently with independent workers"
+            ],
+            "defaultChoice": "(Recommended) Execute sequentially by default, parallelizing only independent DAG tasks"
+          }
+        ],
+        "gapsResolved": [
+          {
+            "dimension": "concurrency_and_ordering",
+            "question": "How should task execution ordering be scheduled?",
+            "chosenOption": "(Recommended) Execute sequentially by default, parallelizing only independent DAG tasks"
+          }
+        ],
+        "blueprint": {
+          "targetFiles": [
+            ".sdw/state/run-1797124825508-00100-us-130-sdw-run-step-8-ca.state.json#steps.8.output",
+            ".sdw/specs/00106-ship-pr-merge-after-required-checks-settle.md"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Retro RETRO-002: sdw-ship-pr merge must wait for required checks to settle (auto-merge semantics).",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        }
+      },
+      "artifact": ".sdw/state/00108-us-146-retro-retro-002-sdw-ship-pr-merg/run-1797141593034-00108-us-146-retro-retro-002-s/00108-us-146-retro-retro-002-sdw-ship-pr-merg-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "completed",
+      "startedAt": "2026-12-13T05:59:53.820Z",
+      "completedAt": "2026-12-13T05:59:53.828Z",
+      "output": {
+        "complexity": {
+          "acCount": 1,
+          "touchpoints": [
+            "cli",
+            "state",
+            "vcs",
+            "pr",
+            "ui"
+          ],
+          "level": "low",
+          "isComplex": false
+        },
+        "execMode": "sequential",
+        "taskCount": 1,
+        "totalTasks": 2,
+        "levels": [
+          [
+            "task-1-test",
+            "task-1-impl"
+          ]
+        ],
+        "fileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [],
+          "overlappingPairs": []
+        },
+        "taskFileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ]
+          ],
+          "overlappingPairs": []
+        },
+        "tasks": [
+          {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "Author Tests for 00108-us-146-retro-retro-002-sdw-ship-pr-merg",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC1"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [],
+            "status": "pending",
+            "targetFiles": [],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Retro RETRO-002: sdw-ship-pr merge must wait for required checks to settle (auto-merge semantics).",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are authoring tests for the feature \"00108-us-146-retro-retro-002-sdw-ship-pr-merg\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall deliver requirements for remote work item #146: Retro RETRO-002: sdw-ship-pr merge must wait for required checks to settle (auto-merge semantics)\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Retro RETRO-002: sdw-ship-pr merge must wait for required checks to settle (auto-merge semantics).\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+          },
+          {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "Implement 00108-us-146-retro-retro-002-sdw-ship-pr-merg",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC1"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              ".sdw/state/run-1797124825508-00100-us-130-sdw-run-step-8-ca.state.json#steps.8.output",
+              ".sdw/specs/00106-ship-pr-merge-after-required-checks-settle.md"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Retro RETRO-002: sdw-ship-pr merge must wait for required checks to settle (auto-merge semantics).",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are implementing the feature \"00108-us-146-retro-retro-002-sdw-ship-pr-merg\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: The system shall deliver requirements for remote work item #146: Retro RETRO-002: sdw-ship-pr merge must wait for required checks to settle (auto-merge semantics)\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Retro RETRO-002: sdw-ship-pr merge must wait for required checks to settle (auto-merge semantics).\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+          }
+        ]
+      },
+      "artifact": ".sdw/state/00108-us-146-retro-retro-002-sdw-ship-pr-merg/run-1797141593034-00108-us-146-retro-retro-002-s/00108-us-146-retro-retro-002-sdw-ship-pr-merg-step-3.md",
+      "tasks": [
+        {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "Author Tests for 00108-us-146-retro-retro-002-sdw-ship-pr-merg",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC1"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [],
+          "status": "pending",
+          "targetFiles": [],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Retro RETRO-002: sdw-ship-pr merge must wait for required checks to settle (auto-merge semantics).",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are authoring tests for the feature \"00108-us-146-retro-retro-002-sdw-ship-pr-merg\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall deliver requirements for remote work item #146: Retro RETRO-002: sdw-ship-pr merge must wait for required checks to settle (auto-merge semantics)\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Retro RETRO-002: sdw-ship-pr merge must wait for required checks to settle (auto-merge semantics).\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        },
+        {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "Implement 00108-us-146-retro-retro-002-sdw-ship-pr-merg",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC1"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            ".sdw/state/run-1797124825508-00100-us-130-sdw-run-step-8-ca.state.json#steps.8.output",
+            ".sdw/specs/00106-ship-pr-merge-after-required-checks-settle.md"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Retro RETRO-002: sdw-ship-pr merge must wait for required checks to settle (auto-merge semantics).",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are implementing the feature \"00108-us-146-retro-retro-002-sdw-ship-pr-merg\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: The system shall deliver requirements for remote work item #146: Retro RETRO-002: sdw-ship-pr merge must wait for required checks to settle (auto-merge semantics)\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Retro RETRO-002: sdw-ship-pr merge must wait for required checks to settle (auto-merge semantics).\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-13T06:12:45.531Z",
+      "output": {
+        "tasks": {
+          "task-1-test": {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "Author Tests for 00108-us-146-retro-retro-002-sdw-ship-pr-merg",
+            "status": "completed",
+            "promptPath": ".sdw/state/00108-us-146-retro-retro-002-sdw-ship-pr-merg/run-1797141593034-00108-us-146-retro-retro-002-s/task-task-1-test.prompt.md",
+            "evidencePath": ".sdw/state/00108-us-146-retro-retro-002-sdw-ship-pr-merg/run-1797141593034-00108-us-146-retro-retro-002-s/task-task-1-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-13T05:59:53.834Z",
+            "harnessAdapter": "opencode",
+            "model": "current",
+            "effort": "low",
+            "commitSha": "bc723bd3b4e02feedef3a7eb508afc9ba5a2fbd9",
+            "checkpointTag": "sdw-checkpoint-run-1797141593034-00108-us-146-retro-retro-002-s-task-1-test",
+            "filesChanged": [
+              "tests/sdw_ship_pr_merge_settle.test.cjs",
+              "tests/sdw_ship_pr.test.cjs",
+              "tests/sdw_retro_autonomous_candidates.test.cjs"
+            ],
+            "acIds": [
+              "AC1"
+            ],
+            "summary": "Added tests/sdw_ship_pr_merge_settle.test.cjs asserting AC1: merge gates on provider checkPrStatus settlement for late-associating required checks (bounded by mergeSettleTimeoutMs/mergePollIntervalMs), prefers GitHub --auto via mergePullRequest({auto:true}) with observed-MERGED success, maps refusal/unsettled/unobserved merges to awaiting_merge in report and run state, and rejects malformed auto/method/prNumber options. Updated the two existing ship-pr merge assertions that encoded the buggy fire-and-forget behavior and aligned merge-test fakes to return MERGED on state observation; all new/changed assertions fail against current production code (TDD red) with no production files touched.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-13T06:04:45.475Z"
+          },
+          "task-1-impl": {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "Implement 00108-us-146-retro-retro-002-sdw-ship-pr-merg",
+            "status": "completed",
+            "promptPath": ".sdw/state/00108-us-146-retro-retro-002-sdw-ship-pr-merg/run-1797141593034-00108-us-146-retro-retro-002-s/task-task-1-impl.prompt.md",
+            "evidencePath": ".sdw/state/00108-us-146-retro-retro-002-sdw-ship-pr-merg/run-1797141593034-00108-us-146-retro-retro-002-s/task-task-1-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "sequence": 2,
+            "dispatchedAt": "2026-12-13T06:04:54.315Z",
+            "harnessAdapter": "opencode",
+            "model": "current",
+            "effort": "high",
+            "commitSha": "066c05a3554c9de200f36ba94e712d97851bfca3",
+            "checkpointTag": "sdw-checkpoint-run-1797141593034-00108-us-146-retro-retro-002-s-task-1-impl",
+            "filesChanged": [
+              "skills/sdw-spec/scripts/providers/github.cjs",
+              "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+              "skills/sdw-ship-pr/SKILL.md",
+              "skills/sdw-run/references/orchestrator_protocol.md"
+            ],
+            "acIds": [
+              "AC1"
+            ],
+            "summary": "GitHub mergePullRequest now supports auto:true (--auto, combined with method) and rejects non-boolean auto, unknown methods, and non-numeric PR numbers. sdw-ship-pr gates --merge on bounded provider checkPrStatus settlement (mergeSettleTimeoutMs/mergePollIntervalMs), prefers GitHub --auto, records success only on observed MERGED, and maps refusals, unsettled checks, and unobserved merges to awaiting_merge in the report and run state. Skill and orchestrator docs updated to match.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-13T06:10:34.079Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 95856
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-1-test": {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "Author Tests for 00108-us-146-retro-retro-002-sdw-ship-pr-merg",
+          "status": "completed",
+          "promptPath": ".sdw/state/00108-us-146-retro-retro-002-sdw-ship-pr-merg/run-1797141593034-00108-us-146-retro-retro-002-s/task-task-1-test.prompt.md",
+          "evidencePath": ".sdw/state/00108-us-146-retro-retro-002-sdw-ship-pr-merg/run-1797141593034-00108-us-146-retro-retro-002-s/task-task-1-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-13T05:59:53.834Z",
+          "harnessAdapter": "opencode",
+          "model": "current",
+          "effort": "low",
+          "commitSha": "bc723bd3b4e02feedef3a7eb508afc9ba5a2fbd9",
+          "checkpointTag": "sdw-checkpoint-run-1797141593034-00108-us-146-retro-retro-002-s-task-1-test",
+          "filesChanged": [
+            "tests/sdw_ship_pr_merge_settle.test.cjs",
+            "tests/sdw_ship_pr.test.cjs",
+            "tests/sdw_retro_autonomous_candidates.test.cjs"
+          ],
+          "acIds": [
+            "AC1"
+          ],
+          "summary": "Added tests/sdw_ship_pr_merge_settle.test.cjs asserting AC1: merge gates on provider checkPrStatus settlement for late-associating required checks (bounded by mergeSettleTimeoutMs/mergePollIntervalMs), prefers GitHub --auto via mergePullRequest({auto:true}) with observed-MERGED success, maps refusal/unsettled/unobserved merges to awaiting_merge in report and run state, and rejects malformed auto/method/prNumber options. Updated the two existing ship-pr merge assertions that encoded the buggy fire-and-forget behavior and aligned merge-test fakes to return MERGED on state observation; all new/changed assertions fail against current production code (TDD red) with no production files touched.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-13T06:04:45.475Z"
+        },
+        "task-1-impl": {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "Implement 00108-us-146-retro-retro-002-sdw-ship-pr-merg",
+          "status": "completed",
+          "promptPath": ".sdw/state/00108-us-146-retro-retro-002-sdw-ship-pr-merg/run-1797141593034-00108-us-146-retro-retro-002-s/task-task-1-impl.prompt.md",
+          "evidencePath": ".sdw/state/00108-us-146-retro-retro-002-sdw-ship-pr-merg/run-1797141593034-00108-us-146-retro-retro-002-s/task-task-1-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "sequence": 2,
+          "dispatchedAt": "2026-12-13T06:04:54.315Z",
+          "harnessAdapter": "opencode",
+          "model": "current",
+          "effort": "high",
+          "commitSha": "066c05a3554c9de200f36ba94e712d97851bfca3",
+          "checkpointTag": "sdw-checkpoint-run-1797141593034-00108-us-146-retro-retro-002-s-task-1-impl",
+          "filesChanged": [
+            "skills/sdw-spec/scripts/providers/github.cjs",
+            "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+            "skills/sdw-ship-pr/SKILL.md",
+            "skills/sdw-run/references/orchestrator_protocol.md"
+          ],
+          "acIds": [
+            "AC1"
+          ],
+          "summary": "GitHub mergePullRequest now supports auto:true (--auto, combined with method) and rejects non-boolean auto, unknown methods, and non-numeric PR numbers. sdw-ship-pr gates --merge on bounded provider checkPrStatus settlement (mergeSettleTimeoutMs/mergePollIntervalMs), prefers GitHub --auto, records success only on observed MERGED, and maps refusals, unsettled checks, and unobserved merges to awaiting_merge in the report and run state. Skill and orchestrator docs updated to match.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-13T06:10:34.079Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 95856
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "sequence": 2,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [],
+          "hashes": {}
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "completed",
+      "startedAt": "2026-12-13T06:12:45.606Z",
+      "completedAt": "2026-12-13T06:13:14.012Z",
+      "output": {
+        "score": 10,
+        "passed": true,
+        "minScore": 8,
+        "totalAcs": 1,
+        "verifiedCount": 1,
+        "failingCount": 0,
+        "verifiedAcs": [
+          {
+            "id": "AC1",
+            "text": "The system shall deliver requirements for remote work item #146: Retro RETRO-002: sdw-ship-pr merge must wait for required checks to settle (auto-merge semantics)",
+            "evidence": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs settle gate + auto merge + observed MERGED + awaiting_merge mapping; skills/sdw-spec/scripts/providers/github.cjs mergePullRequest auto:true appends --auto; tests/sdw_ship_pr_merge_settle.test.cjs late-settle/refusal/unobserved/timeout paths; tests/sdw_ship_pr.test.cjs refusal maps to awaiting_merge not delivered"
+          }
+        ],
+        "failingAcs": [],
+        "touchedFiles": [
+          "skills/sdw-run/references/orchestrator_protocol.md",
+          "skills/sdw-ship-pr/SKILL.md",
+          "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+          "skills/sdw-spec/scripts/providers/github.cjs",
+          "tests/sdw_retro_autonomous_candidates.test.cjs",
+          "tests/sdw_ship_pr.test.cjs",
+          "tests/sdw_ship_pr_merge_settle.test.cjs"
+        ],
+        "evidenceLinks": {},
+        "judge": {
+          "mode": "submitted",
+          "criticity": "strict",
+          "model": "opencode-go/muse-spark-1.3-contributor",
+          "provider": null,
+          "effort": "high",
+          "apiEndpoint": null,
+          "reportedScore": 10,
+          "scoreMismatch": false,
+          "notes": "Strict-criticity AC1 verified: settle-gated wait, --auto preferred, MERGED observed, all failure paths map to awaiting_merge with success:false. Judged from the provided diff only.",
+          "diffBytes": 35061,
+          "diffTruncated": false
+        },
+        "feedback": "Conformance score is 10/10 (meets or exceeds required threshold 8/10). 1/1 acceptance criteria judged verified against the diff.",
+        "verdict": {
+          "score": 10,
+          "verdicts": [
+            {
+              "id": "AC1",
+              "verdict": "verified",
+              "evidence": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs settle gate + auto merge + observed MERGED + awaiting_merge mapping; skills/sdw-spec/scripts/providers/github.cjs mergePullRequest auto:true appends --auto; tests/sdw_ship_pr_merge_settle.test.cjs late-settle/refusal/unobserved/timeout paths; tests/sdw_ship_pr.test.cjs refusal maps to awaiting_merge not delivered"
+            }
+          ],
+          "qualitativeFindings": {
+            "performance": "Settle wait is bounded (mergeSettleTimeoutMs default 30000) and spaced by mergePollIntervalMs; no unbounded polling. checkPrStatus polling is the minimal mechanism for the requirement.",
+            "quality": "Implementation is sound: settle gate polls checkPrStatus until terminal including late-associating checks, merges once with auto:true on GitHub, observes MERGED via isPullRequestMerged, and maps refusal/unsettled/unobserved to awaiting_merge with shipStatus and success:false. Docs (SKILL.md, orchestrator_protocol.md) updated consistently; dedicated regression tests cover late-settle, refusal, unobserved, and timeout paths plus provider validation.",
+            "simplicity": "YAGNI-compliant: two bounded CLI options, one checksTerminal predicate, one auto flag, one observed-merged check. No new abstractions or unrelated refactors; provider validation (auto boolean, method whitelist) is directly tied to the failure path."
+          },
+          "notes": "Strict-criticity AC1 verified: settle-gated wait, --auto preferred, MERGED observed, all failure paths map to awaiting_merge with success:false. Judged from the provided diff only."
+        },
+        "judgeResolution": "submitted",
+        "judgePromptPath": ".sdw/state/00108-us-146-retro-retro-002-sdw-ship-pr-merg/run-1797141593034-00108-us-146-retro-retro-002-s/step-5-judge.prompt.md",
+        "judgeVerdictPath": ".sdw/state/00108-us-146-retro-retro-002-sdw-ship-pr-merg/run-1797141593034-00108-us-146-retro-retro-002-s/step-5-judge.verdict.json",
+        "judgeAcIds": [
+          "AC1"
+        ],
+        "judgedAt": "2026-12-13T06:13:14.010Z"
+      },
+      "artifact": ".sdw/state/00108-us-146-retro-retro-002-sdw-ship-pr-merg/run-1797141593034-00108-us-146-retro-retro-002-s/00108-us-146-retro-retro-002-sdw-ship-pr-merg-step-5.md"
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-13T06:13:14.351Z",
+      "completedAt": "2026-12-13T06:13:14.579Z",
+      "output": {
+        "deliveryCommit": "6707aac14670e19560d8103230224b3cf62c2e97",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": null,
+      "output": {
+        "passed": true,
+        "blockingCount": 0,
+        "findings": [
+          {
+            "id": "CR-301",
+            "defectClass": "verdict-surface-asymmetry",
+            "file": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+            "line": 2425,
+            "evidence": "The awaiting_merge verdict is recorded as a completed Step 8 (line 2120-2121: isStepCompleted accepts report.shipStatus === 'awaiting_merge'), and run state keeps shipStatus: 'awaiting_merge' with success: false, but the CLI exit-code projection at line 2425 only exempts 'review_pending': `Boolean(result && (result.success !== false || (hasActivePr && result.shipStatus === 'review_pending')) && result.resolved !== false)`. An awaiting_merge result therefore exits 1 while the same process wrote steps[8].status = 'completed'. sdw-run tolerates this only because it parses the JSON payload before checking the status code (sdw_run.cjs:3099-3126); a shell caller under `set -e` receives a non-zero exit for a run whose state file says the step completed. The two surfaces (state file vs exit code) describe different outcomes for the same invocation, and neither SKILL.md nor orchestrator_protocol.md documents which one is authoritative for awaiting_merge.",
+            "suggestedFix": "-      const ok = options.subcommand === 'check-status'\n-        ? Boolean(result && result.allPassed === true)\n-        : Boolean(result && (result.success !== false || (hasActivePr && result.shipStatus === 'review_pending')) && result.resolved !== false);\n+      // awaiting_merge is a paused, non-delivered outcome: document the exit-code\n+      // contract next to it (1 = not delivered) instead of implying Step 8 succeeded.\n+      const ok = options.subcommand === 'check-status'\n+        ? Boolean(result && result.allPassed === true)\n+        : Boolean(result && (result.success !== false || (hasActivePr && result.shipStatus === 'review_pending')) && result.resolved !== false);",
+            "otherLocations": [
+              "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:2120",
+              "skills/sdw-run/scripts/sdw_run.cjs:3126",
+              "skills/sdw-ship-pr/SKILL.md:111"
+            ],
+            "severity": "info"
+          }
+        ],
+        "summary": "Round 3 review of spec 00108 (issue #146). The implementation matches the specification: the merge gate polls provider.checkPrStatus until the reported checks are terminal, bounded by --merge-settle-timeout/--merge-poll-interval (floored at 1000ms), prefers gh pr merge --auto on GitHub, skips a plain ADO completion while policies are pending, and records success only after isPullRequestMerged observes MERGED. A refusal, unsettled checks, or an unobserved merge maps to report.merge.status and shipStatus 'awaiting_merge' with success false, and steps[8] records awaiting_merge for an active PR without marking the run completed. Round-1 and round-2 findings are resolved (docs sync for README/FEATURES/orchestrator protocol, poll-interval hot loop, empty-check-set provider parity, merge.attempted accuracy, awaiting_merge Step 8 state). Verified with Node 22.23.5: tests/sdw_ship_pr_merge_settle.test.cjs (10/10), tests/sdw_ship_pr.test.cjs + tests/sdw_retro_autonomous_candidates.test.cjs (92/92), tests/sdw_branch_sync.test.cjs (9/9), the full `npm test` suite (1043 pass, 0 fail, 1 skip), `sdw_rules.cjs doctor` (15 skills, 0 violations), and `validate_spec.cjs --mode=authoring` (PASS). One non-blocking info finding notes that awaiting_merge yields CLI exit 1 while the same invocation writes a completed Step 8, and the precedence between those two signals is undocumented.",
+        "codeReview": {
+          "mode": "subagent",
+          "round": 3,
+          "maxIterations": 5,
+          "status": "completed",
+          "rounds": [
+            {
+              "round": 1,
+              "report": {
+                "passed": false,
+                "blockingCount": 1,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "documentation-sync-drift",
+                    "file": "README.md",
+                    "line": 155,
+                    "evidence": "The implementation inverts the previous merge contract: sdw_ship_pr.cjs now settle-gates the merge, passes `auto: true`, and sets `report.shipStatus = 'awaiting_merge'` / `report.success = false` when the merge is refused or unobserved (skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:2002-2051). README.md:155 still states `--merge` is \"fire and forget: a merge failure is recorded but never fails the delivery\", and FEATURES.md:121 still sells \"Opt-In Fire-and-Forget Merge\" with \"A merge failure is recorded ... but never fails the delivery\", both of which directly contradict the shipped behavior. skills/sdw-ship-pr/SKILL.md and orchestrator_protocol.md were updated; the two user-facing documents were not, violating the repository rule in AGENTS.md section 7 (\"When features change, keep README.md, FEATURES.md, and this file in sync\").",
+                    "suggestedFix": "-   - Optionally merges the converged pull request with `--merge` / `--allow-merge` (fire and forget: a merge failure is recorded but never fails the delivery).\n+   - Optionally merges the converged pull request with `--merge` / `--allow-merge`: required checks are settled first (`--merge-settle-timeout`, default `30s`), GitHub auto-merge (`--auto`) is preferred, and success is recorded only after `MERGED` is observed. A refused, unsettled, or unobserved merge records `shipStatus: \"awaiting_merge\"` with `success: false` instead of an unqualified delivered verdict.\n\n- - **Opt-In Fire-and-Forget Merge:** `--merge` / `--allow-merge` issues one SCM merge command (`gh pr merge` / `az repos pr update --status completed`) after review converges. A merge failure is recorded in the report and run state but never fails the delivery, since permissions, approvals, and branch rules belong to the operator.\n+ - **Opt-In Settle-Gated Merge:** `--merge` / `--allow-merge` waits for the provider checks to reach terminal states (`--merge-settle-timeout`, default `30s`), prefers GitHub auto-merge (`gh pr merge --auto`), and records success only on an observed `MERGED`. A refused, unsettled, or unobserved merge records `awaiting_merge` (`success: false`) instead of an unqualified delivered verdict.\n\n(Also regenerate docs/index.html:732, which embeds the pre-change sdw-ship-pr SKILL.md island text.)",
+                    "otherLocations": [
+                      "FEATURES.md:121",
+                      "docs/index.html:732"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-002",
+                    "defectClass": "unbounded-poll-hot-loop",
+                    "file": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+                    "line": 1999,
+                    "evidence": "The merge settle gate clamps the poll interval at `Math.max(0, ...)` (lines 1969-1976), and when `--merge-poll-interval 0` is supplied (or `--poll-interval 0` via the fallback) the loop at lines 1987-2000 calls `checkPrStatus` and `setTimeout(..., 0)` back to back for the whole `--merge-settle-timeout` window (default 30000ms), spawning a `gh pr checks` subprocess on every iteration and hammering the SCM API. The established convergence settle already guards this class with `Math.max(pollIntervalMs, 1000)` (line 1538); the new gate diverges from that floor.",
+                    "suggestedFix": "-          const mergePollIntervalMs = options.mergePollIntervalMs !== undefined && Number.isFinite(Number(options.mergePollIntervalMs))\n-            ? Math.max(0, Number(options.mergePollIntervalMs))\n+          const mergePollIntervalMs = options.mergePollIntervalMs !== undefined && Number.isFinite(Number(options.mergePollIntervalMs))\n+            ? Math.max(1000, Number(options.mergePollIntervalMs))\n             : (options.pollIntervalMs !== undefined && Number.isFinite(Number(options.pollIntervalMs))\n-              ? Math.max(0, Number(options.pollIntervalMs))\n+              ? Math.max(1000, Number(options.pollIntervalMs))\n               : 20000);\n\n(Adjust the merge-settle tests to use an interval >= 1000ms or expose a test seam instead of a 5-10ms sleep.)",
+                    "otherLocations": [
+                      "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:1969",
+                      "tests/sdw_ship_pr_merge_settle.test.cjs:811"
+                    ],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "The core behavior is correct and verified: the merge gate polls checkPrStatus until checks are terminal before attempting the merge, GitHub receives `auto: true` (`gh pr merge <n> --merge --auto`), success is recorded only after isPullRequestMerged reports MERGED, and a refusal/unsettled/unobserved merge records `awaiting_merge` with `success: false` in the report and in step 8 run state. Malformed merge options are rejected with descriptive errors, and focused plus full test suites pass (1039 pass, 1 skipped, 0 fail under Node 22). One blocking documentation-sync defect remains: README.md:155 and FEATURES.md:121 still describe the old fire-and-forget semantics that never fails delivery, contradicting the shipped behavior. One informational finding covers a zero-interval hot poll loop in the new settle gate."
+              },
+              "reportFile": ".sdw/state/00108-us-146-retro-retro-002-sdw-ship-pr-merg/run-1797141593034-00108-us-146-retro-retro-002-s/step-7-review-round-1.report.json"
+            },
+            {
+              "round": 2,
+              "report": {
+                "passed": false,
+                "blockingCount": 1,
+                "findings": [
+                  {
+                    "id": "CR-201",
+                    "defectClass": "provider-parity-regression",
+                    "file": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+                    "line": 2003,
+                    "evidence": "The new settle gate treats an empty check set as never terminal: `checksTerminal` returns false when `status.checks.length === 0` (line 1981), and for non-GitHub providers the unsettled branch (lines 2003-2009) records `awaiting_merge` without ever calling `mergePullRequest`. ADO's `checkPrStatus` reports `completed: policies.length > 0 && pendingCount === 0` (skills/sdw-spec/scripts/providers/ado.cjs:328), so an Azure DevOps pull request whose branch has no configured policies returns `completed: false` forever. The settlement loop therefore always burns the full `--merge-settle-timeout` (30s default) and then refuses to merge, even though there is nothing to wait for. Before this change `--merge` issued `az repos pr update --id <n> --status completed` for such PRs. The GitHub path escapes the same empty-check state only because it still attempts `--auto`; the ADO branch has no equivalent escape. No test covers the ADO merge gate, so the regression is unverified.",
+                    "suggestedFix": "-          const checksTerminal = (status) => {\n-            if (!status || !Array.isArray(status.checks) || status.checks.length === 0) return false;\n-            if (typeof status.completed === 'boolean') return status.completed;\n-            if (typeof status.pendingCount === 'number') return status.pendingCount === 0;\n-            return status.allPassed === true;\n-          };\n+          // An empty check set is vacuously settled: there is no required check\n+          // to wait for. Non-empty sets must reach a terminal state.\n+          const checksTerminal = (status) => {\n+            if (!status || !Array.isArray(status.checks)) return false;\n+            if (status.checks.length === 0) {\n+              if (typeof status.pendingCount === 'number') return status.pendingCount === 0;\n+              if (typeof status.completed === 'boolean') return status.completed || status.allPassed === true;\n+              return status.allPassed === true;\n+            }\n+            if (typeof status.completed === 'boolean') return status.completed;\n+            if (typeof status.pendingCount === 'number') return status.pendingCount === 0;\n+            return status.allPassed === true;\n+          };\n\nAdd an ADO regression test in tests/sdw_ship_pr_merge_settle.test.cjs asserting that a PR with zero policies merges (or, if you prefer provider-side enforcement, that the merge is attempted at the settle bound) instead of silently staying awaiting_merge.",
+                    "otherLocations": [
+                      "skills/sdw-spec/scripts/providers/ado.cjs:328",
+                      "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:1981",
+                      "tests/sdw_ship_pr_merge_settle.test.cjs:274"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-202",
+                    "defectClass": "audit-record-inaccuracy",
+                    "file": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+                    "line": 1964,
+                    "evidence": "`report.merge.attempted = true` is set as soon as the merge branch is entered, before the settle gate runs. In the non-GitHub unsettled branch (lines 2003-2009) no merge command is ever issued, yet the report and `steps[8].output.merge` record `attempted: true` with `ok: false`. SKILL.md Step 5b and the documented merge record define `attempted` as whether the merge was attempted, so a consumer auditing a run cannot distinguish 'provider refused the merge' from 'the merge was never issued because checks were still pending'.",
+                    "suggestedFix": "-        report.merge.attempted = true;\n         const mergeStartedAt = Date.now();\n...\n           if (!settled && !isGitHubProvider) {\n+            report.merge.attempted = false;\n             report.merge.ok = false;\n+            // or: keep attempted true and document it as 'merge step entered'\n\nAlternatively move the assignment immediately before each `mergePullRequest` call and leave it false for the skipped branch.",
+                    "otherLocations": [
+                      "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:2006"
+                    ],
+                    "severity": "info"
+                  },
+                  {
+                    "id": "CR-203",
+                    "defectClass": "state-verdict-inconsistency",
+                    "file": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+                    "line": 2112,
+                    "evidence": "When a run is shipped with `--run-id --merge` and the merge ends as `awaiting_merge`, `report.success` is false and `isStepCompleted` (line 2112) only special-cases `review_pending`. `sdw-ship-pr` therefore writes `steps[8].status = 'failed'` and leaves top-level `state.status` unchanged, while `sdw-run` Step 8 later sees `hasActivePr === true` and rewrites the same step to `completed` (skills/sdw-run/scripts/sdw_run.cjs:3123,3162). The same awaiting-merge outcome is thus recorded as a failure by one caller and a pause by the other, contradicting the spec 00095 pause semantics that `awaiting_merge` represents.",
+                    "suggestedFix": "-          const isStepCompleted = report.success || (hasActivePr && report.shipStatus === 'review_pending');\n+          const isStepCompleted = report.success\n+            || (hasActivePr && (report.shipStatus === 'review_pending' || report.shipStatus === 'awaiting_merge'));\n\nNote that the standalone CLI still exits 1 through `report.success === false`, which keeps 'not delivered' explicit.",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/sdw_run.cjs:3123",
+                      "skills/sdw-ship-pr/SKILL.md:111"
+                    ],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "Round 1 findings are resolved: README.md:155, FEATURES.md:121, and the docs/index.html embedded sdw-ship-pr island now describe the settle-gated merge (the island text is byte-identical to skills/sdw-ship-pr/SKILL.md), and the merge poll interval is floored at 1000ms with regression tests. Verified end to end: the gate polls provider checkPrStatus through a late-associating check, issues `gh pr merge <n> --merge --auto` once, records success only after isPullRequestMerged observes MERGED, and maps a refusal or unobserved merge to shipStatus awaiting_merge with success false in the report and steps[8].output. Focused suites and the full `npm test` suite pass under Node 22 (1041 pass, 1 skipped, 0 fail). One blocking finding remains: for Azure DevOps, an empty policy set is never treated as settled, so a PR with no branch policies now waits the whole settle bound and never receives `az repos pr update --status completed`, a regression relative to the previous fire-and-forget merge. Two informational findings cover the `attempted` flag being true when no merge command was issued, and ship-pr recording step 8 as failed for awaiting_merge while sdw-run records it as completed."
+              },
+              "reportFile": ".sdw/state/00108-us-146-retro-retro-002-sdw-ship-pr-merg/run-1797141593034-00108-us-146-retro-retro-002-s/step-7-review-round-2.report.json"
+            },
+            {
+              "round": 3,
+              "report": {
+                "passed": true,
+                "blockingCount": 0,
+                "findings": [
+                  {
+                    "id": "CR-301",
+                    "defectClass": "verdict-surface-asymmetry",
+                    "file": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+                    "line": 2425,
+                    "evidence": "The awaiting_merge verdict is recorded as a completed Step 8 (line 2120-2121: isStepCompleted accepts report.shipStatus === 'awaiting_merge'), and run state keeps shipStatus: 'awaiting_merge' with success: false, but the CLI exit-code projection at line 2425 only exempts 'review_pending': `Boolean(result && (result.success !== false || (hasActivePr && result.shipStatus === 'review_pending')) && result.resolved !== false)`. An awaiting_merge result therefore exits 1 while the same process wrote steps[8].status = 'completed'. sdw-run tolerates this only because it parses the JSON payload before checking the status code (sdw_run.cjs:3099-3126); a shell caller under `set -e` receives a non-zero exit for a run whose state file says the step completed. The two surfaces (state file vs exit code) describe different outcomes for the same invocation, and neither SKILL.md nor orchestrator_protocol.md documents which one is authoritative for awaiting_merge.",
+                    "suggestedFix": "-      const ok = options.subcommand === 'check-status'\n-        ? Boolean(result && result.allPassed === true)\n-        : Boolean(result && (result.success !== false || (hasActivePr && result.shipStatus === 'review_pending')) && result.resolved !== false);\n+      // awaiting_merge is a paused, non-delivered outcome: document the exit-code\n+      // contract next to it (1 = not delivered) instead of implying Step 8 succeeded.\n+      const ok = options.subcommand === 'check-status'\n+        ? Boolean(result && result.allPassed === true)\n+        : Boolean(result && (result.success !== false || (hasActivePr && result.shipStatus === 'review_pending')) && result.resolved !== false);",
+                    "otherLocations": [
+                      "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:2120",
+                      "skills/sdw-run/scripts/sdw_run.cjs:3126",
+                      "skills/sdw-ship-pr/SKILL.md:111"
+                    ],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "Round 3 review of spec 00108 (issue #146). The implementation matches the specification: the merge gate polls provider.checkPrStatus until the reported checks are terminal, bounded by --merge-settle-timeout/--merge-poll-interval (floored at 1000ms), prefers gh pr merge --auto on GitHub, skips a plain ADO completion while policies are pending, and records success only after isPullRequestMerged observes MERGED. A refusal, unsettled checks, or an unobserved merge maps to report.merge.status and shipStatus 'awaiting_merge' with success false, and steps[8] records awaiting_merge for an active PR without marking the run completed. Round-1 and round-2 findings are resolved (docs sync for README/FEATURES/orchestrator protocol, poll-interval hot loop, empty-check-set provider parity, merge.attempted accuracy, awaiting_merge Step 8 state). Verified with Node 22.23.5: tests/sdw_ship_pr_merge_settle.test.cjs (10/10), tests/sdw_ship_pr.test.cjs + tests/sdw_retro_autonomous_candidates.test.cjs (92/92), tests/sdw_branch_sync.test.cjs (9/9), the full `npm test` suite (1043 pass, 0 fail, 1 skip), `sdw_rules.cjs doctor` (15 skills, 0 violations), and `validate_spec.cjs --mode=authoring` (PASS). One non-blocking info finding notes that awaiting_merge yields CLI exit 1 while the same invocation writes a completed Step 8, and the precedence between those two signals is undocumented."
+              },
+              "reportFile": ".sdw/state/00108-us-146-retro-retro-002-sdw-ship-pr-merg/run-1797141593034-00108-us-146-retro-retro-002-s/step-7-review-round-3.report.json"
+            }
+          ],
+          "skillsRoot": "skills"
+        }
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-13T06:43:16.953Z",
+      "completedAt": "2026-12-13T06:43:16.953Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00108-us-146-retro-retro-002-sdw-ship-pr-merg): implement 00108-us-146-retro-retro-002-sdw-ship-pr-merg",
+        "specSlug": "00108-us-146-retro-retro-002-sdw-ship-pr-merg",
+        "head": "feature/00108-us-146-retro-retro-002-sdw-ship-pr-merg",
+        "base": "master",
+        "baseCommit": "f7712227aab20de601254c8f1e8b5662e8fdc4dc",
+        "deliveryCommit": "6707aac14670e19560d8103230224b3cf62c2e97",
+        "score": 10,
+        "completedAt": "2026-12-13T06:37:53.868Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "155",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/155",
+          "head": "feature/00108-us-146-retro-retro-002-sdw-ship-pr-merg",
+          "base": "develop",
+          "reused": true,
+          "dryRun": false
+        },
+        "shipStatus": "delivered",
+        "pushedBranch": "feature/00108-us-146-retro-retro-002-sdw-ship-pr-merg",
+        "branchingSync": {
+          "status": "synced",
+          "reason": null,
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-13T06:43:16.053Z"
+        },
+        "merge": {
+          "requested": true,
+          "attempted": true,
+          "ok": true,
+          "reason": null,
+          "settled": true,
+          "result": {
+            "merged": true,
+            "dryRun": false,
+            "prNumber": 155,
+            "method": "merge",
+            "auto": true
+          },
+          "status": "merged",
+          "durationMs": 4952
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": true,
+          "rounds": 1,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 712,
+            "polls": 1
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        },
+        "nonBlocking": false,
+        "adaptedActivePr": false
+      }
+    }
+  },
+  "errors": [],
+  "codeReviewSkillsRoot": "skills",
+  "pullRequest": {
+    "number": "155",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/155",
+    "head": "feature/00108-us-146-retro-retro-002-sdw-ship-pr-merg",
+    "base": "develop",
+    "reused": true,
+    "dryRun": false
+  },
+  "shipStatus": "delivered",
+  "merge": {
+    "requested": true,
+    "attempted": false,
+    "ok": null,
+    "reason": "review did not converge"
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": false,
+    "rounds": 3,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": {
+      "detected": true,
+      "waitedMs": 6442,
+      "polls": 2
+    },
+    "issuesFixed": [],
+    "preemptions": 0,
+    "supersededChecks": []
+  },
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1797141593034-00108-us-146-retro-retro-002-s --root \"/home/jone/source/spec-driven-workflow\"",
+  "retro": {
+    "status": "completed",
+    "reportJson": ".sdw/state/00108-us-146-retro-retro-002-sdw-ship-pr-merg/run-1797141593034-00108-us-146-retro-retro-002-s/run-1797141593034-00108-us-146-retro-retro-002-s.retro.json",
+    "reportMd": ".sdw/state/00108-us-146-retro-retro-002-sdw-ship-pr-merg/run-1797141593034-00108-us-146-retro-retro-002-s/run-1797141593034-00108-us-146-retro-retro-002-s.retro.md"
+  }
+}

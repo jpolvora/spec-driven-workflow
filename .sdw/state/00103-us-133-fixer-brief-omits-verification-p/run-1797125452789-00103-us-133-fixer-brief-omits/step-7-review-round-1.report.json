@@ -1,0 +1,34 @@
+{
+  "passed": false,
+  "blockingCount": 1,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "evidence-example-prefills-unedited-scope-files",
+      "file": "skills/sdw-run/scripts/review_evaluator.cjs",
+      "line": 567,
+      "evidence": "The embedded evidence example sets `modifiedFiles` to every permitted target file instead of a placeholder. `targetFiles` is built from all findings' files (review_evaluator.cjs:451-461), so it is a superset of what the fixer actually edits, and the bullet immediately after the example says `\"modifiedFiles\": list every file you modified` (review_evaluator.cjs:577). `review fix-finish` trusts the field verbatim: it stages exactly the listed paths via `stageAndCommitOnly` (sdw_run.cjs:4658-4662, 4681-4684 -> 513 `git add --`). A fixer that copies the example therefore stages target files it never touched, sweeping any unowned working-tree edits in those files into the fix commit, which violates the repository surgical-commit/ZERO-unowned-work-loss rule (AGENTS.md §2.4).",
+      "suggestedFix": "-    modifiedFiles: targetFiles.length > 0 ? targetFiles : ['path/to/modified-file.js'],\n+    modifiedFiles: ['path/to/modified-file.js'],",
+      "otherLocations": [
+        "skills/sdw-run/scripts/review_evaluator.cjs:568",
+        "skills/sdw-run/scripts/review_evaluator.cjs:577",
+        "skills/sdw-run/scripts/sdw_run.cjs:4683"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "brief-claims-unenforced-gate-requirements",
+      "file": "skills/sdw-run/scripts/review_evaluator.cjs",
+      "line": 560,
+      "evidence": "Instruction 3 asserts that `review fix-finish` \"refuses evidence unless ... the modifiedFiles and findingsFixed fields are present\". The gate enforces only `evidence.verification.passed === true` (sdw_run.cjs:4643); when `modifiedFiles` is absent it silently falls back to `getStatusFiles(targetRoot)` (sdw_run.cjs:4658-4660), and `findingsFixed` is never read anywhere in skills/ (grep: only the brief text at review_evaluator.cjs:560/568/578 mentions it). The brief therefore documents enforcement that does not exist, which misleads both the fixer and future maintainers about the gate contract.",
+      "suggestedFix": "-  lines.push('3. Write the evidence JSON in the exact schema below; `review fix-finish` refuses evidence unless \"verification\": { \"passed\": true, \"commands\": [...] } and the modifiedFiles and findingsFixed fields are present.');\n+  lines.push('3. Write the evidence JSON in the exact schema below. `review fix-finish` refuses evidence unless \"verification\": { \"passed\": true, \"commands\": [...] } is present; also record modifiedFiles and findingsFixed so the remediation is auditable.');",
+      "otherLocations": [
+        "skills/sdw-run/scripts/sdw_run.cjs:4643",
+        "skills/sdw-run/scripts/sdw_run.cjs:4658"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "The change satisfies AC1 (evidence schema with verification.passed/commands[] is embedded, regression tests pass, spec and index updated consistently). Two accuracy defects remain: the example prefills modifiedFiles with all permitted target files, which can sweep unowned edits into the fix commit, and the brief claims fix-finish requires modifiedFiles/findingsFixed when only verification.passed is enforced."
+}

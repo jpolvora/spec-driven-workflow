@@ -1,0 +1,63 @@
+{
+  "passed": false,
+  "blockingCount": 3,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "merged-hint truncation starves constitution/history in auto queries",
+      "file": "skills/sdw-memory/scripts/sdw_memory.cjs",
+      "line": 609,
+      "evidence": "queryMemory merges traps, files, vault, then constitution, then history and slices to the limit (default 5), while sources counts are computed from the pre-slice consult sections (lines 611-617). Probed with a fixture holding 6 matching traps rows plus an enabled constitution: queryMemory auto at the default limit returned only 5 trap hints and zero constitution hints, yet sources reported 'constitution:2 hints'. AC1 auto discovery and the AC3 sdw-spec authoring consult (which uses --backend auto) therefore silently lose constitution/history whenever earlier backends fill the cap, and the reported counts misdescribe the returned hints. Sibling shapes probed: explicit --backend constitution/history are unaffected (only that backend is consulted); direct consultMemory consumers (sdw-run dispatch, sdw-fixer extra consult) are unaffected; queryTraps is unaffected (restricted to traps/files/vault at line 633).",
+      "suggestedFix": "-  const hints = [...c.traps.hints, ...c.files.hints, ...c.vault.hints, ...((c.constitution && c.constitution.hints) || []), ...((c.history && c.history.hints) || [])].slice(0, limit);\n+  // Interleave one hint per backend first so constitution/history always\n+  // surface under the cap, then fill in backend order; recompute source\n+  // counts from the returned hints so counts match what was returned.\n+  const queues = [[...((c.constitution && c.constitution.hints) || [])], [...((c.history && c.history.hints) || [])], [...c.traps.hints], [...c.files.hints], [...c.vault.hints]];\n+  const hints = [];\n+  let progressed = true;\n+  while (hints.length < limit && progressed) { progressed = false; for (const q of queues) { if (q.length > 0 && hints.length < limit) { hints.push(q.shift()); progressed = true; } } }",
+      "otherLocations": [
+        "skills/sdw-memory/scripts/sdw_memory.cjs:611",
+        "skills/sdw-spec/SKILL.md:63"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "history secret redaction misses compound keys and quoted/URL values",
+      "file": "skills/sdw-memory/scripts/sdw_memory.cjs",
+      "line": 381,
+      "evidence": "Probed redactHistorySecrets directly: 'MY_API_KEY=supersecretvalue123', 'OPENCODE_API_KEY=supersecretvalue123', 'client_secret: supersecretvalue123', and 'aws_secret_access_key = supersecretvalue123' all pass through unchanged because the \\b before the key group at line 381 fails after an underscore; 'password: \"supersecretvalue123\"' also passes through because the value character class at line 381 excludes quotes, so quoted YAML-style values escape; 'https://user:supersecretvalue123@example.com/x' passes through because no URL userinfo pattern exists. AC4 requires secrets redacted in history hints, and hints are built from this redacted text (parseHistoryRecord/historySnippet). Shapes that do work: JSON double-quoted keys (line 378), Bearer tokens (line 379), plain 'token: value' (line 381), sk- and ghp_/github_pat_ tokens (lines 382-383). Existing tests (tests/sdw_memory_history_workflows.test.cjs:284-297) cover only the sk-, Bearer, and password= shapes.",
+      "suggestedFix": "-  out = out.replace(/\\b(password|passwd|pwd|secret|token|api[_-]?key|access[_-]?token)\\b(\\s*[:=]\\s*)([^\\s,;\"`\\]]+)/gi, '$1$2[redacted]');\n+  out = out.replace(/([\\w.-]*(?:password|passwd|pwd|secret|token|api[_-]?key|access[_-]?token)[\\w.-]*\\s*[:=]\\s*)[\"']?[^\\s,;\"'\\]]+/gi, '$1[redacted]');\n+  out = out.replace(/(\\b[a-z][a-z0-9+.-]*:\\/\\/[^:\\s\\/@]+:)[^@\\s]+@/gi, '$1[redacted]@');",
+      "otherLocations": [
+        "skills/sdw-memory/scripts/sdw_memory.cjs:378",
+        "tests/sdw_memory_history_workflows.test.cjs:284"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-003",
+      "defectClass": "new memory backend config keys not registered in config schema/defaults",
+      "file": ".sdw/config.schema.json",
+      "line": 479,
+      "evidence": "The spec declares additive memory.backends keys constitution/history (spec line 89), sdw-memory SKILL.md:56 instructs users to select them per user, and backendsEnabled reads them via cfgFlag at skills/sdw-memory/scripts/sdw_memory.cjs:114-115. But both schema copies still declare only wsMemo/traps/files with additionalProperties:false (.sdw/config.schema.json:479 and the embedded DEFAULT_SCHEMA at skills/sdw-config/scripts/sdw_config.cjs:901), so a config following the documented surface fails JSON-schema validation (probed: jsonschema rejects 'constitution' and 'history' as unexpected additional properties). DEFAULT_CONFIG (sdw_config.cjs:480) and the repo .sdw/config.json:149 backends lack both keys so init/sync never add them; the hand validator loop at sdw_config.cjs:1574 type-checks only wsMemo/traps/files, so non-boolean constitution/history values are silently coerced by Boolean() in cfgFlag; skills/sdw-config/references/config_spec.md:347-349 table omits both keys. The disabled-history path exercised by tests is reachable today only through schema-invalid config. This violates the repo rule that new config keys be reflected in config.json, the schema, and docs in the same change.",
+      "suggestedFix": "+ \"constitution\": { \"type\": \"boolean\", \"description\": \"Use the Product Constitution current-state bundle as a read-only sdw-memory backend (also requires constitution.enabled).\", \"default\": true },\n+ \"history\": { \"type\": \"boolean\", \"description\": \"Use .sdw/state execution-history artifacts as a read-only sdw-memory backend.\", \"default\": true }\nApply to both schema copies (.sdw/config.schema.json and DEFAULT_SCHEMA in skills/sdw-config/scripts/sdw_config.cjs), add both keys to DEFAULT_CONFIG and .sdw/config.json backends, extend the sdw_config.cjs:1574 validator key list to ['wsMemo','traps','files','constitution','history'], and add both rows to config_spec.md (example schema and the memory.backends table).",
+      "otherLocations": [
+        "skills/sdw-config/scripts/sdw_config.cjs:480",
+        "skills/sdw-config/scripts/sdw_config.cjs:901",
+        "skills/sdw-config/scripts/sdw_config.cjs:1574",
+        "skills/sdw-config/references/config_spec.md:347",
+        ".sdw/config.json:149",
+        "skills/sdw-memory/scripts/sdw_memory.cjs:114"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-004",
+      "defectClass": "history candidate cap ranked by path only, silent truncation on large state corpora",
+      "file": "skills/sdw-memory/scripts/sdw_memory.cjs",
+      "line": 387,
+      "evidence": "historyFileList caps candidates at HISTORY_MAX_FILES=600 (line 374); above the cap it ranks purely by query keywords appearing in the relative path (lines 403-409) before any content or filesChanged scoring in queryHistory. Touched-file query segments (skills, scripts, .cjs) rarely appear in .sdw/state relative paths, so ranking degenerates to alphabetical for content/touched-file queries and relevant records can fall outside the cap silently; sources still report hint counts from the consulted subset with no truncation marker. This repo already exceeds the cap (.sdw/state has 1169 files under the cap-filtered types) and a --backend history query took about 2.4s reading the capped subset; sdw-fixer re-runs the full scan per distinct rule+file (skills/sdw-fixer/scripts/sdw_fixer.cjs:348). Slug and task-id queries rank well because those tokens appear in state paths; all new tests use small fixtures under the cap. Non-blocking: boundedness is deliberate, but the truncation is invisible to callers.",
+      "suggestedFix": "+ When files.length > HISTORY_MAX_FILES, surface the truncation (for example a 'history:truncated' source entry from queryMemory/consultMemory) and rank candidates by basename/slug/task tokens before the alphabetical fallback. Optionally cache the parsed history index per batch in sdw-fixer consultKnowledge so rule+file lookups do not re-scan the corpus.",
+      "otherLocations": [
+        "skills/sdw-memory/scripts/sdw_memory.cjs:374",
+        "skills/sdw-fixer/scripts/sdw_fixer.cjs:348"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Round 1 review of spec 00136 (18 files): 3 blocking warnings, 1 info. Verified clean: all 38 new tests pass under Node v22.23.5 (NODE_TEST_CONTEXT unset), existing sdw_memory/sdw_fixer tests pass (23), site tests pass (45 pass, 1 skipped), sdw-rules doctor passes with sdw-rules SKILL.md at 79 lines (AC9), spec authoring validation passes, Step 5 judge fencing holds (no projectContext path into judge builders or envelope, AC8), both implement dispatch sites and the review-fix dispatch carry the bounded 4000-char Project context section (AC5), and fixer sourcesConsulted wires constitution/history via consultMemory (AC6). Blocking: CR-001 auto queries merge constitution/history last under the default limit so earlier backends starve them while sources still claim hint counts (breaks AC1 auto discovery and the AC3 authoring consult in crowded workspaces); CR-002 history redaction leaks compound underscore keys (MY_API_KEY=, client_secret:), quoted values after unquoted keys (password: \"...\"), and URL userinfo passwords (partial AC4); CR-003 the new memory.backends constitution/history keys are absent from both config schema copies, defaults, the hand validator key list, and config_spec, so documented user config is schema-invalid. CR-004 (info): the 600-file history cap ranks by path only and truncates silently on large .sdw/state corpora."
+}

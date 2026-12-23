@@ -1,0 +1,19 @@
+{
+  "modifiedFiles": [
+    "skills/sdw-memory/scripts/sdw_memory.cjs",
+    "tests/sdw_memory_history_workflows.test.cjs",
+    "skills/sdw-memory/references/memory_protocol.md"
+  ],
+  "findingsFixed": [
+    "CR-002",
+    "CR-006"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_memory_history_workflows.test.cjs tests/sdw_memory.test.cjs tests/sdw_memory_constitution_query.test.cjs tests/sdw_memory_degradation_and_judge_fencing.test.cjs",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; npm test"
+    ]
+  },
+  "summary": "CR-002 fixed in skills/sdw-memory/scripts/sdw_memory.cjs by replacing the single-regex quoted-value pass with redactQuotedHistoryAssignments scanner (report candidate greedy regex probed first and rejected: it broke round-2 JSON exact cases by consuming the closing escaped quote and trailing text; scanner instead decodes JSON escape pairs by decoded-backslash parity so inner escaped quotes/backslashes are value content while the real closing quote is preserved, and plain-layer values consume backslash pairs), widening the bracketed key prefix/suffix to two-character classes in scanner and unquoted fallback so [\"password\"]: and [\"api_key\"]= shapes redact, and widening the direct JSON-key line content to escape pairs so a top-level password key with an inner escaped quote cannot leak its tail; CR-006 fixed by updating the memory_protocol.md section-2 explicit-backend paragraph to ws-memo|traps|files|constitution|history|all with files/constitution/history read-only; post-fix re-audit re-checked neighboring producers/consumers parseHistoryRecord (history hints built from redacted text), queryMemory/consultMemory history path, and sdw-fixer consultKnowledge (interface unchanged, covered by full suite); shapes considered and probed (35 shapes, all idempotent, JSON-parseable where applicable): bracketed quoted keys double/single with colon/equals and quoted/unquoted values, inner escaped quote and backslash in JSON note strings and direct JSON keys, plain single/double inner escaped quotes, apostrophe inside double-quoted values, two assignments in one JSON string, values with spaces/commas/equals/brackets, backtick value, mismatched and unterminated quotes via fallback (no leak), //authority and https userinfo including raw-@ passwords, compound keys (MY_API_KEY, client_secret, config.password, x-api-key), spaced separators, prose ('password policy:') and non-assignment '[\"password\"]' mentions preserved, normal URLs with ports preserved, already-[redacted] inputs left intact; verification under Node v22.23.5 with NODE_TEST_CONTEXT unset: focused memory suites 56/56 pass (55 prior + 1 new round-3 regression test, existing assertions untouched), full npm test 1609 tests / 1608 pass / 0 fail / 1 skipped; CR-004 deliberately untouched (out of scope); unowned CHANGELOG.md modification present in working tree was left untouched and is not part of this fix."
+}

@@ -1,0 +1,53 @@
+{
+  "taskId": "task-2-impl",
+  "status": "success",
+  "acIds": ["AC7", "AC8", "AC9", "AC10", "AC11", "AC12"],
+  "filesChanged": [
+    ".sdw/config.schema.json",
+    "skills/sdw-config/SKILL.md",
+    "skills/sdw-config/references/config_spec.md",
+    "skills/sdw-config/scripts/config_defaults.cjs",
+    "skills/sdw-config/scripts/sdw_config.cjs",
+    "skills/sdw-rules/SKILL.md",
+    "skills/sdw-rules/references/product_guarantees.md"
+  ],
+  "tests": [
+    {
+      "name": "syntax check",
+      "command": "node --check skills/sdw-config/scripts/config_defaults.cjs skills/sdw-config/scripts/sdw_config.cjs",
+      "status": "passed",
+      "detail": "Both CommonJS modules parse under Node 22."
+    },
+    {
+      "name": "canonical-model and judge-freshness cases",
+      "command": "node --test tests/sdw_config_models.test.cjs",
+      "status": "passed",
+      "detail": "12 tests, 12 passed, 0 failed (AC7, AC8 green)."
+    },
+    {
+      "name": "schema-default cases",
+      "command": "node --test tests/sdw_config_defaults.test.cjs",
+      "status": "passed",
+      "detail": "5 tests, 5 passed, 0 failed after the orchestrator-authorized AC10 retarget."
+    },
+    {
+      "name": "config and packaging regressions",
+      "command": "node --test tests/sdw_config.test.cjs tests/sdw_branch_worktree.test.cjs tests/sdw_refinement_gates.test.cjs",
+      "status": "passed",
+      "detail": "10 + 17 + 9 tests passed."
+    },
+    {
+      "name": "rules doctor",
+      "command": "node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "status": "passed",
+      "detail": "14 skills, 0 violations; sdw-rules at 77 lines."
+    },
+    {
+      "name": "full suite",
+      "command": "npm test",
+      "status": "passed",
+      "detail": "701 tests, 701 passed, 0 failed, 0 skipped."
+    }
+  ],
+  "summary": "Added skills/sdw-config/scripts/config_defaults.cjs with collectDefaults and fillDefaults, made init write every schema-defaulted key (including all nine llmConfig roles as current), added add-only sdw-config sync that preserves operator values and is idempotent, and made check report absent defaulted keys as a warning without writing. Documented the behavior in sdw-config SKILL.md and config_spec.md, added the sdw-rules directive, and updated the schema. The AC10 test's default-equality assertion contradicted its own preservation fixture, so an orchestrator-authorized retarget changed it to a presence-only check; the focused file and the full 701-test suite are green."
+}

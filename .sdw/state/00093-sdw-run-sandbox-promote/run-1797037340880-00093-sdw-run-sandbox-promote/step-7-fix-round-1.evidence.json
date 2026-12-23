@@ -1,0 +1,53 @@
+{
+  "specSlug": "00093-sdw-run-sandbox-promote",
+  "runId": "run-1797037340880-00093-sdw-run-sandbox-promote",
+  "round": 1,
+  "role": "review_fixer",
+  "status": "success",
+  "verification": { "passed": true, "result": "sandbox.cjs syntax check passed; tests/sdw_sandbox.test.cjs 57/57 passed; npm test 849 pass, 0 fail, 1 skipped (850 total); sdw-rules doctor exit 0 (15 skills, 0 violations); no os.tmpdir sweep remains" },
+  "summary": "Fixed all six Step 7 review findings (CR-001..CR-006) surgically inside the scope fence. Non-command post-merge review now emits a reviewer envelope and validates promote-review.report.json (pending exit 5 with a completion path on resume, refuse on blocking/invalid); command mode validates a written report when present. Non-command judge mode emits promote-judge.envelope.json and binds verdicts to the judged tip so a moved tip requires a fresh verdict. Dry-run on a pending-eval run now prints the resume plan (no merge) instead of the fresh-promotion plan. Removed the os.tmpdir() metadata sweep; fallback is limited to sandboxDir values committed on this workspace's local branches. Fixed gates sentinel rendering ({} instead of {status:'none configured'}). Synced README.md and FEATURES.md promote mentions and the orchestrator protocol pause-artifact contract.",
+  "findingsAddressed": ["CR-001", "CR-002", "CR-003", "CR-004", "CR-005", "CR-006"],
+  "filesChanged": [
+    "skills/sdw-run/scripts/sandbox.cjs",
+    "skills/sdw-run/references/orchestrator_protocol.md",
+    "README.md",
+    "FEATURES.md"
+  ],
+  "notes": [
+    "CR-005 deviation: a pure removal broke immutable test 00093 AC9 (creation source tip), which relies on locating metadata when HEAD has no .sdw/config.json. Fallback now reads only sandboxDir values from .sdw/config.json committed on local branches of this workspace (git for-each-ref + git show), never enumerating os.tmpdir().",
+    "CR-001 command mode: a report written by the command is validated; exit 0 without a report keeps the legacy command contract relied on by existing fixtures.",
+    ".sdw/config.json unchanged: default subagent modes now have a working pause/completion path, so no configuration change was required."
+  ],
+  "tests": [
+    {
+      "name": "sandbox.cjs syntax check",
+      "status": "passed",
+      "command": "node --check skills/sdw-run/scripts/sandbox.cjs",
+      "result": "exit 0 (SYNTAX_OK)"
+    },
+    {
+      "name": "sandbox promote unit/integration suite (spec 00093)",
+      "status": "passed",
+      "command": "node --test tests/sdw_sandbox.test.cjs",
+      "result": "57 pass, 0 fail (after CR-005 fallback adjustment; initially 56/57 with AC9 creation-source-tip failing on Unknown sandbox run id)"
+    },
+    {
+      "name": "full test suite",
+      "status": "passed",
+      "command": "npm test",
+      "result": "849 pass, 0 fail, 1 skipped, 850 total"
+    },
+    {
+      "name": "sdw-rules doctor",
+      "status": "passed",
+      "command": "node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "exit 0; 15 skills verified, 0 violations"
+    },
+    {
+      "name": "temp sweep removal grep",
+      "status": "passed",
+      "command": "grep -n \"readdirSync(os.tmpdir\" skills/sdw-run/scripts/sandbox.cjs",
+      "result": "no matches (NO_TMPDIR_SWEEP); promote-review.report.json/promote-judge.envelope.json/promote-review.envelope.json referenced 5 times"
+    }
+  ]
+}

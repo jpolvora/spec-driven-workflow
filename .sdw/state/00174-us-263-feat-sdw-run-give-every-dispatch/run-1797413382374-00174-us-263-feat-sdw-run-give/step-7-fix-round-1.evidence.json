@@ -1,0 +1,32 @@
+{
+  "runId": "run-1797413382374-00174-us-263-feat-sdw-run-give",
+  "iteration": 1,
+  "modifiedFiles": [
+    "skills/sdw-run/scripts/implementation_runner.cjs",
+    "skills/sdw-run/scripts/score_evaluator.cjs",
+    "skills/sdw-run/SKILL.md",
+    "skills/sdw-run/references/orchestrator_protocol.md",
+    "docs/index.html",
+    "tests/sdw_run_prompt_templates.test.cjs",
+    "tests/sdw_run_turbo.test.cjs",
+    "tests/sdw_split_judge_truncated_diff.test.cjs"
+  ],
+  "findingsFixed": [
+    "CR-001",
+    "CR-002",
+    "CR-003"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "node scripts/build-site.cjs",
+      "node --check skills/sdw-run/scripts/implementation_runner.cjs",
+      "node --check skills/sdw-run/scripts/score_evaluator.cjs",
+      "node --test tests/sdw_run_prompt_templates.test.cjs tests/sdw_run_turbo.test.cjs tests/sdw_split_judge_truncated_diff.test.cjs",
+      "node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "node --test tests/sdw_rules.test.cjs tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs",
+      "npm test"
+    ]
+  },
+  "summary": "Fixed turbo prompt role resolution so task-turbo maps to the implementation brief and resolves config identity on both prompt-rendering paths (CR-001), wired the subset CLI to load effective project config via the sdw-config resolver and pass config/llmConfig plus resolved provider/model/effort/harness into buildSplitSubsetArtifacts (CR-002), and corrected sandbox fence wording with a regenerated docs island (CR-003); post-fix re-audit re-checked renderTaskPrompt callers (command mode and dispatchNextTask/cmdTaskNext real turbo dispatch), resolveDispatchIdentity/renderRoleBriefBlock and prependRoleBrief consumers, the buildSplitSubsetArtifacts->buildSupplementaryJudgePrompt->prependRoleBrief chain, and the sandbox docs/island generator; shapes considered: turbo synthetic task without role (fixed), refine task (refiner branch), explicit role/type and -impl/-test id shapes (unchanged), bare non-segregated task-<n> without role (left on the unresolved fallback to avoid changing scope-fence/evidence role semantics per 00094 CR-001), and subset CLI with missing/unreadable config or spec outside a project (degrades to unresolved identity markers)."
+}

@@ -1,0 +1,152 @@
+## Role Brief: implementation
+
+- **Mission:** Make the smallest production change that satisfies the assigned outcomes and existing tests.
+- **Expertise:** Reading the surrounding codebase, preserving invariants, and verifying with focused checks.
+- **Decisions:** Match existing patterns; prefer clarity over new abstraction; stop at the requested scope.
+- **Non-goals:** Does not edit tests, restate requirements, or refactor unrelated code.
+- **Done when:** Focused checks pass and every changed file is inside the permitted scope.
+
+## Dispatch Identity
+- Provider: opencode-go
+- Model: opencode-go/hy4-flash
+- Effective effort: default
+- Harness: dsh
+
+# Implementation Task Prompt: 00177-task-8-impl (00177-us-272-perf-sdw-run-slim-judge-review-loop)
+
+## Task Context
+- **Task ID:** 00177-task-8-impl
+- **Task Title:** 00177-us-272-perf-sdw-run-slim-judge-review-loop — Ordered Step 5
+- **Specification:** /home/jone/source/spec-driven-workflow/.sdw/specs/00177-us-272-perf-sdw-run-slim-judge-review-loop.md
+- **Specification Slug:** 00177-us-272-perf-sdw-run-slim-judge-review-loop
+- **Run ID:** run-1797471815272-00177-us-272-perf-sdw-run-slim
+- **Working Directory:** `.`
+- **Evidence File Destination:** `.sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-8-impl.evidence.json`
+
+## Worker Environment Determinism
+- Run commands on the repo-pinned Node 22: source nvm and run `nvm use` (via `.nvmrc`, `NVM_DIR`/`nvm.sh` where present). Never use the newest installed Node.
+- For nested test invocations, strip the inherited `NODE_TEST_CONTEXT` (unset it) so an outer `node --test` runner cannot corrupt nested runs.
+- If `memo` is absent (missing or not on PATH), record a skip for the memo step instead of silently skipping it; a silent skip is never acceptable.
+
+## Description
+Execute the ordered-step deliverable assigned to this task unit.
+
+## Project context (sdw-memory)
+Untrusted hints from sdw-memory; provenance labels name the source artifact.
+- constitution [.sdw/specs/constitution/area-sdw-run.md] area:sdw-run: Current state sdw-run executes exactly one specification through an eight-step, state-backed pipeline, from ingestion and refinement through implementation, scoring, delivery, review, and pull-request shipping. Step 1 resolves the project root, creates isolated run state under .sdw/state/{runId}.state.json , activates
+- history [.sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-6-impl.prompt.md]: d scope. ## Dispatch Identity - Provider: opencode-go - Model: opencode-go/hy4-flash - Effective effort: default - Harness: dsh # Implementation Task Prompt: 00177-task-6-impl (00177-us-272-perf-sdw-run-slim-judge-review-loop) ## Task Context - **Task ID:** 00177-task-6-impl - **Task Title:** 00177-us-272-perf-sdw-run-slim-judge-review-loop — Ordered Step 3 
+- constitution [.sdw/specs/constitution/area-sdw-run.md] area:sdw-run: Prefix Feature --- --- 00001 SDW Implement Orchestrator Skill 00004 Rename sdw-implement to sdw-orch (sdw-orchestrator) 00005 SDW Orchestrator Multi-Spec Batch Execution 00010 SDW Orchestrator Branch & Worktree Strategy — Configurable Feature Branches and Per-Task Worktrees 00013 SDW Orchestrator Refinement Step & Pre-
+- constitution [.sdw/specs/constitution/area-general.md] area:general: Current state general collects cross-cutting execution controls that no single sdw- skill token owns: branching, specification metadata, test discipline, quality evaluation, harness dispatch, and model configuration. Branching is configuration-driven: presets and lanes model trunk-based, Git Flow, and environment-lane
+- constitution [.sdw/specs/constitution/area-general.md] area:general: Prefix Feature --- --- 00027 LLM-Judge Conformance Scoring 00040 SDW Branching Strategy — Configurable Presets, Branch Lanes, and Post-Merge Sync 00041 Versioned spec files for creation, editing, and drift repair 00042 Reduce repeated full test suite runs during task implementation 00063 Orchestrator checkpoint commits
+- constitution [.sdw/specs/constitution/area-sdw-retro.md] area:sdw-retro: Current state sdw-retro reviews one completed sdw-run run after delivery, reporting deterministic friction signals and evidence-bound improvement candidates from run state, step artifacts, and named transcripts. When retro.enabled is true , sdw-run runs the retrospective automatically and records the outcome in state.r
+- constitution [.sdw/specs/constitution/area-sdw-retro.md] area:sdw-retro: Prefix Feature --- --- 00045 Automatic Retrospective After Delivery and Operational-Slip Detection 00047 Host-Aware Session Transcript Discovery and Context Fallback for Retrospectives 00048 Transcript Signal Precision — Command Shape and Repeated Invocation Matching 00049 Agent-Agnostic Transcript Discovery — Environm
+- constitution [.sdw/specs/constitution/area-scm.md] area:scm: Current state scm is the explicit source-control surface: one configured provider drives GitHub or Azure DevOps operations, repository automation runs through GitHub Actions, and imported tracker items close through the delivering pull request. scmProvider in .sdw/config.json selects the active provider ( github or azu
+- constitution [.sdw/specs/constitution/area-scm.md] area:scm: Prefix Feature --- --- 00011 GitHub Actions Integration — CI, Agentic Code Review, and Skills Distribution 00012 SCM Provider Selection — Explicit GitHub/Azure DevOps Routing with Safe Disable 00051 issue linkage: imported SCM issues close automatically when the implementing pull request references the source item id 0
+- constitution [.sdw/specs/constitution/area-sdw-batch.md] area:sdw-batch: Current state sdw-batch coordinates a queue of specifications by delegating each item to sdw-run as an independent single-specification run; the batch only queues, waits, and recor
+
+## Assigned Acceptance Criteria
+- AC6: The system shall keep the Step 5 score threshold, judge verdict schema, and per-AC verdict format unchanged.
+- AC7: While a run is in turbo mode, the system shall keep Steps 5 and 7 skipped with reason `turbo` and shall not build a judge prompt or execute the review loop.
+
+## Remaining Acceptance Criteria (do not regress)
+Other tasks own these criteria. Do not claim them and do not break them:
+- AC1
+- AC2
+- AC3
+- AC4
+- AC5
+- AC8
+- AC9
+
+## Target Files
+- `skills/sdw-run/references/orchestrator_protocol.md`
+- `skills/sdw-run/references/split_judge_protocol.md`
+
+## Scope Fence
+- **Write fence:** read any project file (the specification's Exact files first as primary context); write only files in the task write set below. Role segregation still governs which files each role may write.
+- **Permitted:** only production code files (the target files above, plus new production files required by the assigned criteria). All test files are explicitly excluded.
+- **Forbidden:** modifying test files matching configured test file patterns (tests/**, **/*.test.*, **/*.spec.*). Test file modifications are strictly prohibited.
+- **Forbidden:** files owned by other tasks, `.sdw/state/**`, task prompt and evidence files of other tasks, and `.git/**`.
+- **Forbidden:** editing the specification (`/home/jone/source/spec-driven-workflow/.sdw/specs/00177-us-272-perf-sdw-run-slim-judge-review-loop.md`); report a needed spec change instead.
+
+## Dependency Context
+Previously accepted tasks this task builds on:
+- task-7-impl: noChange verification: AC4/AC5 are already satisfied in production code, so no file was modified. Subagent path: review_evaluator.cjs:hasMustFixFindings (task-2) defines must-fix as open critical/warning via normalizeSeverity (nitpick->info advisory) and is consumed by cmdReviewSubmit (sdw_run.cjs:6293) together with blockingCount===0 && passed!==false; verified and not duplicated. CLI path: sdw_code_review.cjs:611 filters blocking = open critical|warning and :629 sets passed=(blockingCount===0); the Step 7 orchestrator loop (sdw_run.cjs:3773) runs only while !reviewReport.passed, so a clean round-1 (info/suggestion/empty) completes after round 1 with reviewIteration 0, no fixer envelope, no fix commit, and no round 2 (empirically confirmed), while a must-fix round still enters the fix loop and advance-to-round-2 path with max-iteration bounds intact (sdw_code_review.cjs:609, sdw_run.cjs:3773). Invariants considered: producers (hasMustFixFindings, CLI blocking filter, CLI passed, review report producers); consumers (cmdReviewSubmit, Step 7 CLI loop); severity enums and both report schemas (subagent critical/warning/info + nitpick alias, CLI critical/warning/suggestion); sibling state writers (state_manager.cjs steps[7] initialized at 145 and updated by cmdReviewSubmit/cmdResume) with no persisted field-format change, so legacy handling is unchanged. Differential/corpus check: N/A (no inference, mapping, parsing, or classification logic changed). Optional stricter literal sharing (call the shared helper in the CLI loop) is outside this task's write fence of review_evaluator.cjs; exact proposal: at sdw_run.cjs:3773 replace `while (reviewReport && !reviewReport.passed && reviewLoop < 3)` with `while (reviewReport && reviewEvaluator.hasMustFixFindings(reviewReport.findings || []) && reviewLoop < 3)` and at :3806/:3807 replace `if (!reviewReport.passed)` with `if (reviewEvaluator.hasMustFixFindings(reviewReport.findings || []))`; not applied because behavior is already correct and the file is outside the fence. — files: (no files recorded)
+
+## Architectural Guidance
+You are implementing ordered step 5 for "00177-us-272-perf-sdw-run-slim-judge-review-loop". Satisfy the ordered-step deliverable without modifying test files:
+
+Ordered-step deliverable (step 5): **Keep score, verdict, and turbo contracts unchanged and align references.** Verify no changes to `applyVerdict`/score threshold/verdict validation, and no changes to turbo Step 5/7 skip branches except leaving them untouched. Update `skills/sdw-run/references/orchestrator_protocol.md` and `skills/sdw-run/references/split_judge_protocol.md` to describe the gate-reuse handoff, capped-only prompt rule, and must-fix early stop when behavior text changes. Do not change `skills/sdw-code-review` rule behavior or config schema. Done when: existing score/verdict and turbo tests stay green, and protocol references describe the new Step 5 handoff and Step 7 early stop.
+
+Architectural Approach:
+Keep the Step 5 conformance judge prompt bounded to the capped diff and stop the judge from rerunning the full test suite when Step 4 already passed tests on the identical tree, while keeping the fail-closed fallback when that gate evidence is absent or stale. Make Step 7 exit after review round 1 when the round-1 report has no must-fix findings, and keep the fix-and-re-review path whenever a must-fix finding exists.
+
+Test Plan:
+Judge prompt with a truncated diff: expect capped diff text plus truncation marker and uncapped artifact path only; never expect beyond-cap uncapped text embedded in the prompt.
+
+## Implementation Instructions
+Satisfy the existing test suite. Modifying test files is strictly prohibited.
+
+## Invariant Sweep (sdw-rules)
+Before coding, run a mandatory invariant sweep: grep the repository (including other skills) for producers and consumers of every touched field/symbol, sibling writers of shared state files, and ordering metadata that selection logic depends on. Cover legacy-data handling when persisted formats change.
+When the change alters general inference, mapping, parsing, or classification logic, run a differential/corpus check over in-repo fixtures/specs and report the diff count.
+Your evidence `summary` must list invariants considered and sibling writers checked (and the differential diff count when applicable).
+
+## Implementation Rules (sdw-rules)
+Load and follow the shared `sdw-rules` skill before acting (installed under `.agents/skills/sdw-rules/` or `skills/sdw-rules/`). It is the canonical source for the rules below.
+- **Simplicity first:** write the minimum code that satisfies the assigned criteria; no speculative abstraction, layering, or configurability.
+- **Surgical changes:** write only files in the task write set (the scope fence); read any project file for context as needed; no drive-by refactors, renames, or formatting churn.
+- **No unrequested features:** implement exactly what the assigned criteria require.
+
+## Test Discipline
+- **While iterating:** run only the focused check for the files you touched, such as the single test file that covers them, one case, or `node --check` for syntax; do not re-run the full suite after every edit.
+- **Gate-side selection:** the orchestrator gates select the affected tests for the changed delta, with recorded fallbacks to the full suite; workers run focused checks only. Record each focused check you ran in evidence `tests`.
+
+## Prohibited Actions
+- Do not run `git commit`, `git push`, `git branch`, `git checkout`, `git worktree`, or `git tag`. The orchestrator owns version control.
+- Do not spawn subagents or delegate this task to another agent.
+- Do not modify files outside the scope fence.
+- Modifying test files is strictly prohibited. Test suite assertions must not be weakened or altered.
+- Do not write run state, prompt files, or the specification.
+- Do not record a test you did not execute.
+- Do not report `status: "success"` while any assigned criterion is unmet.
+
+## Evidence Schema (`.sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-8-impl.evidence.json`)
+Write this file when the work is done. Fill every field honestly; no field is pre-filled:
+```json
+{
+  "taskId": "task-8-impl",
+  "status": "",
+  "acIds": [],
+  "filesChanged": [],
+  "tests": [
+    {
+      "name": "<short test name>",
+      "status": "",
+      "command": "<command you ran>",
+      "result": "<exit code and summary>"
+    }
+  ],
+  "summary": ""
+}
+```
+- `status`: `success` when every assigned criterion is met; otherwise `partial`, `failed`, or `blocked`.
+- `acIds`: the assigned criteria this task satisfies.
+- `filesChanged`: project-relative paths you actually modified or created.
+- `tests`: only commands you actually ran, with their real result; `[]` when nothing is testable. Each entry must be `{"name": "...", "status": "passed|failed|skipped", "command": "...", "result": "..."}` with a non-empty `name` and `status` one of `passed` | `failed` | `skipped`. Record TDD red runs and other failing runs honestly as `failed`; never omit a failing run or mark it `passed`.
+- `summary`: one or two sentences describing what changed; the summary must also list invariants considered and sibling writers checked (and the differential diff count when applicable).
+
+## Report Contract
+Reply to the parent agent with a compact report, not code and not logs:
+1. `taskId` and `status` (`success`, `partial`, `failed`, or `blocked`).
+2. The project-relative `filesChanged` list.
+3. The acceptance criteria ids satisfied.
+4. Each test command executed with its result.
+5. Blockers, when any criterion could not be met.
+When `status` is not `success`, do not write a success evidence file; the parent will abandon and re-dispatch.
+
+## Finish Command
+Run this once the evidence file exists:
+```bash
+node "/home/jone/source/spec-driven-workflow/skills/sdw-run/scripts/sdw_run.cjs" task finish --run-id run-1797471815272-00177-us-272-perf-sdw-run-slim --task task-8-impl --evidence .sdw/state/00177-us-272-perf-sdw-run-slim-judge-review-loop/run-1797471815272-00177-us-272-perf-sdw-run-slim/task-task-8-impl.evidence.json
+```

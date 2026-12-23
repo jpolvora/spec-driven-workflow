@@ -1,0 +1,33 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": [
+    "AC1",
+    "AC2",
+    "AC3"
+  ],
+  "filesChanged": [
+    "tests/sdw_fault_injection.test.cjs"
+  ],
+  "tests": [
+    {
+      "name": "syntax check of new test file",
+      "status": "passed",
+      "command": "node --check tests/sdw_fault_injection.test.cjs",
+      "result": "exit 0"
+    },
+    {
+      "name": "focused fault-injection tests (TDD red)",
+      "status": "failed",
+      "command": "node --test tests/sdw_fault_injection.test.cjs",
+      "result": "exit 1; 9 fail, 0 pass. Every failure is the intended red reason: CLI anchor skills/sdw-run/scripts/fault_injection.cjs does not exist yet."
+    },
+    {
+      "name": "full suite once before reporting",
+      "status": "failed",
+      "command": "npm test",
+      "result": "exit 1; 1085 tests, 1075 pass, 9 fail (only the new fault-injection red tests, missing CLI anchor), 1 skipped. No pre-existing test regressed."
+    }
+  ],
+  "summary": "Authored 9 TDD-red tests asserting AC1 (CLI anchor at skills/sdw-run/scripts/fault_injection.cjs, --help documenting exit 0 all-detected / 1 undetected / 2 invalid fail-closed, exact exit codes for detected, undetected, invalid-fault and malformed-option runs), AC2 (--json per-fault schema id/file/anchor/replacement/testCommand/exitCode/failingTests/detected/restored/durationMs, restored:true with the sha256 hash value present per applied fault, batch summary counts), and AC3 (working-tree snapshot byte-identical plus git status/HEAD unchanged after detected, undetected, and invalid runs with unrelated dirty files). No production code modified."
+}

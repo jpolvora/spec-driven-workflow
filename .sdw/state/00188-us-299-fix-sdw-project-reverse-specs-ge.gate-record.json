@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "gate": "test",
+  "status": "passed",
+  "runId": "run-1797574158966-00188-us-299-fix-sdw-project-r",
+  "specSlug": "00188-us-299-fix-sdw-project-reverse-specs-ge",
+  "treeHash": "32e5b3456e95487afd42f0cde102c2500fc530e87e77669e5c162325185e0577",
+  "head": "6360636fc260b6ab3feaa2251f1338e9b7d6a039",
+  "generatedAt": "2026-12-18T06:34:15.004Z",
+  "evidence": {
+    "scope": "affected",
+    "fallbackReason": "shared-delta",
+    "selected": [],
+    "total": 164,
+    "durationMs": 151166,
+    "selectorMs": 176
+  }
+}

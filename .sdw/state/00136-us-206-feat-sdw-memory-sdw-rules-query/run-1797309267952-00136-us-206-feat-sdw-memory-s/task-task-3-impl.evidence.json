@@ -1,0 +1,46 @@
+{
+  "taskId": "task-3-impl",
+  "status": "success",
+  "acIds": [
+    "AC7",
+    "AC8",
+    "AC9"
+  ],
+  "filesChanged": [
+    "skills/sdw-rules/SKILL.md",
+    "docs/index.html"
+  ],
+  "tests": [
+    {
+      "name": "focused degradation/judge-fencing/AC9 pre-edit (red)",
+      "status": "failed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_memory_degradation_and_judge_fencing.test.cjs",
+      "result": "exit 1: tests 15, pass 14, fail 1 (AC9 MEMORY-FIRST names authoring)"
+    },
+    {
+      "name": "focused degradation/judge-fencing/AC9 post-edit",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_memory_degradation_and_judge_fencing.test.cjs",
+      "result": "exit 0: tests 15, pass 15, fail 0, skipped 0"
+    },
+    {
+      "name": "sdw-rules doctor",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "exit 0: sdw-rules doctor passed, 15 skills verified, 0 violations; SKILL.md at 79 lines (<=80)"
+    },
+    {
+      "name": "docs island regeneration",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node scripts/build-site.cjs",
+      "result": "exit 0: generated 15 skill cards across 6 groups; docs/index.html 1-line island diff"
+    },
+    {
+      "name": "full suite",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; npm test",
+      "result": "exit 0: tests 1603, pass 1602, fail 0, cancelled 0, skipped 1, todo 0"
+    }
+  ],
+  "summary": "AC9: extended sdw-rules MEMORY-FIRST (in place, 79/80 lines) to name spec/issue authoring and task/fix dispatch consult points plus constitution current-state and execution history sources, routing through sdw-memory; no mechanism tokens added (consult-skipped/consultMemory/queryMemory/--backend/.sdw/state), mechanism already pinned only in skills/sdw-memory/references/memory_protocol.md, and regenerated docs/index.html island via build-site.cjs. AC7/AC8 already green from prior tasks, verified no regression by focused (15/15) and full (1602 pass, 1 skipped) runs. Invariants considered: Tier-1 80-line budget, MEMORY-FIRST section consumers (AC9 tests check substring/regex only, no exact-wording pin elsewhere), sdw-rules doctor cross-references, forbidden mechanism-token fence. Sibling writers checked: sdw-memory remains sole vault/record writer (sdw_rules.cjs log-trap routes through it), sdw-project remains sole constitution writer, sdw-run/sdw-fixer state writers untouched, docs island generated not hand-edited. No inference/mapping/parsing logic changed, so no differential corpus check applies (diff count n/a)."
+}

@@ -1,0 +1,1095 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1797541348059-00186-us-293-fix-sdw-run-turbo",
+  "specSlug": "00186-us-293-fix-sdw-run-turbo-target-file-re",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00186-us-293-fix-sdw-run-turbo-target-file-re.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-17T21:02:28.061Z",
+  "updatedAt": "2026-12-17T21:35:00.026Z",
+  "baseCommit": "2a5c77409b017bcbcef460888dd3b420c8b0fecb",
+  "refineMode": false,
+  "mode": "full",
+  "turboForced": false,
+  "turboAuto": false,
+  "turboFallback": null,
+  "verification": {
+    "testScope": "affected",
+    "affectedTestCommandPresent": true,
+    "fullTests": false
+  },
+  "dag": {
+    "maxUnits": 5,
+    "maxAcsPerUnit": 8,
+    "maxFilesPerUnit": 5
+  },
+  "deliveryCommitCreated": true,
+  "branch": "feature/00186-us-293-fix-sdw-run-turbo-target-file-re",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00186-us-293-fix-sdw-run-turbo-target-file-re",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "blocked",
+    "reason": "working tree is dirty",
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-17T21:34:56.806Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": null,
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "bbb1e4e235213d595d887a3765ebb919c82768d1",
+  "reviewCommit": "bbb1e4e235213d595d887a3765ebb919c82768d1",
+  "score": 10,
+  "scoreIteration": 5,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-1-test",
+      "role": "test_author",
+      "title": "Author Tests for 00186-us-293-fix-sdw-run-turbo-target-file-re",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3",
+        "AC4"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_run_turbo.test.cjs",
+        "tests/sdw_run_runtime.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "A turbo task shall treat every file its specification declares under Exact files and symbols as a declared target, so the task write set and the turbo guardrail count match the files the specification actually names.",
+      "testPlan": "Specification declares Exact files but the worker edits an undeclared production file: expect the existing write-set rejection naming that file.",
+      "contextPrompt": "You are authoring tests for the feature \"00186-us-293-fix-sdw-run-turbo-target-file-re\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When a turbo specification declares files in its Exact files and symbols list, the system shall include every declared file in the synthetic task `targetFiles` write set.\n- AC2: When turbo evidence changes only files inside the corrected write set, the system shall accept the task finish without any host correction of run state.\n- AC3: When a turbo specification declares no Exact files, the system shall resolve target files exactly as it does today.\n- AC4: When batch preflight counts declared targets for a specification, the system shall report the same count Step 3 records for the turbo guardrail.\n\nArchitectural Approach:\nA turbo task shall treat every file its specification declares under Exact files and symbols as a declared target, so the task write set and the turbo guardrail count match the files the specification actually names.\n\nTest Plan:\nSpecification declares Exact files but the worker edits an undeclared production file: expect the existing write-set rejection naming that file."
+    },
+    {
+      "id": "task-1-impl",
+      "role": "implementation",
+      "title": "Implement 00186-us-293-fix-sdw-run-turbo-target-file-re",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3",
+        "AC4"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        ".sdw/config.json",
+        "skills/sdw-run/scripts/dag_planner.cjs",
+        "skills/sdw-run/scripts/sdw_run.cjs",
+        "skills/sdw-run/references/orchestrator_protocol.md",
+        "skills/sdw-spec/scripts/validate_spec.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "A turbo task shall treat every file its specification declares under Exact files and symbols as a declared target, so the task write set and the turbo guardrail count match the files the specification actually names.",
+      "testPlan": "Specification declares Exact files but the worker edits an undeclared production file: expect the existing write-set rejection naming that file.",
+      "contextPrompt": "You are implementing the feature \"00186-us-293-fix-sdw-run-turbo-target-file-re\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: When a turbo specification declares files in its Exact files and symbols list, the system shall include every declared file in the synthetic task `targetFiles` write set.\n- AC2: When turbo evidence changes only files inside the corrected write set, the system shall accept the task finish without any host correction of run state.\n- AC3: When a turbo specification declares no Exact files, the system shall resolve target files exactly as it does today.\n- AC4: When batch preflight counts declared targets for a specification, the system shall report the same count Step 3 records for the turbo guardrail.\n\nArchitectural Approach:\nA turbo task shall treat every file its specification declares under Exact files and symbols as a declared target, so the task write set and the turbo guardrail count match the files the specification actually names.\n\nTest Plan:\nSpecification declares Exact files but the worker edits an undeclared production file: expect the existing write-set rejection naming that file."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00186-us-293-fix-sdw-run-turbo-target-file-re/run-1797541348059-00186-us-293-fix-sdw-run-turbo",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-17T21:02:28.071Z",
+      "completedAt": "2026-12-17T21:02:28.075Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-17T21:02:28.076Z",
+      "completedAt": "2026-12-17T21:02:37.464Z",
+      "output": {
+        "hasGaps": true,
+        "gaps": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "options": [
+              "(Recommended) Persist to .sdw/state/{runId}.state.json",
+              "Store ephemeral state in memory without writing to disk",
+              "Persist state to repo root .state.json"
+            ],
+            "defaultChoice": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "gapsResolved": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "chosenOption": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "blueprint": {
+          "targetFiles": [
+            ".sdw/config.json",
+            "skills/sdw-run/scripts/dag_planner.cjs",
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-run/references/orchestrator_protocol.md",
+            "tests/sdw_run_turbo.test.cjs",
+            "tests/sdw_run_runtime.test.cjs",
+            "skills/sdw-spec/scripts/validate_spec.cjs"
+          ],
+          "architecturalApproach": "A turbo task shall treat every file its specification declares under Exact files and symbols as a declared target, so the task write set and the turbo guardrail count match the files the specification actually names.",
+          "testPlan": "Specification declares Exact files but the worker edits an undeclared production file: expect the existing write-set rejection naming that file."
+        },
+        "advisory": {
+          "signals": [
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-run",
+              "path": ".sdw/specs/constitution/area-sdw-run.md",
+              "specSlug": "00001-sdw-implement-initial-version",
+              "snippet": "Current state sdw-run executes exactly one specification through an eight-step, state-backed pipeline, from ingestion and refinement through implementation, scoring, delivery, review, and pull-request shipping. Step 1 resolves the project root, creates isolated run state under .sdw/state/{runId}.state.json , activates"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-run",
+              "path": ".sdw/specs/constitution/area-sdw-run.md",
+              "specSlug": "00001-sdw-implement-initial-version",
+              "snippet": "Prefix Feature --- --- 00001 SDW Implement Orchestrator Skill 00004 Rename sdw-implement to sdw-orch (sdw-orchestrator) 00005 SDW Orchestrator Multi-Spec Batch Execution 00010 SDW Orchestrator Branch & Worktree Strategy — Configurable Feature Branches and Per-Task Worktrees 00013 SDW Orchestrator Refinement Step & Pre-"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "general",
+              "path": ".sdw/specs/constitution/area-general.md",
+              "specSlug": "00040-sdw-branching-strategy",
+              "snippet": "Current state general collects cross-cutting execution controls that no single sdw- skill token owns: branching, specification metadata, test discipline, quality evaluation, harness dispatch, and model configuration. Branching is configuration-driven: presets and lanes model trunk-based, Git Flow, and environment-lane"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "general",
+              "path": ".sdw/specs/constitution/area-general.md",
+              "specSlug": "00040-sdw-branching-strategy",
+              "snippet": "Prefix Feature --- --- 00027 LLM-Judge Conformance Scoring 00040 SDW Branching Strategy — Configurable Presets, Branch Lanes, and Post-Merge Sync 00041 Versioned spec files for creation, editing, and drift repair 00042 Reduce repeated full test suite runs during task implementation 00063 Orchestrator checkpoint commits"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-retro",
+              "path": ".sdw/specs/constitution/area-sdw-retro.md",
+              "specSlug": "00045-sdw-retro-auto-run",
+              "snippet": "Current state sdw-retro reviews one completed sdw-run run after delivery, reporting deterministic friction signals and evidence-bound improvement candidates from run state, step artifacts, and named transcripts. When retro.enabled is true , sdw-run runs the retrospective automatically and records the outcome in state.r"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-retro",
+              "path": ".sdw/specs/constitution/area-sdw-retro.md",
+              "specSlug": "00045-sdw-retro-auto-run",
+              "snippet": "Prefix Feature --- --- 00045 Automatic Retrospective After Delivery and Operational-Slip Detection 00047 Host-Aware Session Transcript Discovery and Context Fallback for Retrospectives 00048 Transcript Signal Precision — Command Shape and Repeated Invocation Matching 00049 Agent-Agnostic Transcript Discovery — Environm"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-batch",
+              "path": ".sdw/specs/constitution/area-sdw-batch.md",
+              "specSlug": "00039-sdw-batch-skill",
+              "snippet": "Current state sdw-batch coordinates a queue of specifications by delegating each item to sdw-run as an independent single-specification run; the batch only queues, waits, and records outcomes. run <specPath...> validates every specification path before creating anything, then writes the queue manifest at .sdw/state/bat"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-batch",
+              "path": ".sdw/specs/constitution/area-sdw-batch.md",
+              "specSlug": "00039-sdw-batch-skill",
+              "snippet": "Prefix Feature --- --- 00039 SDW Batch Skill — Multi-Spec Queue Delegating to Single sdw-orch Runs 00046 Unattended Batch Retro Follow-Up — Queued Specs From Retrospective Candidates 00095 fix: sdw-batch shall await pull-request convergence and merge before starting the next queued spec 00107 Retro RETRO-001: sdw-batch"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-ship-pr",
+              "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+              "specSlug": "00024-sdw-ship-pr",
+              "snippet": "Current state sdw-ship-pr owns the delivery tail: pre-PR verification gates, branch publishing, pull-request creation or reuse, check polling, review-thread convergence, and merge handoff. It runs standalone or as the sdw-run Step 8 delegate, carrying the active run id and specification slug into its gates and evidence"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-ship-pr",
+              "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+              "specSlug": "00024-sdw-ship-pr",
+              "snippet": "Prefix Feature --- --- 00024 SDW Ship PR Skill — Standalone Delivery, SCM Submission, and Review Convergence 00050 sdw-ship-pr native pre-PR enforcement: gate shipping on run-state evidence and discovered consumer prepare obligations 00059 SDW Review Thread Fidelity — Full Thread Content in list-threads and the Fixer I"
+            }
+          ]
+        }
+      },
+      "artifact": ".sdw/state/00186-us-293-fix-sdw-run-turbo-target-file-re/run-1797541348059-00186-us-293-fix-sdw-run-turbo/00186-us-293-fix-sdw-run-turbo-target-file-re-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "completed",
+      "startedAt": "2026-12-17T21:02:37.471Z",
+      "completedAt": "2026-12-17T21:02:37.488Z",
+      "output": {
+        "complexity": {
+          "acCount": 4,
+          "touchpoints": [
+            "cli",
+            "state",
+            "vcs",
+            "pr",
+            "ui"
+          ],
+          "level": "low",
+          "isComplex": false
+        },
+        "execMode": "sequential",
+        "fallbackReason": "no-worktrees",
+        "taskCount": 1,
+        "totalTasks": 2,
+        "levels": [
+          [
+            "task-1-test",
+            "task-1-impl"
+          ]
+        ],
+        "fileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [],
+          "overlappingPairs": []
+        },
+        "taskFileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ]
+          ],
+          "overlappingPairs": []
+        },
+        "exactFileCoverage": {
+          "exactFiles": [],
+          "entries": [],
+          "uncovered": [],
+          "note": "n/a: no Exact files declared"
+        },
+        "orderedStepCoverage": [
+          {
+            "step": 1,
+            "taskId": "task-1-impl",
+            "targetFiles": []
+          },
+          {
+            "step": 2,
+            "taskId": "task-1-impl",
+            "targetFiles": []
+          }
+        ],
+        "tasks": [
+          {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "Author Tests for 00186-us-293-fix-sdw-run-turbo-target-file-re",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_run_turbo.test.cjs",
+              "tests/sdw_run_runtime.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "A turbo task shall treat every file its specification declares under Exact files and symbols as a declared target, so the task write set and the turbo guardrail count match the files the specification actually names.",
+            "testPlan": "Specification declares Exact files but the worker edits an undeclared production file: expect the existing write-set rejection naming that file.",
+            "contextPrompt": "You are authoring tests for the feature \"00186-us-293-fix-sdw-run-turbo-target-file-re\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When a turbo specification declares files in its Exact files and symbols list, the system shall include every declared file in the synthetic task `targetFiles` write set.\n- AC2: When turbo evidence changes only files inside the corrected write set, the system shall accept the task finish without any host correction of run state.\n- AC3: When a turbo specification declares no Exact files, the system shall resolve target files exactly as it does today.\n- AC4: When batch preflight counts declared targets for a specification, the system shall report the same count Step 3 records for the turbo guardrail.\n\nArchitectural Approach:\nA turbo task shall treat every file its specification declares under Exact files and symbols as a declared target, so the task write set and the turbo guardrail count match the files the specification actually names.\n\nTest Plan:\nSpecification declares Exact files but the worker edits an undeclared production file: expect the existing write-set rejection naming that file."
+          },
+          {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "Implement 00186-us-293-fix-sdw-run-turbo-target-file-re",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              ".sdw/config.json",
+              "skills/sdw-run/scripts/dag_planner.cjs",
+              "skills/sdw-run/scripts/sdw_run.cjs",
+              "skills/sdw-run/references/orchestrator_protocol.md",
+              "skills/sdw-spec/scripts/validate_spec.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "A turbo task shall treat every file its specification declares under Exact files and symbols as a declared target, so the task write set and the turbo guardrail count match the files the specification actually names.",
+            "testPlan": "Specification declares Exact files but the worker edits an undeclared production file: expect the existing write-set rejection naming that file.",
+            "contextPrompt": "You are implementing the feature \"00186-us-293-fix-sdw-run-turbo-target-file-re\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: When a turbo specification declares files in its Exact files and symbols list, the system shall include every declared file in the synthetic task `targetFiles` write set.\n- AC2: When turbo evidence changes only files inside the corrected write set, the system shall accept the task finish without any host correction of run state.\n- AC3: When a turbo specification declares no Exact files, the system shall resolve target files exactly as it does today.\n- AC4: When batch preflight counts declared targets for a specification, the system shall report the same count Step 3 records for the turbo guardrail.\n\nArchitectural Approach:\nA turbo task shall treat every file its specification declares under Exact files and symbols as a declared target, so the task write set and the turbo guardrail count match the files the specification actually names.\n\nTest Plan:\nSpecification declares Exact files but the worker edits an undeclared production file: expect the existing write-set rejection naming that file."
+          }
+        ]
+      },
+      "artifact": ".sdw/state/00186-us-293-fix-sdw-run-turbo-target-file-re/run-1797541348059-00186-us-293-fix-sdw-run-turbo/00186-us-293-fix-sdw-run-turbo-target-file-re-step-3.md",
+      "tasks": [
+        {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "Author Tests for 00186-us-293-fix-sdw-run-turbo-target-file-re",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_run_turbo.test.cjs",
+            "tests/sdw_run_runtime.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "A turbo task shall treat every file its specification declares under Exact files and symbols as a declared target, so the task write set and the turbo guardrail count match the files the specification actually names.",
+          "testPlan": "Specification declares Exact files but the worker edits an undeclared production file: expect the existing write-set rejection naming that file.",
+          "contextPrompt": "You are authoring tests for the feature \"00186-us-293-fix-sdw-run-turbo-target-file-re\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When a turbo specification declares files in its Exact files and symbols list, the system shall include every declared file in the synthetic task `targetFiles` write set.\n- AC2: When turbo evidence changes only files inside the corrected write set, the system shall accept the task finish without any host correction of run state.\n- AC3: When a turbo specification declares no Exact files, the system shall resolve target files exactly as it does today.\n- AC4: When batch preflight counts declared targets for a specification, the system shall report the same count Step 3 records for the turbo guardrail.\n\nArchitectural Approach:\nA turbo task shall treat every file its specification declares under Exact files and symbols as a declared target, so the task write set and the turbo guardrail count match the files the specification actually names.\n\nTest Plan:\nSpecification declares Exact files but the worker edits an undeclared production file: expect the existing write-set rejection naming that file."
+        },
+        {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "Implement 00186-us-293-fix-sdw-run-turbo-target-file-re",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            ".sdw/config.json",
+            "skills/sdw-run/scripts/dag_planner.cjs",
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-run/references/orchestrator_protocol.md",
+            "skills/sdw-spec/scripts/validate_spec.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "A turbo task shall treat every file its specification declares under Exact files and symbols as a declared target, so the task write set and the turbo guardrail count match the files the specification actually names.",
+          "testPlan": "Specification declares Exact files but the worker edits an undeclared production file: expect the existing write-set rejection naming that file.",
+          "contextPrompt": "You are implementing the feature \"00186-us-293-fix-sdw-run-turbo-target-file-re\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: When a turbo specification declares files in its Exact files and symbols list, the system shall include every declared file in the synthetic task `targetFiles` write set.\n- AC2: When turbo evidence changes only files inside the corrected write set, the system shall accept the task finish without any host correction of run state.\n- AC3: When a turbo specification declares no Exact files, the system shall resolve target files exactly as it does today.\n- AC4: When batch preflight counts declared targets for a specification, the system shall report the same count Step 3 records for the turbo guardrail.\n\nArchitectural Approach:\nA turbo task shall treat every file its specification declares under Exact files and symbols as a declared target, so the task write set and the turbo guardrail count match the files the specification actually names.\n\nTest Plan:\nSpecification declares Exact files but the worker edits an undeclared production file: expect the existing write-set rejection naming that file."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-17T21:14:04.893Z",
+      "output": {
+        "tasks": {
+          "task-1-test": {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "Author Tests for 00186-us-293-fix-sdw-run-turbo-target-file-re",
+            "status": "completed",
+            "promptPath": ".sdw/state/00186-us-293-fix-sdw-run-turbo-target-file-re/run-1797541348059-00186-us-293-fix-sdw-run-turbo/task-task-1-test.prompt.md",
+            "evidencePath": ".sdw/state/00186-us-293-fix-sdw-run-turbo-target-file-re/run-1797541348059-00186-us-293-fix-sdw-run-turbo/task-task-1-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-17T21:02:37.493Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/hy4-flash",
+            "effort": "default",
+            "requestedEffort": "default",
+            "effectiveEffort": "default",
+            "commitSha": "fcdc58bcbfe5e8439fd33f473b33787400f8f758",
+            "checkpointTag": "sdw-checkpoint-run-1797541348059-00186-us-293-fix-sdw-run-turbo-task-1-test",
+            "filesChanged": [
+              "tests/sdw_run_turbo.test.cjs",
+              "tests/sdw_run_runtime.test.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "summary": "Authored four TDD-red assertions plus regression pins across the two declared test files. AC1/AC2/AC4 fail for the intended reason: canonical '### Exact files and symbols' heading declarations are invisible to dagPlanner.extractExactFiles, so turbo targetFiles, task-finish evidence, and the batch/Step 3 count all see only the single AC-prose path. AC3 and the undeclared-file write-set rejection stay green. No production or non-test file was modified.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-17T21:07:06.212Z"
+          },
+          "task-1-impl": {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "Implement 00186-us-293-fix-sdw-run-turbo-target-file-re",
+            "status": "completed",
+            "promptPath": ".sdw/state/00186-us-293-fix-sdw-run-turbo-target-file-re/run-1797541348059-00186-us-293-fix-sdw-run-turbo/task-task-1-impl.prompt.md",
+            "evidencePath": ".sdw/state/00186-us-293-fix-sdw-run-turbo-target-file-re/run-1797541348059-00186-us-293-fix-sdw-run-turbo/task-task-1-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "sequence": 2,
+            "dispatchedAt": "2026-12-17T21:07:08.124Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/hy4-flash",
+            "effort": "default",
+            "requestedEffort": "default",
+            "effectiveEffort": "default",
+            "commitSha": "cb47b0c6dc7f5d69002f72ff51435126c60975d1",
+            "checkpointTag": "sdw-checkpoint-run-1797541348059-00186-us-293-fix-sdw-run-turbo-task-1-impl",
+            "filesChanged": [
+              "skills/sdw-run/scripts/dag_planner.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "summary": "Changed only skills/sdw-run/scripts/dag_planner.cjs: extractExactFiles now reads both the inline 'Exact files and symbols:' line (unchanged) and a '### Exact files and symbols' heading paragraph, stopping at the next heading and accepting only project-path-like backticked spans so symbol names named after em-dashes or in parentheses are excluded. Invariants considered: resolveDeclaredTargetFiles remains the single shared count consumed by turbo Step 3 targetFiles/guardrail, batch preflight (batch_queue.countNamedExistingTargetFiles), the cmdTaskFinish write-set gate, declaredRegressionTestFiles, and full-mode generateDagPlan exactFileCoverage; command-span exclusion is preserved by the section boundary plus the existing spec_grilling filter; AC3 no-declaration resolution stays byte-identical; legacy persisted run states are untouched. Sibling writers checked: sdw_run.cjs (turbo Step 3 task creation, declaredRegressionTestFiles, cmdTaskFinish), sdw-batch/scripts/batch_queue.cjs (preflight count and modeDecision), and dagPlanner.generateDagPlan (coverage table); none were edited and no shared state file writer changed. Differential check: 360 files compared, 14 changed (canonical-heading specs only), 0 spurious tokens, 346 unchanged. .sdw/config.json host harness.adapter change was left untouched.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-17T21:11:12.111Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 172507,
+            "scope": "affected",
+            "fallbackReason": "shared-delta",
+            "selected": [],
+            "total": 164,
+            "selectorMs": 107,
+            "treeFingerprint": "e7c01b61b208cddb468f1b328df3b376722158146a36eb3e0d8cea814db1ddc4",
+            "treeHash": "f04c512fc1d539e99759146efc63632d7acd57f9e69ede6c4a195840497b55ed",
+            "head": "cb47b0c6dc7f5d69002f72ff51435126c60975d1",
+            "recordedAt": "2026-12-17T21:14:04.888Z",
+            "gateRecordFile": ".sdw/state/00186-us-293-fix-sdw-run-turbo-target-file-re.gate-record.json"
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-1-test": {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "Author Tests for 00186-us-293-fix-sdw-run-turbo-target-file-re",
+          "status": "completed",
+          "promptPath": ".sdw/state/00186-us-293-fix-sdw-run-turbo-target-file-re/run-1797541348059-00186-us-293-fix-sdw-run-turbo/task-task-1-test.prompt.md",
+          "evidencePath": ".sdw/state/00186-us-293-fix-sdw-run-turbo-target-file-re/run-1797541348059-00186-us-293-fix-sdw-run-turbo/task-task-1-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-17T21:02:37.493Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/hy4-flash",
+          "effort": "default",
+          "requestedEffort": "default",
+          "effectiveEffort": "default",
+          "commitSha": "fcdc58bcbfe5e8439fd33f473b33787400f8f758",
+          "checkpointTag": "sdw-checkpoint-run-1797541348059-00186-us-293-fix-sdw-run-turbo-task-1-test",
+          "filesChanged": [
+            "tests/sdw_run_turbo.test.cjs",
+            "tests/sdw_run_runtime.test.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "summary": "Authored four TDD-red assertions plus regression pins across the two declared test files. AC1/AC2/AC4 fail for the intended reason: canonical '### Exact files and symbols' heading declarations are invisible to dagPlanner.extractExactFiles, so turbo targetFiles, task-finish evidence, and the batch/Step 3 count all see only the single AC-prose path. AC3 and the undeclared-file write-set rejection stay green. No production or non-test file was modified.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-17T21:07:06.212Z"
+        },
+        "task-1-impl": {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "Implement 00186-us-293-fix-sdw-run-turbo-target-file-re",
+          "status": "completed",
+          "promptPath": ".sdw/state/00186-us-293-fix-sdw-run-turbo-target-file-re/run-1797541348059-00186-us-293-fix-sdw-run-turbo/task-task-1-impl.prompt.md",
+          "evidencePath": ".sdw/state/00186-us-293-fix-sdw-run-turbo-target-file-re/run-1797541348059-00186-us-293-fix-sdw-run-turbo/task-task-1-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "sequence": 2,
+          "dispatchedAt": "2026-12-17T21:07:08.124Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/hy4-flash",
+          "effort": "default",
+          "requestedEffort": "default",
+          "effectiveEffort": "default",
+          "commitSha": "cb47b0c6dc7f5d69002f72ff51435126c60975d1",
+          "checkpointTag": "sdw-checkpoint-run-1797541348059-00186-us-293-fix-sdw-run-turbo-task-1-impl",
+          "filesChanged": [
+            "skills/sdw-run/scripts/dag_planner.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "summary": "Changed only skills/sdw-run/scripts/dag_planner.cjs: extractExactFiles now reads both the inline 'Exact files and symbols:' line (unchanged) and a '### Exact files and symbols' heading paragraph, stopping at the next heading and accepting only project-path-like backticked spans so symbol names named after em-dashes or in parentheses are excluded. Invariants considered: resolveDeclaredTargetFiles remains the single shared count consumed by turbo Step 3 targetFiles/guardrail, batch preflight (batch_queue.countNamedExistingTargetFiles), the cmdTaskFinish write-set gate, declaredRegressionTestFiles, and full-mode generateDagPlan exactFileCoverage; command-span exclusion is preserved by the section boundary plus the existing spec_grilling filter; AC3 no-declaration resolution stays byte-identical; legacy persisted run states are untouched. Sibling writers checked: sdw_run.cjs (turbo Step 3 task creation, declaredRegressionTestFiles, cmdTaskFinish), sdw-batch/scripts/batch_queue.cjs (preflight count and modeDecision), and dagPlanner.generateDagPlan (coverage table); none were edited and no shared state file writer changed. Differential check: 360 files compared, 14 changed (canonical-heading specs only), 0 spurious tokens, 346 unchanged. .sdw/config.json host harness.adapter change was left untouched.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-17T21:11:12.111Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 172507,
+          "scope": "affected",
+          "fallbackReason": "shared-delta",
+          "selected": [],
+          "total": 164,
+          "selectorMs": 107,
+          "treeFingerprint": "e7c01b61b208cddb468f1b328df3b376722158146a36eb3e0d8cea814db1ddc4",
+          "treeHash": "f04c512fc1d539e99759146efc63632d7acd57f9e69ede6c4a195840497b55ed",
+          "head": "cb47b0c6dc7f5d69002f72ff51435126c60975d1",
+          "recordedAt": "2026-12-17T21:14:04.888Z",
+          "gateRecordFile": ".sdw/state/00186-us-293-fix-sdw-run-turbo-target-file-re.gate-record.json"
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "activeTaskIds": [],
+        "sequence": 2,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [
+            ".sdw/config.json"
+          ],
+          "hashes": {
+            ".sdw/config.json": "2497b1d627a43993389bb83944caf30f589948c2666b73c158b80f1f5cc6e1cb"
+          },
+          "head": "fcdc58bcbfe5e8439fd33f473b33787400f8f758"
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "completed",
+      "startedAt": "2026-12-17T21:14:07.130Z",
+      "completedAt": "2026-12-17T21:24:39.452Z",
+      "output": {
+        "score": 10,
+        "passed": true,
+        "minScore": 9,
+        "totalAcs": 4,
+        "verifiedCount": 4,
+        "failingCount": 0,
+        "verifiedAcs": [
+          {
+            "id": "AC1",
+            "text": "When a turbo specification declares files in its Exact files and symbols list, the system shall include every declared file in the synthetic task `targetFiles` write set.",
+            "evidence": "skills/sdw-run/scripts/dag_planner.cjs:455-468: the heading branch now accepts a bare root file when it exists under targetRoot, consumed by the turbo task at skills/sdw-run/scripts/sdw_run.cjs:2455. Probe with targetRoot at the repo root on a heading paragraph declaring `package.json` (`scripts`), `GLOSSARY.md`, `DEFAULT_SCHEMA.retro`, and `node --test tests/foo.test.cjs` resolved ['package.json','GLOSSARY.md']: both root files counted, the symbol token and command span excluded, and a following Validation commands section not read. tests/sdw_run_turbo.test.cjs 00186 AC1 passes (all five declared files enter task.targetFiles, the Step 3 count, and the prompt Target Files). Residual: a declared root file that does not exist under targetRoot is dropped (empty-root probe returned []), and extensionless root tokens stay excluded by normalizeExactFilePath, matching full-mode coverage."
+          },
+          {
+            "id": "AC2",
+            "text": "When turbo evidence changes only files inside the corrected write set, the system shall accept the task finish without any host correction of run state.",
+            "evidence": "tests/sdw_run_turbo.test.cjs 00186 AC2 and AC2 sequence pass: task finish returns 0 for evidence limited to the declared write set, records a checkpoint, and stores no writeSetViolations; an undeclared src/rogue.cjs is still rejected with the task left dispatched."
+          },
+          {
+            "id": "AC3",
+            "text": "When a turbo specification declares no Exact files, the system shall resolve target files exactly as it does today.",
+            "evidence": "tests/sdw_run_turbo.test.cjs 00186 AC3 passes: a no-declaration spec resolves ['src/app.cjs'] with targetFileCount 1 and no declaredTestFiles, and today's evidence finishes. The heading loop in skills/sdw-run/scripts/dag_planner.cjs:478-486 only runs when an Exact files heading exists, and the inline branch is unchanged."
+          },
+          {
+            "id": "AC4",
+            "text": "When batch preflight counts declared targets for a specification, the system shall report the same count Step 3 records for the turbo guardrail.",
+            "evidence": "tests/sdw_run_runtime.test.cjs 00186 AC4 passes: skills/sdw-batch/scripts/batch_queue.cjs:161 and skills/sdw-run/scripts/sdw_run.cjs:2455 both call dagPlanner.resolveDeclaredTargetFiles with targetRoot, and the test asserts item.modeDecision.targetFileCount equals steps[3].output.targetFileCount."
+          }
+        ],
+        "failingAcs": [],
+        "touchedFiles": [
+          ".sdw/config.json",
+          "skills/sdw-run/scripts/dag_planner.cjs",
+          "tests/sdw_run_runtime.test.cjs",
+          "tests/sdw_run_turbo.test.cjs"
+        ],
+        "evidenceLinks": {},
+        "judge": {
+          "mode": "submitted",
+          "criticity": "strict",
+          "model": "opencode-go/subq-savant-1.4-free",
+          "provider": null,
+          "effort": "high",
+          "apiEndpoint": null,
+          "reportedScore": 10,
+          "scoreMismatch": false,
+          "notes": "Current tree is e35df98 on checkpoint cb47b0c. The Step 4 gate predates e35df98, so I ran the focused suites myself: node --test tests/sdw_run_turbo.test.cjs tests/sdw_run_runtime.test.cjs, 50/50 pass under Node 22.23.5 with NODE_TEST_CONTEXT unset. The uncommitted .sdw/config.json harness.adapter change is a host change and was ignored.",
+          "diffBytes": 17299,
+          "diffTruncated": false
+        },
+        "feedback": "Conformance score is 10/10 (meets or exceeds required threshold 9/10). 4/4 acceptance criteria judged verified against the diff.",
+        "verdict": {
+          "score": 10,
+          "verdicts": [
+            {
+              "id": "AC1",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/dag_planner.cjs:455-468: the heading branch now accepts a bare root file when it exists under targetRoot, consumed by the turbo task at skills/sdw-run/scripts/sdw_run.cjs:2455. Probe with targetRoot at the repo root on a heading paragraph declaring `package.json` (`scripts`), `GLOSSARY.md`, `DEFAULT_SCHEMA.retro`, and `node --test tests/foo.test.cjs` resolved ['package.json','GLOSSARY.md']: both root files counted, the symbol token and command span excluded, and a following Validation commands section not read. tests/sdw_run_turbo.test.cjs 00186 AC1 passes (all five declared files enter task.targetFiles, the Step 3 count, and the prompt Target Files). Residual: a declared root file that does not exist under targetRoot is dropped (empty-root probe returned []), and extensionless root tokens stay excluded by normalizeExactFilePath, matching full-mode coverage."
+            },
+            {
+              "id": "AC2",
+              "verdict": "verified",
+              "evidence": "tests/sdw_run_turbo.test.cjs 00186 AC2 and AC2 sequence pass: task finish returns 0 for evidence limited to the declared write set, records a checkpoint, and stores no writeSetViolations; an undeclared src/rogue.cjs is still rejected with the task left dispatched."
+            },
+            {
+              "id": "AC3",
+              "verdict": "verified",
+              "evidence": "tests/sdw_run_turbo.test.cjs 00186 AC3 passes: a no-declaration spec resolves ['src/app.cjs'] with targetFileCount 1 and no declaredTestFiles, and today's evidence finishes. The heading loop in skills/sdw-run/scripts/dag_planner.cjs:478-486 only runs when an Exact files heading exists, and the inline branch is unchanged."
+            },
+            {
+              "id": "AC4",
+              "verdict": "verified",
+              "evidence": "tests/sdw_run_runtime.test.cjs 00186 AC4 passes: skills/sdw-batch/scripts/batch_queue.cjs:161 and skills/sdw-run/scripts/sdw_run.cjs:2455 both call dagPlanner.resolveDeclaredTargetFiles with targetRoot, and the test asserts item.modeDecision.targetFileCount equals steps[3].output.targetFileCount."
+            }
+          ],
+          "qualitativeFindings": {
+            "quality": "e35df98 adds an existence-gated root-file allowance to the heading branch, mirroring the ordered-step root-file handling, and keeps the symbol and command-span exclusions. Residual gaps: skills/sdw-run/scripts/sdw_run.cjs:859 (declaredRegressionTestFiles) and :5446 (write-set exact-file gate) still call extractExactFiles without targetRoot, so root-file existence is checked against process.cwd there; no test covers root-level declarations since e35df98 touched only dag_planner.cjs.",
+            "simplicity": "YAGNI-compliant: one small local helper in the existing function, no new abstraction, module, or configuration.",
+            "performance": "One fs.existsSync per root-like backticked token in a heading paragraph; negligible cost."
+          },
+          "notes": "Current tree is e35df98 on checkpoint cb47b0c. The Step 4 gate predates e35df98, so I ran the focused suites myself: node --test tests/sdw_run_turbo.test.cjs tests/sdw_run_runtime.test.cjs, 50/50 pass under Node 22.23.5 with NODE_TEST_CONTEXT unset. The uncommitted .sdw/config.json harness.adapter change is a host change and was ignored."
+        },
+        "judgeResolution": "submitted",
+        "judgePromptPath": ".sdw/state/00186-us-293-fix-sdw-run-turbo-target-file-re/run-1797541348059-00186-us-293-fix-sdw-run-turbo/step-5-judge.prompt.md",
+        "judgeVerdictPath": ".sdw/state/00186-us-293-fix-sdw-run-turbo-target-file-re/run-1797541348059-00186-us-293-fix-sdw-run-turbo/step-5-judge.verdict.json",
+        "judgeAcIds": [
+          "AC1",
+          "AC2",
+          "AC3",
+          "AC4"
+        ],
+        "judgedAt": "2026-12-17T21:24:39.451Z"
+      },
+      "artifact": ".sdw/state/00186-us-293-fix-sdw-run-turbo-target-file-re/run-1797541348059-00186-us-293-fix-sdw-run-turbo/00186-us-293-fix-sdw-run-turbo-target-file-re-step-5.md"
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-17T21:24:39.919Z",
+      "completedAt": "2026-12-17T21:24:40.229Z",
+      "output": {
+        "deliveryCommit": "bbb1e4e235213d595d887a3765ebb919c82768d1",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": null,
+      "output": {
+        "passed": true,
+        "blockingCount": 0,
+        "findings": [
+          {
+            "id": "CR-001",
+            "defectClass": "missing-target-root-forwarding",
+            "file": "skills/sdw-run/scripts/sdw_run.cjs",
+            "line": 859,
+            "evidence": "extractExactFiles gained a targetRoot option for root-file existence checks, but two production callers still invoke it without targetRoot: declaredRegressionTestFiles (line 859) and cmdTaskFinish (line 5446). Both functions already receive targetRoot, so root-level Exact-files declarations in heading paragraphs fall back to process.cwd and can be missed when the run executes from a different working directory.",
+            "suggestedFix": "- for (const file of dagPlanner.extractExactFiles(text)) add(file);\n+ for (const file of dagPlanner.extractExactFiles(text, { targetRoot: options.targetRoot || '.' })) add(file);\n\n- const exactFiles = dagPlanner.extractExactFiles(specContent)\n+ const exactFiles = dagPlanner.extractExactFiles(specContent, { targetRoot })",
+            "otherLocations": [
+              "skills/sdw-run/scripts/sdw_run.cjs:5446"
+            ],
+            "severity": "info"
+          }
+        ],
+        "summary": "All 50 targeted tests pass. The change correctly adds heading/paragraph Exact-files parsing and root-file existence gating. One non-blocking consistency note: two sdw_run.cjs callers do not forward targetRoot to extractExactFiles, so root-level declarations can be missed under portable working directories.",
+        "codeReview": {
+          "mode": "subagent",
+          "round": 1,
+          "maxIterations": 5,
+          "status": "completed",
+          "rounds": [
+            {
+              "round": 1,
+              "report": {
+                "passed": true,
+                "blockingCount": 0,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "missing-target-root-forwarding",
+                    "file": "skills/sdw-run/scripts/sdw_run.cjs",
+                    "line": 859,
+                    "evidence": "extractExactFiles gained a targetRoot option for root-file existence checks, but two production callers still invoke it without targetRoot: declaredRegressionTestFiles (line 859) and cmdTaskFinish (line 5446). Both functions already receive targetRoot, so root-level Exact-files declarations in heading paragraphs fall back to process.cwd and can be missed when the run executes from a different working directory.",
+                    "suggestedFix": "- for (const file of dagPlanner.extractExactFiles(text)) add(file);\n+ for (const file of dagPlanner.extractExactFiles(text, { targetRoot: options.targetRoot || '.' })) add(file);\n\n- const exactFiles = dagPlanner.extractExactFiles(specContent)\n+ const exactFiles = dagPlanner.extractExactFiles(specContent, { targetRoot })",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/sdw_run.cjs:5446"
+                    ],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "All 50 targeted tests pass. The change correctly adds heading/paragraph Exact-files parsing and root-file existence gating. One non-blocking consistency note: two sdw_run.cjs callers do not forward targetRoot to extractExactFiles, so root-level declarations can be missed under portable working directories."
+              },
+              "reportFile": ".sdw/state/00186-us-293-fix-sdw-run-turbo-target-file-re/run-1797541348059-00186-us-293-fix-sdw-run-turbo/step-7-review-round-1.report.json"
+            }
+          ],
+          "skillsRoot": "skills"
+        }
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-17T21:34:59.649Z",
+      "completedAt": "2026-12-17T21:34:59.791Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00186-us-293-fix-sdw-run-turbo-target-file-re): implement 00186-us-293-fix-sdw-run-turbo-target-file-re",
+        "specSlug": "00186-us-293-fix-sdw-run-turbo-target-file-re",
+        "head": "feature/00186-us-293-fix-sdw-run-turbo-target-file-re",
+        "base": "master",
+        "baseCommit": "2a5c77409b017bcbcef460888dd3b420c8b0fecb",
+        "deliveryCommit": "bbb1e4e235213d595d887a3765ebb919c82768d1",
+        "score": 10,
+        "mode": "full",
+        "completedAt": "2026-12-17T21:28:50.047Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "295",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/295",
+          "head": "feature/00186-us-293-fix-sdw-run-turbo-target-file-re",
+          "base": "develop",
+          "reused": false,
+          "dryRun": false
+        },
+        "shipStatus": "delivered",
+        "pushedBranch": "feature/00186-us-293-fix-sdw-run-turbo-target-file-re",
+        "branchingSync": {
+          "status": "blocked",
+          "reason": "working tree is dirty",
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-17T21:34:56.806Z"
+        },
+        "merge": {
+          "requested": true,
+          "attempted": true,
+          "ok": true,
+          "reason": null,
+          "settled": true,
+          "result": {
+            "merged": true,
+            "dryRun": false,
+            "prNumber": 295,
+            "method": "merge",
+            "auto": true
+          },
+          "status": "merged",
+          "durationMs": 6326,
+          "branchCleanup": {
+            "enabled": true,
+            "remoteDeleted": false,
+            "localDeleted": false,
+            "skippedReason": "branch sync did not succeed (status: blocked)"
+          }
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": true,
+          "rounds": 2,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 6328,
+            "polls": 2
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        }
+      }
+    }
+  },
+  "errors": [],
+  "enableParallelDAG": true,
+  "parallelDag": {
+    "enabled": true,
+    "execMode": "sequential",
+    "fallbackReason": "no-worktrees"
+  },
+  "worktreeDecision": {
+    "effective": false,
+    "source": "parallel-dag",
+    "fallbackReason": "no-worktrees"
+  },
+  "step2": {
+    "advisory": {
+      "signals": [
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-run",
+          "path": ".sdw/specs/constitution/area-sdw-run.md",
+          "specSlug": "00001-sdw-implement-initial-version",
+          "snippet": "Current state sdw-run executes exactly one specification through an eight-step, state-backed pipeline, from ingestion and refinement through implementation, scoring, delivery, review, and pull-request shipping. Step 1 resolves the project root, creates isolated run state under .sdw/state/{runId}.state.json , activates"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-run",
+          "path": ".sdw/specs/constitution/area-sdw-run.md",
+          "specSlug": "00001-sdw-implement-initial-version",
+          "snippet": "Prefix Feature --- --- 00001 SDW Implement Orchestrator Skill 00004 Rename sdw-implement to sdw-orch (sdw-orchestrator) 00005 SDW Orchestrator Multi-Spec Batch Execution 00010 SDW Orchestrator Branch & Worktree Strategy — Configurable Feature Branches and Per-Task Worktrees 00013 SDW Orchestrator Refinement Step & Pre-"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "general",
+          "path": ".sdw/specs/constitution/area-general.md",
+          "specSlug": "00040-sdw-branching-strategy",
+          "snippet": "Current state general collects cross-cutting execution controls that no single sdw- skill token owns: branching, specification metadata, test discipline, quality evaluation, harness dispatch, and model configuration. Branching is configuration-driven: presets and lanes model trunk-based, Git Flow, and environment-lane"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "general",
+          "path": ".sdw/specs/constitution/area-general.md",
+          "specSlug": "00040-sdw-branching-strategy",
+          "snippet": "Prefix Feature --- --- 00027 LLM-Judge Conformance Scoring 00040 SDW Branching Strategy — Configurable Presets, Branch Lanes, and Post-Merge Sync 00041 Versioned spec files for creation, editing, and drift repair 00042 Reduce repeated full test suite runs during task implementation 00063 Orchestrator checkpoint commits"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-retro",
+          "path": ".sdw/specs/constitution/area-sdw-retro.md",
+          "specSlug": "00045-sdw-retro-auto-run",
+          "snippet": "Current state sdw-retro reviews one completed sdw-run run after delivery, reporting deterministic friction signals and evidence-bound improvement candidates from run state, step artifacts, and named transcripts. When retro.enabled is true , sdw-run runs the retrospective automatically and records the outcome in state.r"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-retro",
+          "path": ".sdw/specs/constitution/area-sdw-retro.md",
+          "specSlug": "00045-sdw-retro-auto-run",
+          "snippet": "Prefix Feature --- --- 00045 Automatic Retrospective After Delivery and Operational-Slip Detection 00047 Host-Aware Session Transcript Discovery and Context Fallback for Retrospectives 00048 Transcript Signal Precision — Command Shape and Repeated Invocation Matching 00049 Agent-Agnostic Transcript Discovery — Environm"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-batch",
+          "path": ".sdw/specs/constitution/area-sdw-batch.md",
+          "specSlug": "00039-sdw-batch-skill",
+          "snippet": "Current state sdw-batch coordinates a queue of specifications by delegating each item to sdw-run as an independent single-specification run; the batch only queues, waits, and records outcomes. run <specPath...> validates every specification path before creating anything, then writes the queue manifest at .sdw/state/bat"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-batch",
+          "path": ".sdw/specs/constitution/area-sdw-batch.md",
+          "specSlug": "00039-sdw-batch-skill",
+          "snippet": "Prefix Feature --- --- 00039 SDW Batch Skill — Multi-Spec Queue Delegating to Single sdw-orch Runs 00046 Unattended Batch Retro Follow-Up — Queued Specs From Retrospective Candidates 00095 fix: sdw-batch shall await pull-request convergence and merge before starting the next queued spec 00107 Retro RETRO-001: sdw-batch"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-ship-pr",
+          "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+          "specSlug": "00024-sdw-ship-pr",
+          "snippet": "Current state sdw-ship-pr owns the delivery tail: pre-PR verification gates, branch publishing, pull-request creation or reuse, check polling, review-thread convergence, and merge handoff. It runs standalone or as the sdw-run Step 8 delegate, carrying the active run id and specification slug into its gates and evidence"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-ship-pr",
+          "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+          "specSlug": "00024-sdw-ship-pr",
+          "snippet": "Prefix Feature --- --- 00024 SDW Ship PR Skill — Standalone Delivery, SCM Submission, and Review Convergence 00050 sdw-ship-pr native pre-PR enforcement: gate shipping on run-state evidence and discovered consumer prepare obligations 00059 SDW Review Thread Fidelity — Full Thread Content in list-threads and the Fixer I"
+        }
+      ]
+    }
+  },
+  "exactFileCoverage": {
+    "exactFiles": [],
+    "entries": [],
+    "uncovered": [],
+    "note": "n/a: no Exact files declared"
+  },
+  "orderedStepCoverage": [
+    {
+      "step": 1,
+      "taskId": "task-1-impl",
+      "targetFiles": []
+    },
+    {
+      "step": 2,
+      "taskId": "task-1-impl",
+      "targetFiles": []
+    }
+  ],
+  "codeReviewSkillsRoot": "skills",
+  "pullRequest": {
+    "number": "295",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/295",
+    "head": "feature/00186-us-293-fix-sdw-run-turbo-target-file-re",
+    "base": "develop",
+    "reused": false,
+    "dryRun": false
+  },
+  "shipStatus": "delivered",
+  "merge": {
+    "requested": true,
+    "attempted": true,
+    "ok": true,
+    "reason": null,
+    "settled": true,
+    "result": {
+      "merged": true,
+      "dryRun": false,
+      "prNumber": 295,
+      "method": "merge",
+      "auto": true
+    },
+    "status": "merged",
+    "durationMs": 6326,
+    "branchCleanup": {
+      "enabled": true,
+      "remoteDeleted": false,
+      "localDeleted": false,
+      "skippedReason": "branch sync did not succeed (status: blocked)"
+    }
+  },
+  "retro": {
+    "status": "passed",
+    "reportMd": ".sdw/state/00186-us-293-fix-sdw-run-turbo-target-file-re/run-1797541348059-00186-us-293-fix-sdw-run-turbo/run-1797541348059-00186-us-293-fix-sdw-run-turbo.retro.md",
+    "reportJson": ".sdw/state/00186-us-293-fix-sdw-run-turbo-target-file-re/run-1797541348059-00186-us-293-fix-sdw-run-turbo/run-1797541348059-00186-us-293-fix-sdw-run-turbo.retro.json",
+    "error": null,
+    "ranAt": "2026-12-17T21:34:59.805Z"
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": true,
+    "rounds": 2,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": {
+      "detected": true,
+      "waitedMs": 6328,
+      "polls": 2
+    },
+    "issuesFixed": [],
+    "preemptions": 0,
+    "supersededChecks": []
+  },
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1797541348059-00186-us-293-fix-sdw-run-turbo --root \"/home/jone/source/spec-driven-workflow\""
+}

@@ -1,0 +1,196 @@
+{
+  "batchId": "batch-1797183962817",
+  "createdAt": "2026-12-13T17:46:02.817Z",
+  "updatedAt": "2026-12-13T19:15:55.141Z",
+  "status": "completed",
+  "policy": {
+    "continueOnError": false,
+    "syncIndex": true,
+    "autoMerge": true
+  },
+  "total": 2,
+  "currentIndex": 1,
+  "queue": [
+    {
+      "index": 0,
+      "spec": ".sdw/specs/00125-us-182-ship-pr-resolution-llm-model-attribution.md",
+      "slug": "00125-us-182-ship-pr-resolution-llm-model-attribution",
+      "status": "completed",
+      "skipReason": null,
+      "runId": "run-1797183962853-00125-us-182-ship-pr-resolutio",
+      "deliveryCommit": "10e17a4f999666a7d8cb9b5049ff6b9e0236ea74",
+      "branch": "feature/00125-us-182-ship-pr-resolution-llm-model-attribution",
+      "durationMs": 886,
+      "error": null,
+      "harnessDigest": "bd4c39d2f28625c6d7d180a0641254262a957cbae7b32f83cd17cba0118f4373",
+      "harnessHead": "475b2491657d5594de400dd9c30a4860e10d3add",
+      "pullRequest": {
+        "number": 184,
+        "url": "https://github.com/jpolvora/spec-driven-workflow/pull/184",
+        "head": "feature/00125-us-182-ship-pr-resolution-llm-model-attribution",
+        "base": "develop",
+        "reused": false,
+        "dryRun": false,
+        "state": "MERGED",
+        "merged": true,
+        "mergedAt": "2026-12-13T18:36:08Z"
+      },
+      "prNumber": 184,
+      "pullRequestNumber": 184,
+      "merge": {
+        "requested": true,
+        "attempted": false,
+        "ok": null,
+        "reason": "review did not converge"
+      },
+      "reviewConvergence": {
+        "enabled": true,
+        "converged": false,
+        "rounds": 3,
+        "resolvedThreads": 0,
+        "activeThreads": 0,
+        "pendingThreads": [],
+        "failingChecks": [],
+        "checksStart": {
+          "detected": true,
+          "waitedMs": 6133,
+          "polls": 2
+        },
+        "issuesFixed": [],
+        "preemptions": 0,
+        "supersededChecks": []
+      },
+      "branchingSync": {
+        "status": "skipped",
+        "reason": "pull request not observed as MERGED",
+        "integrationBranch": "develop",
+        "workBranch": "develop",
+        "at": "2026-12-13T18:30:59.993Z"
+      },
+      "prState": "MERGED",
+      "pullRequestState": "MERGED",
+      "observedPrState": "MERGED",
+      "merged": true,
+      "prMerged": true,
+      "retroFollowUp": {
+        "status": "skipped"
+      },
+      "workBranchSync": {
+        "status": "synced",
+        "workBranch": "develop",
+        "integrationBranch": "develop",
+        "sha": "abd8705b65b3547c402813d6ffb67c1c90f97a05",
+        "target": "abd8705b65b3547c402813d6ffb67c1c90f97a05"
+      },
+      "syncedWorkBranchTip": "abd8705b65b3547c402813d6ffb67c1c90f97a05",
+      "issueClosure": {
+        "status": "already_closed",
+        "issueId": "182",
+        "provider": "github",
+        "prNumber": 184,
+        "reason": null
+      },
+      "blockingReason": null
+    },
+    {
+      "index": 1,
+      "spec": ".sdw/specs/00124-us-179-llmconfig-xhigh-max-default-effort.md",
+      "slug": "00124-us-179-llmconfig-xhigh-max-default-effort",
+      "status": "completed",
+      "skipReason": null,
+      "runId": "run-1797186987870-00124-us-179-llmconfig-xhigh-m",
+      "deliveryCommit": "b8ef6978b4c42c4b3bd2f2587cf98f123ba048d7",
+      "branch": "feature/00124-us-179-llmconfig-xhigh-max-default-effort",
+      "durationMs": 833,
+      "error": null,
+      "harnessDigest": "5ce347328ae29082d2a9a61837e9520753f8615d4c295071eed97cebfb897603",
+      "harnessHead": "abd8705b65b3547c402813d6ffb67c1c90f97a05",
+      "harnessReload": {
+        "previousSlug": "00125-us-182-ship-pr-resolution-llm-model-attribution",
+        "changedFiles": [
+          "skills/sdw-ship-pr/SKILL.md",
+          "skills/sdw-ship-pr/references/ship_protocol.md",
+          "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs"
+        ],
+        "atHead": "abd8705b65b3547c402813d6ffb67c1c90f97a05"
+      },
+      "pullRequest": {
+        "number": 186,
+        "url": "https://github.com/jpolvora/spec-driven-workflow/pull/186",
+        "head": "feature/00124-us-179-llmconfig-xhigh-max-default-effort",
+        "base": "develop",
+        "reused": true,
+        "dryRun": false,
+        "state": "MERGED",
+        "merged": true,
+        "mergedAt": "2026-12-13T19:15:47Z"
+      },
+      "prNumber": 186,
+      "pullRequestNumber": 186,
+      "merge": {
+        "requested": true,
+        "attempted": true,
+        "ok": true,
+        "reason": null,
+        "settled": true,
+        "result": {
+          "merged": true,
+          "dryRun": false,
+          "prNumber": 186,
+          "method": "merge",
+          "auto": true
+        },
+        "status": "merged",
+        "durationMs": 4416
+      },
+      "reviewConvergence": {
+        "enabled": true,
+        "converged": true,
+        "rounds": 1,
+        "resolvedThreads": 0,
+        "activeThreads": 0,
+        "pendingThreads": [],
+        "failingChecks": [],
+        "checksStart": {
+          "detected": true,
+          "waitedMs": 647,
+          "polls": 1
+        },
+        "issuesFixed": [],
+        "preemptions": 0,
+        "supersededChecks": []
+      },
+      "branchingSync": {
+        "status": "synced",
+        "reason": null,
+        "integrationBranch": "develop",
+        "workBranch": "develop",
+        "at": "2026-12-13T19:15:48.507Z"
+      },
+      "prState": "MERGED",
+      "pullRequestState": "MERGED",
+      "observedPrState": "MERGED",
+      "merged": true,
+      "prMerged": true,
+      "retroFollowUp": {
+        "status": "skipped"
+      },
+      "workBranchSync": {
+        "status": "synced",
+        "workBranch": "develop",
+        "integrationBranch": "develop",
+        "sha": "eec44477e2079497f9866bba944fd7b52b5d8781",
+        "target": "eec44477e2079497f9866bba944fd7b52b5d8781"
+      },
+      "syncedWorkBranchTip": "eec44477e2079497f9866bba944fd7b52b5d8781",
+      "issueClosure": {
+        "status": "already_closed",
+        "issueId": "179",
+        "provider": "github",
+        "prNumber": 186,
+        "reason": null
+      },
+      "blockingReason": null
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3", "AC4"],
+  "filesChanged": [
+    ".sdw/config.schema.json",
+    "skills/sdw-config/references/config.schema.json",
+    "skills/sdw-config/references/config_spec.md",
+    "skills/sdw-config/scripts/llm_config.cjs",
+    "skills/sdw-config/scripts/sdw_config.cjs",
+    "skills/sdw-run/scripts/harness_adapters.cjs"
+  ],
+  "tests": [
+    {
+      "name": "TDD red run: focused effort suite before implementation",
+      "status": "failed",
+      "command": "nvm use; unset NODE_TEST_CONTEXT; node --test tests/sdw_effort_xhigh_max_default.test.cjs",
+      "result": "exit 1: 4 pass, 10 fail (expected red against clamped implementation)"
+    },
+    {
+      "name": "Syntax and schema byte-identity check",
+      "status": "passed",
+      "command": "node --check skills/sdw-config/scripts/sdw_config.cjs && node --check skills/sdw-config/scripts/llm_config.cjs && node --check skills/sdw-run/scripts/harness_adapters.cjs && cmp skills/sdw-config/references/config.schema.json .sdw/config.schema.json",
+      "result": "exit 0: schemas-identical"
+    },
+    {
+      "name": "Focused effort suite after implementation",
+      "status": "passed",
+      "command": "nvm use; unset NODE_TEST_CONTEXT; node --test tests/sdw_effort_xhigh_max_default.test.cjs",
+      "result": "exit 0: 14 pass, 0 fail"
+    },
+    {
+      "name": "Related llmConfig/config/harness suites",
+      "status": "passed",
+      "command": "nvm use; unset NODE_TEST_CONTEXT; node --test tests/sdw_llm_config.test.cjs tests/sdw_config.test.cjs tests/sdw_config_defaults.test.cjs tests/sdw_config_models.test.cjs tests/sdw_llm_config_production_wiring.test.cjs tests/sdw_llm_config_workflows.test.cjs tests/sdw_harness_adapters.test.cjs",
+      "result": "exit 0: 89 pass, 0 fail"
+    },
+    {
+      "name": "Full test suite before reporting",
+      "status": "passed",
+      "command": "nvm use; unset NODE_TEST_CONTEXT; npm test",
+      "result": "exit 0: 1381 pass, 1 skipped, 0 fail (1382 tests)"
+    },
+    {
+      "name": "memo recall search",
+      "status": "passed",
+      "command": "memo search \"llmConfig effort xhigh max\"",
+      "result": "exit 0: No matching records found (memo present on PATH, so no skip recorded)"
+    }
+  ],
+  "summary": "Expanded the effort vocabulary to low|medium|high|xhigh|max|default in llm_config.cjs VALID_EFFORTS (used by resolveLlmConfig, so judge/reviewer/fixer/implement/test envelopes carry it verbatim), harness_adapters.cjs VALID_EFFORTS (so opencode --variant / antigravity --effort flags receive it; unknown values like ultra remain omitted from flags), sdw_config.cjs VALID_LLM_EFFORTS fallback, DEFAULT_SCHEMA role and defaultEffort enums, both byte-identical config.schema.json copies (9 roles + defaultEffort), and config_spec.md; validation errors for llmConfig.<role>.effort and harness.subagent.defaultEffort now quote the offending value and list the full set, and defaultEffort validation now reuses VALID_LLM_EFFORTS to stay in sync. Invariants considered: legacy free-form scoring.judgeEffort/codeReview.effort unchanged (AC4, still verbatim 'ultra'), absent-effort fallbacks pinned (dispatch 'low', judge null), invalid 'ultra' still fails sdw-config check fail-closed, retro.candidateEffort left at its existing enum (outside AC1), existing low|medium|high configs remain valid, schema validation is order-independent. Sibling writers/producers/consumers checked by grep across skills/: llm_config.cjs, sdw_config.cjs (validator, DEFAULT_SCHEMA, cmdCheck reporting), config_defaults.cjs (derives defaults from schema at runtime, no change needed), score_evaluator.cjs and review_evaluator.cjs (delegate to resolveLlmConfig, no own clamp), harness_adapters.cjs (flag gating), sdw_run.cjs (no effort clamp found), both schema JSON copies, and config_spec.md. Differential/corpus check: grep sweep after the change shows 0 remaining old-set effort enums for llmConfig roles/defaultEffort (only the out-of-scope retro.candidateEffort enum remains); diff count = 3 new values accepted verbatim at every role/adapter formerly dropped to null/low. skills/sdw-run/scripts/sdw_run.cjs, score_evaluator.cjs, review_evaluator.cjs and .sdw/config.json needed no changes because they delegate to resolveLlmConfig and existing config values remain valid."
+}

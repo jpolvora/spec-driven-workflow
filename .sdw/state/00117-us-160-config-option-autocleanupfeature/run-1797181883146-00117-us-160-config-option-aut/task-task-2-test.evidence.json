@@ -1,0 +1,23 @@
+{
+  "taskId": "task-2-test",
+  "status": "success",
+  "acIds": ["AC4", "AC5", "AC6"],
+  "filesChanged": [
+    "tests/sdw_auto_cleanup_gating_protection.test.cjs"
+  ],
+  "tests": [
+    {
+      "name": "focused: new gating/protection/dry-run test file (21 tests, AC4/AC5/AC6)",
+      "status": "passed",
+      "command": "env -u NODE_TEST_CONTEXT node --test tests/sdw_auto_cleanup_gating_protection.test.cjs",
+      "result": "exit 0; 21 pass, 0 fail (8 protected-name cases, configured lanes/base/default, empty-head input rejection, unit and ship-level gating for open/closed-unmerged/awaiting_merge/sync-blocked, cleanup-failure-warns, dry-run deletes nothing)"
+    },
+    {
+      "name": "full suite: npm test on Node 22 (required: AC6 mandates full suite pass; pre-existing test file from task-1-test also exercised)",
+      "status": "passed",
+      "command": "source ~/.nvm/nvm.sh && nvm use && env -u NODE_TEST_CONTEXT npm test",
+      "result": "exit 0; 1358 pass, 0 fail, 1 pre-existing skipped, 1359 total"
+    }
+  ],
+  "summary": "Authored tests/sdw_auto_cleanup_gating_protection.test.cjs asserting AC4 (protected refs develop/main/master/staging/release-*/hotfix-*, configured lanes, base and empty heads never deleted, per protected name, unit and ship level), AC5 (no cleanup for open, closed-unmerged, unobserved-merge/awaiting_merge, or blocked/failed sync; cleanup failure records a warning reason without failing delivery), and AC6 (dry-run executes no deletion or merge and records branchCleanup skipped with exact reason 'dry-run'). No production code modified; full npm test suite passes on Node 22."
+}

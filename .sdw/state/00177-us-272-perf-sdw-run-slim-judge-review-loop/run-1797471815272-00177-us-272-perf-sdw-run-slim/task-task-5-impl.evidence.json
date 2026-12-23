@@ -1,0 +1,27 @@
+{
+  "taskId": "task-5-impl",
+  "status": "success",
+  "acIds": ["AC2", "AC3"],
+  "filesChanged": ["skills/sdw-run/scripts/sdw_run.cjs"],
+  "tests": [
+    {
+      "name": "sdw_run.cjs syntax check",
+      "status": "passed",
+      "command": "node --check skills/sdw-run/scripts/sdw_run.cjs",
+      "result": "exit 0, SYNTAX OK (Node v22.23.5)"
+    },
+    {
+      "name": "Spec 00177 focused suite",
+      "status": "passed",
+      "command": "node --test tests/sdw_00177_judge_review_slim.test.cjs",
+      "result": "exit 0, tests 20 / pass 20 / fail 0 (green both before and after the change)"
+    },
+    {
+      "name": "Neighbor suites (scoring, fresh-context judge, split-judge, turbo, batch-turbo)",
+      "status": "passed",
+      "command": "node --test tests/sdw_run_scoring.test.cjs tests/sdw_fresh_context_judge.test.cjs tests/sdw_split_judge_truncated_diff.test.cjs tests/sdw_run_turbo.test.cjs tests/sdw_batch_turbo.test.cjs",
+      "result": "exit 0, tests 124 / pass 124 / fail 0"
+    }
+  ],
+  "summary": "Added buildGateReuseDescriptor() beside computeTreeFingerprint() in skills/sdw-run/scripts/sdw_run.cjs and wired it into Step 5 capture: read state.steps[4].gates.test, recompute the current tree fingerprint at capture time, and pass a fail-closed gate-reuse descriptor to scoreEvaluator.buildJudgePrompt and buildJudgeEnvelope. Reuse is claimed only when status is passed and both fingerprints are present and equal, carrying gate summary (status, scope, fallbackReason, selected, total, durationMs); every other shape yields missing-gate / gate-not-passed / missing-fingerprint / fingerprint-mismatch and never claims tests passed. Descriptor shape matches the task-1 builder contract pinned by AC2/AC3 and stays a read-only input (AC9). Invariants considered: fingerprint producer (computeTreeFingerprint + gates.test writes at sdw_run.cjs 1223/1233/1258) and consumer (gateReuse spread and fail-closed normalizeGateReuse in score_evaluator.cjs), legacy gates without a fingerprint fall to missing-fingerprint, gate scope/selection fields and AC7 turbo Step 5/7 skip branches untouched. Sibling writers of steps.4.gates checked and left unmodified: state_manager.cjs (updateStepState/recordGate), retro.cjs and retro_protocol.md readers, sandbox.cjs gate records, and score_evaluator.cjs builders. Differential/corpus check: N/A, no inference/mapping/parsing/classification logic changed; additive wiring only. Test files, state, prompts, and the spec were not edited; task finish was not run per host instruction."
+}

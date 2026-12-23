@@ -1,0 +1,23 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3", "AC4", "AC5", "AC6", "AC7", "AC8"],
+  "filesChanged": [
+    "tests/sdw_site.test.cjs"
+  ],
+  "tests": [
+    {
+      "name": "syntax check for the new test file",
+      "command": "node --check tests/sdw_site.test.cjs",
+      "status": "passed",
+      "detail": "File parses under Node v22.23.5; SYNTAX_OK printed."
+    },
+    {
+      "name": "focused site suite (AC1-AC8)",
+      "command": "node --test tests/sdw_site.test.cjs",
+      "status": "failed",
+      "detail": "14 tests, 0 pass, 14 fail as designed: docs/index.html, docs/assets/css/style.css, docs/assets/js/site.js, .github/workflows/deploy-site.yml, and scripts/build-site.cjs do not exist yet, so every AC1-AC8 case fails on its missing-feature assertion (exit non-zero). No production file was created or modified."
+    }
+  ],
+  "summary": "Created tests/sdw_site.test.cjs with 14 falsifiable node:test cases covering AC1-AC8: static docs/ site and assets, deploy workflow triggers and Pages steps, hero headline/proof/CTAs/terminal/metrics, FEATURES/README-traceable feature cards, the 8 sdw-run steps in README order with tabbed views, persisted theme toggle with prefers-color-scheme default, CSS font/light-theme/responsive tokens, and catalog generation from skills/*/SKILL.md frontmatter including a stdlib-only generator check against a scratch fixture tree under os.tmpdir(). All 14 cases fail against the current tree because the site, generator, and workflow have not been built yet; no production code was modified."
+}

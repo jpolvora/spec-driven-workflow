@@ -1,0 +1,39 @@
+{
+  "taskId": "task-3-test",
+  "status": "success",
+  "acIds": ["AC9", "AC10", "AC11"],
+  "filesChanged": [
+    "tests/sdw_00197_ship_pr_live_progress.test.cjs"
+  ],
+  "exactFileWaivers": [
+    { "path": "tests/sdw_ship_pr_wait_progress.test.cjs", "reason": "Existing 00132 wait-progress suite remains green unchanged; new AC9/AC10/AC11 coverage lives in tests/sdw_00197_ship_pr_live_progress.test.cjs." },
+    { "path": "tests/sdw_ship_pr.test.cjs", "reason": "Existing strict --json stdout coverage remains green unchanged; no edit needed for AC9-AC11." },
+    { "path": "tests/sdw_ship_pr_convergence_checks.test.cjs", "reason": "Existing convergence assertions remain green unchanged; no edit needed for AC9-AC11." },
+    { "path": "tests/sdw_ship_pr_merge_settle.test.cjs", "reason": "Existing merge-settle assertions remain green unchanged; no edit needed for AC9-AC11." },
+    { "path": "tests/sdw_run_ack_prepare.test.cjs", "reason": "Existing delegation harness remains green unchanged; new suite reuses its pattern for AC9-AC11." },
+    { "path": "tests/sdw_run_resume_review_pending.test.cjs", "reason": "Existing resume assertions remain green unchanged; no edit needed for AC9-AC11." }
+  ],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "tests": [
+    {
+      "name": "syntax check",
+      "status": "passed",
+      "command": "node --check tests/sdw_00197_ship_pr_live_progress.test.cjs",
+      "result": "exit code 0"
+    },
+    {
+      "name": "00197 live-progress suite",
+      "status": "passed",
+      "command": "node --test tests/sdw_00197_ship_pr_live_progress.test.cjs",
+      "result": "exit code 0; 11 tests passed"
+    },
+    {
+      "name": "full npm test suite",
+      "status": "passed",
+      "command": "npm test",
+      "result": "exit code 0; 2487 tests, 2487 passed, 0 failed, 1 skipped"
+    }
+  ],
+  "summary": "Applied the saved test fix (canonical demo spec and completion-line regex) and verified AC9/AC10/AC11 tests pass; full Node 22 suite is green."
+}

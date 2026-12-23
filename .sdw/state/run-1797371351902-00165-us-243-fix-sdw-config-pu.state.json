@@ -1,0 +1,856 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1797371351902-00165-us-243-fix-sdw-config-pu",
+  "specSlug": "00165-us-243-fix-sdw-config-publish-retro-can",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00165-us-243-fix-sdw-config-publish-retro-can.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-15T21:49:12.790Z",
+  "updatedAt": "2026-12-15T22:16:13.305Z",
+  "baseCommit": "1e3dafff782841692bba0ff827dcc5590af67a66",
+  "refineMode": false,
+  "mode": "full",
+  "turboForced": false,
+  "turboAuto": false,
+  "turboFallback": null,
+  "verification": {
+    "testScope": "affected",
+    "affectedTestCommandPresent": true,
+    "fullTests": false
+  },
+  "deliveryCommitCreated": true,
+  "branch": "feature/00165-us-243-fix-sdw-config-publish-retro-can",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00165-us-243-fix-sdw-config-publish-retro-can",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "blocked",
+    "reason": "working tree is dirty",
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-15T22:16:10.485Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": null,
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "c5fb0f654272cdb8db45dc9564bcfc0defdeac73",
+  "reviewCommit": "c5fb0f654272cdb8db45dc9564bcfc0defdeac73",
+  "score": 10,
+  "scoreIteration": 2,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-1-test",
+      "role": "test_author",
+      "title": "Author Tests for 00165-us-243-fix-sdw-config-publish-retro-can",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3",
+        "AC4"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_effort_xhigh_max_default.test.cjs",
+        "tests/sdw_fault_injection_governance.test.cjs",
+        "tests/sdw_config.test.cjs",
+        "tests/sdw_config_defaults.test.cjs",
+        "tests/sdw_retro_autonomous_candidates.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Publish `retro.candidateMode`, `retro.candidateModel`, and `retro.candidateEffort` in both shipped `config.schema.json` copies exactly as the embedded `DEFAULT_SCHEMA` already declares them, so a workspace can materialize them through `sdw-config init`/`sync` and schema-aware validators stop rejecting a key that `sdw-retro` already reads.",
+      "testPlan": "Only one schema copy is updated: expect the byte-identity tests (`tests/sdw_effort_xhigh_max_default.test.cjs` AC3, `tests/sdw_fault_injection_governance.test.cjs` 00116 AC8) to fail rather than shipping mismatched copies.",
+      "contextPrompt": "You are authoring tests for the feature \"00165-us-243-fix-sdw-config-publish-retro-can\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The sdw-config system shall define `retro.candidateMode` (string enum `subagent|command|none`, default `none`), `retro.candidateModel` (string or null, default null), and `retro.candidateEffort` (string or null, enum `low|medium|high|null`, default null) in both `.sdw/config.schema.json` and `skills/sdw-config/references/config.schema.json`, keeping the two copies byte-identical.\n- AC2: When `retro.candidateMode` is set in `.sdw/config.json`, the `sdw-config check` command shall pass with no schema-validation error naming that key.\n- AC3: When `sdw-config sync` runs against a workspace config that lacks the three candidate keys, the system shall add them with their schema defaults while preserving every existing configured value.\n- AC4: When the test suite runs on Node 22, the system shall pass `tests/sdw_config_defaults.test.cjs`, `tests/sdw_retro_autonomous_candidates.test.cjs`, and the full `npm test` suite.\n\nArchitectural Approach:\nPublish `retro.candidateMode`, `retro.candidateModel`, and `retro.candidateEffort` in both shipped `config.schema.json` copies exactly as the embedded `DEFAULT_SCHEMA` already declares them, so a workspace can materialize them through `sdw-config init`/`sync` and schema-aware validators stop rejecting a key that `sdw-retro` already reads.\n\nTest Plan:\nOnly one schema copy is updated: expect the byte-identity tests (`tests/sdw_effort_xhigh_max_default.test.cjs` AC3, `tests/sdw_fault_injection_governance.test.cjs` 00116 AC8) to fail rather than shipping mismatched copies."
+    },
+    {
+      "id": "task-1-impl",
+      "role": "implementation",
+      "title": "Implement 00165-us-243-fix-sdw-config-publish-retro-can",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3",
+        "AC4"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-config/scripts/sdw_config.cjs",
+        "skills/sdw-retro/scripts/retro.cjs",
+        ".sdw/config.schema.json",
+        "skills/sdw-config/references/config.schema.json",
+        ".sdw/config.json",
+        "skills/sdw-spec/scripts/validate_spec.cjs",
+        ".sdw/specs/00165-us-243-fix-sdw-config-publish-retro-can.md",
+        "skills/sdw-memory/scripts/sdw_memory.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Publish `retro.candidateMode`, `retro.candidateModel`, and `retro.candidateEffort` in both shipped `config.schema.json` copies exactly as the embedded `DEFAULT_SCHEMA` already declares them, so a workspace can materialize them through `sdw-config init`/`sync` and schema-aware validators stop rejecting a key that `sdw-retro` already reads.",
+      "testPlan": "Only one schema copy is updated: expect the byte-identity tests (`tests/sdw_effort_xhigh_max_default.test.cjs` AC3, `tests/sdw_fault_injection_governance.test.cjs` 00116 AC8) to fail rather than shipping mismatched copies.",
+      "contextPrompt": "You are implementing the feature \"00165-us-243-fix-sdw-config-publish-retro-can\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: The sdw-config system shall define `retro.candidateMode` (string enum `subagent|command|none`, default `none`), `retro.candidateModel` (string or null, default null), and `retro.candidateEffort` (string or null, enum `low|medium|high|null`, default null) in both `.sdw/config.schema.json` and `skills/sdw-config/references/config.schema.json`, keeping the two copies byte-identical.\n- AC2: When `retro.candidateMode` is set in `.sdw/config.json`, the `sdw-config check` command shall pass with no schema-validation error naming that key.\n- AC3: When `sdw-config sync` runs against a workspace config that lacks the three candidate keys, the system shall add them with their schema defaults while preserving every existing configured value.\n- AC4: When the test suite runs on Node 22, the system shall pass `tests/sdw_config_defaults.test.cjs`, `tests/sdw_retro_autonomous_candidates.test.cjs`, and the full `npm test` suite.\n\nArchitectural Approach:\nPublish `retro.candidateMode`, `retro.candidateModel`, and `retro.candidateEffort` in both shipped `config.schema.json` copies exactly as the embedded `DEFAULT_SCHEMA` already declares them, so a workspace can materialize them through `sdw-config init`/`sync` and schema-aware validators stop rejecting a key that `sdw-retro` already reads.\n\nTest Plan:\nOnly one schema copy is updated: expect the byte-identity tests (`tests/sdw_effort_xhigh_max_default.test.cjs` AC3, `tests/sdw_fault_injection_governance.test.cjs` 00116 AC8) to fail rather than shipping mismatched copies."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00165-us-243-fix-sdw-config-publish-retro-can/run-1797371351902-00165-us-243-fix-sdw-config-pu",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-15T21:49:12.798Z",
+      "completedAt": "2026-12-15T21:49:12.801Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-15T21:49:12.803Z",
+      "completedAt": "2026-12-15T21:49:12.815Z",
+      "output": {
+        "hasGaps": true,
+        "gaps": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "options": [
+              "(Recommended) Persist to .sdw/state/{runId}.state.json",
+              "Store ephemeral state in memory without writing to disk",
+              "Persist state to repo root .state.json"
+            ],
+            "defaultChoice": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "gapsResolved": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "chosenOption": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "blueprint": {
+          "targetFiles": [
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            "skills/sdw-retro/scripts/retro.cjs",
+            ".sdw/config.schema.json",
+            "skills/sdw-config/references/config.schema.json",
+            ".sdw/config.json",
+            "tests/sdw_effort_xhigh_max_default.test.cjs",
+            "tests/sdw_fault_injection_governance.test.cjs",
+            "tests/sdw_config.test.cjs",
+            "tests/sdw_config_defaults.test.cjs",
+            "tests/sdw_retro_autonomous_candidates.test.cjs",
+            "skills/sdw-spec/scripts/validate_spec.cjs",
+            ".sdw/specs/00165-us-243-fix-sdw-config-publish-retro-can.md",
+            "skills/sdw-memory/scripts/sdw_memory.cjs"
+          ],
+          "architecturalApproach": "Publish `retro.candidateMode`, `retro.candidateModel`, and `retro.candidateEffort` in both shipped `config.schema.json` copies exactly as the embedded `DEFAULT_SCHEMA` already declares them, so a workspace can materialize them through `sdw-config init`/`sync` and schema-aware validators stop rejecting a key that `sdw-retro` already reads.",
+          "testPlan": "Only one schema copy is updated: expect the byte-identity tests (`tests/sdw_effort_xhigh_max_default.test.cjs` AC3, `tests/sdw_fault_injection_governance.test.cjs` 00116 AC8) to fail rather than shipping mismatched copies."
+        }
+      },
+      "artifact": ".sdw/state/00165-us-243-fix-sdw-config-publish-retro-can/run-1797371351902-00165-us-243-fix-sdw-config-pu/00165-us-243-fix-sdw-config-publish-retro-can-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "completed",
+      "startedAt": "2026-12-15T21:49:12.817Z",
+      "completedAt": "2026-12-15T21:49:12.836Z",
+      "output": {
+        "complexity": {
+          "acCount": 4,
+          "touchpoints": [
+            "cli",
+            "state",
+            "vcs",
+            "pr",
+            "ui"
+          ],
+          "level": "low",
+          "isComplex": false
+        },
+        "execMode": "sequential",
+        "taskCount": 1,
+        "totalTasks": 2,
+        "levels": [
+          [
+            "task-1-test",
+            "task-1-impl"
+          ]
+        ],
+        "fileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [],
+          "overlappingPairs": []
+        },
+        "taskFileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ]
+          ],
+          "overlappingPairs": []
+        },
+        "tasks": [
+          {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "Author Tests for 00165-us-243-fix-sdw-config-publish-retro-can",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_effort_xhigh_max_default.test.cjs",
+              "tests/sdw_fault_injection_governance.test.cjs",
+              "tests/sdw_config.test.cjs",
+              "tests/sdw_config_defaults.test.cjs",
+              "tests/sdw_retro_autonomous_candidates.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Publish `retro.candidateMode`, `retro.candidateModel`, and `retro.candidateEffort` in both shipped `config.schema.json` copies exactly as the embedded `DEFAULT_SCHEMA` already declares them, so a workspace can materialize them through `sdw-config init`/`sync` and schema-aware validators stop rejecting a key that `sdw-retro` already reads.",
+            "testPlan": "Only one schema copy is updated: expect the byte-identity tests (`tests/sdw_effort_xhigh_max_default.test.cjs` AC3, `tests/sdw_fault_injection_governance.test.cjs` 00116 AC8) to fail rather than shipping mismatched copies.",
+            "contextPrompt": "You are authoring tests for the feature \"00165-us-243-fix-sdw-config-publish-retro-can\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The sdw-config system shall define `retro.candidateMode` (string enum `subagent|command|none`, default `none`), `retro.candidateModel` (string or null, default null), and `retro.candidateEffort` (string or null, enum `low|medium|high|null`, default null) in both `.sdw/config.schema.json` and `skills/sdw-config/references/config.schema.json`, keeping the two copies byte-identical.\n- AC2: When `retro.candidateMode` is set in `.sdw/config.json`, the `sdw-config check` command shall pass with no schema-validation error naming that key.\n- AC3: When `sdw-config sync` runs against a workspace config that lacks the three candidate keys, the system shall add them with their schema defaults while preserving every existing configured value.\n- AC4: When the test suite runs on Node 22, the system shall pass `tests/sdw_config_defaults.test.cjs`, `tests/sdw_retro_autonomous_candidates.test.cjs`, and the full `npm test` suite.\n\nArchitectural Approach:\nPublish `retro.candidateMode`, `retro.candidateModel`, and `retro.candidateEffort` in both shipped `config.schema.json` copies exactly as the embedded `DEFAULT_SCHEMA` already declares them, so a workspace can materialize them through `sdw-config init`/`sync` and schema-aware validators stop rejecting a key that `sdw-retro` already reads.\n\nTest Plan:\nOnly one schema copy is updated: expect the byte-identity tests (`tests/sdw_effort_xhigh_max_default.test.cjs` AC3, `tests/sdw_fault_injection_governance.test.cjs` 00116 AC8) to fail rather than shipping mismatched copies."
+          },
+          {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "Implement 00165-us-243-fix-sdw-config-publish-retro-can",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-config/scripts/sdw_config.cjs",
+              "skills/sdw-retro/scripts/retro.cjs",
+              ".sdw/config.schema.json",
+              "skills/sdw-config/references/config.schema.json",
+              ".sdw/config.json",
+              "skills/sdw-spec/scripts/validate_spec.cjs",
+              ".sdw/specs/00165-us-243-fix-sdw-config-publish-retro-can.md",
+              "skills/sdw-memory/scripts/sdw_memory.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Publish `retro.candidateMode`, `retro.candidateModel`, and `retro.candidateEffort` in both shipped `config.schema.json` copies exactly as the embedded `DEFAULT_SCHEMA` already declares them, so a workspace can materialize them through `sdw-config init`/`sync` and schema-aware validators stop rejecting a key that `sdw-retro` already reads.",
+            "testPlan": "Only one schema copy is updated: expect the byte-identity tests (`tests/sdw_effort_xhigh_max_default.test.cjs` AC3, `tests/sdw_fault_injection_governance.test.cjs` 00116 AC8) to fail rather than shipping mismatched copies.",
+            "contextPrompt": "You are implementing the feature \"00165-us-243-fix-sdw-config-publish-retro-can\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: The sdw-config system shall define `retro.candidateMode` (string enum `subagent|command|none`, default `none`), `retro.candidateModel` (string or null, default null), and `retro.candidateEffort` (string or null, enum `low|medium|high|null`, default null) in both `.sdw/config.schema.json` and `skills/sdw-config/references/config.schema.json`, keeping the two copies byte-identical.\n- AC2: When `retro.candidateMode` is set in `.sdw/config.json`, the `sdw-config check` command shall pass with no schema-validation error naming that key.\n- AC3: When `sdw-config sync` runs against a workspace config that lacks the three candidate keys, the system shall add them with their schema defaults while preserving every existing configured value.\n- AC4: When the test suite runs on Node 22, the system shall pass `tests/sdw_config_defaults.test.cjs`, `tests/sdw_retro_autonomous_candidates.test.cjs`, and the full `npm test` suite.\n\nArchitectural Approach:\nPublish `retro.candidateMode`, `retro.candidateModel`, and `retro.candidateEffort` in both shipped `config.schema.json` copies exactly as the embedded `DEFAULT_SCHEMA` already declares them, so a workspace can materialize them through `sdw-config init`/`sync` and schema-aware validators stop rejecting a key that `sdw-retro` already reads.\n\nTest Plan:\nOnly one schema copy is updated: expect the byte-identity tests (`tests/sdw_effort_xhigh_max_default.test.cjs` AC3, `tests/sdw_fault_injection_governance.test.cjs` 00116 AC8) to fail rather than shipping mismatched copies."
+          }
+        ]
+      },
+      "artifact": ".sdw/state/00165-us-243-fix-sdw-config-publish-retro-can/run-1797371351902-00165-us-243-fix-sdw-config-pu/00165-us-243-fix-sdw-config-publish-retro-can-step-3.md",
+      "tasks": [
+        {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "Author Tests for 00165-us-243-fix-sdw-config-publish-retro-can",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_effort_xhigh_max_default.test.cjs",
+            "tests/sdw_fault_injection_governance.test.cjs",
+            "tests/sdw_config.test.cjs",
+            "tests/sdw_config_defaults.test.cjs",
+            "tests/sdw_retro_autonomous_candidates.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Publish `retro.candidateMode`, `retro.candidateModel`, and `retro.candidateEffort` in both shipped `config.schema.json` copies exactly as the embedded `DEFAULT_SCHEMA` already declares them, so a workspace can materialize them through `sdw-config init`/`sync` and schema-aware validators stop rejecting a key that `sdw-retro` already reads.",
+          "testPlan": "Only one schema copy is updated: expect the byte-identity tests (`tests/sdw_effort_xhigh_max_default.test.cjs` AC3, `tests/sdw_fault_injection_governance.test.cjs` 00116 AC8) to fail rather than shipping mismatched copies.",
+          "contextPrompt": "You are authoring tests for the feature \"00165-us-243-fix-sdw-config-publish-retro-can\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The sdw-config system shall define `retro.candidateMode` (string enum `subagent|command|none`, default `none`), `retro.candidateModel` (string or null, default null), and `retro.candidateEffort` (string or null, enum `low|medium|high|null`, default null) in both `.sdw/config.schema.json` and `skills/sdw-config/references/config.schema.json`, keeping the two copies byte-identical.\n- AC2: When `retro.candidateMode` is set in `.sdw/config.json`, the `sdw-config check` command shall pass with no schema-validation error naming that key.\n- AC3: When `sdw-config sync` runs against a workspace config that lacks the three candidate keys, the system shall add them with their schema defaults while preserving every existing configured value.\n- AC4: When the test suite runs on Node 22, the system shall pass `tests/sdw_config_defaults.test.cjs`, `tests/sdw_retro_autonomous_candidates.test.cjs`, and the full `npm test` suite.\n\nArchitectural Approach:\nPublish `retro.candidateMode`, `retro.candidateModel`, and `retro.candidateEffort` in both shipped `config.schema.json` copies exactly as the embedded `DEFAULT_SCHEMA` already declares them, so a workspace can materialize them through `sdw-config init`/`sync` and schema-aware validators stop rejecting a key that `sdw-retro` already reads.\n\nTest Plan:\nOnly one schema copy is updated: expect the byte-identity tests (`tests/sdw_effort_xhigh_max_default.test.cjs` AC3, `tests/sdw_fault_injection_governance.test.cjs` 00116 AC8) to fail rather than shipping mismatched copies."
+        },
+        {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "Implement 00165-us-243-fix-sdw-config-publish-retro-can",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            "skills/sdw-retro/scripts/retro.cjs",
+            ".sdw/config.schema.json",
+            "skills/sdw-config/references/config.schema.json",
+            ".sdw/config.json",
+            "skills/sdw-spec/scripts/validate_spec.cjs",
+            ".sdw/specs/00165-us-243-fix-sdw-config-publish-retro-can.md",
+            "skills/sdw-memory/scripts/sdw_memory.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Publish `retro.candidateMode`, `retro.candidateModel`, and `retro.candidateEffort` in both shipped `config.schema.json` copies exactly as the embedded `DEFAULT_SCHEMA` already declares them, so a workspace can materialize them through `sdw-config init`/`sync` and schema-aware validators stop rejecting a key that `sdw-retro` already reads.",
+          "testPlan": "Only one schema copy is updated: expect the byte-identity tests (`tests/sdw_effort_xhigh_max_default.test.cjs` AC3, `tests/sdw_fault_injection_governance.test.cjs` 00116 AC8) to fail rather than shipping mismatched copies.",
+          "contextPrompt": "You are implementing the feature \"00165-us-243-fix-sdw-config-publish-retro-can\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: The sdw-config system shall define `retro.candidateMode` (string enum `subagent|command|none`, default `none`), `retro.candidateModel` (string or null, default null), and `retro.candidateEffort` (string or null, enum `low|medium|high|null`, default null) in both `.sdw/config.schema.json` and `skills/sdw-config/references/config.schema.json`, keeping the two copies byte-identical.\n- AC2: When `retro.candidateMode` is set in `.sdw/config.json`, the `sdw-config check` command shall pass with no schema-validation error naming that key.\n- AC3: When `sdw-config sync` runs against a workspace config that lacks the three candidate keys, the system shall add them with their schema defaults while preserving every existing configured value.\n- AC4: When the test suite runs on Node 22, the system shall pass `tests/sdw_config_defaults.test.cjs`, `tests/sdw_retro_autonomous_candidates.test.cjs`, and the full `npm test` suite.\n\nArchitectural Approach:\nPublish `retro.candidateMode`, `retro.candidateModel`, and `retro.candidateEffort` in both shipped `config.schema.json` copies exactly as the embedded `DEFAULT_SCHEMA` already declares them, so a workspace can materialize them through `sdw-config init`/`sync` and schema-aware validators stop rejecting a key that `sdw-retro` already reads.\n\nTest Plan:\nOnly one schema copy is updated: expect the byte-identity tests (`tests/sdw_effort_xhigh_max_default.test.cjs` AC3, `tests/sdw_fault_injection_governance.test.cjs` 00116 AC8) to fail rather than shipping mismatched copies."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-15T22:02:38.761Z",
+      "output": {
+        "tasks": {
+          "task-1-test": {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "Author Tests for 00165-us-243-fix-sdw-config-publish-retro-can",
+            "status": "completed",
+            "promptPath": ".sdw/state/00165-us-243-fix-sdw-config-publish-retro-can/run-1797371351902-00165-us-243-fix-sdw-config-pu/task-task-1-test.prompt.md",
+            "evidencePath": ".sdw/state/00165-us-243-fix-sdw-config-publish-retro-can/run-1797371351902-00165-us-243-fix-sdw-config-pu/task-task-1-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-15T21:49:24.950Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/hy4-flash",
+            "effort": "default",
+            "commitSha": "6cc1dc89df46b33a7bcce18281fe211ad87756f5",
+            "checkpointTag": "sdw-checkpoint-run-1797371351902-00165-us-243-fix-sdw-config-pu-task-1-test",
+            "filesChanged": [
+              "tests/sdw_config.test.cjs",
+              "tests/sdw_config_defaults.test.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "summary": "Authored TDD-red regression tests for AC1 (both published config.schema.json copies declare retro.candidateMode/Model/Effort with exact type/enum/default and stay byte-identical), AC2 (sdw-config check accepts retro.candidateMode, no error naming it), and AC3 (sync materializes the three keys from the published schema, preserves configured values, and is idempotent/fail-closed). Authoring is complete; the three reds are the discriminators for the publishing defect and turn green when both schema copies are fixed.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-15T21:55:52.080Z"
+          },
+          "task-1-impl": {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "Implement 00165-us-243-fix-sdw-config-publish-retro-can",
+            "status": "completed",
+            "promptPath": ".sdw/state/00165-us-243-fix-sdw-config-publish-retro-can/run-1797371351902-00165-us-243-fix-sdw-config-pu/task-task-1-impl.prompt.md",
+            "evidencePath": ".sdw/state/00165-us-243-fix-sdw-config-publish-retro-can/run-1797371351902-00165-us-243-fix-sdw-config-pu/task-task-1-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "sequence": 2,
+            "dispatchedAt": "2026-12-15T21:56:00.768Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/muse-ember-1.1-free",
+            "effort": "max",
+            "commitSha": "62fbb2b76227fa3314b007869730375d14cfccc4",
+            "checkpointTag": "sdw-checkpoint-run-1797371351902-00165-us-243-fix-sdw-config-pu-task-1-impl",
+            "filesChanged": [
+              ".sdw/config.schema.json",
+              "skills/sdw-config/references/config.schema.json"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "summary": "Mirrored retro.candidateMode (string enum subagent|command|none, default none), retro.candidateModel (string|null, default null), and retro.candidateEffort (string|null enum low|medium|high|null, default null) from DEFAULT_SCHEMA.retro into both published schema copies (.sdw/config.schema.json and skills/sdw-config/references/config.schema.json), between followUp and transcripts, keeping the copies byte-identical; DEFAULT_SCHEMA, DEFAULT_CONFIG, sdw_config.cjs, retro.cjs, and this repo's .sdw/config.json unchanged. Invariants considered: producer is DEFAULT_SCHEMA.retro in skills/sdw-config/scripts/sdw_config.cjs (lines 984-997) with DEFAULT_CONFIG.retro as runtime fallback only; consumers are runRetro in skills/sdw-retro/scripts/retro.cjs reading candidateMode only (candidateModel/candidateEffort have no reader), config_defaults collectDefaults/fillDefaults driving init/sync and the check absent-default warning, external JSON Schema validators, and the byte-identity parity tests; ordering keys n/a (schema properties addressed by name); legacy configs without the keys gain defaults add-only on sync while an existing candidateMode value such as \"command\" is preserved (covered by AC3 tests). Sibling writers checked: cmdInit (writes DEFAULT_SCHEMA to the workspace schema), cmdSync (reads workspace schema, add-only fillDefaults, idempotent), and cmdCheck (read-only warning); repo-wide grep for candidateMode/candidateModel/candidateEffort and config.schema.json found no other producer or writer of the published copies. Differential/corpus check n/a because no inference, mapping, parsing, or classification logic changed; schema-copy diff count is 0 lines (byte-identical).",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-15T21:59:45.202Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 173547,
+            "scope": "affected",
+            "fallbackReason": "shared-delta",
+            "selected": [],
+            "total": 120,
+            "selectorMs": 172
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-1-test": {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "Author Tests for 00165-us-243-fix-sdw-config-publish-retro-can",
+          "status": "completed",
+          "promptPath": ".sdw/state/00165-us-243-fix-sdw-config-publish-retro-can/run-1797371351902-00165-us-243-fix-sdw-config-pu/task-task-1-test.prompt.md",
+          "evidencePath": ".sdw/state/00165-us-243-fix-sdw-config-publish-retro-can/run-1797371351902-00165-us-243-fix-sdw-config-pu/task-task-1-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-15T21:49:24.950Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/hy4-flash",
+          "effort": "default",
+          "commitSha": "6cc1dc89df46b33a7bcce18281fe211ad87756f5",
+          "checkpointTag": "sdw-checkpoint-run-1797371351902-00165-us-243-fix-sdw-config-pu-task-1-test",
+          "filesChanged": [
+            "tests/sdw_config.test.cjs",
+            "tests/sdw_config_defaults.test.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "summary": "Authored TDD-red regression tests for AC1 (both published config.schema.json copies declare retro.candidateMode/Model/Effort with exact type/enum/default and stay byte-identical), AC2 (sdw-config check accepts retro.candidateMode, no error naming it), and AC3 (sync materializes the three keys from the published schema, preserves configured values, and is idempotent/fail-closed). Authoring is complete; the three reds are the discriminators for the publishing defect and turn green when both schema copies are fixed.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-15T21:55:52.080Z"
+        },
+        "task-1-impl": {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "Implement 00165-us-243-fix-sdw-config-publish-retro-can",
+          "status": "completed",
+          "promptPath": ".sdw/state/00165-us-243-fix-sdw-config-publish-retro-can/run-1797371351902-00165-us-243-fix-sdw-config-pu/task-task-1-impl.prompt.md",
+          "evidencePath": ".sdw/state/00165-us-243-fix-sdw-config-publish-retro-can/run-1797371351902-00165-us-243-fix-sdw-config-pu/task-task-1-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "sequence": 2,
+          "dispatchedAt": "2026-12-15T21:56:00.768Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/muse-ember-1.1-free",
+          "effort": "max",
+          "commitSha": "62fbb2b76227fa3314b007869730375d14cfccc4",
+          "checkpointTag": "sdw-checkpoint-run-1797371351902-00165-us-243-fix-sdw-config-pu-task-1-impl",
+          "filesChanged": [
+            ".sdw/config.schema.json",
+            "skills/sdw-config/references/config.schema.json"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "summary": "Mirrored retro.candidateMode (string enum subagent|command|none, default none), retro.candidateModel (string|null, default null), and retro.candidateEffort (string|null enum low|medium|high|null, default null) from DEFAULT_SCHEMA.retro into both published schema copies (.sdw/config.schema.json and skills/sdw-config/references/config.schema.json), between followUp and transcripts, keeping the copies byte-identical; DEFAULT_SCHEMA, DEFAULT_CONFIG, sdw_config.cjs, retro.cjs, and this repo's .sdw/config.json unchanged. Invariants considered: producer is DEFAULT_SCHEMA.retro in skills/sdw-config/scripts/sdw_config.cjs (lines 984-997) with DEFAULT_CONFIG.retro as runtime fallback only; consumers are runRetro in skills/sdw-retro/scripts/retro.cjs reading candidateMode only (candidateModel/candidateEffort have no reader), config_defaults collectDefaults/fillDefaults driving init/sync and the check absent-default warning, external JSON Schema validators, and the byte-identity parity tests; ordering keys n/a (schema properties addressed by name); legacy configs without the keys gain defaults add-only on sync while an existing candidateMode value such as \"command\" is preserved (covered by AC3 tests). Sibling writers checked: cmdInit (writes DEFAULT_SCHEMA to the workspace schema), cmdSync (reads workspace schema, add-only fillDefaults, idempotent), and cmdCheck (read-only warning); repo-wide grep for candidateMode/candidateModel/candidateEffort and config.schema.json found no other producer or writer of the published copies. Differential/corpus check n/a because no inference, mapping, parsing, or classification logic changed; schema-copy diff count is 0 lines (byte-identical).",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-15T21:59:45.202Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 173547,
+          "scope": "affected",
+          "fallbackReason": "shared-delta",
+          "selected": [],
+          "total": 120,
+          "selectorMs": 172
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "sequence": 2,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [],
+          "hashes": {},
+          "head": "6cc1dc89df46b33a7bcce18281fe211ad87756f5"
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "completed",
+      "startedAt": "2026-12-15T22:02:41.375Z",
+      "completedAt": "2026-12-15T22:06:13.556Z",
+      "output": {
+        "score": 10,
+        "passed": true,
+        "minScore": 9,
+        "totalAcs": 4,
+        "verifiedCount": 4,
+        "failingCount": 0,
+        "verifiedAcs": [
+          {
+            "id": "AC1",
+            "text": "The sdw-config system shall define `retro.candidateMode` (string enum `subagent|command|none`, default `none`), `retro.candidateModel` (string or null, default null), and `retro.candidateEffort` (string or null, enum `low|medium|high|null`, default null) in both `.sdw/config.schema.json` and `skills/sdw-config/references/config.schema.json`, keeping the two copies byte-identical.",
+            "evidence": ".sdw/config.schema.json:143-165 and skills/sdw-config/references/config.schema.json:143-165 declare retro.candidateMode (string enum subagent|command|none, default none), retro.candidateModel (string|null, default null), retro.candidateEffort (string|null, enum low|medium|high|null, default null); diff exits 0 and values equal DEFAULT_SCHEMA.retro"
+          },
+          {
+            "id": "AC2",
+            "text": "When `retro.candidateMode` is set in `.sdw/config.json`, the `sdw-config check` command shall pass with no schema-validation error naming that key.",
+            "evidence": "tests/sdw_config.test.cjs:171-199 verifies check exits 0 with no error naming candidateMode; independent temp-workspace run with retro.candidateMode=command exited 0, errors [], config unchanged"
+          },
+          {
+            "id": "AC3",
+            "text": "When `sdw-config sync` runs against a workspace config that lacks the three candidate keys, the system shall add them with their schema defaults while preserving every existing configured value.",
+            "evidence": "tests/sdw_config_defaults.test.cjs:227-302 verify sync adds the three keys with defaults from the published schema, preserves operator values, is idempotent, and fails closed on malformed schema; independent temp-workspace sync added the three keys with defaults and preserved retro.enabled/followUp/scoreMin"
+          },
+          {
+            "id": "AC4",
+            "text": "When the test suite runs on Node 22, the system shall pass `tests/sdw_config_defaults.test.cjs`, `tests/sdw_retro_autonomous_candidates.test.cjs`, and the full `npm test` suite.",
+            "evidence": "Node 22.23.5: targeted sdw_config.test.cjs + sdw_config_defaults.test.cjs + sdw_retro_autonomous_candidates.test.cjs passed 109/109; full npm test exited 0 (1906 pass, 0 fail, 1 skipped)"
+          }
+        ],
+        "failingAcs": [],
+        "touchedFiles": [
+          ".sdw/config.schema.json",
+          "skills/sdw-config/references/config.schema.json",
+          "tests/sdw_config.test.cjs",
+          "tests/sdw_config_defaults.test.cjs"
+        ],
+        "evidenceLinks": {},
+        "judge": {
+          "mode": "submitted",
+          "criticity": "strict",
+          "model": "opencode-go/deepseek-v4.1-flash",
+          "provider": null,
+          "effort": "default",
+          "apiEndpoint": null,
+          "reportedScore": 10,
+          "scoreMismatch": false,
+          "notes": "All 4 acceptance criteria verified independently on Node 22. AC2 is a non-discriminating green pin per the spec's own honesty record; the repo's .sdw/config.json not being synced is spec'd behavior. Full npm test passed with exit 0.",
+          "diffBytes": 13343,
+          "diffTruncated": false
+        },
+        "feedback": "Conformance score is 10/10 (meets or exceeds required threshold 9/10). 4/4 acceptance criteria judged verified against the diff.",
+        "verdict": {
+          "score": 10,
+          "verdicts": [
+            {
+              "id": "AC1",
+              "verdict": "verified",
+              "evidence": ".sdw/config.schema.json:143-165 and skills/sdw-config/references/config.schema.json:143-165 declare retro.candidateMode (string enum subagent|command|none, default none), retro.candidateModel (string|null, default null), retro.candidateEffort (string|null, enum low|medium|high|null, default null); diff exits 0 and values equal DEFAULT_SCHEMA.retro"
+            },
+            {
+              "id": "AC2",
+              "verdict": "verified",
+              "evidence": "tests/sdw_config.test.cjs:171-199 verifies check exits 0 with no error naming candidateMode; independent temp-workspace run with retro.candidateMode=command exited 0, errors [], config unchanged"
+            },
+            {
+              "id": "AC3",
+              "verdict": "verified",
+              "evidence": "tests/sdw_config_defaults.test.cjs:227-302 verify sync adds the three keys with defaults from the published schema, preserves operator values, is idempotent, and fails closed on malformed schema; independent temp-workspace sync added the three keys with defaults and preserved retro.enabled/followUp/scoreMin"
+            },
+            {
+              "id": "AC4",
+              "verdict": "verified",
+              "evidence": "Node 22.23.5: targeted sdw_config.test.cjs + sdw_config_defaults.test.cjs + sdw_retro_autonomous_candidates.test.cjs passed 109/109; full npm test exited 0 (1906 pass, 0 fail, 1 skipped)"
+            }
+          ],
+          "qualitativeFindings": {
+            "quality": "Correct and minimal: only the three retro keys are mirrored into both published schema copies with exact DEFAULT_SCHEMA type/enum/default values; production code is untouched, matching the spec's out-of-scope boundaries. Regression tests discriminate missing keys, copy drift, sync preservation/idempotency, and fail-closed behavior.",
+            "simplicity": "YAGNI compliant. No new abstractions, helpers modules, or production logic; only a small shared shape constant and focused assertions in the existing test files. Scope is surgical (4 files, 234 insertions, 0 deletions).",
+            "performance": "No runtime performance impact: schema-only change plus tests; subprocess spawns in tests are bounded and clean up temp dirs."
+          },
+          "notes": "All 4 acceptance criteria verified independently on Node 22. AC2 is a non-discriminating green pin per the spec's own honesty record; the repo's .sdw/config.json not being synced is spec'd behavior. Full npm test passed with exit 0."
+        },
+        "judgeResolution": "submitted",
+        "judgePromptPath": ".sdw/state/00165-us-243-fix-sdw-config-publish-retro-can/run-1797371351902-00165-us-243-fix-sdw-config-pu/step-5-judge.prompt.md",
+        "judgeVerdictPath": ".sdw/state/00165-us-243-fix-sdw-config-publish-retro-can/run-1797371351902-00165-us-243-fix-sdw-config-pu/step-5-judge.verdict.json",
+        "judgeAcIds": [
+          "AC1",
+          "AC2",
+          "AC3",
+          "AC4"
+        ],
+        "judgedAt": "2026-12-15T22:06:13.555Z"
+      },
+      "artifact": ".sdw/state/00165-us-243-fix-sdw-config-publish-retro-can/run-1797371351902-00165-us-243-fix-sdw-config-pu/00165-us-243-fix-sdw-config-publish-retro-can-step-5.md"
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-15T22:06:14.009Z",
+      "completedAt": "2026-12-15T22:06:14.299Z",
+      "output": {
+        "deliveryCommit": "c5fb0f654272cdb8db45dc9564bcfc0defdeac73",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": null,
+      "output": {
+        "passed": true,
+        "blockingCount": 0,
+        "findings": [],
+        "summary": "Approve. All 4 ACs verified: both schema copies declare retro.candidateMode/Model/Effort verbatim from DEFAULT_SCHEMA (no descriptions in source, so exact match) and are byte-identical (diff exits 0); sdw-config check exits 0 with no error naming candidateMode; sync materializes absent keys with defaults, preserves configured values, and is idempotent; full npm test on Node 22 passes (1906 pass, 0 fail, 1 skipped). DEFAULT_SCHEMA/sdw_config.cjs untouched, .sdw/config.json untouched per out-of-scope record, spec status/index updates are normal delivery bookkeeping. No defects found.",
+        "codeReview": {
+          "mode": "subagent",
+          "round": 1,
+          "maxIterations": 5,
+          "status": "completed",
+          "rounds": [
+            {
+              "round": 1,
+              "report": {
+                "passed": true,
+                "blockingCount": 0,
+                "findings": [],
+                "summary": "Approve. All 4 ACs verified: both schema copies declare retro.candidateMode/Model/Effort verbatim from DEFAULT_SCHEMA (no descriptions in source, so exact match) and are byte-identical (diff exits 0); sdw-config check exits 0 with no error naming candidateMode; sync materializes absent keys with defaults, preserves configured values, and is idempotent; full npm test on Node 22 passes (1906 pass, 0 fail, 1 skipped). DEFAULT_SCHEMA/sdw_config.cjs untouched, .sdw/config.json untouched per out-of-scope record, spec status/index updates are normal delivery bookkeeping. No defects found."
+              },
+              "reportFile": ".sdw/state/00165-us-243-fix-sdw-config-publish-retro-can/run-1797371351902-00165-us-243-fix-sdw-config-pu/step-7-review-round-1.report.json"
+            }
+          ],
+          "skillsRoot": "skills"
+        }
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-15T22:16:12.931Z",
+      "completedAt": "2026-12-15T22:16:13.076Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00165-us-243-fix-sdw-config-publish-retro-can): implement 00165-us-243-fix-sdw-config-publish-retro-can",
+        "specSlug": "00165-us-243-fix-sdw-config-publish-retro-can",
+        "head": "feature/00165-us-243-fix-sdw-config-publish-retro-can",
+        "base": "master",
+        "baseCommit": "1e3dafff782841692bba0ff827dcc5590af67a66",
+        "deliveryCommit": "c5fb0f654272cdb8db45dc9564bcfc0defdeac73",
+        "score": 10,
+        "mode": "full",
+        "completedAt": "2026-12-15T22:09:55.485Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "252",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/252",
+          "head": "feature/00165-us-243-fix-sdw-config-publish-retro-can",
+          "base": "develop",
+          "reused": false,
+          "dryRun": false
+        },
+        "shipStatus": "delivered",
+        "pushedBranch": "feature/00165-us-243-fix-sdw-config-publish-retro-can",
+        "branchingSync": {
+          "status": "blocked",
+          "reason": "working tree is dirty",
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-15T22:16:10.485Z"
+        },
+        "merge": {
+          "requested": true,
+          "attempted": true,
+          "ok": true,
+          "reason": null,
+          "settled": true,
+          "result": {
+            "merged": true,
+            "dryRun": false,
+            "prNumber": 252,
+            "method": "merge",
+            "auto": true
+          },
+          "status": "merged",
+          "durationMs": 6796,
+          "branchCleanup": {
+            "enabled": true,
+            "remoteDeleted": false,
+            "localDeleted": false,
+            "skippedReason": "branch sync did not succeed (status: blocked)"
+          }
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": true,
+          "rounds": 2,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 6358,
+            "polls": 2
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        }
+      }
+    }
+  },
+  "errors": [],
+  "harnessReload": {
+    "previousSlug": "00164-us-242-fix-sdw-run-test-selection-dynam",
+    "changedFiles": [
+      "skills/sdw-run/scripts/test_selection.cjs"
+    ],
+    "atHead": "1e3dafff782841692bba0ff827dcc5590af67a66"
+  },
+  "codeReviewSkillsRoot": "skills",
+  "pullRequest": {
+    "number": "252",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/252",
+    "head": "feature/00165-us-243-fix-sdw-config-publish-retro-can",
+    "base": "develop",
+    "reused": false,
+    "dryRun": false
+  },
+  "shipStatus": "delivered",
+  "merge": {
+    "requested": true,
+    "attempted": true,
+    "ok": true,
+    "reason": null,
+    "settled": true,
+    "result": {
+      "merged": true,
+      "dryRun": false,
+      "prNumber": 252,
+      "method": "merge",
+      "auto": true
+    },
+    "status": "merged",
+    "durationMs": 6796,
+    "branchCleanup": {
+      "enabled": true,
+      "remoteDeleted": false,
+      "localDeleted": false,
+      "skippedReason": "branch sync did not succeed (status: blocked)"
+    }
+  },
+  "retro": {
+    "status": "passed",
+    "reportMd": ".sdw/state/00165-us-243-fix-sdw-config-publish-retro-can/run-1797371351902-00165-us-243-fix-sdw-config-pu/run-1797371351902-00165-us-243-fix-sdw-config-pu.retro.md",
+    "reportJson": ".sdw/state/00165-us-243-fix-sdw-config-publish-retro-can/run-1797371351902-00165-us-243-fix-sdw-config-pu/run-1797371351902-00165-us-243-fix-sdw-config-pu.retro.json",
+    "error": null,
+    "ranAt": "2026-12-15T22:16:13.093Z"
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": true,
+    "rounds": 2,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": {
+      "detected": true,
+      "waitedMs": 6358,
+      "polls": 2
+    },
+    "issuesFixed": [],
+    "preemptions": 0,
+    "supersededChecks": []
+  },
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1797371351902-00165-us-243-fix-sdw-config-pu --root \"/home/jone/source/spec-driven-workflow\""
+}

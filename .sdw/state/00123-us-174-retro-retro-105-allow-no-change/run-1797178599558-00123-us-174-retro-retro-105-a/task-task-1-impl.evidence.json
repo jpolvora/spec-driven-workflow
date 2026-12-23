@@ -1,0 +1,50 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": [
+    "AC1"
+  ],
+  "filesChanged": [
+    "skills/sdw-run/scripts/evidence_validator.cjs",
+    "skills/sdw-run/scripts/sdw_run.cjs"
+  ],
+  "tests": [
+    {
+      "name": "no-change finish TDD red (pre-fix)",
+      "status": "failed",
+      "command": "node --test tests/sdw_run_no_change_finish.test.cjs",
+      "result": "exit non-zero; 4 pass, 3 fail (accept, reason-required, tests-required cases red before fix)"
+    },
+    {
+      "name": "no-change finish focused suite",
+      "status": "passed",
+      "command": "node --check skills/sdw-run/scripts/evidence_validator.cjs && node --check skills/sdw-run/scripts/sdw_run.cjs && node --test tests/sdw_run_no_change_finish.test.cjs",
+      "result": "exit 0; 7 pass, 0 fail"
+    },
+    {
+      "name": "related evidence/refine/scoped/implementation suites",
+      "status": "passed",
+      "command": "node --test tests/sdw_run_evidence_schema.test.cjs tests/sdw_run_refine.test.cjs tests/sdw_scoped_commit.test.cjs tests/sdw_run_implementation.test.cjs",
+      "result": "exit 0; 25 pass, 0 fail"
+    },
+    {
+      "name": "full test suite",
+      "status": "passed",
+      "command": "npm test",
+      "result": "exit 0; 1311 tests, 1310 pass, 0 fail, 1 skipped"
+    },
+    {
+      "name": "sdw-rules doctor",
+      "status": "passed",
+      "command": "node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "exit 0; 15 skills verified, 0 violations"
+    },
+    {
+      "name": "memo bootstrap/search",
+      "status": "skipped",
+      "command": "which memo",
+      "result": "memo absent on PATH; recorded as skipped per worker environment determinism rules"
+    }
+  ],
+  "summary": "Implemented explicit noChange allowance (RETRO-105): validateEvidence accepts filesChanged: [] for non-refine tasks only with noChange:true, non-empty noChangeReason, at least one passing named verifying test, and no non-success status, preserving the exact legacy filesChanged message otherwise; task finish peeks evidence.noChange into allowEmptyFilesChanged alongside refineMode, bypasses corroborated-change, security-scan, checkpoint and worktree-integration for validated no-change completions, and records noChange/noChangeReason in run state (HEAD sha, no checkpoint tag/commit). Invariants considered: producers (dispatched worker evidence and command-mode executeTaskCommand writers), consumers (validateEvidence/validateEvidenceFile, task finish, Step 6 filesChanged aggregation, refine no-change analogue), legacy records without noChange/status/tests unchanged, failure-after-completion (non-success status rejects noChange), checkpoint semantics, and sandbox-fence/test-role checks for listed files untouched; sibling writers checked: task finish and the Step 4 command loop in sdw_run.cjs (both updated) plus checkpointTask/stageAndCommitOnly. No general inference/mapping/classification logic changed, so differential diff count is n/a; full-suite corpus passed (1310 pass, 0 fail). memo absent on PATH, memo step recorded as skipped above."
+}

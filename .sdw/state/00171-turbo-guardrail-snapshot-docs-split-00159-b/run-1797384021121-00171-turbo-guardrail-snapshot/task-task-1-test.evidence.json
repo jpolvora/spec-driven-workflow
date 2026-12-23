@@ -1,0 +1,151 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": [
+    "AC1",
+    "AC2",
+    "AC3",
+    "AC4"
+  ],
+  "filesChanged": [
+    "tests/sdw_batch_turbo.test.cjs",
+    "tests/sdw_run_turbo.test.cjs",
+    "tests/sdw_site.test.cjs",
+    "tests/sdw_site_interactions.test.cjs"
+  ],
+  "tests": [
+    {
+      "name": "00171 AC1: the manifest policy snapshots the resolved guardrail limits at creation",
+      "status": "failed",
+      "command": "node --test tests/sdw_batch_turbo.test.cjs",
+      "result": "exit 1 (file: 20 tests, 14 pass, 6 fail); TDD red: policy has no acLimit/targetFileLimit"
+    },
+    {
+      "name": "00171 AC2: each item modeDecision carries the applied limits before delegation",
+      "status": "failed",
+      "command": "node --test tests/sdw_batch_turbo.test.cjs",
+      "result": "exit 1 (file: 20 tests, 14 pass, 6 fail); TDD red: modeDecision omits the applied limits"
+    },
+    {
+      "name": "00171 AC1: a mid-batch config edit leaves later items on the 20/4 snapshot",
+      "status": "failed",
+      "command": "node --test tests/sdw_batch_turbo.test.cjs",
+      "result": "exit 1 (file: 20 tests, 14 pass, 6 fail); TDD red: the 16-AC item falls back to full on the edited 5/1 config"
+    },
+    {
+      "name": "00171 AC1/AC4: a legacy manifest without limit fields resumes on exactly 15/6 despite an edited config",
+      "status": "failed",
+      "command": "node --test tests/sdw_batch_turbo.test.cjs",
+      "result": "exit 1 (file: 20 tests, 14 pass, 6 fail); TDD red: the 10-AC item uses live 5/1 instead of the 15/6 fallback"
+    },
+    {
+      "name": "00171 AC2: auto-fallback finalization retains the applied limits beside post-run counts",
+      "status": "failed",
+      "command": "node --test tests/sdw_batch_turbo.test.cjs",
+      "result": "exit 1 (file: 20 tests, 14 pass, 6 fail); TDD red: the finalized modeDecision lacks the recorded limits"
+    },
+    {
+      "name": "00171 AC1/AC2 sequence: repeated failing attempts keep the snapshot and recorded limits, then succeed",
+      "status": "failed",
+      "command": "node --test tests/sdw_batch_turbo.test.cjs",
+      "result": "exit 1 (file: 20 tests, 14 pass, 6 fail); TDD red: modeDecision has no recorded limits after the attempts"
+    },
+    {
+      "name": "00171 AC1/AC4: dry-run projects configured limits without writing a manifest (read-only input)",
+      "status": "passed",
+      "command": "node --test tests/sdw_batch_turbo.test.cjs",
+      "result": "exit 1 (file: 20 tests, 14 pass, 6 fail); this read-only-input pin passes against current production"
+    },
+    {
+      "name": "00171 AC2: a passing Step 3 records the applied limits beside the counts",
+      "status": "failed",
+      "command": "node --test tests/sdw_run_turbo.test.cjs",
+      "result": "exit 1 (file: 25 tests, 20 pass, 5 fail); TDD red: Step 3 skipped output has no acLimit/targetFileLimit"
+    },
+    {
+      "name": "00171 AC2: an unforced refusal records the applied limits beside the counts",
+      "status": "failed",
+      "command": "node --test tests/sdw_run_turbo.test.cjs",
+      "result": "exit 1 (file: 25 tests, 20 pass, 5 fail); TDD red: refusal output records counts only"
+    },
+    {
+      "name": "00171 AC2: a forced bypass records the applied limits beside the counts and warning",
+      "status": "failed",
+      "command": "node --test tests/sdw_run_turbo.test.cjs",
+      "result": "exit 1 (file: 25 tests, 20 pass, 5 fail); TDD red: bypass output has no structured limit fields"
+    },
+    {
+      "name": "00171 AC2: a batch-auto Step 3 fallback records the applied limits in state.turboFallback",
+      "status": "failed",
+      "command": "node --test tests/sdw_run_turbo.test.cjs",
+      "result": "exit 1 (file: 25 tests, 20 pass, 5 fail); TDD red: turboFallback records counts and basis only"
+    },
+    {
+      "name": "00171 AC1/AC2: a legacy run state without limit fields stays readable and resumes without rewrite",
+      "status": "passed",
+      "command": "node --test tests/sdw_run_turbo.test.cjs",
+      "result": "exit 1 (file: 25 tests, 20 pass, 5 fail); this legacy-record pin passes against current production"
+    },
+    {
+      "name": "00171 AC2 sequence: a failure recorded after a passed guardrail keeps the recorded limits",
+      "status": "failed",
+      "command": "node --test tests/sdw_run_turbo.test.cjs",
+      "result": "exit 1 (file: 25 tests, 20 pass, 5 fail); TDD red: no limit field survives the later evidence failure"
+    },
+    {
+      "name": "00171 AC4: invalid configured limits fail closed in run consumption naming the key",
+      "status": "passed",
+      "command": "node --test tests/sdw_run_turbo.test.cjs",
+      "result": "exit 1 (file: 25 tests, 20 pass, 5 fail); this downstream fail-closed pin passes (resolver throws naming the key)"
+    },
+    {
+      "name": "00171 AC3: every turbo guardrail document names both config keys, the 15/6 defaults, snapshot, and bypassed warning",
+      "status": "failed",
+      "command": "node --test tests/sdw_site.test.cjs",
+      "result": "exit 1 (file: 40 tests, 37 pass, 3 fail); TDD red: skills/sdw-batch/SKILL.md does not name turboGuardrailMaxAcs"
+    },
+    {
+      "name": "00171 AC3: committed site island embeds the configurable guardrail keys for sdw-batch and sdw-run",
+      "status": "failed",
+      "command": "node --test tests/sdw_site.test.cjs",
+      "result": "exit 1 (file: 40 tests, 37 pass, 3 fail); TDD red: island sdw-batch entry lacks the regenerated keys"
+    },
+    {
+      "name": "00171 AC4: the turbo panel and --turbo flag copy describe configurable limits, not fixed constants",
+      "status": "failed",
+      "command": "node --test tests/sdw_site.test.cjs",
+      "result": "exit 1 (file: 40 tests, 37 pass, 3 fail); TDD red: turbo panel copy states only fixed 15/6"
+    },
+    {
+      "name": "00171 AC3: committed skills-data island carries both guardrail keys for sdw-batch and sdw-run",
+      "status": "failed",
+      "command": "node --test tests/sdw_site_interactions.test.cjs",
+      "result": "exit 1 (file: 21 tests, 17 pass, 3 fail, 1 skipped); TDD red: sdw-batch island entry lacks the AC-limit key"
+    },
+    {
+      "name": "00171 AC3/AC4: generator embeds an updated sdw-batch guardrail contract verbatim (regeneration, not hand edit)",
+      "status": "failed",
+      "command": "node --test tests/sdw_site_interactions.test.cjs",
+      "result": "exit 1 (file: 21 tests, 17 pass, 3 fail, 1 skipped); the generator fixture assertion passes, the committed-island assertion is red"
+    },
+    {
+      "name": "00171 AC4: turbo tab copy describes configurable limits rather than fixed constants",
+      "status": "failed",
+      "command": "node --test tests/sdw_site_interactions.test.cjs",
+      "result": "exit 1 (file: 21 tests, 17 pass, 3 fail, 1 skipped); TDD red: turbo tab copy lacks the config keys"
+    },
+    {
+      "name": "syntax check of all four modified test files",
+      "status": "passed",
+      "command": "node --check tests/sdw_batch_turbo.test.cjs && node --check tests/sdw_run_turbo.test.cjs && node --check tests/sdw_site.test.cjs && node --check tests/sdw_site_interactions.test.cjs",
+      "result": "exit 0; all four files parse cleanly"
+    },
+    {
+      "name": "focused combined run of the four modified test files",
+      "status": "failed",
+      "command": "node --test tests/sdw_batch_turbo.test.cjs tests/sdw_run_turbo.test.cjs tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs",
+      "result": "exit 1 (106 tests, 88 pass, 17 fail, 1 pre-existing manual skip); all 17 failures are the intended 00171 TDD reds"
+    }
+  ],
+  "summary": "Authored 20 TDD tests across the batch, run, and site suites covering AC1-AC4: manifest limit snapshot, mid-batch edit immunity, exact 15/6 legacy fallback, modeDecision and Step 3/run-state limit recording (pass, fallback, refusal, bypass), repeated-attempt and failure-after-success sequences, and documentation/island regeneration. Against the current pre-00171-b production 17 new tests fail as intended and 3 guard tests pass; all pre-existing tests remain green (combined: 106 tests, 88 pass, 17 fail, 1 skip). No production code was modified; tests/sdw_config.test.cjs and tests/sdw_config_defaults.test.cjs were intentionally left untouched because the specification assigns the config surface to companion 00170-a (out of scope)."
+}

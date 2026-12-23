@@ -1,0 +1,32 @@
+{
+  "taskId": "task-3-test",
+  "status": "success",
+  "acIds": [
+    "AC6",
+    "AC7"
+  ],
+  "filesChanged": [
+    "tests/sdw_project_constitution_reconstructive_gate_safety.test.cjs"
+  ],
+  "tests": [
+    {
+      "name": "focused: reconstructive gate strictness and write safety tests (initial)",
+      "status": "failed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --check tests/sdw_project_constitution_reconstructive_gate_safety.test.cjs && node --test tests/sdw_project_constitution_reconstructive_gate_safety.test.cjs",
+      "result": "exit 1: 12 tests, 11 passed, 1 failed (TDD red: AC7 symlink escape test observed bootstrap writing through escape-link outside the project root)"
+    },
+    {
+      "name": "focused: reconstructive gate strictness and write safety tests (split symlink case)",
+      "status": "failed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --check tests/sdw_project_constitution_reconstructive_gate_safety.test.cjs && node --test tests/sdw_project_constitution_reconstructive_gate_safety.test.cjs",
+      "result": "exit 1: 13 tests, 12 passed, 1 failed (TDD red: AC7 symlink escape still writes escape-link/areas/area-alpha-store.md outside the project root; AC6 suite and other AC7 tests green)"
+    },
+    {
+      "name": "full suite: npm test",
+      "status": "failed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; npm test",
+      "result": "exit 1: 1541 tests, 1539 passed, 1 failed (the new AC7 symlink-escape TDD red), 1 skipped"
+    }
+  ],
+  "summary": "Added a segregated regression test file covering AC6 (default check warnings vs check --strict failures for missing/placeholder reconstructive sections, plus input rejection and drift/disabled behavior) and AC7 (atomic temp-file-plus-rename writes including simulated rename failure, Node.js standard-library-only requires, root-confined writes under enabled gating, disabled no-op writes, read-only check, parent-traversal escapes, symlink escapes, and the sdw-ship-pr hook consumer). One AC7 symlink-containment test stays red as the expected TDD signal; no production code was modified."
+}

@@ -1,0 +1,21 @@
+{
+  "taskId": "task-2-test",
+  "status": "success",
+  "acIds": ["AC8", "AC9", "AC10", "AC11", "AC12", "AC13"],
+  "filesChanged": ["tests/sdw_project_constitution_workflows.test.cjs"],
+  "tests": [
+    {
+      "name": "focused workflows suite (node --test tests/sdw_project_constitution_workflows.test.cjs)",
+      "command": "node --check tests/sdw_project_constitution_workflows.test.cjs && node --test tests/sdw_project_constitution_workflows.test.cjs",
+      "status": "passed",
+      "result": "pass: 37 tests, 37 pass, 0 fail (includes new 00090 AC8 stale split/inline/boundary/missing-marker/unmarked, AC9 hinted+detected unattended update with byte-identical unrelated areas and no deletions plus unknown-slug rejection, AC10 disabled no-op for bootstrap/--force/update/check and atomic stdlib writes, AC11 Gravar-to-Armazenar incremental-supersession skill/format docs, AC12 this-repo regeneration to 15 coarse areas (<=16 subfiles) with superseded-file pruning and check exit 0, AC13 suite-coverage meta-test)"
+    },
+    {
+      "name": "full test suite (npm test)",
+      "command": "npm test",
+      "status": "failed",
+      "result": "769 pass, 1 fail of 770: sole failure is the known pre-existing sdw_retro zstd test (00047 AC2) in untouched code, also failing before this spec; not chased per maintainer instruction"
+    }
+  ],
+  "summary": "Appended 00090 AC8-AC13 workflow/integration tests to tests/sdw_project_constitution_workflows.test.cjs only: stale synthesized-through drift (split and inline, boundary, missing marker and unmarked draft never flagged), unattended update --spec folding into hinted/detected coarse areas without altering or deleting other areas, disabled no-op plus atomic standard-library writes, faithful Gravar-to-Armazenar incremental-supersession assertions on SKILL.md and constitution_format.md, this-repository regeneration asserting at most 16 area subfiles with pruning and a clean check, and an AC13 coverage meta-test over both sdw_project suites. No production code changed."
+}

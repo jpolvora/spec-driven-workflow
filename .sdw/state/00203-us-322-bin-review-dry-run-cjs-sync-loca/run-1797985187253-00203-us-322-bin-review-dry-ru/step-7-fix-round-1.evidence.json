@@ -1,0 +1,24 @@
+{
+  "runId": "run-1797985187253-00203-us-322-bin-review-dry-ru",
+  "iteration": 1,
+  "modifiedFiles": [
+    "skills/sdw-run/scripts/sdw_run.cjs",
+    "bin/review-dry-run.cjs",
+    "tests/sdw_00203_fix_round1_regressions.test.cjs"
+  ],
+  "findingsFixed": [
+    "CR-001",
+    "CR-002"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; hash -r; unset NODE_TEST_CONTEXT; node --check skills/sdw-run/scripts/sdw_run.cjs && node --check bin/review-dry-run.cjs",
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; hash -r; unset NODE_TEST_CONTEXT; node --test tests/sdw_00203_fix_round1_regressions.test.cjs (3 pass post-fix; 0 pass with the two production fixes stashed, then restored)",
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; hash -r; unset NODE_TEST_CONTEXT; node --test tests/sdw_review_dry_run_parity.test.cjs tests/sdw_dag_overflow_finish.test.cjs (15 pass)",
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; hash -r; unset NODE_TEST_CONTEXT; node --test tests/sdw_run_dispatch.test.cjs tests/sdw_dag_ordered_steps.test.cjs (30 pass)",
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; hash -r; unset NODE_TEST_CONTEXT; node --test tests/sdw_run_implementation.test.cjs (41 pass)"
+    ]
+  },
+  "summary": "CR-001: Step 4 command-mode validation in sdw_run.cjs now mirrors cmdTaskFinish (orderedStepNumber coverage key, overflow 0 sentinel, legacy exact-files-overflow title inference, empty assignedAcIds fence only for ordered/overflow units) so overflow and ordered-step tasks with coveredAcs [] and empty acIds validate. CR-002: resolvePrBaseTargetBranch in bin/review-dry-run.cjs now uses gh pr list --head <branch> --state open with jq '.[0].baseRefName // empty' plus a 'null' guard, so only an open PR supplies the default target. Post-fix re-audit neighbors re-checked: dag_planner.cjs producers (orderedStepNumber, overflowUnit), evidence_validator.cjs consumer semantics for orderedStepNumber/assignedAcIds, cmdTaskFinish sibling consumer, implementation_runner prompt producer (assigned ACs from coveredAcs), sdw_run recorded-plan resume path, bin run() env-override gate, the parity gh stub, and same-class pr-view sites (workflow pr view by PR number and sdw-spec github.cjs open-list precedent are out of fence; github.cjs --state all is a merged lookup with downstream state checks). Shapes considered for CR-001: overflow flag, legacy recorded overflow title, ordered-step fresh and recorded numbers (including sentinel 0), turbo synthetic task, refine task, plain task empty acIds fail-closed, overflow/ordered claiming an AC fenced out, subagent path via cmdTaskFinish, other validateEvidenceFile callers (only the two known sites). Shapes considered for CR-002: open PR, closed/merged PR only, no PR, empty-list jq null, gh failure, already-qualified base ref, invalid/traversal base, detached HEAD, env override precedence, multiple open PRs (first via .[0], matches suggested fix). Regression tests added in tests/sdw_00203_fix_round1_regressions.test.cjs (ordered-step command-mode integration, overflow sentinel wiring plus validator fence, stubbed-gh open-only resolver); no existing assertions modified. Memo step skipped explicitly: memo absent from PATH on this host."
+}

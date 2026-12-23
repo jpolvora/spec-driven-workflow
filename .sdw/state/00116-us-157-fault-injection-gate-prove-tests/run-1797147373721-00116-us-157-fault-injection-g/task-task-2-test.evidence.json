@@ -1,0 +1,39 @@
+{
+  "taskId": "task-2-test",
+  "status": "success",
+  "acIds": [
+    "AC4",
+    "AC5",
+    "AC6"
+  ],
+  "filesChanged": [
+    "tests/sdw_fault_injection_workflows.test.cjs"
+  ],
+  "tests": [
+    {
+      "name": "syntax check of new test file",
+      "status": "passed",
+      "command": "node --check tests/sdw_fault_injection_workflows.test.cjs",
+      "result": "exit 0"
+    },
+    {
+      "name": "focused fault-injection workflow tests (AC4/AC5 green, AC6 TDD red)",
+      "status": "failed",
+      "command": "node --test tests/sdw_fault_injection_workflows.test.cjs",
+      "result": "exit 1; 5 pass, 1 fail. AC4 absent-anchor and ambiguous-anchor (2 occurrences) tests pass (exit exactly 2, status invalid, detected exactly false, error names fault/anchor/occurrence count, target file and whole fixture tree byte-identical). AC5 tests pass (--json report, console, and exit-3-with-no-named-failure variants all exit 1 with detected exactly false, unverified exactly true, and the requirement named as unverified). The only failure is AC6, the intended red reason: dogfood catalog .sdw/faults.json does not exist yet."
+    },
+    {
+      "name": "AC6 satisfiability prototype with a temp catalog of 4 real faults (no repo files changed)",
+      "status": "passed",
+      "command": "SDW_FAULT_INJECTION_DOGFOOD=1 node skills/sdw-run/scripts/fault_injection.cjs --root . --faults /tmp/opencode/faults-proto.json --json",
+      "result": "exit 0; summary detected=4 undetected=0 invalid=0. Each prototype fault (invert score>=minScore in score_evaluator.cjs, drop Closes # keyword in sdw_ship_pr.cjs, never-match AKIA pattern in sdw_security_checks.cjs, ok:true in validate_spec.cjs) was detected with restored=true, a non-zero test exit, and named failing tests from the existing targeted suites. git status after the run showed only the new test file."
+    },
+    {
+      "name": "full suite once before reporting",
+      "status": "failed",
+      "command": "npm test",
+      "result": "exit 1; 1091 tests, 1089 pass, 1 fail, 1 skipped. The sole failure is the new AC6 dogfood-catalog test (missing .sdw/faults.json, intended TDD red for the impl task); AC1-AC5 fault-injection tests all pass and no pre-existing test regressed."
+    }
+  ],
+  "summary": "Authored 6 tests in tests/sdw_fault_injection_workflows.test.cjs asserting AC4 (absent and ambiguous anchors exit exactly 2, invalid, no file byte changed), AC5 (undetected faults exit 1 and name the requirement as unverified in both --json report and console, including the non-zero-exit-without-named-failure edge), and AC6 (repo dogfood catalog at .sdw/faults.json carries at least 4 distinct faults with exactly-once anchors, each proven detected with restored=true and named failing tests by the existing suite, guarded against nested-suite recursion via SDW_FAULT_INJECTION_DOGFOOD). AC6 is red only because .sdw/faults.json is not created yet (impl-task obligation); a temp prototype catalog of 4 real faults proved the contract satisfiable end to end. No production code modified."
+}

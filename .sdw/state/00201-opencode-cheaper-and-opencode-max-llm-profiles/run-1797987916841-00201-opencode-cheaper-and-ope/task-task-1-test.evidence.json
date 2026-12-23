@@ -1,0 +1,37 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3", "AC4"],
+  "filesChanged": ["tests/sdw_llm_profiles.test.cjs"],
+  "exactFileWaivers": [],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "noChangeReason": "",
+  "tests": [
+    {
+      "name": "baseline focused profile tests before edits",
+      "status": "passed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; node --test tests/sdw_llm_profiles.test.cjs",
+      "result": "exit 0; 13 tests: 13 pass, 0 fail (Node v22.23.5)"
+    },
+    {
+      "name": "syntax check and focused profile tests after adding 00201 AC1-AC4 tests (TDD red)",
+      "status": "failed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; node --check tests/sdw_llm_profiles.test.cjs && node --test tests/sdw_llm_profiles.test.cjs",
+      "result": "node --check exit 0; test run non-zero: 18 tests, 14 pass, 4 fail. New AC1 custom-profile pin passes baseline; AC2 fails 'BUILTIN_PROFILES must expose builtin \"opencode-cheaper\"'; AC3 fails 'BUILTIN_PROFILES must expose builtin \"opencode-max\"'; both AC4 tests fail 'sdw-config init must seed profiles.opencode-cheaper' and 'sync must add missing profiles.opencode-cheaper'. All 13 pre-existing 00200 tests are untouched and still pass."
+    },
+    {
+      "name": "focused new 00201 tests via name pattern (TDD red)",
+      "status": "failed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; unset NODE_TEST_CONTEXT; node --test --test-name-pattern='00201 AC' tests/sdw_llm_profiles.test.cjs",
+      "result": "non-zero exit; 5 tests: 1 pass (AC1 custom-key pin), 4 fail (AC2, AC3, and both AC4 init/sync reds for the intended missing (TDD red) reasons)."
+    },
+    {
+      "name": "memo bootstrap and targeted recall (sdw-memory)",
+      "status": "skipped",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; memo bootstrap; memo search \"00201 opencode-cheaper opencode-max llm profiles\"",
+      "result": "skipped: memo is not on PATH under the repo-pinned Node 22 (the binary exists only at ~/.nvm/versions/node/v26.14.0/bin/memo); both commands exited 127. Recorded honestly as a skip, not a silent skip."
+    }
+  ],
+  "summary": "Appended five failing-first 00201 tests to tests/sdw_llm_profiles.test.cjs without changing production code or any existing assertion: exact custom-key resolution with current fallback (AC1), cell-for-cell cell pins for builtin opencode-cheaper and opencode-max in BUILTIN_PROFILES and all three schema default copies (AC2/AC3), and init seeding plus sync add-missing-without-overwriting for both builtins (AC4). Four new tests are honest TDD reds on the baseline; the AC1 pin is green because custom profiles already resolve since 00200."
+}

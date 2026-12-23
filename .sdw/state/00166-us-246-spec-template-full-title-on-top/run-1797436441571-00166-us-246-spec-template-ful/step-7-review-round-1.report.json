@@ -1,0 +1,65 @@
+{
+  "passed": false,
+  "blockingCount": 3,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "unhandled-error-path",
+      "file": "skills/sdw-run/scripts/sdw_run.cjs",
+      "line": 2150,
+      "evidence": "cmdRun() calls specDerivation.deriveAgentSpec(rawSpecContent) without try/catch after createRunState() has already persisted a run state. deriveAgentSpec() now throws unconditionally when isAgentReadySpec() is false (spec_derivation.cjs:55-63). A canonical spec that passes canonicalFormatError (has H1 and ## Implementation Plan) but lacks EARS criteria or YAML frontmatter reaches Step 1, throws an uncaught exception, crashes the CLI with a stack trace, and leaves the run state at step 1 in_progress instead of returning a controlled error.",
+      "suggestedFix": "- const derivationResult = specDerivation.deriveAgentSpec(rawSpecContent, { slug: specSlug });\n+ let derivationResult;\n+ try {\n+   derivationResult = specDerivation.deriveAgentSpec(rawSpecContent, { slug: specSlug });\n+ } catch (err) {\n+   console.error(`[sdw-run] Error: ${err.message}`);\n+   options._runResult = { error: err.message };\n+   return 1;\n+ }",
+      "otherLocations": [
+        "skills/sdw-run/scripts/spec_derivation.cjs:55",
+        "skills/sdw-run/scripts/spec_derivation.cjs:63",
+        "skills/sdw-run/scripts/sdw_run.cjs:2056"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "format-contract-mismatch",
+      "file": "skills/sdw-spec/references/spec_standard.md",
+      "line": 74,
+      "evidence": "The canonical standard documents the tracker invariants section as `### Invariants & Edge Cases` (and line 75 repeats that level for import hints), but validate_spec.cjs pins INVARIANTS_HEADING to `## Invariants & Edge Cases` and headingPresent() requires an exact line match, so an authoring-mode tracker draft that follows the documented standard fails authoring validation with invariants-heading. The scaffold itself emits `## Invariants & Edge Cases` at spec_creator.cjs:346 while the structured remote template also emits `### Invariants & Edge Cases` at line 263 alongside a duplicate H2 at line 287.",
+      "suggestedFix": "Standardize on one heading level across docs, scaffold, and validator. Minimal fix: make invariantsFindings/invariantsWarnings match both H2 and H3 (for example accept `^#{2,3}\\s+Invariants & Edge Cases\\s*$` via a level-aware body extractor), or change spec_standard.md:74-75 to `## Invariants & Edge Cases` and align the scaffold template.",
+      "otherLocations": [
+        "skills/sdw-spec/scripts/validate_spec.cjs:415",
+        "skills/sdw-spec/scripts/validate_spec.cjs:498",
+        "skills/sdw-spec/scripts/spec_creator.cjs:263",
+        "skills/sdw-spec/scripts/spec_creator.cjs:287",
+        "skills/sdw-spec/scripts/spec_creator.cjs:346"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-003",
+      "defectClass": "stale-documentation",
+      "file": "FEATURES.md",
+      "line": 34,
+      "evidence": "FEATURES.md still describes the retired two-layer issue body with 'Part 1 for humans, Part 2 for the implementing agent', and lines 294-299 still describe the constitution as deterministically folded/rewritten from specification bodies rather than agent-authored agent-state blocks. skills/sdw-router/references/routing_table.md:174 also still advertises the retired Part 1/Part 2 headings. This violates spec 00166 step 7's requirement to check README/FEATURES and update them when they state the old format or deterministic constitution fold, and the repository lifecycle-sync rule.",
+      "suggestedFix": "Update FEATURES.md:34 and routing_table.md:174 to describe the canonical format (full title H1, human prose, `## Implementation Plan`), and update FEATURES.md:294-299 plus README.md:263 to describe agent-authored constitution area bodies, update preserving agent-state blocks verbatim, and reports for `current-state-missing` / `spec-validation`.",
+      "otherLocations": [
+        "skills/sdw-router/references/routing_table.md:174",
+        "FEATURES.md:294",
+        "FEATURES.md:297",
+        "FEATURES.md:299",
+        "README.md:263"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-004",
+      "defectClass": "ordering-side-effect",
+      "file": "skills/sdw-run/scripts/sdw_run.cjs",
+      "line": 1681,
+      "evidence": "The sandbox clone is created before the canonical-format gate runs at line 1827. Running a non-canonical specification with --sandbox creates an isolated clone directory as a side effect before exiting 1 with the canonical-format error, instead of failing closed before any run workspace is created.",
+      "suggestedFix": "Move the canonicalFormatError check (lines 1827-1833) before sandbox creation at line 1681, or perform the format check before calling sandbox.createSandbox().",
+      "otherLocations": [
+        "skills/sdw-run/scripts/sdw_run.cjs:1827"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "The canonical validator/scaffold/consumers and constitution body-independence changes are mostly sound and the focused 00166 suites pass (206 tests plus 240/241 project/doctor/site tests). Three blocking warnings remain: an uncaught deriveAgentSpec exception path in cmdRun after run-state creation, a heading-level contract mismatch between spec_standard.md and the validator for Invariants & Edge Cases, and stale documentation still describing the retired Part 1/Part 2 format and deterministic constitution folding. One informational ordering issue notes sandbox clone creation before the canonical-format gate."
+}

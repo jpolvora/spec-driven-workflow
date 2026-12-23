@@ -1,0 +1,37 @@
+{
+  "taskId": "task-2-impl",
+  "status": "success",
+  "acIds": ["AC6", "AC7", "AC8", "AC9", "AC10", "AC11", "AC12"],
+  "filesChanged": [
+    "skills/sdw-run/scripts/harness_adapters.cjs",
+    "FEATURES.md"
+  ],
+  "tests": [
+    {
+      "name": "node --check skills/sdw-run/scripts/harness_adapters.cjs: syntax ok",
+      "status": "passed",
+      "command": "node --check skills/sdw-run/scripts/harness_adapters.cjs"
+    },
+    {
+      "name": "node --test tests/sdw_harness_adapters.test.cjs: 26 tests, 26 pass, 0 fail",
+      "status": "passed",
+      "command": "node --test tests/sdw_harness_adapters.test.cjs"
+    },
+    {
+      "name": "node skills/sdw-config/scripts/sdw_config.cjs check: Status PASS, exit 0",
+      "status": "passed",
+      "command": "node skills/sdw-config/scripts/sdw_config.cjs check"
+    },
+    {
+      "name": "node --test tests/sdw_llm_config_production_wiring.test.cjs: 8 tests, 7 pass, 1 fail (Convergence antigravity envelope test asserts retired PascalCase envelope.Model; stale test outside implementer fence)",
+      "status": "failed",
+      "command": "node --test tests/sdw_llm_config_production_wiring.test.cjs"
+    },
+    {
+      "name": "npm test (run twice): 784 tests, 783 pass, 1 fail; sole failure is the same Convergence antigravity envelope test at tests/sdw_llm_config_production_wiring.test.cjs:269; no sdw_retro zstd flake observed",
+      "status": "failed",
+      "command": "npm test"
+    }
+  ],
+  "summary": "Refreshed cli dispatch in harness_adapters.cjs (opencode run -m/--variant, agy -p --model/--effort, claude -p --model, agent -p --trust --force --model, dsh headless) embedding shared promptText with double-quote escaping and omitting current/absent model and invalid effort flags, retired the invoke_subagent PascalCase envelope, added dsh to the readline confirmation group with detection unchanged, and enumerated dsh with DSH_USER_AGENT_SUFFIX marker and refreshed shapes in FEATURES.md; .sdw/config.json untouched. Sole full-suite failure is the stale production_wiring antigravity envelope assertion, which requires a test update outside the implementer fence."
+}

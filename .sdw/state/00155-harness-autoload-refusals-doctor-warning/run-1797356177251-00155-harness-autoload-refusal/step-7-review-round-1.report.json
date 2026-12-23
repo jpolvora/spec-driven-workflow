@@ -1,0 +1,37 @@
+{
+  "passed": false,
+  "blockingCount": 1,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "absolute-path-accepted-despite-apply-refusal-contract",
+      "file": "skills/sdw-config/scripts/sdw_config.cjs",
+      "line": 2119,
+      "evidence": "cmdAutoloadApply only checks isPathInside/isRealPathInside after path.resolve(targetRoot, fileArg), so an absolute --file that resolves inside --root passes. Reproduced on a fixture root with .agents/skills/{sdw-router,sdw-rules}: `node skills/sdw-config/scripts/sdw_config.cjs autoload-apply --file \"$root/AGENTS.md\" --root \"$root\"` exited 0 and printed `[sdw-config autoload-apply] /tmp/.../AGENTS.md: inserted (snippet: ... -> /tmp/.../.agents/skills/sdw-router/SKILL.md)`, modifying AGENTS.md with the marker block. Spec 00155 Step 2 and the parent apply contract require every absolute --file path to be refused with a non-zero exit naming the reason and zero writes; the added test only covers an absolute path outside --root.",
+      "suggestedFix": "- const relPosix = normalizePath(fileArg.trim());\n- const targetAbs = path.resolve(targetRoot, fileArg.trim());\n+ const rawFile = fileArg.trim();\n+ if (path.isAbsolute(rawFile)) {\n+   console.error(`[sdw-config autoload-apply] refused: ${normalizePath(rawFile)} is an absolute path; --file requires a project-relative path`);\n+   return 1;\n+ }\n+ const relPosix = normalizePath(rawFile);\n+ const targetAbs = path.resolve(targetRoot, rawFile);",
+      "otherLocations": ["tests/sdw_config.test.cjs:696"],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "semantic-refusal-diagnostic-misnames-matched-skill",
+      "file": "skills/sdw-config/scripts/sdw_config.cjs",
+      "line": 2145,
+      "evidence": "A fixture containing only `Load @.agents/skills/sdw-rules/SKILL.md` is refused with `[sdw-config autoload-apply] refused: AGENTS.md has a semantic sdw-router reference without an sdw-autoload marker (lines 3)`. scanAutoloadCandidate matched sdw-rules/SKILL.md via /sdw-(router|rules)\\/SKILL\\.md/ but the message hardcodes `sdw-router`, so the named reason misidentifies the referenced skill.",
+      "suggestedFix": "-   console.error(`[sdw-config autoload-apply] refused: ${relPosix} has a semantic sdw-router reference without an sdw-autoload marker${lines}; refusing to edit hand-written guidance`);\n+   console.error(`[sdw-config autoload-apply] refused: ${relPosix} has a semantic sdw-router/sdw-rules reference without an sdw-autoload marker${lines}; refusing to edit hand-written guidance`);",
+      "otherLocations": [],
+      "severity": "info"
+    },
+    {
+      "id": "CR-003",
+      "defectClass": "install-doc-sync-missing-after-install-autoload-step",
+      "file": "README.md",
+      "line": 331,
+      "evidence": "Spec 00155 Notes line 94 lists the README `After install` section in the implementation docs-sync checklist, but that section still shows only `init` followed by `sdw-config check`, `sdw-router scan`, and `sdw-doctor check` (lines 331-341) with no optional autoload step and no skip statement. Only Quickstart and section 5 were updated; AC4's four named surfaces do pass.",
+      "suggestedFix": "- # Verify installation and workspace health\n+ # Optional session-start autoload: read-only plan (skipping is supported)\n+ node .agents/skills/sdw-config/scripts/sdw_config.cjs autoload-plan\n+ # Verify installation and workspace health",
+      "otherLocations": [],
+      "severity": "info"
+    }
+  ],
+  "summary": "Independent review found one blocking apply-refusal gap: absolute --file paths resolving inside --root are accepted and written instead of refused, violating the spec 00155 Step 2 and parent apply contract (exact reproduction recorded). All other probed refusal cases (semantic-only with mtime/content snapshot, ../ escape, absolute outside root, five unknown-flag forms, unresolved skills root) exited non-zero with zero writes; check warning exit/finding invariance, JSON validity, and upstream silence passed; snippet single-source, glossary, Tier 1 budget (114 lines), zero deps, docs order in the four AC4 surfaces, island verbatim match, and both site/config suites passed. Two non-blocking infos note the sdw-rules diagnostic wording and the un-updated README After install checklist section."
+}

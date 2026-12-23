@@ -1,0 +1,54 @@
+{
+  "taskId": "task-2-impl",
+  "status": "success",
+  "acIds": ["AC6", "AC7", "AC8", "AC9"],
+  "filesChanged": [
+    "skills/sdw-run/scripts/sdw_run.cjs",
+    "skills/sdw-doctor/references/evals.md"
+  ],
+  "tests": [
+    {
+      "name": "judge freshness suite (AC7/AC8)",
+      "command": "node --test tests/sdw_run_judge_timeout.test.cjs",
+      "status": "passed",
+      "detail": "3 tests, 3 passed, 0 failed"
+    },
+    {
+      "name": "eval validator and AC9 doc assertions",
+      "command": "node --test tests/sdw_evals.test.cjs",
+      "status": "passed",
+      "detail": "53 tests, 53 passed, 0 failed"
+    },
+    {
+      "name": "packaging gate",
+      "command": "node --test tests/sdw_packaging.test.cjs",
+      "status": "passed",
+      "detail": "13 tests, 13 passed, 0 failed"
+    },
+    {
+      "name": "live eval gate (AC6)",
+      "command": "node scripts/validate_evals.cjs",
+      "status": "passed",
+      "detail": "Printed: Validated 14 eval files across 14 skills"
+    },
+    {
+      "name": "syntax check",
+      "command": "node --check skills/sdw-run/scripts/sdw_run.cjs",
+      "status": "passed",
+      "detail": "CommonJS module parsed without syntax errors"
+    },
+    {
+      "name": "stale AC14 judge-freshness cases retargeted",
+      "command": "node --test tests/sdw_fresh_context_judge.test.cjs",
+      "status": "passed",
+      "detail": "14 tests, 14 passed, 0 failed"
+    },
+    {
+      "name": "full test suite",
+      "command": "npm test",
+      "status": "passed",
+      "detail": "684 tests, 684 passed, 0 failed, 0 skipped"
+    }
+  ],
+  "summary": "Made score submit judge freshness depend on the verdict file mtime instead of elapsed wall clock: a verdict newer than dispatchedAt is accepted with a recorded warning past the timeout, while a missing or older verdict fails closed with score 0, reimplementation_needed, judgeTimedOut, and a timed-out reason. Added the invocation-name, consecutive-id, and assertable-second-case authoring rules to the doctor eval reference; AC6 consecutive-id enforcement already passes. Two legacy AC14 judge-freshness cases in tests/sdw_fresh_context_judge.test.cjs asserted the pre-00087 wall-clock rule; an orchestrator-authorized test update retargeted them to the mtime contract (fresh valid verdict accepted, fresh malformed verdict rejected as invalid), and the full suite is green."
+}

@@ -1,0 +1,21 @@
+{
+  "modifiedFiles": [
+    "skills/sdw-run/scripts/state_manager.cjs",
+    "skills/sdw-run/scripts/sdw_run.cjs",
+    "tests/sdw_run_status_reconcile.test.cjs"
+  ],
+  "findingsFixed": [
+    "CR-001",
+    "CR-002",
+    "CR-003",
+    "CR-004"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; node --test tests/sdw_run_status_reconcile.test.cjs",
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; npm test"
+    ]
+  },
+  "summary": "CR-001 clears blockedGate in reconcileCompletedState, CR-003 clears superseded non-warning step errors in updateStepState, and CR-002/CR-004 make cmdStatus reconcile in memory only (no saveRunState, retro advisory in the comment) because a display command must not bump updatedAt/mtime and flip findLatestRunState resume selection, while persistence already happens on writer paths (updateStepState/redelivery) and changing findLatestRunState ordering away from mtime would be a broader, riskier semantic change."
+}

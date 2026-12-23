@@ -1,0 +1,32 @@
+{
+  "runId": "run-1797389518236-00172-scm-issue-create-two-lay",
+  "iteration": 1,
+  "modifiedFiles": [
+    "skills/sdw-spec/scripts/providers/ado.cjs",
+    "skills/sdw-spec/scripts/spec_creator.cjs",
+    "skills/sdw-router/scripts/sdw_router.cjs",
+    "tests/sdw_scm_provider.test.cjs",
+    "tests/sdw_router_issue_default.test.cjs"
+  ],
+  "findingsFixed": [
+    "CR-001",
+    "CR-002",
+    "CR-003"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --check skills/sdw-spec/scripts/providers/ado.cjs && node --check skills/sdw-spec/scripts/spec_creator.cjs && node --check skills/sdw-router/scripts/sdw_router.cjs && node --check tests/sdw_scm_provider.test.cjs && node --check tests/sdw_router_issue_default.test.cjs",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_scm_provider.test.cjs (33/33 pass)",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_router_issue_default.test.cjs (6/6 pass)",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_spec_dual_layer_areas.test.cjs (15/15 pass)",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_spec_dual_layer_workflows.test.cjs (19/19 pass)",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_spec_issue_roundtrip.test.cjs (7/7 pass)",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_scm_provider.test.cjs tests/sdw_router_issue_default.test.cjs tests/sdw_spec_dual_layer_areas.test.cjs tests/sdw_spec_dual_layer_workflows.test.cjs tests/sdw_spec_issue_roundtrip.test.cjs (80/80 pass)",
+      "node skills/sdw-rules/scripts/sdw_rules.cjs doctor (passed: 15 skills verified with 0 violations)",
+      "node skills/sdw-router/scripts/sdw_router.cjs doctor --root \"$PWD\" (passed: 17 skills discovered, ALL CHECKS PASSED)",
+      "node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring .sdw/specs/00172-scm-issue-create-two-layer-active-routing-split-00160-a.md (exit 0, 5 ACs)"
+    ]
+  },
+  "summary": "CR-001: AzureDevOpsProvider.createWorkItem now emits --description as one quoted argv token (quote(String(body || ''))), asserted through a captured-executor argv parse of a multi-line body in tests/sdw_scm_provider.test.cjs. CR-002: the structured scaffold now leaves acceptance criteria empty for a bare title so createRemoteIssue fails closed on authoring validation (acceptance-criteria/area2-acceptance-criteria) with zero provider calls, and the invented default criterion is removed; the title-only refusal regression test was added in tests/sdw_scm_provider.test.cjs (no existing test pinned title-only success). CR-003: sdw_router builds remoteIssueInputFromPrompt from the actual prompt, carrying verbatim request text into Part 1 description/goal/why/user-visible and scope, deriving steps from the request clauses, forming EARS criteria only from the user's requirement/intent sentences (minimal modal-to-shall or The-system-shall normalization), and deriving contextual invariants/negatives anchored to the request with fixed router boilerplate removed; tests/sdw_router_issue_default.test.cjs asserts Part 1 contains the prompt and criteria reflect the request (intent-only and explicit bullet requirements). Post-fix re-audit re-checked neighboring writers/consumers for the deltas: GitHubProvider.createWorkItem and its gh issue create argv contract; ADO createPullRequest/updatePullRequest line-joined --description args (left unchanged because existing tests pin inline az repos pr create --description behavior and CR-001 is scoped to work-item create); the sdw-spec CLI `issue create --input` JSON consumer and createRemoteIssue validation gate; synthesizeCanonicalSpec structured-scaffold consumers in areas/workflows/roundtrip tests plus validate_spec authoring validation; and the router routePrompt -> applyActiveScmAuthoringDefault -> createScmIssueViaSpecCli -> remoteIssueInputFromPrompt/titleFromAuthoringPrompt call chain. Shapes considered in the same-class sweep: multi-line bodies with quotes/newlines/backticks in createWorkItem; bare title, title+description without criteria, and non-EARS/missing structured criteria in createRemoteIssue; intent-only, multi-line, bulleted, and modal requirement prompts plus conditional When/If EARS sentences in the router; and area-conflict collisions between request-carrying Out of scope text and Area 2 steps. CR-004 remains out of scope and was not implemented."
+}

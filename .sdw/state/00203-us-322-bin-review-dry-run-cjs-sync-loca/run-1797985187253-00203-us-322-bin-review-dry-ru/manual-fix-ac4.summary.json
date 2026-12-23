@@ -1,0 +1,38 @@
+{
+  "spec": "00203",
+  "ac": "AC4",
+  "runId": "run-1797985187253-00203-us-322-bin-review-dry-ru",
+  "manualFixScope": "bin/review-dry-run.cjs only; pin removal landed outside task fences because the recorded DAG assigns this file to a completed task",
+  "filesChanged": [
+    "bin/review-dry-run.cjs"
+  ],
+  "changes": [
+    "Removed PINNED_OPENCODE_V2_VERSION = '2.5.1' constant",
+    "Removed version-equality rejection in resolvePinnedOpencodeV2 so any installed @opencode/cli version is accepted",
+    "Changed ensureOpencodeShim(bin) to ensureOpencodeShim(bin, version) and derived the shim cache dir from the actually resolved version (sdw-opencode-<version>, falling back to 'unknown') instead of the pin constant",
+    "Adjusted the missing-binary error wording from 'Pinned OpenCode 2 binary not found' to 'OpenCode 2 binary not found'; all other behavior (env construction, PR-base target resolution, source-branch, verbose, non-v2 patch, exports including resolvePinnedOpencodeV2) unchanged"
+  ],
+  "verification": {
+    "nodeVersion": "v22.23.5",
+    "nodeCheck": "node --check bin/review-dry-run.cjs -> pass (CHECK_OK)",
+    "grepPin": "grep -n \"2.5.1\" bin/review-dry-run.cjs -> no match (exit 1)",
+    "parityTests": {
+      "command": "node --test tests/sdw_review_dry_run_parity.test.cjs",
+      "tests": 13,
+      "pass": 13,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "ac4Tests": "both AC4 tests pass: 'AC4: dry-run script does not enforce the former 2.5.1 @opencode/cli pin' and 'AC4: dry-run v2 resolves the installed @opencode/cli version instead of forcing the 2.5.1 pin' (fake 2.9.0 package accepted)",
+      "ac8Nested": "AC8 nested offline parity test passed as part of the 13/13 run; no package.json dependency failure observed (package.json owned by overflow task was not edited)"
+    }
+  },
+  "notEdited": [
+    "package.json",
+    "tests/sdw_review_dry_run_parity.test.cjs (pre-existing working-tree modification from earlier tasks left untouched)",
+    ".github/workflows/agentic-code-review.yml",
+    "AGENTS.md"
+  ],
+  "committed": false
+}

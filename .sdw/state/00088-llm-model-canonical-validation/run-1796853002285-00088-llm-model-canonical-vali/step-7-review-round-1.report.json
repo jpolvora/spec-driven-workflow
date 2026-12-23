@@ -1,0 +1,69 @@
+{
+  "passed": false,
+  "blockingCount": 2,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "sync-clobbers-non-object-config",
+      "file": "skills/sdw-config/scripts/sdw_config.cjs",
+      "line": 1654,
+      "evidence": "cmdSync parses .sdw/config.json and passes it straight to configDefaults.fillDefaults without checking that it is a JSON object. fillDefaults treats any non-object as an empty object and materializes every schema default, then cmdSync writes the file when added.length > 0. Verified: a config.json containing [1,2,3] was replaced with a default object, sync exited 0, and reported 71 added keys. This violates AC10's preserve-every-existing-value contract and the repository zero-work-loss rule.",
+      "suggestedFix": "+  if (config === null || typeof config !== 'object' || Array.isArray(config)) {\n+    console.error(`[sdw-config sync] ${normalizePath(configFile)} must contain a JSON object.`);\n+    return 1;\n+  }\n+\n   const filled = configDefaults.fillDefaults(config, schema);",
+      "otherLocations": [
+        "skills/sdw-config/scripts/config_defaults.cjs:51"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "explicit-models-file-unreadable-silently-skips",
+      "file": "skills/sdw-config/scripts/sdw_config.cjs",
+      "line": 1697,
+      "evidence": "When --models is passed but its file cannot be read, resolveModelCatalog catches the error and returns null, which cmdCheck treats exactly like 'no catalog available'. Verified: check --models /nope/missing.txt exits 0, sets valid=true, and warns 'catalog check skipped: no model catalog (pass --models or set availableModels)' even though --models was supplied. An operator typo therefore bypasses canonical model validation while telling them to pass the option they already passed.",
+      "suggestedFix": "     } catch (err) {\n-      return null;\n+      return { source: normalizePath(catalogFile), models: null, error: err.message };\n     }\n   }\n...\n// in cmdCheck: when catalog.error is set, push an error and set valid=false instead of the skip warning",
+      "otherLocations": [
+        "skills/sdw-config/scripts/sdw_config.cjs:1858"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-003",
+      "defectClass": "unnecessary-catalog-resolution-for-current",
+      "file": "skills/sdw-config/scripts/sdw_config.cjs",
+      "line": 1856,
+      "evidence": "cmdCheck resolves the catalog before it knows whether any configured value needs it. With the scaffold default (every llmConfig role is current) the command still shells out to 'opencode models'; on a host without that binary it emits 'catalog check skipped...' and suggests --models/availableModels even though AC2 requires current to be accepted without a catalog lookup. Verified: a fresh init project checked with PATH='' exits 0 and emits the skip warning.",
+      "suggestedFix": "-    const catalog = resolveModelCatalog(options, parsedConfig);\n     const configuredModels = collectConfiguredModels(parsedConfig);\n+    if (configuredModels.length === 0) {\n+      checks.push({ id: 'llm_models_canonical', name: 'llm_models_canonical', target: 'no non-current models', passed: true, status: 'pass', source: null, roles: LLM_ROLES.length, errors: [] });\n+    } else {\n+      const catalog = resolveModelCatalog(options, parsedConfig);\n...\n+    }",
+      "otherLocations": [],
+      "severity": "info"
+    },
+    {
+      "id": "CR-004",
+      "defectClass": "stale-reference-schema-copy",
+      "file": "skills/sdw-config/references/config.schema.json",
+      "line": 110,
+      "evidence": "The delivery updates .sdw/config.schema.json and the embedded DEFAULT_SCHEMA, but the packaged reference schema still declares verification.buildCommand='npm run build' and verification.testCommand='npm test' and has no availableModels property. The reference copy therefore contradicts the schema the skill now treats as the single source of defaults (AC12) and the new catalog key.",
+      "suggestedFix": "-          \"default\": \"npm run build\",\n+          \"default\": null,\n...\n-          \"default\": \"npm test\",\n+          \"default\": null,\n...\n// and add the availableModels array property, or delete the duplicate reference schema",
+      "otherLocations": [
+        ".sdw/config.schema.json:372",
+        "skills/sdw-config/scripts/sdw_config.cjs:740"
+      ],
+      "severity": "info"
+    },
+    {
+      "id": "CR-005",
+      "defectClass": "documentation-drift",
+      "file": "README.md",
+      "line": 173,
+      "evidence": "The new user-facing sync subcommand and canonical model validation are absent from README's skill table and usage section, FEATURES section 4, and the sdw-config invocation_names frontmatter; the CLI help also omits --models. Project AGENTS.md section 7 requires README.md and FEATURES.md to stay in sync with feature changes, and the skill contract lists each subcommand in invocation_names.",
+      "suggestedFix": "-| `sdw-config` | Initializes and verifies the `.sdw/` workspace (`init`, `check`, `parse`) |\n+| `sdw-config` | Initializes, syncs, and verifies the `.sdw/` workspace (`init`, `sync`, `check`, `parse`) |\n...\n// add sync usage, a FEATURES bullet, `sdw-config sync` in invocation_names, and --models to help Options",
+      "otherLocations": [
+        "README.md:292",
+        "FEATURES.md:79",
+        "skills/sdw-config/SKILL.md:4",
+        "skills/sdw-config/scripts/sdw_config.cjs:2230"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Delivery meets AC1-AC12 and the focused suites pass: npm test 701/701, sdw-rules doctor, and sdw-spec authoring validation. Two blocking warnings: sync can replace a non-object config.json with defaults (data loss), and an unreadable explicit --models file is downgraded to a misleading 'no catalog' skip (validation bypass). Three informational gaps: catalog resolution runs even when every role is current, the packaged reference schema is stale, and README/FEATURES/invocation docs omit sync and --models. Operator-owned note: the committed .sdw/config.json is unchanged by this delivery and its model IDs fail the new check on this host; the uncommitted operator change to current addresses that and is excluded per instructions."
+}

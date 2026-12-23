@@ -1,0 +1,49 @@
+{
+  "passed": true,
+  "blockingCount": 0,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "instruction-contract-drift",
+      "file": "skills/sdw-run/references/orchestrator_protocol.md",
+      "line": 172,
+      "evidence": "Residual incomplete contract for the round-2 validator behavior. Protocol 172 allows filesChanged:[] when noChange:true, a non-empty noChangeReason, at least one named passing test, and explicit status success, but it omits the new disqualifier in evidence_validator.cjs:152-165 that any named failed test beside the passing one rejects the claim. The authoritative Task Finish rules at 175 and 182 and SKILL.md:31 and Step 4 body are otherwise correct, GLOSSARY.md:51 and the generated site island docs/index.html:731 now carry the noChange exception, and README/FEATURES make no unconditional per-task checkpoint claim. Sibling general statements still assert an unconditional checkpoint save: orchestrator_protocol.md:101 and :179, and .sdw/specs/constitution/area-sdw-run.md:22-24 mirrored in docs/constitution.html:250. Those general statements also pre-date and omit the older --no-task-checkpoint and second-pass exceptions, and the constitution area is Step 8 generated state, so this is info-only, not blocking.",
+      "suggestedFix": "- it may be `[]` only when the evidence sets `noChange: true` with a non-empty `noChangeReason`, at least one named passing test, and an explicit `status: \"success\"` (a missing or null `status` is rejected)\n+ it may be `[]` only when the evidence sets `noChange: true` with a non-empty `noChangeReason`, at least one named passing test, no named test recorded as `failed`, and an explicit `status: \"success\"` (a missing or null `status` is rejected)",
+      "otherLocations": [
+        "skills/sdw-run/references/orchestrator_protocol.md:101",
+        "skills/sdw-run/references/orchestrator_protocol.md:179",
+        ".sdw/specs/constitution/area-sdw-run.md:22",
+        "docs/constitution.html:250"
+      ],
+      "severity": "info"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "test-coverage-gap",
+      "file": "tests/sdw_run_no_change_finish.test.cjs",
+      "line": 134,
+      "evidence": "Behavioral coverage added in rounds 1-2 exercises the validator directly, cleanupNoChangeTaskWorktree directly, and cmdTaskFinish end to end including the branch-lock prune record (tests at lines 271-390), but no test drives the second production consumer, the command-mode Step 4 loop in sdw_run.cjs:1910-1976 and its checkpoint guard at :1981. That caller recomputes commandNoChange, skips integrateTaskWorktree, calls cleanupNoChangeTaskWorktree, derives removed_no_change versus prune_required_no_change at :1960-1974, and records commitSha as HEAD. The only assertion naming that wiring is the source-text regex at tests/sdw_run_no_change_finish.test.cjs:134-149, so reverting the command-mode caller derivation would not fail the suite. A command-mode fixture pattern already exists at tests/sdw_run_dispatch.test.cjs:597-624.",
+      "suggestedFix": "Add a command-mode end-to-end test modeled on tests/sdw_run_dispatch.test.cjs:597: implementation.command writes noChange evidence (status success, filesChanged [], noChange true, noChangeReason, one named passed test) via SDW_EVIDENCE_FILE; assert cmdRun completes, the task record carries noChange:true with checkpointTag null, and in worktree mode the worktree/branch are removed or recorded under state.worktrees.",
+      "otherLocations": [
+        "skills/sdw-run/scripts/sdw_run.cjs:1910",
+        "skills/sdw-run/scripts/sdw_run.cjs:1960",
+        "skills/sdw-run/scripts/sdw_run.cjs:1981"
+      ],
+      "severity": "info"
+    },
+    {
+      "id": "CR-003",
+      "defectClass": "silent-cleanup-warning-gap",
+      "file": "skills/sdw-run/scripts/implementation_runner.cjs",
+      "line": 537,
+      "evidence": "Same-class sibling of the round-1 CR-002 and round-2 CR-003 cleanup defects, on the pre-existing normal-change integration path untouched by this diff. integrateTaskWorktree catches git worktree remove and git branch -D failures at implementation_runner.cjs:530-538, warns only, and still returns integrated:true at :540-543. Both callers then unconditionally record status 'integrated' (sdw_run.cjs:1943-1950 command mode and :4023-4030 task finish), so a leaked integrated worktree or task branch is never recorded for pruning. The no-change path fixed by this spec now records prune state correctly; this sibling was noted out-of-fence by the round-2 fixer and remains info-only here.",
+      "suggestedFix": "Return the cleanup outcome from integrateTaskWorktree (for example { commitSha, integrated:true, cleanup:{ worktreeRemoved, branchesDeleted, branchesRemaining, pruneRequired } }) and have both callers persist status 'prune_required' instead of 'integrated' when pruneRequired is true, mirroring cleanupNoChangeTaskWorktree at sdw_run.cjs:3727-3754.",
+      "otherLocations": [
+        "skills/sdw-run/scripts/sdw_run.cjs:1944",
+        "skills/sdw-run/scripts/sdw_run.cjs:4024"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Round-3 verdict: PASS, 0 blocking findings. Round-2 items verified fixed on Node v22.23.5: CR-001 instruction drift (SKILL.md:31 task finish bullet now records HEAD with no commit/tag/worktree integration for noChange, GLOSSARY.md:51 Evidence row describes noChange/noChangeReason, docs/index.html island regenerated and matches); CR-002 fail-open verification (evidence_validator.cjs:152-170 rejects missing/null/empty/partial/failed status, empty reason, no named passing test, and crucially passed-plus-failed, while passed-plus-skipped stays accepted; empirically re-probed all shapes in this review, including FAILED-cased and unnamed failed entries rejected by generic test-entry validation); CR-003 silent branch-delete gap (cleanupNoChangeTaskWorktree at sdw_run.cjs:3741-3751 sets pruneRequired, warns, and returns branchesRemaining when git branch -D fails but the branch still exists, and both callers persist removed_no_change versus prune_required_no_change with branchesDeleted/branchesRemaining). Spec AC1 behavior is delivered: explicit noChange with reason, named passing test, and success status finishes a non-refine task in both task finish and command mode with no checkpoint commit, tag, or integration, worktree cleanup recorded, and noChange/noChangeReason persisted in run state; genuine failures fail closed and dependency/branch guards still run first. Verification: focused no-change/evidence-schema/refine/site tests 73 pass 1 skipped; sdw-rules doctor exit 0 (15 skills); spec authoring validator PASS; memo step recorded as skipped because memo is absent from PATH in this worker shell (which memo empty), per the brief determinism rule. Full suite run once in this review: 1323 tests, 1321 pass, 1 skipped, 1 fail, where the sole failure occurred during the host .sdw/config.json restore window in tests/sdw_fault_injection_governance.test.cjs AC8 (availableModels schema-only pin) as described in the host note; per host update that config and pin are now host-owned commit 3cdb29f outside the 00123 delivery diff, and the focused governance plus no-change suite re-passed 27/27 after it, so AC8 is treated as a host config-sync item, not a delivery defect. Residual info-only items CR-001 to CR-003 above do not block Step 8."
+}

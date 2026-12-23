@@ -1,0 +1,1272 @@
+{
+  "batchId": "batch-1797409623403",
+  "createdAt": "2026-12-16T08:27:03.403Z",
+  "startedAt": "2026-12-16T08:27:03.403Z",
+  "endedAt": null,
+  "updatedAt": "2026-12-17T03:39:01.833Z",
+  "status": "halted",
+  "policy": {
+    "continueOnError": false,
+    "syncIndex": true,
+    "autoMerge": true,
+    "turboBatch": "auto",
+    "turboBatchPresent": true,
+    "turboCli": false,
+    "acLimit": 20,
+    "targetFileLimit": 12
+  },
+  "total": 13,
+  "currentIndex": 10,
+  "queue": [
+    {
+      "index": 0,
+      "spec": ".sdw/specs/00175-us-265-feat-sdw-ship-pr-include-a-spec.md",
+      "slug": "00175-us-265-feat-sdw-ship-pr-include-a-spec",
+      "status": "completed",
+      "skipReason": null,
+      "runId": "run-1797409623450-00175-us-265-feat-sdw-ship-pr-",
+      "deliveryCommit": "96324a9f1a99702b3aff30f876b223412bda0de5",
+      "branch": "feature/00175-us-265-feat-sdw-ship-pr-include-a-spec",
+      "durationMs": 11884,
+      "startedAt": "2026-12-16T08:27:03.450Z",
+      "endedAt": "2026-12-16T09:29:41.918Z",
+      "error": null,
+      "modeDecision": {
+        "mode": "full",
+        "basis": "config-auto",
+        "forced": false,
+        "auto": true,
+        "acCount": 6,
+        "targetFileCount": 9,
+        "acLimit": 15,
+        "targetFileLimit": 6
+      },
+      "harnessDigest": "1405e541656ee9124c5353f3490dea37af2da6f68b3b5a5e4012b27e9f98ace3",
+      "harnessHead": "480c5b214486a6b2dec29c7ff0ac948baeb12b8c",
+      "pullRequest": {
+        "number": 267,
+        "url": "https://github.com/jpolvora/spec-driven-workflow/pull/267",
+        "head": "feature/00175-us-265-feat-sdw-ship-pr-include-a-spec",
+        "base": "develop",
+        "reused": false,
+        "dryRun": false,
+        "state": "MERGED",
+        "merged": true,
+        "mergedAt": "2026-12-16T09:29:22Z"
+      },
+      "prNumber": 267,
+      "pullRequestNumber": 267,
+      "merge": {
+        "requested": true,
+        "attempted": true,
+        "ok": true,
+        "reason": null,
+        "settled": true,
+        "result": {
+          "merged": true,
+          "dryRun": false,
+          "prNumber": 267,
+          "method": "merge",
+          "auto": true
+        },
+        "status": "merged",
+        "durationMs": 7421,
+        "branchCleanup": {
+          "enabled": true,
+          "remoteDeleted": true,
+          "localDeleted": false,
+          "skippedReason": "local branch deletion failed: Command failed: git branch -D feature/00175-us-265-feat-sdw-ship-pr-include-a-spec\nerror: branch 'feature/00175-us-265-feat-sdw-ship-pr-include-a-spec' not found\n"
+        }
+      },
+      "reviewConvergence": {
+        "enabled": true,
+        "converged": true,
+        "rounds": 2,
+        "resolvedThreads": 0,
+        "activeThreads": 0,
+        "pendingThreads": [],
+        "failingChecks": [],
+        "checksStart": {
+          "detected": true,
+          "waitedMs": 6352,
+          "polls": 2
+        },
+        "issuesFixed": [],
+        "preemptions": 0,
+        "supersededChecks": []
+      },
+      "branchingSync": {
+        "status": "synced",
+        "reason": null,
+        "integrationBranch": "develop",
+        "workBranch": "develop",
+        "at": "2026-12-16T09:29:26.030Z"
+      },
+      "prState": "MERGED",
+      "pullRequestState": "MERGED",
+      "observedPrState": "MERGED",
+      "merged": true,
+      "prMerged": true,
+      "retroFollowUp": {
+        "status": "skipped"
+      },
+      "workBranchSync": {
+        "status": "synced",
+        "workBranch": "develop",
+        "integrationBranch": "develop",
+        "sha": "753231c60ade2baf322143c9bfb94e7843f804bc",
+        "target": "753231c60ade2baf322143c9bfb94e7843f804bc"
+      },
+      "syncedWorkBranchTip": "753231c60ade2baf322143c9bfb94e7843f804bc",
+      "issueClosure": {
+        "status": "already_closed",
+        "issueId": "265",
+        "provider": "github",
+        "prNumber": 267,
+        "reason": null
+      },
+      "blockingReason": null
+    },
+    {
+      "index": 1,
+      "spec": ".sdw/specs/00174-us-263-feat-sdw-run-give-every-dispatch.md",
+      "slug": "00174-us-263-feat-sdw-run-give-every-dispatch",
+      "status": "completed",
+      "skipReason": null,
+      "runId": "run-1797413382374-00174-us-263-feat-sdw-run-give",
+      "deliveryCommit": "11ded3ab7f813564beec0f9e7ae53f0a3fd3fc7d",
+      "branch": "feature/00174-us-263-feat-sdw-run-give-every-dispatch",
+      "durationMs": 10951,
+      "startedAt": "2026-12-16T09:29:42.374Z",
+      "endedAt": "2026-12-16T11:30:50.115Z",
+      "error": null,
+      "modeDecision": {
+        "mode": "full",
+        "basis": "config-auto",
+        "forced": false,
+        "auto": true,
+        "acCount": 6,
+        "targetFileCount": 11,
+        "acLimit": 15,
+        "targetFileLimit": 10
+      },
+      "harnessDigest": "b80f413a28ac28c1eaf5ba3723ce5040206477412107d115b5e1177dfc17dadb",
+      "harnessHead": "753231c60ade2baf322143c9bfb94e7843f804bc",
+      "harnessReload": {
+        "previousSlug": "00175-us-265-feat-sdw-ship-pr-include-a-spec",
+        "changedFiles": [
+          "skills/sdw-ship-pr/references/ship_protocol.md",
+          "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs"
+        ],
+        "atHead": "753231c60ade2baf322143c9bfb94e7843f804bc"
+      },
+      "pullRequest": {
+        "number": 268,
+        "url": "https://github.com/jpolvora/spec-driven-workflow/pull/268",
+        "head": "feature/00174-us-263-feat-sdw-run-give-every-dispatch",
+        "base": "develop",
+        "reused": true,
+        "dryRun": false,
+        "state": "MERGED",
+        "merged": true,
+        "mergedAt": "2026-12-16T11:30:30Z"
+      },
+      "prNumber": 268,
+      "pullRequestNumber": 268,
+      "merge": {
+        "requested": true,
+        "attempted": true,
+        "ok": true,
+        "reason": null,
+        "settled": true,
+        "result": {
+          "merged": true,
+          "dryRun": false,
+          "prNumber": 268,
+          "method": "merge",
+          "auto": true
+        },
+        "status": "merged",
+        "durationMs": 7242,
+        "branchCleanup": {
+          "enabled": true,
+          "remoteDeleted": true,
+          "localDeleted": false,
+          "skippedReason": "local branch deletion failed: Command failed: git branch -D feature/00174-us-263-feat-sdw-run-give-every-dispatch\nerror: branch 'feature/00174-us-263-feat-sdw-run-give-every-dispatch' not found\n"
+        }
+      },
+      "reviewConvergence": {
+        "enabled": true,
+        "converged": true,
+        "rounds": 2,
+        "resolvedThreads": 0,
+        "activeThreads": 0,
+        "pendingThreads": [],
+        "failingChecks": [],
+        "checksStart": {
+          "detected": true,
+          "waitedMs": 614,
+          "polls": 1
+        },
+        "issuesFixed": [],
+        "preemptions": 0,
+        "supersededChecks": []
+      },
+      "branchingSync": {
+        "status": "synced",
+        "reason": null,
+        "integrationBranch": "develop",
+        "workBranch": "develop",
+        "at": "2026-12-16T11:30:34.410Z"
+      },
+      "prState": "MERGED",
+      "pullRequestState": "MERGED",
+      "observedPrState": "MERGED",
+      "merged": true,
+      "prMerged": true,
+      "retroFollowUp": {
+        "status": "skipped"
+      },
+      "workBranchSync": {
+        "status": "synced",
+        "workBranch": "develop",
+        "integrationBranch": "develop",
+        "sha": "bc5d0417836f8e8b0aa0a833c521278bb7f85586",
+        "target": "bc5d0417836f8e8b0aa0a833c521278bb7f85586"
+      },
+      "syncedWorkBranchTip": "bc5d0417836f8e8b0aa0a833c521278bb7f85586",
+      "issueClosure": {
+        "status": "already_closed",
+        "issueId": "263",
+        "provider": "github",
+        "prNumber": 268,
+        "reason": null
+      },
+      "blockingReason": null
+    },
+    {
+      "index": 2,
+      "spec": ".sdw/specs/00169-us-254-fix-sdw-run-dag-task-fences-can.md",
+      "slug": "00169-us-254-fix-sdw-run-dag-task-fences-can",
+      "status": "completed",
+      "skipReason": null,
+      "runId": "run-1797420650566-00169-us-254-fix-sdw-run-dag-t",
+      "deliveryCommit": "41fa2997c77f4a483fed0470368fb4969e5b6dc1",
+      "branch": "feature/00169-us-254-fix-sdw-run-dag-task-fences-can",
+      "durationMs": 10625,
+      "startedAt": "2026-12-16T11:30:50.566Z",
+      "endedAt": "2026-12-16T12:58:00.245Z",
+      "error": null,
+      "modeDecision": {
+        "mode": "full",
+        "basis": "config-auto",
+        "forced": false,
+        "auto": true,
+        "acCount": 5,
+        "targetFileCount": 29,
+        "acLimit": 15,
+        "targetFileLimit": 10
+      },
+      "harnessDigest": "64a886bf79dc6486a78bce1854d7ac59c8c0f4329f8f4756262ceb77b8e9e0eb",
+      "harnessHead": "bc5d0417836f8e8b0aa0a833c521278bb7f85586",
+      "harnessReload": {
+        "previousSlug": "00174-us-263-feat-sdw-run-give-every-dispatch",
+        "changedFiles": [
+          "skills/sdw-config/references/config.schema.json",
+          "skills/sdw-config/references/config_spec.md",
+          "skills/sdw-config/scripts/sdw_config.cjs",
+          "skills/sdw-run/SKILL.md",
+          "skills/sdw-run/references/orchestrator_protocol.md",
+          "skills/sdw-run/references/role_briefs.md",
+          "skills/sdw-run/scripts/harness_adapters.cjs",
+          "skills/sdw-run/scripts/implementation_runner.cjs",
+          "skills/sdw-run/scripts/prompt_templates.cjs",
+          "skills/sdw-run/scripts/review_evaluator.cjs",
+          "skills/sdw-run/scripts/sandbox.cjs",
+          "skills/sdw-run/scripts/score_evaluator.cjs",
+          "skills/sdw-run/scripts/sdw_run.cjs"
+        ],
+        "atHead": "bc5d0417836f8e8b0aa0a833c521278bb7f85586"
+      },
+      "pullRequest": {
+        "number": 269,
+        "url": "https://github.com/jpolvora/spec-driven-workflow/pull/269",
+        "head": "feature/00169-us-254-fix-sdw-run-dag-task-fences-can",
+        "base": "develop",
+        "reused": false,
+        "dryRun": false,
+        "state": "MERGED",
+        "merged": true,
+        "mergedAt": "2026-12-16T12:57:42Z"
+      },
+      "prNumber": 269,
+      "pullRequestNumber": 269,
+      "merge": {
+        "requested": true,
+        "attempted": true,
+        "ok": true,
+        "reason": null,
+        "settled": true,
+        "result": {
+          "merged": true,
+          "dryRun": false,
+          "prNumber": 269,
+          "method": "merge",
+          "auto": true
+        },
+        "status": "merged",
+        "durationMs": 7334,
+        "branchCleanup": {
+          "enabled": true,
+          "remoteDeleted": true,
+          "localDeleted": false,
+          "skippedReason": "local branch deletion failed: Command failed: git branch -D feature/00169-us-254-fix-sdw-run-dag-task-fences-can\nerror: branch 'feature/00169-us-254-fix-sdw-run-dag-task-fences-can' not found\n"
+        }
+      },
+      "reviewConvergence": {
+        "enabled": true,
+        "converged": true,
+        "rounds": 2,
+        "resolvedThreads": 0,
+        "activeThreads": 0,
+        "pendingThreads": [],
+        "failingChecks": [],
+        "checksStart": {
+          "detected": true,
+          "waitedMs": 6579,
+          "polls": 2
+        },
+        "issuesFixed": [],
+        "preemptions": 0,
+        "supersededChecks": []
+      },
+      "branchingSync": {
+        "status": "synced",
+        "reason": null,
+        "integrationBranch": "develop",
+        "workBranch": "develop",
+        "at": "2026-12-16T12:57:46.263Z"
+      },
+      "prState": "MERGED",
+      "pullRequestState": "MERGED",
+      "observedPrState": "MERGED",
+      "merged": true,
+      "prMerged": true,
+      "retroFollowUp": {
+        "status": "skipped"
+      },
+      "workBranchSync": {
+        "status": "synced",
+        "workBranch": "develop",
+        "integrationBranch": "develop",
+        "sha": "a222bc1af8f59efe8611c1bceb27f80572d64f4a",
+        "target": "a222bc1af8f59efe8611c1bceb27f80572d64f4a"
+      },
+      "syncedWorkBranchTip": "a222bc1af8f59efe8611c1bceb27f80572d64f4a",
+      "issueClosure": {
+        "status": "already_closed",
+        "issueId": "254",
+        "provider": "github",
+        "prNumber": 269,
+        "reason": null
+      },
+      "blockingReason": null
+    },
+    {
+      "index": 3,
+      "spec": ".sdw/specs/00168-us-251-feat-sdw-run-pre-flight-stalenes.md",
+      "slug": "00168-us-251-feat-sdw-run-pre-flight-stalenes",
+      "status": "completed",
+      "skipReason": null,
+      "runId": "run-1797425880663-00168-us-251-feat-sdw-run-pre-",
+      "deliveryCommit": "cf1f06e7bc1a57a2d4154b1d087f244d5d5d56d1",
+      "branch": "feature/00168-us-251-feat-sdw-run-pre-flight-stalenes",
+      "durationMs": 13310,
+      "startedAt": "2026-12-16T12:58:00.663Z",
+      "endedAt": "2026-12-16T13:29:27.010Z",
+      "error": null,
+      "modeDecision": {
+        "mode": "turbo",
+        "basis": "config-auto",
+        "forced": false,
+        "auto": true,
+        "acCount": 8,
+        "targetFileCount": 10,
+        "acLimit": 15,
+        "targetFileLimit": 10
+      },
+      "harnessDigest": "1a539a172ebd44226eec6780a181157e23489b2ec7889e842e99a8c826bb004c",
+      "harnessHead": "a222bc1af8f59efe8611c1bceb27f80572d64f4a",
+      "harnessReload": {
+        "previousSlug": "00169-us-254-fix-sdw-run-dag-task-fences-can",
+        "changedFiles": [
+          "skills/sdw-run/references/orchestrator_protocol.md",
+          "skills/sdw-run/scripts/artifact_writer.cjs",
+          "skills/sdw-run/scripts/dag_planner.cjs",
+          "skills/sdw-run/scripts/evidence_validator.cjs",
+          "skills/sdw-run/scripts/implementation_runner.cjs",
+          "skills/sdw-run/scripts/sdw_run.cjs",
+          "skills/sdw-run/templates/fixer-scope-fence.md",
+          "skills/sdw-run/templates/implementation-rules.md",
+          "skills/sdw-run/templates/test-author-instructions.md"
+        ],
+        "atHead": "a222bc1af8f59efe8611c1bceb27f80572d64f4a"
+      },
+      "pullRequest": {
+        "number": 270,
+        "url": "https://github.com/jpolvora/spec-driven-workflow/pull/270",
+        "head": "feature/00168-us-251-feat-sdw-run-pre-flight-stalenes",
+        "base": "develop",
+        "reused": false,
+        "dryRun": false,
+        "state": "MERGED",
+        "merged": true,
+        "mergedAt": "2026-12-16T13:29:08Z"
+      },
+      "prNumber": 270,
+      "pullRequestNumber": 270,
+      "merge": {
+        "requested": true,
+        "attempted": true,
+        "ok": true,
+        "reason": null,
+        "settled": true,
+        "result": {
+          "merged": true,
+          "dryRun": false,
+          "prNumber": 270,
+          "method": "merge",
+          "auto": true
+        },
+        "status": "merged",
+        "durationMs": 6459,
+        "branchCleanup": {
+          "enabled": true,
+          "remoteDeleted": true,
+          "localDeleted": false,
+          "skippedReason": "local branch deletion failed: Command failed: git branch -D feature/00168-us-251-feat-sdw-run-pre-flight-stalenes\nerror: branch 'feature/00168-us-251-feat-sdw-run-pre-flight-stalenes' not found\n"
+        }
+      },
+      "reviewConvergence": {
+        "enabled": true,
+        "converged": true,
+        "rounds": 2,
+        "resolvedThreads": 0,
+        "activeThreads": 0,
+        "pendingThreads": [],
+        "failingChecks": [],
+        "checksStart": {
+          "detected": true,
+          "waitedMs": 6256,
+          "polls": 2
+        },
+        "issuesFixed": [],
+        "preemptions": 0,
+        "supersededChecks": []
+      },
+      "branchingSync": {
+        "status": "synced",
+        "reason": null,
+        "integrationBranch": "develop",
+        "workBranch": "develop",
+        "at": "2026-12-16T13:29:11.296Z"
+      },
+      "prState": "MERGED",
+      "pullRequestState": "MERGED",
+      "observedPrState": "MERGED",
+      "merged": true,
+      "prMerged": true,
+      "retroFollowUp": {
+        "status": "skipped"
+      },
+      "workBranchSync": {
+        "status": "synced",
+        "workBranch": "develop",
+        "integrationBranch": "develop",
+        "sha": "68f88516c98ffd8f9431afcce1fb919c3fa709cc",
+        "target": "68f88516c98ffd8f9431afcce1fb919c3fa709cc"
+      },
+      "syncedWorkBranchTip": "68f88516c98ffd8f9431afcce1fb919c3fa709cc",
+      "issueClosure": {
+        "status": "already_closed",
+        "issueId": "251",
+        "provider": "github",
+        "prNumber": 270,
+        "reason": null
+      },
+      "blockingReason": null
+    },
+    {
+      "index": 4,
+      "spec": ".sdw/specs/00161-us-234-feat-sdw-run-parallel-dag-dispat.md",
+      "slug": "00161-us-234-feat-sdw-run-parallel-dag-dispat",
+      "status": "completed",
+      "skipReason": null,
+      "runId": "run-1797427767468-00161-us-234-feat-sdw-run-para",
+      "deliveryCommit": "1a6b65cb9c0d103329004ab624a77cb679b9268e",
+      "branch": "feature/00161-us-234-feat-sdw-run-parallel-dag-dispat",
+      "durationMs": 18101,
+      "startedAt": "2026-12-16T13:29:27.467Z",
+      "endedAt": "2026-12-16T15:54:01.113Z",
+      "error": null,
+      "modeDecision": {
+        "mode": "full",
+        "basis": "config-auto",
+        "forced": false,
+        "auto": true,
+        "acCount": 12,
+        "targetFileCount": 24,
+        "acLimit": 15,
+        "targetFileLimit": 10
+      },
+      "harnessDigest": "5a5dc7728975e52f17d7518651a145df7498a2b41ade2e39b6ce78228e1d51a6",
+      "harnessHead": "68f88516c98ffd8f9431afcce1fb919c3fa709cc",
+      "harnessReload": {
+        "previousSlug": "00168-us-251-feat-sdw-run-pre-flight-stalenes",
+        "changedFiles": [
+          "skills/sdw-batch/references/batch_protocol.md",
+          "skills/sdw-batch/scripts/batch_queue.cjs",
+          "skills/sdw-run/references/orchestrator_protocol.md",
+          "skills/sdw-run/scripts/sdw_run.cjs"
+        ],
+        "atHead": "68f88516c98ffd8f9431afcce1fb919c3fa709cc"
+      },
+      "pullRequest": {
+        "number": 271,
+        "url": "https://github.com/jpolvora/spec-driven-workflow/pull/271",
+        "head": "feature/00161-us-234-feat-sdw-run-parallel-dag-dispat",
+        "base": "develop",
+        "reused": true,
+        "dryRun": false,
+        "state": "MERGED",
+        "merged": true,
+        "mergedAt": "2026-12-16T15:53:41Z"
+      },
+      "prNumber": 271,
+      "pullRequestNumber": 271,
+      "merge": {
+        "requested": true,
+        "attempted": true,
+        "ok": true,
+        "reason": null,
+        "settled": true,
+        "result": {
+          "merged": true,
+          "dryRun": false,
+          "prNumber": 271,
+          "method": "merge",
+          "auto": true
+        },
+        "status": "merged",
+        "durationMs": 7079,
+        "branchCleanup": {
+          "enabled": true,
+          "remoteDeleted": true,
+          "localDeleted": false,
+          "skippedReason": "local branch deletion failed: Command failed: git branch -D feature/00161-us-234-feat-sdw-run-parallel-dag-dispat\nerror: branch 'feature/00161-us-234-feat-sdw-run-parallel-dag-dispat' not found\n"
+        }
+      },
+      "reviewConvergence": {
+        "enabled": true,
+        "converged": true,
+        "rounds": 2,
+        "resolvedThreads": 0,
+        "activeThreads": 0,
+        "pendingThreads": [],
+        "failingChecks": [],
+        "checksStart": {
+          "detected": true,
+          "waitedMs": 825,
+          "polls": 1
+        },
+        "issuesFixed": [],
+        "preemptions": 0,
+        "supersededChecks": []
+      },
+      "branchingSync": {
+        "status": "synced",
+        "reason": null,
+        "integrationBranch": "develop",
+        "workBranch": "develop",
+        "at": "2026-12-16T15:53:45.187Z"
+      },
+      "prState": "MERGED",
+      "pullRequestState": "MERGED",
+      "observedPrState": "MERGED",
+      "merged": true,
+      "prMerged": true,
+      "retroFollowUp": {
+        "status": "skipped"
+      },
+      "workBranchSync": {
+        "status": "synced",
+        "workBranch": "develop",
+        "integrationBranch": "develop",
+        "sha": "5b360f038251d74c793e3bdb595c36a4f5a707fc",
+        "target": "5b360f038251d74c793e3bdb595c36a4f5a707fc"
+      },
+      "syncedWorkBranchTip": "5b360f038251d74c793e3bdb595c36a4f5a707fc",
+      "issueClosure": {
+        "status": "already_closed",
+        "issueId": "234",
+        "provider": "github",
+        "prNumber": 271,
+        "reason": null
+      },
+      "blockingReason": null
+    },
+    {
+      "index": 5,
+      "spec": ".sdw/specs/00166-us-246-spec-template-full-title-on-top.md",
+      "slug": "00166-us-246-spec-template-full-title-on-top",
+      "status": "completed",
+      "skipReason": null,
+      "runId": "run-1797436441571-00166-us-246-spec-template-ful",
+      "deliveryCommit": "f27a2d52ac0a435fa175d45f725a3ae45788db22",
+      "branch": "feature/00166-us-246-spec-template-full-title-on-top",
+      "durationMs": 211175,
+      "startedAt": "2026-12-16T15:54:01.571Z",
+      "endedAt": "2026-12-16T20:05:25.277Z",
+      "error": null,
+      "modeDecision": {
+        "mode": "full",
+        "basis": "config-auto",
+        "forced": false,
+        "auto": true,
+        "acCount": 25,
+        "targetFileCount": 33,
+        "acLimit": 15,
+        "targetFileLimit": 10
+      },
+      "harnessDigest": "49b2b6a4da6593f2b2c434ca1434366a63eb2999099d0334292f295a12ac2522",
+      "harnessHead": "5b360f038251d74c793e3bdb595c36a4f5a707fc",
+      "harnessReload": {
+        "previousSlug": "00161-us-234-feat-sdw-run-parallel-dag-dispat",
+        "changedFiles": [
+          "skills/sdw-config/references/config.schema.json",
+          "skills/sdw-config/references/config_spec.md",
+          "skills/sdw-config/scripts/sdw_config.cjs",
+          "skills/sdw-run/SKILL.md",
+          "skills/sdw-run/references/orchestrator_protocol.md",
+          "skills/sdw-run/scripts/artifact_writer.cjs",
+          "skills/sdw-run/scripts/dag_planner.cjs",
+          "skills/sdw-run/scripts/sdw_run.cjs",
+          "skills/sdw-run/scripts/state_manager.cjs"
+        ],
+        "atHead": "5b360f038251d74c793e3bdb595c36a4f5a707fc"
+      },
+      "pullRequest": {
+        "number": 274,
+        "url": "https://github.com/jpolvora/spec-driven-workflow/pull/274",
+        "head": "feature/00166-us-246-spec-template-full-title-on-top",
+        "base": "develop",
+        "reused": true,
+        "dryRun": false,
+        "state": "MERGED",
+        "merged": true,
+        "mergedAt": "2026-12-16T20:00:20Z"
+      },
+      "prNumber": 274,
+      "pullRequestNumber": 274,
+      "merge": {
+        "requested": true,
+        "attempted": false,
+        "ok": null,
+        "reason": "review did not converge",
+        "branchCleanup": {
+          "enabled": true,
+          "remoteDeleted": false,
+          "localDeleted": false,
+          "skippedReason": "pull request not observed as MERGED"
+        }
+      },
+      "branchingSync": {
+        "status": "skipped",
+        "reason": "pull request not observed as MERGED",
+        "integrationBranch": "develop",
+        "workBranch": "develop",
+        "at": "2026-12-16T19:38:38.709Z"
+      },
+      "prState": "MERGED",
+      "pullRequestState": "MERGED",
+      "observedPrState": "MERGED",
+      "merged": true,
+      "prMerged": true,
+      "workBranchSync": {
+        "status": "synced",
+        "workBranch": "develop",
+        "integrationBranch": "develop",
+        "sha": "97fe5eaf846968e480a0ede73a0f3bf081afa1ce",
+        "target": "97fe5eaf846968e480a0ede73a0f3bf081afa1ce"
+      },
+      "retroFollowUp": {
+        "status": "skipped"
+      },
+      "issueClosure": {
+        "status": "closed",
+        "issueId": "246",
+        "provider": "github",
+        "prNumber": 274,
+        "reason": null
+      },
+      "syncedWorkBranchTip": "97fe5eaf846968e480a0ede73a0f3bf081afa1ce",
+      "blockingReason": null
+    },
+    {
+      "index": 6,
+      "spec": ".sdw/specs/00176-us-266-perf-sdw-run-sdw-batch-map-order.md",
+      "slug": "00176-us-266-perf-sdw-run-sdw-batch-map-order",
+      "status": "completed",
+      "skipReason": null,
+      "runId": "run-1797451634455-00176-us-266-perf-sdw-run-sdw-",
+      "deliveryCommit": "0e93bec9f6e59b01116990d417586ac9da758b7e",
+      "branch": "feature/00176-us-266-perf-sdw-run-sdw-batch-map-order",
+      "durationMs": 25640,
+      "startedAt": "2026-12-16T20:07:14.455Z",
+      "endedAt": "2026-12-16T21:38:54.114Z",
+      "error": null,
+      "modeDecision": {
+        "mode": "full",
+        "basis": "config-auto",
+        "forced": false,
+        "auto": true,
+        "acCount": 8,
+        "targetFileCount": 25,
+        "acLimit": 20,
+        "targetFileLimit": 12
+      },
+      "harnessDigest": "93ce89db6e0a2c49a10f714153f5d0db7674666dbe397938794fbfa737d964d5",
+      "harnessHead": "5a699a3f1fac29bd2d23eaeb5fb53e2e6f09eff0",
+      "harnessReload": {
+        "previousSlug": "00166-us-246-spec-template-full-title-on-top",
+        "changedFiles": [
+          "skills/sdw-batch/SKILL.md",
+          "skills/sdw-batch/references/batch_protocol.md",
+          "skills/sdw-batch/scripts/batch_queue.cjs",
+          "skills/sdw-batch/scripts/sdw_batch.cjs",
+          "skills/sdw-doctor/scripts/sdw_doctor.cjs",
+          "skills/sdw-project/SKILL.md",
+          "skills/sdw-project/references/constitution_format.md",
+          "skills/sdw-project/scripts/sdw_project.cjs",
+          "skills/sdw-router/references/routing_table.md",
+          "skills/sdw-run/scripts/sdw_run.cjs",
+          "skills/sdw-run/scripts/spec_derivation.cjs",
+          "skills/sdw-run/scripts/spec_grilling.cjs",
+          "skills/sdw-ship-pr/references/ship_protocol.md",
+          "skills/sdw-spec/SKILL.md",
+          "skills/sdw-spec/references/scm_contract.md",
+          "skills/sdw-spec/references/spec_standard.md",
+          "skills/sdw-spec/scripts/sdw_spec.cjs",
+          "skills/sdw-spec/scripts/spec_creator.cjs",
+          "skills/sdw-spec/scripts/validate_spec.cjs"
+        ],
+        "atHead": "5a699a3f1fac29bd2d23eaeb5fb53e2e6f09eff0"
+      },
+      "pullRequest": {
+        "number": 275,
+        "url": "https://github.com/jpolvora/spec-driven-workflow/pull/275",
+        "head": "feature/00176-us-266-perf-sdw-run-sdw-batch-map-order",
+        "base": "develop",
+        "reused": false,
+        "dryRun": false,
+        "state": "MERGED",
+        "merged": true,
+        "mergedAt": "2026-12-17T01:11:52Z"
+      },
+      "prNumber": 275,
+      "pullRequestNumber": 275,
+      "merge": {
+        "requested": true,
+        "attempted": true,
+        "ok": true,
+        "reason": null,
+        "settled": true,
+        "result": {
+          "merged": true,
+          "dryRun": false,
+          "prNumber": 275,
+          "method": "merge",
+          "auto": true
+        },
+        "status": "merged",
+        "durationMs": 7001,
+        "branchCleanup": {
+          "enabled": true,
+          "remoteDeleted": true,
+          "localDeleted": false,
+          "skippedReason": "local branch deletion failed: Command failed: git branch -D feature/00176-us-266-perf-sdw-run-sdw-batch-map-order\nerror: branch 'feature/00176-us-266-perf-sdw-run-sdw-batch-map-order' not found\n"
+        }
+      },
+      "reviewConvergence": {
+        "enabled": true,
+        "converged": true,
+        "rounds": 2,
+        "resolvedThreads": 0,
+        "activeThreads": 0,
+        "pendingThreads": [],
+        "failingChecks": [],
+        "checksStart": {
+          "detected": true,
+          "waitedMs": 6243,
+          "polls": 2
+        },
+        "issuesFixed": [],
+        "preemptions": 0,
+        "supersededChecks": []
+      },
+      "branchingSync": {
+        "status": "synced",
+        "reason": null,
+        "integrationBranch": "develop",
+        "workBranch": "develop",
+        "at": "2026-12-17T01:11:55.578Z"
+      },
+      "prState": "MERGED",
+      "pullRequestState": "MERGED",
+      "observedPrState": "MERGED",
+      "merged": true,
+      "prMerged": true,
+      "retroFollowUp": {
+        "status": "skipped"
+      },
+      "workBranchSync": {
+        "status": "synced",
+        "workBranch": "develop",
+        "integrationBranch": "develop",
+        "sha": "c27a39d190aecd7a0d85ebcceab70319bcce6558",
+        "target": "c27a39d190aecd7a0d85ebcceab70319bcce6558"
+      },
+      "syncedWorkBranchTip": "c27a39d190aecd7a0d85ebcceab70319bcce6558",
+      "issueClosure": {
+        "status": "already_closed",
+        "issueId": "266",
+        "provider": "github",
+        "prNumber": 275,
+        "reason": null
+      },
+      "blockingReason": null
+    },
+    {
+      "index": 7,
+      "spec": ".sdw/specs/00158-us-228-docs-reposition-readme-website-a.md",
+      "slug": "00158-us-228-docs-reposition-readme-website-a",
+      "status": "completed",
+      "skipReason": null,
+      "runId": "run-1797469936048-00158-us-228-docs-reposition-r",
+      "deliveryCommit": "9f3e5d3d7cc3c7cfa0e6643908b2b3b485348e22",
+      "branch": "feature/00158-us-228-docs-reposition-readme-website-a",
+      "durationMs": 27974,
+      "startedAt": "2026-12-17T01:12:16.048Z",
+      "endedAt": "2026-12-17T01:43:35.022Z",
+      "error": null,
+      "modeDecision": {
+        "mode": "turbo",
+        "basis": "config-auto",
+        "forced": false,
+        "auto": true,
+        "acCount": 17,
+        "targetFileCount": 7,
+        "acLimit": 20,
+        "targetFileLimit": 12
+      },
+      "harnessDigest": "90e3951aa5c45c07fa1c0bab78cc7987ffb57c00aeb6e437ed3241608d2f41fe",
+      "harnessHead": "c27a39d190aecd7a0d85ebcceab70319bcce6558",
+      "harnessReload": {
+        "previousSlug": "00176-us-266-perf-sdw-run-sdw-batch-map-order",
+        "changedFiles": [
+          "skills/sdw-batch/SKILL.md",
+          "skills/sdw-batch/references/batch_protocol.md",
+          "skills/sdw-batch/scripts/batch_queue.cjs",
+          "skills/sdw-config/references/config_spec.md",
+          "skills/sdw-run/SKILL.md",
+          "skills/sdw-run/references/orchestrator_protocol.md",
+          "skills/sdw-run/scripts/artifact_writer.cjs",
+          "skills/sdw-run/scripts/dag_planner.cjs",
+          "skills/sdw-run/scripts/sdw_run.cjs",
+          "skills/sdw-run/scripts/spec_grilling.cjs"
+        ],
+        "atHead": "c27a39d190aecd7a0d85ebcceab70319bcce6558"
+      },
+      "pullRequest": {
+        "number": 276,
+        "url": "https://github.com/jpolvora/spec-driven-workflow/pull/276",
+        "head": "feature/00158-us-228-docs-reposition-readme-website-a",
+        "base": "develop",
+        "reused": true,
+        "dryRun": false,
+        "state": "MERGED",
+        "merged": true,
+        "mergedAt": "2026-12-17T01:43:21Z"
+      },
+      "prNumber": 276,
+      "pullRequestNumber": 276,
+      "merge": {
+        "requested": true,
+        "attempted": true,
+        "ok": true,
+        "reason": null,
+        "settled": true,
+        "result": {
+          "merged": true,
+          "dryRun": false,
+          "prNumber": 276,
+          "method": "merge",
+          "auto": true
+        },
+        "status": "merged",
+        "durationMs": 6952,
+        "branchCleanup": {
+          "enabled": true,
+          "remoteDeleted": true,
+          "localDeleted": false,
+          "skippedReason": "local branch deletion failed: Command failed: git branch -D feature/00158-us-228-docs-reposition-readme-website-a\nerror: branch 'feature/00158-us-228-docs-reposition-readme-website-a' not found\n"
+        }
+      },
+      "reviewConvergence": {
+        "enabled": true,
+        "converged": true,
+        "rounds": 1,
+        "resolvedThreads": 0,
+        "activeThreads": 0,
+        "pendingThreads": [],
+        "failingChecks": [],
+        "checksStart": {
+          "detected": true,
+          "waitedMs": 672,
+          "polls": 1
+        },
+        "issuesFixed": [],
+        "preemptions": 0,
+        "supersededChecks": []
+      },
+      "branchingSync": {
+        "status": "synced",
+        "reason": null,
+        "integrationBranch": "develop",
+        "workBranch": "develop",
+        "at": "2026-12-17T01:43:24.604Z"
+      },
+      "prState": "MERGED",
+      "pullRequestState": "MERGED",
+      "observedPrState": "MERGED",
+      "merged": true,
+      "prMerged": true,
+      "retroFollowUp": {
+        "status": "skipped"
+      },
+      "workBranchSync": {
+        "status": "synced",
+        "workBranch": "develop",
+        "integrationBranch": "develop",
+        "sha": "11b04f9f5f9db7b27e32f19510f6d087c8ec9c12",
+        "target": "11b04f9f5f9db7b27e32f19510f6d087c8ec9c12"
+      },
+      "syncedWorkBranchTip": "11b04f9f5f9db7b27e32f19510f6d087c8ec9c12",
+      "issueClosure": {
+        "status": "already_closed",
+        "issueId": "228",
+        "provider": "github",
+        "prNumber": 276,
+        "reason": null
+      },
+      "blockingReason": null
+    },
+    {
+      "index": 8,
+      "spec": ".sdw/specs/00177-us-272-perf-sdw-run-slim-judge-review-loop.md",
+      "slug": "00177-us-272-perf-sdw-run-slim-judge-review-loop",
+      "status": "completed",
+      "skipReason": null,
+      "runId": "run-1797471815272-00177-us-272-perf-sdw-run-slim",
+      "deliveryCommit": "1199c9fcc20d75edd93ec45435764280ee7651f1",
+      "branch": "feature/00177-us-272-perf-sdw-run-slim-judge-review-loop",
+      "durationMs": 25496,
+      "startedAt": "2026-12-17T01:43:35.272Z",
+      "endedAt": "2026-12-17T03:14:11.360Z",
+      "modeDecision": {
+        "mode": "full",
+        "basis": "config-auto",
+        "forced": false,
+        "auto": true,
+        "acCount": 9,
+        "targetFileCount": 13,
+        "acLimit": 20,
+        "targetFileLimit": 12
+      },
+      "harnessDigest": "90e3951aa5c45c07fa1c0bab78cc7987ffb57c00aeb6e437ed3241608d2f41fe",
+      "harnessHead": "11b04f9f5f9db7b27e32f19510f6d087c8ec9c12",
+      "error": null,
+      "pullRequest": {
+        "number": 277,
+        "url": "https://github.com/jpolvora/spec-driven-workflow/pull/277",
+        "head": "feature/00177-us-272-perf-sdw-run-slim-judge-review-loop",
+        "base": "develop",
+        "reused": true,
+        "dryRun": false,
+        "state": "MERGED",
+        "merged": true,
+        "mergedAt": "2026-12-17T03:13:57Z"
+      },
+      "prNumber": 277,
+      "pullRequestNumber": 277,
+      "merge": {
+        "requested": true,
+        "attempted": true,
+        "ok": true,
+        "reason": null,
+        "settled": true,
+        "result": {
+          "merged": true,
+          "dryRun": false,
+          "prNumber": 277,
+          "method": "merge",
+          "auto": true
+        },
+        "status": "merged",
+        "durationMs": 6189,
+        "branchCleanup": {
+          "enabled": true,
+          "remoteDeleted": true,
+          "localDeleted": false,
+          "skippedReason": "local branch deletion failed: Command failed: git branch -D feature/00177-us-272-perf-sdw-run-slim-judge-review-loop\nerror: branch 'feature/00177-us-272-perf-sdw-run-slim-judge-review-loop' not found\n"
+        }
+      },
+      "reviewConvergence": {
+        "enabled": true,
+        "converged": true,
+        "rounds": 1,
+        "resolvedThreads": 0,
+        "activeThreads": 0,
+        "pendingThreads": [],
+        "failingChecks": [],
+        "checksStart": {
+          "detected": true,
+          "waitedMs": 580,
+          "polls": 1
+        },
+        "issuesFixed": [],
+        "preemptions": 0,
+        "supersededChecks": []
+      },
+      "branchingSync": {
+        "status": "synced",
+        "reason": null,
+        "integrationBranch": "develop",
+        "workBranch": "develop",
+        "at": "2026-12-17T03:14:00.621Z"
+      },
+      "prState": "MERGED",
+      "pullRequestState": "MERGED",
+      "observedPrState": "MERGED",
+      "merged": true,
+      "prMerged": true,
+      "retroFollowUp": {
+        "status": "skipped"
+      },
+      "workBranchSync": {
+        "status": "synced",
+        "workBranch": "develop",
+        "integrationBranch": "develop",
+        "sha": "2d55be2acacf01393ec886f0e8014f448c2e83ca",
+        "target": "2d55be2acacf01393ec886f0e8014f448c2e83ca"
+      },
+      "syncedWorkBranchTip": "2d55be2acacf01393ec886f0e8014f448c2e83ca",
+      "issueClosure": {
+        "status": "already_closed",
+        "issueId": "272",
+        "provider": "github",
+        "prNumber": 277,
+        "reason": null
+      },
+      "blockingReason": null
+    },
+    {
+      "index": 9,
+      "spec": ".sdw/specs/00178-us-273-perf-sdw-run-ship-pr-dedupe-test-gates.md",
+      "slug": "00178-us-273-perf-sdw-run-ship-pr-dedupe-test-gates",
+      "status": "completed",
+      "skipReason": null,
+      "runId": "run-1797477251621-00178-us-273-perf-sdw-run-ship",
+      "deliveryCommit": "3533fad35097838b19c5c9c2bcfa475da9320af2",
+      "branch": "feature/00178-us-273-perf-sdw-run-ship-pr-dedupe-test-gates",
+      "durationMs": 16450,
+      "startedAt": "2026-12-17T03:14:11.621Z",
+      "endedAt": "2026-12-17T03:39:01.276Z",
+      "modeDecision": {
+        "mode": "turbo",
+        "basis": "config-auto",
+        "forced": false,
+        "auto": true,
+        "acCount": 9,
+        "targetFileCount": 10,
+        "acLimit": 20,
+        "targetFileLimit": 12
+      },
+      "harnessDigest": "995162d784abe7a4d7e279c8be8a25aa7bb2112323a2be17bbb1f50ee6dc05f6",
+      "harnessHead": "2d55be2acacf01393ec886f0e8014f448c2e83ca",
+      "harnessReload": {
+        "previousSlug": "00177-us-272-perf-sdw-run-slim-judge-review-loop",
+        "changedFiles": [
+          "skills/sdw-run/references/orchestrator_protocol.md",
+          "skills/sdw-run/references/role_briefs.md",
+          "skills/sdw-run/references/split_judge_protocol.md",
+          "skills/sdw-run/scripts/review_evaluator.cjs",
+          "skills/sdw-run/scripts/score_evaluator.cjs",
+          "skills/sdw-run/scripts/sdw_run.cjs",
+          "skills/sdw-run/templates/judge-step4-gate-unavailable.md",
+          "skills/sdw-run/templates/judge-step4-gate.md"
+        ],
+        "atHead": "2d55be2acacf01393ec886f0e8014f448c2e83ca"
+      },
+      "error": null,
+      "pullRequest": {
+        "number": 278,
+        "url": "https://github.com/jpolvora/spec-driven-workflow/pull/278",
+        "head": "feature/00178-us-273-perf-sdw-run-ship-pr-dedupe-test-gates",
+        "base": "develop",
+        "reused": false,
+        "dryRun": false,
+        "state": "MERGED",
+        "merged": true,
+        "mergedAt": "2026-12-17T03:38:44Z"
+      },
+      "prNumber": 278,
+      "pullRequestNumber": 278,
+      "merge": {
+        "requested": true,
+        "attempted": true,
+        "ok": true,
+        "reason": null,
+        "settled": true,
+        "result": {
+          "merged": true,
+          "dryRun": false,
+          "prNumber": 278,
+          "method": "merge",
+          "auto": true
+        },
+        "status": "merged",
+        "durationMs": 6566,
+        "branchCleanup": {
+          "enabled": true,
+          "remoteDeleted": true,
+          "localDeleted": false,
+          "skippedReason": "local branch deletion failed: Command failed: git branch -D feature/00178-us-273-perf-sdw-run-ship-pr-dedupe-test-gates\nerror: branch 'feature/00178-us-273-perf-sdw-run-ship-pr-dedupe-test-gates' not found\n"
+        }
+      },
+      "reviewConvergence": {
+        "enabled": true,
+        "converged": true,
+        "rounds": 2,
+        "resolvedThreads": 0,
+        "activeThreads": 0,
+        "pendingThreads": [],
+        "failingChecks": [],
+        "checksStart": {
+          "detected": true,
+          "waitedMs": 7482,
+          "polls": 2
+        },
+        "issuesFixed": [],
+        "preemptions": 0,
+        "supersededChecks": []
+      },
+      "branchingSync": {
+        "status": "synced",
+        "reason": null,
+        "integrationBranch": "develop",
+        "workBranch": "develop",
+        "at": "2026-12-17T03:38:47.189Z"
+      },
+      "prState": "MERGED",
+      "pullRequestState": "MERGED",
+      "observedPrState": "MERGED",
+      "merged": true,
+      "prMerged": true,
+      "retroFollowUp": {
+        "status": "skipped"
+      },
+      "workBranchSync": {
+        "status": "synced",
+        "workBranch": "develop",
+        "integrationBranch": "develop",
+        "sha": "2ec74477a5ea0d84640b05dd539982a4a3a62bbf",
+        "target": "2ec74477a5ea0d84640b05dd539982a4a3a62bbf"
+      },
+      "syncedWorkBranchTip": "2ec74477a5ea0d84640b05dd539982a4a3a62bbf",
+      "issueClosure": {
+        "status": "already_closed",
+        "issueId": "273",
+        "provider": "github",
+        "prNumber": 278,
+        "reason": null
+      },
+      "blockingReason": null
+    },
+    {
+      "index": 10,
+      "spec": ".sdw/specs/00147-us-222-feat-check-analyze-and-adapt-pro.md",
+      "slug": "00147-us-222-feat-check-analyze-and-adapt-pro",
+      "status": "failed",
+      "skipReason": null,
+      "runId": "run-1797478741537-00147-us-222-feat-check-analyz",
+      "deliveryCommit": null,
+      "branch": null,
+      "durationMs": 295,
+      "startedAt": "2026-12-17T03:39:01.537Z",
+      "endedAt": "2026-12-17T03:39:01.832Z",
+      "error": "sdw-run exited with code 1",
+      "modeDecision": {
+        "mode": "turbo",
+        "basis": "config-auto",
+        "forced": false,
+        "auto": true,
+        "acCount": 13,
+        "targetFileCount": 0,
+        "acLimit": 20,
+        "targetFileLimit": 12
+      },
+      "harnessDigest": "117e6bbbd832f7a9b4d0583ba0e2bde7e6173825c48ffedd5f7ea2cf2de22758",
+      "harnessHead": "2ec74477a5ea0d84640b05dd539982a4a3a62bbf",
+      "harnessReload": {
+        "previousSlug": "00178-us-273-perf-sdw-run-ship-pr-dedupe-test-gates",
+        "changedFiles": [
+          "skills/sdw-run/references/orchestrator_protocol.md",
+          "skills/sdw-run/scripts/gate_record.cjs",
+          "skills/sdw-run/scripts/sdw_run.cjs",
+          "skills/sdw-ship-pr/references/ship_protocol.md",
+          "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs"
+        ],
+        "atHead": "2ec74477a5ea0d84640b05dd539982a4a3a62bbf"
+      }
+    },
+    {
+      "index": 11,
+      "spec": ".sdw/specs/00150-us-226-chore-scripts-spike-checkjs-typi.md",
+      "slug": "00150-us-226-chore-scripts-spike-checkjs-typi",
+      "status": "pending",
+      "skipReason": null,
+      "runId": null,
+      "deliveryCommit": null,
+      "branch": null,
+      "durationMs": null,
+      "startedAt": null,
+      "endedAt": null,
+      "error": null
+    },
+    {
+      "index": 12,
+      "spec": ".sdw/specs/00144-us-214-docs-website-youtube-tutorial-sc.md",
+      "slug": "00144-us-214-docs-website-youtube-tutorial-sc",
+      "status": "pending",
+      "skipReason": null,
+      "runId": null,
+      "deliveryCommit": null,
+      "branch": null,
+      "durationMs": null,
+      "startedAt": null,
+      "endedAt": null,
+      "error": null
+    }
+  ]
+}

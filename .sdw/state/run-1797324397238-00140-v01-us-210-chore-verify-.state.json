@@ -1,0 +1,505 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1797324397238-00140-v01-us-210-chore-verify-",
+  "specSlug": "00140-v01-us-210-chore-verify-and-remove-stale-me",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00140-v01-us-210-chore-verify-and-remove-stale-me.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-15T08:46:38.128Z",
+  "updatedAt": "2026-12-15T09:01:40.991Z",
+  "baseCommit": "018fed407fe3ae957731c637c10ed8348a73bc67",
+  "refineMode": false,
+  "mode": "turbo",
+  "turboForced": false,
+  "turboAuto": true,
+  "turboFallback": null,
+  "deliveryCommitCreated": true,
+  "branch": "feature/00140-v01-us-210-chore-verify-and-remove-stale-me",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00140-v01-us-210-chore-verify-and-remove-stale-me",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "synced",
+    "reason": null,
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-15T09:01:37.183Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": {
+    "useWorktrees": false,
+    "useFeatureBranches": true,
+    "worktreesSource": "turbo-default",
+    "featureBranchSource": "config"
+  },
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "3f86188fa2ae01de660be0940af9352e083835ad",
+  "reviewCommit": null,
+  "score": null,
+  "scoreIteration": 0,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-turbo",
+      "title": "Turbo: 00140-v01-us-210-chore-verify-and-remove-stale-me",
+      "description": "Implement the whole specification in one task (turbo short path: DAG decomposition skipped). Map every acceptance criterion in evidence acEvidence to an existing project-relative file.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3",
+        "AC4",
+        "AC5"
+      ],
+      "dependencies": [],
+      "status": "pending",
+      "level": 0,
+      "parallelizable": false,
+      "turbo": true,
+      "targetFiles": [
+        "skills/sdw-spec/scripts/spec_index.cjs",
+        "tests/sdw_scm_check_fallback.test.cjs",
+        "tests/sdw_run_spec_sync.test.cjs",
+        "skills/sdw-memory/scripts/sdw_memory.cjs",
+        "skills/sdw-spec/scripts/validate_spec.cjs",
+        ".sdw/specs/00140-v01-us-210-chore-verify-and-remove-stale-me.md"
+      ],
+      "contextPrompt": "You are implementing the feature \"00140-v01-us-210-chore-verify-and-remove-stale-me\" in turbo mode. Satisfy every acceptance criterion:\n- AC1: When each of the eight remaining trap slugs is verified, the system shall record a falsified or confirmed verdict with current code or test evidence.\n- AC2: If a trap describes a defect already fixed in code, then the system shall forget the trap by soft-archive only after its verification verdict passes.\n- AC3: If a trap describes a defect still live in code, then the system shall link a covering fix specification or issue and shall not forget the trap before that fix delivers.\n- AC4: While spec 00137 has not landed, the system shall keep `gh-pr-checks-wait-empty-bucket-loop` active and shall exclude it from removal.\n- AC5: When cleanup completes, the system shall show in an active-trap rank listing none of the verified slugs active, except the gated `gh-pr-checks-wait-empty-bucket-loop` row."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00140-v01-us-210-chore-verify-and-remove-stale-me/run-1797324397238-00140-v01-us-210-chore-verify-",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-15T08:46:38.133Z",
+      "completedAt": "2026-12-15T08:46:38.136Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-15T08:46:38.138Z",
+      "completedAt": "2026-12-15T08:46:38.150Z",
+      "output": {
+        "hasGaps": true,
+        "gaps": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "options": [
+              "(Recommended) Persist to .sdw/state/{runId}.state.json",
+              "Store ephemeral state in memory without writing to disk",
+              "Persist state to repo root .state.json"
+            ],
+            "defaultChoice": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "gapsResolved": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "chosenOption": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "blueprint": {
+          "targetFiles": [
+            "skills/sdw-spec/scripts/spec_index.cjs",
+            "tests/sdw_scm_check_fallback.test.cjs",
+            "tests/sdw_run_spec_sync.test.cjs",
+            "skills/sdw-memory/scripts/sdw_memory.cjs",
+            "skills/sdw-spec/scripts/validate_spec.cjs",
+            ".sdw/specs/00140-v01-us-210-chore-verify-and-remove-stale-me.md"
+          ],
+          "architecturalApproach": "Goal: Verify the eight remaining stale memo traps against current code, fix any defect that is still live, and forget each trap only after its verification passes. This is the retrospective cleanup counterpart to specs 00136-00139 and 00141.",
+          "testPlan": "A trap whose defect reproduces on current code: expect the trap to stay active with a linked fix, not removal."
+        }
+      },
+      "artifact": ".sdw/state/00140-v01-us-210-chore-verify-and-remove-stale-me/run-1797324397238-00140-v01-us-210-chore-verify-/00140-v01-us-210-chore-verify-and-remove-stale-me-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "skipped",
+      "startedAt": null,
+      "completedAt": "2026-12-15T08:46:38.158Z",
+      "output": {
+        "reason": "turbo",
+        "mode": "turbo",
+        "acCount": 5,
+        "targetFileCount": 6,
+        "targetFiles": [
+          "skills/sdw-spec/scripts/spec_index.cjs",
+          "tests/sdw_scm_check_fallback.test.cjs",
+          "tests/sdw_run_spec_sync.test.cjs",
+          "skills/sdw-memory/scripts/sdw_memory.cjs",
+          "skills/sdw-spec/scripts/validate_spec.cjs",
+          ".sdw/specs/00140-v01-us-210-chore-verify-and-remove-stale-me.md"
+        ],
+        "guardrail": "pass",
+        "tasks": [
+          {
+            "id": "task-turbo",
+            "title": "Turbo: 00140-v01-us-210-chore-verify-and-remove-stale-me",
+            "description": "Implement the whole specification in one task (turbo short path: DAG decomposition skipped). Map every acceptance criterion in evidence acEvidence to an existing project-relative file.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5"
+            ],
+            "dependencies": [],
+            "status": "pending",
+            "level": 0,
+            "parallelizable": false,
+            "turbo": true,
+            "targetFiles": [
+              "skills/sdw-spec/scripts/spec_index.cjs",
+              "tests/sdw_scm_check_fallback.test.cjs",
+              "tests/sdw_run_spec_sync.test.cjs",
+              "skills/sdw-memory/scripts/sdw_memory.cjs",
+              "skills/sdw-spec/scripts/validate_spec.cjs",
+              ".sdw/specs/00140-v01-us-210-chore-verify-and-remove-stale-me.md"
+            ],
+            "contextPrompt": "You are implementing the feature \"00140-v01-us-210-chore-verify-and-remove-stale-me\" in turbo mode. Satisfy every acceptance criterion:\n- AC1: When each of the eight remaining trap slugs is verified, the system shall record a falsified or confirmed verdict with current code or test evidence.\n- AC2: If a trap describes a defect already fixed in code, then the system shall forget the trap by soft-archive only after its verification verdict passes.\n- AC3: If a trap describes a defect still live in code, then the system shall link a covering fix specification or issue and shall not forget the trap before that fix delivers.\n- AC4: While spec 00137 has not landed, the system shall keep `gh-pr-checks-wait-empty-bucket-loop` active and shall exclude it from removal.\n- AC5: When cleanup completes, the system shall show in an active-trap rank listing none of the verified slugs active, except the gated `gh-pr-checks-wait-empty-bucket-loop` row."
+          }
+        ],
+        "totalTasks": 1
+      },
+      "artifact": null,
+      "tasks": [
+        {
+          "id": "task-turbo",
+          "title": "Turbo: 00140-v01-us-210-chore-verify-and-remove-stale-me",
+          "description": "Implement the whole specification in one task (turbo short path: DAG decomposition skipped). Map every acceptance criterion in evidence acEvidence to an existing project-relative file.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5"
+          ],
+          "dependencies": [],
+          "status": "pending",
+          "level": 0,
+          "parallelizable": false,
+          "turbo": true,
+          "targetFiles": [
+            "skills/sdw-spec/scripts/spec_index.cjs",
+            "tests/sdw_scm_check_fallback.test.cjs",
+            "tests/sdw_run_spec_sync.test.cjs",
+            "skills/sdw-memory/scripts/sdw_memory.cjs",
+            "skills/sdw-spec/scripts/validate_spec.cjs",
+            ".sdw/specs/00140-v01-us-210-chore-verify-and-remove-stale-me.md"
+          ],
+          "contextPrompt": "You are implementing the feature \"00140-v01-us-210-chore-verify-and-remove-stale-me\" in turbo mode. Satisfy every acceptance criterion:\n- AC1: When each of the eight remaining trap slugs is verified, the system shall record a falsified or confirmed verdict with current code or test evidence.\n- AC2: If a trap describes a defect already fixed in code, then the system shall forget the trap by soft-archive only after its verification verdict passes.\n- AC3: If a trap describes a defect still live in code, then the system shall link a covering fix specification or issue and shall not forget the trap before that fix delivers.\n- AC4: While spec 00137 has not landed, the system shall keep `gh-pr-checks-wait-empty-bucket-loop` active and shall exclude it from removal.\n- AC5: When cleanup completes, the system shall show in an active-trap rank listing none of the verified slugs active, except the gated `gh-pr-checks-wait-empty-bucket-loop` row."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-15T08:55:23.212Z",
+      "output": {
+        "tasks": {
+          "task-turbo": {
+            "id": "task-turbo",
+            "title": "Turbo: 00140-v01-us-210-chore-verify-and-remove-stale-me",
+            "status": "completed",
+            "promptPath": ".sdw/state/00140-v01-us-210-chore-verify-and-remove-stale-me/run-1797324397238-00140-v01-us-210-chore-verify-/task-task-turbo.prompt.md",
+            "evidencePath": ".sdw/state/00140-v01-us-210-chore-verify-and-remove-stale-me/run-1797324397238-00140-v01-us-210-chore-verify-/task-task-turbo.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-15T08:46:52.095Z",
+            "harnessAdapter": "dsh",
+            "model": "flash",
+            "effort": "low",
+            "commitSha": "79857c2e13ae3e93cb1b6c2f5c308b0d1c40c392",
+            "checkpointTag": "sdw-checkpoint-run-1797324397238-00140-v01-us-210-chore-verify-task-turbo",
+            "filesChanged": [
+              "skills/sdw-spec/scripts/spec_index.cjs",
+              "tests/sdw_spec_index_report_companion.test.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5"
+            ],
+            "acEvidence": {
+              "AC1": "tests/sdw_spec_index_report_companion.test.cjs::report companion: scanSpecsDir does not register the companion as a specification",
+              "AC2": "tests/sdw_spec_index_report_companion.test.cjs::report companion: parseSpecFilename rejects a -report.md companion",
+              "AC3": "skills/sdw-spec/scripts/spec_index.cjs:58",
+              "AC4": ".sdw/specs/index.specs.md:137",
+              "AC5": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:1854"
+            },
+            "summary": "Verified all eight slugs individually: seven falsified (stale-paused-run-blocks-batch-delegation: batch_queue.cjs:1318 resumes paused runs with the recorded runId; dag-slices-omit-shared-surfaces: dag_planner.cjs:286-292 unions spec-named files and standard units share production files; derived-dag-target-files-fall-back-to-slug-template: spec_grilling.cjs:216-222 never synthesizes a slug template and dag_planner.cjs:261-283 refuses unverified buckets; line-based-transcript-scanners-match-prose-not-commands: retro.cjs:448 requires the command word immediately after the executable; worker-commits-break-orchestrator-scoping: prompt prohibition plus dispatch-baseline corroboration at sdw_run.cjs:4253-4259; delivery-report-snapshot-predates-delivery: no delivery-report companion writer remains in current code and collectDeliveryFiles at sdw_run.cjs:696 scopes delivery to completed evidence; gh-pr-checks-wait-empty-bucket-loop: falsified post-00137, whose completed status is recorded at .sdw/specs/index.specs.md:137 with bounded malformed-rollup termination at sdw_ship_pr.cjs:1854, so the AC4 gate condition no longer holds), and one confirmed live (report-companion-registers-as-spec: reproduced pre-fix, fixed by excluding the -report suffix in parseSpecFilename in skills/sdw-spec/scripts/spec_index.cjs, covered by tests/sdw_spec_index_report_companion.test.cjs). Each trap was soft-archived via memo forget only after its verdict, with no purge and no bulk removal, and the final memo rank listing shows none of the eight active.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-15T08:52:50.077Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 153123
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-turbo": {
+          "id": "task-turbo",
+          "title": "Turbo: 00140-v01-us-210-chore-verify-and-remove-stale-me",
+          "status": "completed",
+          "promptPath": ".sdw/state/00140-v01-us-210-chore-verify-and-remove-stale-me/run-1797324397238-00140-v01-us-210-chore-verify-/task-task-turbo.prompt.md",
+          "evidencePath": ".sdw/state/00140-v01-us-210-chore-verify-and-remove-stale-me/run-1797324397238-00140-v01-us-210-chore-verify-/task-task-turbo.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-15T08:46:52.095Z",
+          "harnessAdapter": "dsh",
+          "model": "flash",
+          "effort": "low",
+          "commitSha": "79857c2e13ae3e93cb1b6c2f5c308b0d1c40c392",
+          "checkpointTag": "sdw-checkpoint-run-1797324397238-00140-v01-us-210-chore-verify-task-turbo",
+          "filesChanged": [
+            "skills/sdw-spec/scripts/spec_index.cjs",
+            "tests/sdw_spec_index_report_companion.test.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5"
+          ],
+          "acEvidence": {
+            "AC1": "tests/sdw_spec_index_report_companion.test.cjs::report companion: scanSpecsDir does not register the companion as a specification",
+            "AC2": "tests/sdw_spec_index_report_companion.test.cjs::report companion: parseSpecFilename rejects a -report.md companion",
+            "AC3": "skills/sdw-spec/scripts/spec_index.cjs:58",
+            "AC4": ".sdw/specs/index.specs.md:137",
+            "AC5": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:1854"
+          },
+          "summary": "Verified all eight slugs individually: seven falsified (stale-paused-run-blocks-batch-delegation: batch_queue.cjs:1318 resumes paused runs with the recorded runId; dag-slices-omit-shared-surfaces: dag_planner.cjs:286-292 unions spec-named files and standard units share production files; derived-dag-target-files-fall-back-to-slug-template: spec_grilling.cjs:216-222 never synthesizes a slug template and dag_planner.cjs:261-283 refuses unverified buckets; line-based-transcript-scanners-match-prose-not-commands: retro.cjs:448 requires the command word immediately after the executable; worker-commits-break-orchestrator-scoping: prompt prohibition plus dispatch-baseline corroboration at sdw_run.cjs:4253-4259; delivery-report-snapshot-predates-delivery: no delivery-report companion writer remains in current code and collectDeliveryFiles at sdw_run.cjs:696 scopes delivery to completed evidence; gh-pr-checks-wait-empty-bucket-loop: falsified post-00137, whose completed status is recorded at .sdw/specs/index.specs.md:137 with bounded malformed-rollup termination at sdw_ship_pr.cjs:1854, so the AC4 gate condition no longer holds), and one confirmed live (report-companion-registers-as-spec: reproduced pre-fix, fixed by excluding the -report suffix in parseSpecFilename in skills/sdw-spec/scripts/spec_index.cjs, covered by tests/sdw_spec_index_report_companion.test.cjs). Each trap was soft-archived via memo forget only after its verdict, with no purge and no bulk removal, and the final memo rank listing shows none of the eight active.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-15T08:52:50.077Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 153123
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "sequence": 1,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [],
+          "hashes": {},
+          "head": "018fed407fe3ae957731c637c10ed8348a73bc67"
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "skipped",
+      "startedAt": null,
+      "completedAt": "2026-12-15T08:55:25.710Z",
+      "output": {
+        "reason": "turbo",
+        "mode": "turbo"
+      },
+      "artifact": null
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-15T08:55:26.150Z",
+      "completedAt": "2026-12-15T08:55:26.457Z",
+      "output": {
+        "deliveryCommit": "3f86188fa2ae01de660be0940af9352e083835ad",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "skipped",
+      "startedAt": null,
+      "completedAt": "2026-12-15T08:55:26.458Z",
+      "output": {
+        "reason": "turbo",
+        "mode": "turbo"
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-15T09:01:40.744Z",
+      "completedAt": "2026-12-15T09:01:40.839Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00140-v01-us-210-chore-verify-and-remove-stale-me): implement 00140-v01-us-210-chore-verify-and-remove-stale-me",
+        "specSlug": "00140-v01-us-210-chore-verify-and-remove-stale-me",
+        "head": "feature/00140-v01-us-210-chore-verify-and-remove-stale-me",
+        "base": "master",
+        "baseCommit": "018fed407fe3ae957731c637c10ed8348a73bc67",
+        "deliveryCommit": "3f86188fa2ae01de660be0940af9352e083835ad",
+        "score": null,
+        "mode": "turbo",
+        "turboDisclosure": "Turbo delivery: judge scoring (Step 5) and local code review (Step 7) were skipped by explicit user choice; review is delegated to CI. A Step 8 loop converging with zero review threads is not a passed review.",
+        "completedAt": "2026-12-15T08:55:26.461Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "230",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/230",
+          "head": "feature/00140-v01-us-210-chore-verify-and-remove-stale-me",
+          "base": "develop",
+          "reused": false,
+          "dryRun": false
+        },
+        "shipStatus": "delivered",
+        "pushedBranch": "feature/00140-v01-us-210-chore-verify-and-remove-stale-me",
+        "branchingSync": {
+          "status": "synced",
+          "reason": null,
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-15T09:01:37.183Z"
+        },
+        "merge": {
+          "requested": true,
+          "attempted": true,
+          "ok": true,
+          "reason": null,
+          "settled": true,
+          "result": {
+            "merged": true,
+            "dryRun": false,
+            "prNumber": 230,
+            "method": "merge",
+            "auto": true
+          },
+          "status": "merged",
+          "durationMs": 4541
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": true,
+          "rounds": 2,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 6193,
+            "polls": 2
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        }
+      }
+    }
+  },
+  "errors": [],
+  "pullRequest": {
+    "number": "230",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/230",
+    "head": "feature/00140-v01-us-210-chore-verify-and-remove-stale-me",
+    "base": "develop",
+    "reused": false,
+    "dryRun": false
+  },
+  "shipStatus": "delivered",
+  "merge": {
+    "requested": true,
+    "attempted": true,
+    "ok": true,
+    "reason": null,
+    "settled": true,
+    "result": {
+      "merged": true,
+      "dryRun": false,
+      "prNumber": 230,
+      "method": "merge",
+      "auto": true
+    },
+    "status": "merged",
+    "durationMs": 4541
+  },
+  "retro": {
+    "status": "passed",
+    "reportMd": ".sdw/state/00140-v01-us-210-chore-verify-and-remove-stale-me/run-1797324397238-00140-v01-us-210-chore-verify-/run-1797324397238-00140-v01-us-210-chore-verify-.retro.md",
+    "reportJson": ".sdw/state/00140-v01-us-210-chore-verify-and-remove-stale-me/run-1797324397238-00140-v01-us-210-chore-verify-/run-1797324397238-00140-v01-us-210-chore-verify-.retro.json",
+    "error": null,
+    "ranAt": "2026-12-15T09:01:40.847Z"
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": true,
+    "rounds": 2,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": {
+      "detected": true,
+      "waitedMs": 6193,
+      "polls": 2
+    },
+    "issuesFixed": [],
+    "preemptions": 0,
+    "supersededChecks": []
+  },
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1797324397238-00140-v01-us-210-chore-verify- --root \"/home/jone/source/spec-driven-workflow\""
+}

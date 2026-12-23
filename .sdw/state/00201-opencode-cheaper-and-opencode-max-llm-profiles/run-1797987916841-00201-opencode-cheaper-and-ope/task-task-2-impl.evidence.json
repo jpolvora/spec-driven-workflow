@@ -1,0 +1,70 @@
+{
+  "taskId": "task-2-impl",
+  "status": "success",
+  "acIds": [
+    "AC5",
+    "AC6",
+    "AC7"
+  ],
+  "filesChanged": [
+    "skills/sdw-config/scripts/sdw_config.cjs",
+    "skills/sdw-config/SKILL.md",
+    "skills/sdw-config/references/config_spec.md",
+    "skills/sdw-config/references/llm_config_migration.md"
+  ],
+  "exactFileWaivers": [],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "noChangeReason": "",
+  "tests": [
+    {
+      "name": "00201 AC5-AC7 filtered tests in tests/sdw_llm_profiles.test.cjs",
+      "status": "failed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; unset NODE_TEST_CONTEXT; node --test --test-name-pattern='00201 AC[567]' tests/sdw_llm_profiles.test.cjs",
+      "result": "exit 1; 6 tests: 5 pass, 1 fail. Pass: both AC5 tests (activeProfile opencode without profiles.opencode fails check naming the unknown profile; no opencode builtin in BUILTIN_PROFILES or any schema copy), AC6 live opencode models catalog test, both AC7 tests (closed effort enum rejection; effortVariants membership). Fail: AC6 availableModels test, because opencode-go/kimi-k3.1-pro-fast (opencode-max judge/fixer) is absent from this repository's stale availableModels; that data sync is owned by task-3-impl/AC8 and .sdw/config.json was not edited here."
+    },
+    {
+      "name": "AC6 availableModels mechanism probe with live-synced catalog",
+      "status": "passed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; unset NODE_TEST_CONTEXT; node -e \"temp projects with activeProfile opencode-cheaper/opencode-max and availableModels = 16 live opencode-go/* IDs from opencode models, run sdw_config.cjs check --json\"",
+      "result": "exit 0; opencode-cheaper exit 0 llm_models_canonical passed=true source=availableModels errors=[]; opencode-max exit 0 passed=true source=availableModels errors=[]"
+    },
+    {
+      "name": "full tests/sdw_llm_profiles.test.cjs",
+      "status": "failed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; unset NODE_TEST_CONTEXT; node --test tests/sdw_llm_profiles.test.cjs",
+      "result": "exit 1; 24 tests: 18 pass, 6 fail. Failures: the AC6 availableModels test above (pending task-3 availableModels sync) plus 5 pre-existing 00200 pins (AC2/AC4/AC6-init/AC6-sync/AC9) that still expect the removed opencode builtin and are owned by the later step-4 test-update task; no assertion was modified. All 00201 AC1-AC5 and AC7 tests pass."
+    },
+    {
+      "name": "differential seed consistency check",
+      "status": "passed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; node -e \"compare BUILTIN_PROFILES vs DEFAULT_SCHEMA and both published schema copies for default/opencode-cheaper/opencode-max/antigravity\"",
+      "result": "exit 0; checked 12 schema-profile pairs, diffCount 0; BUILTIN_PROFILES keys antigravity,default,opencode-cheaper,opencode-max; no opencode property key in any schema copy"
+    },
+    {
+      "name": "published schema byte-identity and script syntax",
+      "status": "passed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; cmp .sdw/config.schema.json skills/sdw-config/references/config.schema.json && node --check skills/sdw-config/scripts/sdw_config.cjs",
+      "result": "exit 0; published schemas byte-identical, sdw_config.cjs syntax OK; git diff of sdw_config.cjs verified identical to the supplied /tmp/opencode/00201-sdw_config-schema-seed.patch (excluding index line)"
+    },
+    {
+      "name": "sibling schema-consumer test files",
+      "status": "passed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; unset NODE_TEST_CONTEXT; node --test tests/sdw_config_defaults.test.cjs tests/sdw_llm_config.test.cjs tests/sdw_effort_variants.test.cjs tests/sdw_effort_xhigh_max_default.test.cjs",
+      "result": "exit 0; 48 pass, 0 fail"
+    },
+    {
+      "name": "sdw-config check on this repository",
+      "status": "passed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; unset NODE_TEST_CONTEXT; node skills/sdw-config/scripts/sdw_config.cjs check",
+      "result": "exit 0; all checks PASS, Active LLM profile: opencode (custom profiles.opencode key intact)"
+    },
+    {
+      "name": "memo bootstrap targeted recall (sdw-memory)",
+      "status": "skipped",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; command -v memo",
+      "result": "skipped: memo is not on PATH under the repo-pinned Node 22 ('command not found'); no local memory file written."
+    }
+  ],
+  "summary": "Applied the supplied DEFAULT_SCHEMA seed patch verbatim to skills/sdw-config/scripts/sdw_config.cjs (description lists opencode-cheaper/opencode-max, properties.opencode renamed to opencode-cheaper, whole opencode-max default plus per-role closed-enum effort schemas added, additionalProperties custom keys untouched) so init/sync seed both builtins and no opencode builtin remains in any of the three schema copies, and updated the sdw-config docs (SKILL.md profile list, config_spec.md schema snippet/properties row/default baseline, llm_config_migration.md cheap/max recipes plus the opencode-power custom-key example and the no-opencode-builtin loud-failure rule). Invariants considered: BUILTIN_PROFILES vs all three schema-copy defaults agree cell-for-cell (differential diff count 0 across 12 checked pairs), published schemas stay byte-identical (cmp exit 0), closed effort enum (low/medium/high/xhigh/max/default) unchanged in llm_config.cjs VALID_EFFORTS and every schema role copy with opencode-max efforts members of harness.effortVariants for deepseek-v4.1-flash/hy4-flash/muse-ember-1.1, consumer-defined profiles.opencode remains user data while bare activeProfile opencode fails check naming the profile, and this repo's activeProfile/custom profiles.opencode untouched with repo check PASS. Sibling writers checked by grep: cmdInit (writes DEFAULT_SCHEMA as the workspace schema), cmdSync/collectDefaults (adds only absent defaults), validateConfigSchema, collectConfiguredModels/cmdCheck, and harness_adapters effort clamping; .sdw/config.json is written only by task-3-impl (AC8 availableModels sync pending, which is why the AC6 availableModels test is still red while the live-catalog test and the synced-catalog probe pass) and FEATURES.md/GLOSSARY.md/README.md/docs are task-3/task-4 files outside this write set."
+}

@@ -1,0 +1,26 @@
+{
+  "runId": "run-1797960291252-00200-add-named-llm-configurat",
+  "iteration": 1,
+  "modifiedFiles": [
+    "skills/sdw-config/scripts/sdw_config.cjs",
+    ".sdw/config.schema.json",
+    "skills/sdw-config/references/config.schema.json",
+    "tests/sdw_llm_profiles.test.cjs"
+  ],
+  "findingsFixed": [
+    "CR-001",
+    "CR-002",
+    "CR-003",
+    "CR-004",
+    "CR-005"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "node --check skills/sdw-config/scripts/sdw_config.cjs",
+      "node -e \"JSON.parse(require('fs').readFileSync('.sdw/config.schema.json','utf8')); JSON.parse(require('fs').readFileSync('skills/sdw-config/references/config.schema.json','utf8'));\"",
+      "node --test tests/sdw_llm_profiles.test.cjs tests/sdw_llm_config.test.cjs"
+    ]
+  },
+  "summary": "Fixed CR-001 (cmdParse merges buildEffectiveLlmConfig(rawConfig) when profiles is present; cmdCheck header updated to 'llmConfig override > activeProfile > legacy > current'), CR-002 (validateConfigSchema rejects activeProfile absent from an explicit profiles object including '{}' with 'default', and all 3 schema copies constrain built-in default/opencode/antigravity profiles with 9 role properties and additionalProperties: false), CR-003 (removed JSON-array branch from parseModelCatalog and switched AC11 fixture to models.txt), CR-004 (replaced duplicated resolveActiveProfileName fallback ternaries in collectConfiguredModels and cmdCheck with llmConfigHelper.resolveActiveProfileName; left BUILTIN_PROFILES export intact as untouched low-risk out-of-delta file), and CR-005 (added regression assertions for AC11 explicit llmConfig override and legacy keys, parse --json merged llmConfig, and empty profiles with default activeProfile). Re-audited neighboring consumers loadConfig(), cmdCheck(), cmdParse(), validateConfigSchema(), collectConfiguredModels(), and all 3 schema copies; shapes considered: explicit empty profiles {}, omitted profiles with default vs non-default activeProfile, built-in vs custom profile schema validation, catalog membership across active profile/overrides/legacy keys, and stale precedence labels."
+}

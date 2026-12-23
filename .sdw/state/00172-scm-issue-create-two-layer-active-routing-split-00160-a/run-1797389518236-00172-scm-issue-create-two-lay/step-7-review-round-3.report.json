@@ -1,0 +1,35 @@
+{
+  "passed": false,
+  "blockingCount": 2,
+  "findings": [
+    {
+      "id": "CR-R3-001",
+      "defectClass": "criterion-subject-normalization",
+      "file": "skills/sdw-router/scripts/sdw_router.cjs",
+      "line": 389,
+      "evidence": "ensureEarsSubject() prefixes any non-\"the\" subject with \"The\", so pronoun or adverb leads produce garbled EARS criteria. Verified with remoteIssueInputFromPrompt(): \"create a spec for user notifications. It must show a bell icon.\" yields AC \"The it shall show a bell icon.\"; \"... The login shall reject empty passwords. Also users need to log out.\" yields AC \"The also users shall log out.\". These criteria pass authoring validation and are published verbatim to the remote issue Part 2, so the requirement text is wrong.",
+      "suggestedFix": "- return `The ${lowercaseFirst(subject)} shall ${after}`;\n+ if (/^(?:it|this|that|they|he|she|also|then|and)\\b/i.test(subject)) return `The system shall ${after}`;\n+ return `The ${lowercaseFirst(subject)} shall ${after}`;",
+      "otherLocations": [
+        "skills/sdw-router/scripts/sdw_router.cjs:441-445 (toEarsCriterion modal branch calls ensureEarsSubject)",
+        "skills/sdw-router/scripts/sdw_router.cjs:602-606 (condition branch response rewrite)",
+        "tests/sdw_router_issue_default.test.cjs (CR-003 test covers only \"The export must ...\" subjects; no pronoun-led case)"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-R3-002",
+      "defectClass": "authoring-directive-leak-into-criteria",
+      "file": "skills/sdw-router/scripts/sdw_router.cjs",
+      "line": 472,
+      "evidence": "The CR-004 fix removes only clauses that are authoring-directive-only (isAuthoringDirectiveOnly). A directive prefix attached to a real requirement stays in the clause. Verified: \"create an issue: the app should cache results; it shall expire after 5 minutes\" yields criteria \"The create an issue: the app shall cache results.\" and \"The it shall expire after 5 minutes.\" The authoring verb is published as part of the requirement text, the same self-referential defect class CR-004 targeted.",
+      "suggestedFix": "- const substantiveClauses = criteriaClauses.filter((clause) => !isAuthoringDirectiveOnly(clause.text));\n+ const substantiveClauses = criteriaClauses\n+   .map((clause) => ({ ...clause, text: clause.text.replace(AUTHORING_PREFIX_RE, '').trim() }))\n+   .filter((clause) => clause.text && !isAuthoringDirectiveOnly(clause.text));",
+      "otherLocations": [
+        "skills/sdw-router/scripts/sdw_router.cjs:454-459 (isAuthoringDirectiveOnly)",
+        "skills/sdw-router/scripts/sdw_router.cjs:411-420 (toEarsCriterion receives the uncleaned clause text)",
+        "skills/sdw-router/scripts/sdw_router.cjs:635-640 (steps reuse the same uncleaned clause text)"
+      ],
+      "severity": "warning"
+    }
+  ],
+  "summary": "Round 3 re-check: CR-004 fix verified in the current diff. Title-only authoring prompts yield no criteria or steps, refuse in createRemoteIssue before any provider call, and leave git and the registry unchanged. The 5 targeted test files pass (81/81) on Node v22.23.5 with NODE_TEST_CONTEXT unset. Two warnings remain in the same criterion-normalization area: pronoun-led sentences produce \"The it shall ...\" criteria, and directive prefixes leak into requirement text. Both publish wrong requirement text to the remote issue. CR-005 (ADO quoting, outside scope) and CR-006 (files placeholder) remain info and are non-blocking."
+}

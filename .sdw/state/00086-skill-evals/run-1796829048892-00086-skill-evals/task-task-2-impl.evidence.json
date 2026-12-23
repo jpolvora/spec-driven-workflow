@@ -1,0 +1,31 @@
+{
+  "taskId": "task-2-impl",
+  "status": "success",
+  "acIds": ["AC8", "AC9", "AC10", "AC11", "AC12", "AC13"],
+  "filesChanged": [
+    "scripts/verify_skills.cjs",
+    "skills/sdw-doctor/references/evals.md",
+    "skills/sdw-doctor/SKILL.md"
+  ],
+  "tests": [
+    {
+      "name": "verifier syntax check",
+      "command": "node --check scripts/verify_skills.cjs",
+      "status": "passed",
+      "detail": "exit 0"
+    },
+    {
+      "name": "focused eval contract suite",
+      "command": "node --test tests/sdw_evals.test.cjs",
+      "status": "passed",
+      "detail": "35/35 tests pass"
+    },
+    {
+      "name": "full test suite",
+      "command": "npm test",
+      "status": "passed",
+      "detail": "656/656 tests pass"
+    }
+  ],
+  "summary": "verify_skills.cjs verify now runs validateEvals and fails packaging on eval violations, reporting the validated count; added skills/sdw-doctor/references/evals.md documenting eval location, contract, and hand-authoring rules and linked it from sdw-doctor/SKILL.md. AC8, AC10, AC11 and AC13 were already satisfied by scripts/validate_evals.cjs and the authored eval files and remain verified by the focused test file."
+}

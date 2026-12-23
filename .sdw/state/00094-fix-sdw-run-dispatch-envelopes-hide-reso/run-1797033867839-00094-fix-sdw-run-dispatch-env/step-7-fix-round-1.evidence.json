@@ -1,0 +1,119 @@
+{
+  "runId": "run-1797033867839-00094-fix-sdw-run-dispatch-env",
+  "spec": "00094-fix-sdw-run-dispatch-envelopes-hide-reso",
+  "step": "7",
+  "role": "review_fixer",
+  "round": 1,
+  "status": "completed",
+  "filesChanged": [
+    "skills/sdw-run/scripts/harness_adapters.cjs",
+    "skills/sdw-run/scripts/review_evaluator.cjs",
+    "skills/sdw-run/scripts/score_evaluator.cjs",
+    "skills/sdw-run/scripts/sdw_run.cjs",
+    "skills/sdw-run/references/orchestrator_protocol.md",
+    "GLOSSARY.md",
+    "tests/sdw_run_dispatch_envelope_visibility.test.cjs",
+    "tests/sdw_run_dispatch_sandbox_root.test.cjs"
+  ],
+  "findings": [
+    {
+      "id": "CR-001",
+      "severity": "warning",
+      "title": "out-of-scope-resolution-change",
+      "outcome": "fixed",
+      "files": ["skills/sdw-run/scripts/harness_adapters.cjs", "tests/sdw_run_dispatch_envelope_visibility.test.cjs"],
+      "summary": "Removed the legacy-to-current rewrite in resolveDispatchModel so resolution is unchanged (merged scaffold defaultModel 'flash' again resolves through the legacy knob). The AC3 current-sentinel test now drives the sentinel through an explicit llmConfig.implement='current' setting instead of the merged default."
+    },
+    {
+      "id": "CR-002",
+      "severity": "warning",
+      "title": "duplicated-sandbox-root-helper",
+      "outcome": "fixed",
+      "files": ["skills/sdw-run/scripts/harness_adapters.cjs", "skills/sdw-run/scripts/review_evaluator.cjs", "skills/sdw-run/scripts/score_evaluator.cjs", "skills/sdw-run/scripts/sdw_run.cjs"],
+      "summary": "One followUpRootFlag now lives in harness_adapters.cjs (using sandbox.readMarker and path.resolve normalization); review_evaluator.cjs and score_evaluator.cjs import it and their local copies are deleted, and sdw_run.cjs delegates to it. sandbox.cjs was outside this round's permitted fence, so the shared helper was placed in a permitted acyclic module instead of sandbox.cjs."
+    },
+    {
+      "id": "CR-003",
+      "severity": "warning",
+      "title": "documentation-drift",
+      "outcome": "fixed",
+      "files": ["skills/sdw-run/references/orchestrator_protocol.md", "GLOSSARY.md"],
+      "summary": "The sandbox Paths bullet now states every follow-up command (task finish, resume, score submit, review submit, review fix-finish) carries --root. The Envelope field list in the protocol and the GLOSSARY envelope entry now include the harness adapter with resolved model and effort."
+    },
+    {
+      "id": "CR-004",
+      "severity": "warning",
+      "title": "acceptance-test-coverage-gap",
+      "outcome": "fixed",
+      "files": ["tests/sdw_run_dispatch_envelope_visibility.test.cjs", "tests/sdw_run_dispatch_sandbox_root.test.cjs"],
+      "summary": "AC1 now pins anchored header lines /^\\s*Model:\\s+impl-model-94x\\s*$/ and /^\\s*Effort:\\s+high\\s*$/ instead of any line mentioning the values. AC7 asserts no Effort header prints when effort is null (both null-payload cases) and asserts the Effort header line when the payload effort is 'high'."
+    },
+    {
+      "id": "CR-005",
+      "severity": "info",
+      "title": "persisted-dispatch-fields-unused-on-resume",
+      "outcome": "fixed",
+      "files": ["skills/sdw-run/scripts/sdw_run.cjs"],
+      "summary": "Resume redispatch now resolves resumeModel/resumeEffort preferring the persisted activeRecord.model/effort, then the DAG task entry, then spec frontmatter, so the re-emitted envelope matches the persisted audit record."
+    },
+    {
+      "id": "CR-006",
+      "severity": "info",
+      "title": "role-inference-scope-creep",
+      "outcome": "fixed",
+      "files": ["skills/sdw-run/scripts/sdw_run.cjs"],
+      "summary": "Dispatch and resume role inference no longer label every non-test task as implementation. The exact suggested revert was tried first and failed AC1/resume (21 pass, 2 fail): the planner's non-segregated implementation tasks are bare task-<n> ids with no explicit role field (dag_planner.cjs:256,359-387), contrary to the finding premise. Inference is therefore narrowed to -impl suffixes, bare planner task-<n> ids, and -test suffixes; any other id (e.g. task-3-verify) stays undefined, matching the unchanged task-finish inference."
+    }
+  ],
+  "tests": [
+    {
+      "name": "syntax checks for all edited scripts and tests",
+      "status": "passed",
+      "command": "node --check skills/sdw-run/scripts/harness_adapters.cjs && node --check skills/sdw-run/scripts/sdw_run.cjs && node --check skills/sdw-run/scripts/score_evaluator.cjs && node --check skills/sdw-run/scripts/review_evaluator.cjs && node --check tests/sdw_run_dispatch_envelope_visibility.test.cjs && node --check tests/sdw_run_dispatch_sandbox_root.test.cjs",
+      "result": "exit 0 (SYNTAX_OK)"
+    },
+    {
+      "name": "spec 00094 visibility and sandbox-root dispatch suites",
+      "status": "passed",
+      "command": "node --test tests/sdw_run_dispatch_envelope_visibility.test.cjs tests/sdw_run_dispatch_sandbox_root.test.cjs",
+      "result": "23 tests passed, 0 failed"
+    },
+    {
+      "name": "adjacent harness, llm-config, and judge suites",
+      "status": "passed",
+      "command": "node --test tests/sdw_harness_adapters.test.cjs tests/sdw_llm_config_production_wiring.test.cjs tests/sdw_llm_config_workflows.test.cjs tests/sdw_fresh_context_judge.test.cjs",
+      "result": "57 tests passed, 0 failed"
+    },
+    {
+      "name": "code-review, sandbox, and scoring suites",
+      "status": "passed",
+      "command": "node --test tests/sdw_fresh_context_code_review.test.cjs tests/sdw_sandbox.test.cjs tests/sdw_run_scoring.test.cjs",
+      "result": "42 tests passed, 0 failed"
+    },
+    {
+      "name": "full test suite",
+      "status": "passed",
+      "command": "npm test",
+      "result": "836 tests: 835 passed, 1 skipped, 0 failed"
+    }
+  ],
+  "verification": {
+    "passed": true,
+    "status": "passed",
+    "exitCode": 0,
+    "commands": [
+      {
+        "command": "node --test tests/sdw_run_dispatch_envelope_visibility.test.cjs tests/sdw_run_dispatch_sandbox_root.test.cjs",
+        "exitCode": 0,
+        "result": "23 tests passed, 0 failed"
+      },
+      {
+        "command": "npm test",
+        "exitCode": 0,
+        "result": "836 tests: 835 passed, 1 skipped, 0 failed"
+      }
+    ]
+  },
+  "blockers": [],
+  "notes": "All edits stayed inside the permitted fence (8 of 9 listed files; .sdw/config.json untouched). CR-002 deviation: sandbox.cjs is outside the fence, so the single helper lives in harness_adapters.cjs. CR-006 deviation: exact suggested revert broke AC1/resume because planner non-segregated tasks carry bare task-<n> ids without an explicit role; inference was narrowed rather than copied verbatim. No git commit/push/branch/checkout/tag was run; the orchestrator submits fix-finish."
+}

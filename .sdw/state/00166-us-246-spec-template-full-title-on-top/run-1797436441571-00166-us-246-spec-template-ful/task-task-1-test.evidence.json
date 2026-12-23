@@ -1,0 +1,31 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3", "AC4", "AC5", "AC6", "AC7", "AC8"],
+  "filesChanged": [
+    "tests/sdw_00166_validator.test.cjs",
+    "tests/sdw_00166_scaffold.test.cjs",
+    "tests/sdw_00166_run.test.cjs"
+  ],
+  "tests": [
+    {
+      "name": "focused 00166 tests (combined TDD red run)",
+      "status": "failed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_00166_validator.test.cjs tests/sdw_00166_scaffold.test.cjs tests/sdw_00166_run.test.cjs",
+      "result": "non-zero exit; Node v22.23.5; 17 tests: 1 pass, 16 fail. All 16 failures are the new AC1-AC8 assertions failing for the intended reasons: validator still emits single-layer findings instead of title-missing/plan-missing/title-mismatch/area-legacy-heading, a pre-change Part 1/Part 2 spec still passes, the scaffold H1 still reads '# Specification — <title>' with retired Part headings, and sdw-run dry-run still plans on old specs instead of failing closed. The 1 pass is the read-only validation guard (no mutation), which is expected to pass."
+    },
+    {
+      "name": "scaffold + run focused checks (intended-red verification)",
+      "status": "failed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_00166_scaffold.test.cjs tests/sdw_00166_run.test.cjs",
+      "result": "non-zero exit; 7 tests all fail for the intended reasons: scaffold H1 carries the '# Specification — ' prefix and retired headings (AC1/AC2/AC3), the 300-char title H1 assertion fails (AC7), and old-spec dry-run returns 0 while canonical dry-run returns 1 (AC8). No fixture/require/setup errors were observed."
+    },
+    {
+      "name": "scaffold AC7 long-title red check",
+      "status": "failed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_00166_scaffold.test.cjs",
+      "result": "non-zero exit; AC7 test fails because the H1 is '# Specification — <240-char title> END_166_UNIQUE' instead of '# <full title>'. Frontmatter preserves the full title byte-for-byte and no ellipsis truncation is present, so the red reason is the non-canonical H1 prefix, not a fixture defect."
+    }
+  ],
+  "summary": "Added three new focused test files pinning AC1-AC8 red-first without modifying production code, existing tests, docs, or the specification. tests/sdw_00166_validator.test.cjs pins the canonical-format validator findings (title-missing, plan-missing, area-legacy-heading, title-mismatch), tests/sdw_00166_scaffold.test.cjs pins the title-led scaffold with one Implementation Plan area and untruncated long titles, and tests/sdw_00166_run.test.cjs pins sdw-run dry-run failing closed with the rewrite instruction. All AC assertions are red for the intended reasons; no collateral failures or files changed outside the three new test files."
+}

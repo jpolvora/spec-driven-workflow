@@ -1,0 +1,27 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3", "AC4", "AC5", "AC6", "AC7"],
+  "filesChanged": ["tests/sdw_evals.test.cjs"],
+  "tests": [
+    {
+      "name": "node --check tests/sdw_evals.test.cjs",
+      "command": "node --check tests/sdw_evals.test.cjs",
+      "status": "passed",
+      "detail": "exit 0; syntax valid on Node v22.23.5"
+    },
+    {
+      "name": "node --test --test-reporter=spec tests/sdw_evals.test.cjs",
+      "command": "node --test --test-reporter=spec tests/sdw_evals.test.cjs",
+      "status": "failed",
+      "detail": "exit 1; 19 tests, 0 pass, 19 fail; expected red: live tests fail because skills/*/evals/evals.json files do not exist, validator tests fail because scripts/validate_evals.cjs does not exist"
+    },
+    {
+      "name": "npm test (full suite before reporting)",
+      "command": "npm test",
+      "status": "failed",
+      "detail": "exit 1; 640 tests, 621 pass, 19 fail; all 19 failures are the new tests/sdw_evals.test.cjs cases, no pre-existing test regressed"
+    }
+  ],
+  "summary": "Authored tests/sdw_evals.test.cjs with 19 node:test cases asserting AC1-AC7 (live-tree contract checks for evals.json presence, skill_name/evals shape, exact case keys, >=2 cases, >=3 non-empty assertions, ids 1..n, CLI count line) plus a compliant-fixture control and 11 negative fixtures (missing file, bad JSON, skill_name mismatch, empty evals, unknown key, <2 cases, <3 assertions, empty assertion, duplicate/non-integer/zero id). All tests are red by design pending implementation; no production code was modified."
+}

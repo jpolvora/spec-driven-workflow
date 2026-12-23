@@ -1,0 +1,57 @@
+{
+  "spec": "00202",
+  "runId": "run-1797970630352-00202-us-327-fix-sdw-run-dag-p",
+  "round": 7,
+  "fixRound": 8,
+  "node": "v22.23.5",
+  "committed": false,
+  "filesChanged": [
+    "skills/sdw-run/scripts/spec_grilling.cjs",
+    "tests/sdw_dag_review_fix_round8.test.cjs"
+  ],
+  "filesNotChanged": [
+    "skills/sdw-run/scripts/dag_planner.cjs (all implicated ingresses call the shared isProseOnlyMentionClause/isProhibitedByClause gates in spec_grilling.cjs, so no planner change was needed)"
+  ],
+  "findings": [
+    {
+      "id": "CR-706",
+      "file": "skills/sdw-run/scripts/spec_grilling.cjs",
+      "lines": "mentionMatchIsNounHomograph:474, mentionVerbGovernsBeforeToken:502, editGovernedReferenceDestination gate:616-621, mention-verb block:632, edit-tail segment:652-656",
+      "fix": "A mention word now governs prose-only classification only as a verb: reject noun homographs (determiner/adjective immediately before note/reference/list; demonstrative+3sg verb exception), require the masked tail to the token to be only that/adverbs/article plus shared-list separators (prepositional tails to/in/about reject), suppress the bare reference-to noun phrase when an affirmative edit verb (or include) directly governs it as a reference destination, and stop a homograph mention noun after an edit verb from cancelling affirmativeEditBefore."
+    },
+    {
+      "id": "CR-707",
+      "file": "skills/sdw-run/scripts/spec_grilling.cjs",
+      "lines": "mentionVerbGovernsBeforeToken that-complement tail:502-514, passive after-token predicate:668",
+      "fix": "Allow 'that' (with adverbs/article) in the strict mention tail so 'notes that `X` appears' is prose-only, and broaden the passive after-token predicate to any aux/modal + be/been/being + mentioned|referenced|noted|cited|listed|quoted with no extra qualifier required, still gated by !affirmativeEditBefore so 'is updated'/'shall be updated' tokens stay declared."
+    },
+    {
+      "id": "CR-708",
+      "file": "skills/sdw-run/scripts/spec_grilling.cjs",
+      "lines": "SHARED_LIST_TAIL_RE:268, remainderIsSharedList preamble:270-276, exclusionGovernorPattern:283-288, AVOID_CHANGES_TO_RE:206, NEGATED_OBJECT_PREFIX_RE:200, EXCLUSION_GERUND_PREFIX_RE:204, sharedListProhibited refrain/making pattern:310",
+      "fix": "Shared-list separators now tolerate filler/quantifier tokens (also|then|both|any|all|either) after or before conjunctions and 'as well as'; the remainder preamble consumes quantifiers and make/making + any|all|both + changes-to lead-ins; exclusionGovernorPattern and the avoid/refrain-changes patterns consume an optional quantifier and optional making before the change noun. Negation guards are unchanged (negated exclusions still keep the list, fresh verbs after the list still end the governor)."
+    }
+  ],
+  "testsRun": [
+    {
+      "command": "node --check skills/sdw-run/scripts/spec_grilling.cjs && node --check tests/sdw_dag_review_fix_round8.test.cjs",
+      "result": "pass"
+    },
+    {
+      "command": "node --test tests/sdw_dag_review_fix_round8.test.cjs",
+      "result": "3 tests, 3 pass, 0 fail (CR-706, CR-707, CR-708); reproduced 0/3 pass before the fix"
+    },
+    {
+      "command": "node --test tests/sdw_dag_review_fix_round1.test.cjs tests/sdw_dag_review_fix_round2.test.cjs tests/sdw_dag_review_fix_round3.test.cjs tests/sdw_dag_review_fix_round4.test.cjs tests/sdw_dag_review_fix_round5.test.cjs tests/sdw_dag_review_fix_round6.test.cjs tests/sdw_dag_review_fix_round7.test.cjs tests/sdw_dag_review_fix_round8.test.cjs",
+      "result": "42 tests, 42 pass, 0 fail (CR-001..CR-705 unchanged plus CR-706..CR-708)"
+    },
+    {
+      "command": "node --test tests/sdw_dag_target_files.test.cjs tests/sdw_dag_spec_named_target_files.test.cjs tests/sdw_dag_ordered_steps.test.cjs tests/sdw_dag_exact_files_coverage.test.cjs tests/sdw_dag_workflows.test.cjs tests/sdw_dag_micro.test.cjs (plus all round1-8 suites)",
+      "result": "123 tests, 123 pass, 0 fail"
+    },
+    {
+      "command": "npm test (Node v22.23.5)",
+      "result": "2579 tests, 2578 pass, 1 skipped, 0 fail"
+    }
+  ]
+}

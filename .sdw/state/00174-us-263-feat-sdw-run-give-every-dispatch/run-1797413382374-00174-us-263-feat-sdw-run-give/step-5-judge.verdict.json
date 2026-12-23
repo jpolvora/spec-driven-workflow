@@ -1,0 +1,41 @@
+{
+  "score": 10,
+  "verdicts": [
+    {
+      "id": "AC1",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/references/role_briefs.md is the only role brief catalog in the repo (glob **/role_briefs* returns one file) and keys all ten roles: planner (:5), test_author (:13), implementation (:21), conformance_judge (:29), code_reviewer (:37), review_fixer (:45), ship (:53), retro (:61), refiner (:69), split_judge (:77). Each brief body is 5 non-empty lines (cap is 10) and covers mission, expertise, decisions, non-goals and done criteria. prompt_templates.cjs:15 resolves the single path and :71-93 parses it by heading; orchestrator_protocol.md:191 names it the single catalog."
+    },
+    {
+      "id": "AC2",
+      "verdict": "verified",
+      "evidence": "Every prompt-file builder in the working tree now prepends the block exactly once: task/refine prompts at implementation_runner.cjs:343-354 (call sites sdw_run.cjs:2304 and :4028 pass config plus model/effort); primary judge at score_evaluator.cjs:524-537 (sdw_run.cjs:2714); supplementary/split judge at score_evaluator.cjs:644-657 (buildSplitSubsetArtifacts:742); reviewer at review_evaluator.cjs:304-316 (sdw_run.cjs:3276 and :5800); fixer at review_evaluator.cjs:576-587 (sdw_run.cjs:5458). Sandbox promote prompts call the same judge/reviewer builders with config now passed (sandbox.cjs:855-868, :1009-1026). Independently rendered each builder: first line is '## Role Brief: <role_id>', exactly one '## Role Brief' and one '## Dispatch Identity', and the brief precedes '## Worker Environment Determinism' and '## Scope Fence' where present. No template or other file carries a second brief. ship, retro and planner have no prompt-file emitter in sdw-run (ship runs as the sdw-ship-pr script, retro as a skill, Step 3 planning is deterministic dag_planner.cjs); AC2 is conditional on a prompt being rendered, so their briefs stay catalog-only and AC1 still covers them."
+    },
+    {
+      "id": "AC3",
+      "verdict": "verified",
+      "evidence": "resolveDispatchIdentity (prompt_templates.cjs:194-298) resolves model/effort through sdw-config resolveLlmConfig per role map (:158-169), provider from explicit source or model prefix (:253-264), and harness from the configured adapter through harness_adapters canonical resolution (:266-288). renderDispatchIdentity (:112-132) renders Provider/Model/Effective effort/Harness and appends '- Effort deviation: requested <x>, effective <y>' when the two differ (:127-130). Real call sites feed actual resolution: sdw_run.cjs:2714-2722 passes judgeConfig plus config/llmConfig; :3259-3294 builds the reviewer envelope first and passes envelope.model/effort into the prompt; :5458-5477 passes the fixer envelope values; :4028-4045 passes task/config model and effort. Independent render with this repo's .sdw/config.json: implementation identity opencode-go/deepseek-v4.1-flash/default (matches harness_adapters.formatDispatch for role implementation), judge subq-savant-1.4-free/low, split_judge judge model/low, reviewer hy4-flash/default, fixer deepseek-v4.1-flash/max. Deviation rendered by a real builder when effectiveEffort differs (tests/sdw_run_prompt_templates.test.cjs:880-893). Residual: no production caller currently supplies a requested/effective pair that differs (the dispatch envelope exposes one effort), so the deviation branch is reachable through the builder API but not yet produced by the orchestrator itself."
+    },
+    {
+      "id": "AC4",
+      "verdict": "verified",
+      "evidence": "Executed renderDispatchIdentity with each dimension missing in turn: it prints the named markers '- Provider: unresolved', '- Model: unresolved', '- Effective effort: unresolved', '- Harness: unresolved' (prompt_templates.cjs:120-126) without throwing. renderRoleBriefBlock emits '- unresolved role brief: role \"<id>\" is not present...' for an unknown role and the no-role marker when absent (:143-146). loadRoleBriefs swallows a missing/unreadable catalog and returns an empty map (:95-103); resolveDispatchIdentity catches a failing sdw-config require (:224-226) and a failing harness resolution (:284-287); prependRoleBrief always returns the block plus the original body (:151-155). Independently rendered a judge prompt with no config: all four identity values unresolved and the full judge body still emitted; an unknown task role still emitted the complete task prompt after the marker (sdw_run.cjs continues the dispatch)."
+    },
+    {
+      "id": "AC5",
+      "verdict": "verified",
+      "evidence": "Scanned all ten parsed brief bodies for vendor, model, harness and tool/command tokens (openai, anthropic, google, aws, azure, gpt, claude, gemini, llama, deepseek, qwen, subq, savant, opencode, cursor, copilot, codex, antigravity, dsh, bash, npm, git, memo, gh, az, context window, multimodal, tool call, function calling): zero hits. The briefs state generic expertise only; identity values exist exclusively in the separately rendered Dispatch Identity block (prompt_templates.cjs:112-132), never in role_briefs.md."
+    },
+    {
+      "id": "AC6",
+      "verdict": "verified",
+      "evidence": "Scanned role_briefs.md for acceptance-criteria, scope-fence and evidence-contract restatement ('acceptance criteria', 'scope fence', 'evidence contract/schema', 'report contract', filesChanged, acEvidence, coveredAcs, targetFiles, 'status: success', 'the system shall', 'shall', AC ids): zero hits. Each brief limits itself to mission, expertise, decisions, non-goals and done criteria, so it neither restates nor overrides the AC list, the scope fence or the evidence contract."
+    }
+  ],
+  "qualitativeFindings": {
+    "quality": "The remediation closes the end-to-end gap the previous judge found: the brief and identity are now emitted by every real prompt-file builder in sdw-run, not just exported as library functions. I verified this by rendering each builder directly on Node 22 and by checking every call site, not only by reading the new tests. Golden-hash updates are honest: stripping the prepended block reproduces the old pins byte-for-byte (implementation 5cd3cc41..., supplementary judge 06ec81b7..., reviewer 0982acd3..., fixer 24fdf1c6...), so the pins changed only because the brief was added.",
+    "simplicity": "The renderer is small, dependency-free and total on bad input; the role-to-llmConfig map and the per-builder wiring add no new abstraction layer. Full npm test passed on Node 22 (exit 0, one skipped), and sdw-rules doctor reports 15 skills with 0 violations.",
+    "harnessAgnosticism": "Catalog bodies stay harness-neutral; provider, model, effort and harness enter only as rendered data, and harness resolution goes through the existing adapter registry rather than hardcoded names."
+  },
+  "notes": "6/6 criteria verified -> score round(6/6*10)=10. Evaluated the working tree on top of HEAD ba3c7b6 (uncommitted remediation), not the truncated prompt diff. Residual observations that do not fail an AC: (1) the turbo synthetic task task-turbo declares no role (sdw_run.cjs:2075-2089), so its prompt renders the unresolved role marker, which is AC4's sanctioned failure path rather than a missing placement; (2) the split-judge subset CLI (score_evaluator.cjs subset) passes no config, so its identity is unresolved while the programmatic builder with config resolves it; (3) no production caller supplies a distinct requested/effective effort pair, so the deviation branch is exercised through builder options; (4) prompts already written under .sdw/state/** (including this judge prompt) predate the wiring and stay without briefs per the specification's legacy-data invariant; (5) in sandbox prompts the brief now precedes the sandbox fence, which is a consequence of the AC2 top placement. The previous 7/10 verdict is superseded by this working-tree evaluation."
+}

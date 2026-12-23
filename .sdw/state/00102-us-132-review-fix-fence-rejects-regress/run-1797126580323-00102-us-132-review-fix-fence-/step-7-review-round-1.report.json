@@ -1,0 +1,6 @@
+{
+  "passed": true,
+  "blockingCount": 0,
+  "findings": [],
+  "summary": "Clean review. AC1 is delivered: skills/sdw-run/scripts/review_evaluator.cjs:611-625 validateFixScope exempts files matching the resolved test patterns (configured implementation.testPatterns, DEFAULT_TEST_PATTERNS, plus test/**) while still rejecting non-test files outside the envelope; review_evaluator.cjs:536-538 states the permission in the fixer brief; sdw_run.cjs:4609 passes configured testPatterns into buildFixerPrompt and sdw_run.cjs:4688-4691 passes them into the fix-finish gate. The new import from evidence_validator.cjs is acyclic and stdlib-only. Verified empirically: validateFixScope(['tests/existing.test.cjs'], []) -> allowed true, validateFixScope(['package.json'], ['README.md']) -> allowed false with violations ['package.json']; the moved loadProjectConfig in cmdReviewFixFinish leaves a single declaration and config is still used by the security gate. Gates: node --test tests/sdw_review_fix_fence_regression_tests.test.cjs 5/5 pass, tests/sdw_fresh_context_code_review.test.cjs 14/14 pass (its 00076 AC12 rejection case uses package.json and is unaffected), full npm test 966 pass / 1 skipped / 0 fail under Node 22.23.5, and validate_spec.cjs --mode=authoring on spec 00102 PASS. Delivery remains surgical: 5 touched files, spec/index status updates only."
+}

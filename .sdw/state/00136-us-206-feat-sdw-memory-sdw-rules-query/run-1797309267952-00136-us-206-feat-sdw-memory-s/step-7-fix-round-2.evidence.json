@@ -1,0 +1,22 @@
+{
+  "modifiedFiles": [
+    "skills/sdw-memory/scripts/sdw_memory.cjs",
+    "skills/sdw-memory/references/memory_protocol.md",
+    "tests/sdw_memory_history_workflows.test.cjs"
+  ],
+  "findingsFixed": [
+    "CR-002",
+    "CR-005"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "export PATH=$HOME/.nvm/versions/node/v22.23.5/bin:$PATH; unset NODE_TEST_CONTEXT; node --version",
+      "export PATH=$HOME/.nvm/versions/node/v22.23.5/bin:$PATH; unset NODE_TEST_CONTEXT; node -e '<direct redactHistorySecrets probes for quoted/JSON/escaped-quote//authority/bracketed/URL-@ shapes>'",
+      "export PATH=$HOME/.nvm/versions/node/v22.23.5/bin:$PATH; unset NODE_TEST_CONTEXT; node --test tests/sdw_memory_history_workflows.test.cjs tests/sdw_memory.test.cjs tests/sdw_memory_constitution_query.test.cjs tests/sdw_memory_degradation_and_judge_fencing.test.cjs  # 55 tests, 55 pass, 0 fail",
+      "export PATH=$HOME/.nvm/versions/node/v22.23.5/bin:$PATH; unset NODE_TEST_CONTEXT; npm test  # 1608 tests, 1607 pass, 0 fail, 1 skipped",
+      "export PATH=$HOME/.nvm/versions/node/v22.23.5/bin:$PATH; unset NODE_TEST_CONTEXT; timeout 30 memo bootstrap  # memo present on PATH, exit 0 (run post-fix; no memo skip)"
+    ]
+  },
+  "summary": "CR-002: redactHistorySecrets now quote-preserving (double/single/backslash-escaped surrounding quotes) with a (?!\\?['\"]?\\[redacted\\]) guard so the unquoted pass never re-processes [redacted] (no '[redacted]]\"' remnants, JSON stays parseable), bracketed keys ([password]:, [api_key]=) covered, and //authority URL userinfo (scheme-less and https://, greedy to the last @ before / or whitespace so a raw @ inside the password redacts fully) covered; CR-005: queryMemory traps/files sources now key off c.<backend>.skipped (0 hints when consulted-but-capped, matching sdw-fixer) and memory_protocol.md merge order/example plus the sdw_memory.cjs backend comment now list constitution/history and the round-robin merge; re-audited neighbors: parseHistoryRecord/historySnippet (sole redactHistorySecrets consumer feeding history hints and sdw-run Project context), consultMemory/queryMemory sources consumers, and sdw-fixer sourcesConsulted at sdw_fixer.cjs:358-362 (already skipped-keyed, unchanged; CR-004 left untouched per dispatch scope); shapes considered: double/single-quoted, JSON double-quoted keys, JSON string values with backslash-escaped surrounding quotes (password: \\\"..\\\" and token=\\\"..\\\"), spaced separators, bracketed quoted/unquoted keys, compound keys (MY_API_KEY, client_secret, config.password, x-api-key, aws_secret_access_key), https:// and //authority userinfo, URL password containing raw @, already-[redacted] inputs and redaction idempotence, Bearer/Authorization/sk-/ghp_ forms, plain URLs/comments without userinfo left intact, and bare user:pass@host without // considered but left out of scope (not the //authority form required)."
+}

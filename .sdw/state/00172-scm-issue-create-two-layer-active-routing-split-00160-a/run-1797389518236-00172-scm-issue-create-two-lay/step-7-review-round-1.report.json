@@ -1,0 +1,47 @@
+{
+  "passed": false,
+  "blockingCount": 3,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "shell-argv-multiline-body",
+      "file": "skills/sdw-spec/scripts/providers/ado.cjs",
+      "line": 133,
+      "evidence": "AzureDevOpsProvider.createWorkItem joins each body line as a separately quoted token: `--description ${body.split(/\\r?\\n/).map(quote).join(' ')}`. For a multi-line two-layer body this emits `--description \"line one\" \"line two\" \"line three\"`, so az receives extra positional arguments and rejects the create. Verified by calling createWorkItem with a 3-line body and a capturing executor. The spec (step 2) pins `az boards work-item create --type <type> --title <title> --description <body>` as one value. Every real two-layer body is multi-line, so ADO issue creation fails on the active path (AC4/AC5). The test in tests/sdw_scm_provider.test.cjs only asserts /--description/ with a fake executor and does not catch this.",
+      "otherLocations": ["skills/sdw-spec/scripts/providers/ado.cjs:749", "tests/sdw_scm_provider.test.cjs:1924"],
+      "severity": "critical",
+      "suggestedFix": "- parts.push(`--description ${String(body || '').split(/\\r?\\n/).map(quote).join(' ')}`);\n+ parts.push(`--description ${quote(String(body || ''))}`);\n(double-quoted newlines are preserved by the shell as one argv value). Add an assertion that the --description value is a single quoted token containing the body's newlines."
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "invented-normative-criteria",
+      "file": "skills/sdw-spec/scripts/spec_creator.cjs",
+      "line": 178,
+      "evidence": "When createRemoteIssue() is called with only a title (no acceptanceCriteria and no other structured field), the branch at line 178 fabricates a normative EARS criterion `- AC1: The system shall create the remote SCM issue for <title>.` and sends it to the provider. Verified: createRemoteIssue({title:'Bare title', provider:'github', scmProvider: spy}) creates the issue with that AC and returns ok. This contradicts the in-code comment (\"Core authored content (EARS criteria) is never invented\") and the structured-mode refusal contract; it is self-referential boilerplate published as a tracker requirement.",
+      "otherLocations": ["skills/sdw-spec/scripts/spec_creator.cjs:1040", "skills/sdw-spec/scripts/spec_creator.cjs:1059"],
+      "severity": "warning",
+      "suggestedFix": "- if (options.acceptanceCriteria === undefined && !hasAnyStructuredField) {\n-   remoteAcItems = [`The system shall create the remote SCM issue for ${remoteTitle}.`];\n+ if (options.acceptanceCriteria === undefined && !hasAnyStructuredField) {\n+   remoteAcItems = [];\n(a bare title then fails authoring validation with acceptance-criteria before the provider call)."
+    },
+    {
+      "id": "CR-003",
+      "defectClass": "fabricated-issue-content",
+      "file": "skills/sdw-router/scripts/sdw_router.cjs",
+      "line": 360,
+      "evidence": "remoteIssueInputFromPrompt(title) reduces the user's authoring request to its title and fills the issue with fixed boilerplate: description 'Specification requested while ... active', goal/why/scope templated, and generic normative acceptance criteria (for example 'The system shall keep git status, the current branch, and the specs registry byte-identical during remote creation.') plus implementation-internal invariants naming createRemoteIssue(). The created remote issue therefore publishes requirements the user never wrote, and the actual request content is lost. Spec step 4 requires routing and the URL report, not a generic body.",
+      "otherLocations": ["skills/sdw-router/scripts/sdw_router.cjs:477", "skills/sdw-router/scripts/sdw_router.cjs:500", "tests/sdw_router_issue_default.test.cjs:1787"],
+      "severity": "warning",
+      "suggestedFix": "Carry the full prompt text as the Part 1 description/goal and derive Part 2 criteria only from the user's request (or refuse creation with a clarification notice when no criteria can be derived), instead of fixed AC/invariant boilerplate."
+    },
+    {
+      "id": "CR-004",
+      "defectClass": "non-idempotent-remote-create-retry",
+      "file": "skills/sdw-router/scripts/sdw_router.cjs",
+      "line": 500,
+      "evidence": "applyActiveScmAuthoringDefault calls createScmIssueViaSpecCli on every authoring turn with no recorded-URL check. If the remote create succeeds but the router cannot parse the subprocess JSON (the error path in createScmIssueViaSpecCli), the route falls back to the local sdw-spec path with a notice, and the next attempt creates a second remote issue. Spec invariant (multi-attempt / failure-after-success) requires the retry to report the recorded URL instead of duplicating the item. routePrompt also performs a remote side effect while documented as a classifier.",
+      "otherLocations": ["skills/sdw-router/scripts/sdw_router.cjs:421", "skills/sdw-router/scripts/sdw_router.cjs:523", ".sdw/specs/00172-scm-issue-create-two-layer-active-routing-split-00160-a.md:107"],
+      "severity": "info",
+      "suggestedFix": "Record the created id/url before reporting (or treat a parse failure after a successful create as created, reporting the URL from stdout), and document the routePrompt side effect in routing_table.md section 4a."
+    }
+  ],
+  "summary": "Targeted tests pass on Node 22 (78/78 across sdw_router_issue_default, sdw_scm_provider, sdw_spec_dual_layer_areas, sdw_spec_dual_layer_workflows, sdw_spec_issue_roundtrip). Scaffold default compatibility holds: the sketch path is unchanged for callers that pass no structured keys, and the router requires only builtins. Blocking: CR-001 (ADO create breaks on every multi-line body, contrary to spec step 2) plus two warnings (CR-002 invented placeholder criterion, CR-003 fabricated issue content). CR-004 is informational."
+}

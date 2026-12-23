@@ -1,0 +1,23 @@
+{
+  "passed": true,
+  "blockingCount": 0,
+  "findings": [
+    {
+      "id": "CR-006",
+      "defectClass": "leading-ensure-not-stripped-in-modal-shall-rewrite",
+      "file": "skills/sdw-router/scripts/sdw_router.cjs",
+      "line": 500,
+      "evidence": "ensureEarsSubject() still uses lowercaseFirst() (not ensureFormText()) when rewriting a modal clause whose subject begins with 'ensure', so the leading imperative leaks into the subject NP: remoteIssueInputFromPrompt('create a spec for export\\n- ensure users must log in.') -> ['The ensure users shall log in.']. The #261 ensure-doubling fix covered ensureModalLessCriterion and ensure-form wrapping but not this shall-rewrite path (and the wh-ever/quantifier/existential branches at 460, 473, 486, 489, 493, 497).",
+      "otherLocations": [
+        "skills/sdw-router/scripts/sdw_router.cjs:460",
+        "skills/sdw-router/scripts/sdw_router.cjs:473",
+        "skills/sdw-router/scripts/sdw_router.cjs:486",
+        "skills/sdw-router/scripts/sdw_router.cjs:489",
+        "skills/sdw-router/scripts/sdw_router.cjs:493",
+        "skills/sdw-router/scripts/sdw_router.cjs:497"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Round 11 re-evaluation after #261: all five round-10 findings are resolved in the current diff. Probes confirm explicit-split relative fragments merge onto the head object NP ('The system shall export CSV that includes headers.'), causative 'Have users/it' imperatives are retained while true Have questions stay dropped, ensure-doubling is stripped, negated coordination normalizes per conjunct, and title leading separators are stripped. One non-blocking info finding remains: a leading 'ensure' is not stripped in the modal shall-rewrite path of ensureEarsSubject(). Full test suite passes (2121 pass, 1 skip) on Node v22.23.5 with NODE_TEST_CONTEXT unset; sdw-rules doctor passes."
+}

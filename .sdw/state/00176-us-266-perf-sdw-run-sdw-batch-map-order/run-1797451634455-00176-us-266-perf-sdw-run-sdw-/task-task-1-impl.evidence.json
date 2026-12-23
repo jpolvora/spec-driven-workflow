@@ -1,0 +1,50 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": [
+    "AC1",
+    "AC2"
+  ],
+  "filesChanged": [
+    "skills/sdw-run/scripts/dag_planner.cjs"
+  ],
+  "tests": [
+    {
+      "name": "node --check plus AC1/AC2 ordered-step suite",
+      "status": "passed",
+      "command": "node --check skills/sdw-run/scripts/dag_planner.cjs && node --test tests/sdw_dag_ordered_steps.test.cjs",
+      "result": "exit 0; 5 pass, 0 fail (same suite was 5 fail before the change)"
+    },
+    {
+      "name": "neighboring DAG target-file suites",
+      "status": "passed",
+      "command": "node --test tests/sdw_dag_spec_named_target_files.test.cjs tests/sdw_dag_target_files.test.cjs tests/sdw_dag_micro.test.cjs",
+      "result": "exit 0; 38 pass, 0 fail"
+    },
+    {
+      "name": "DAG workflow, chunking, max-units and parallel small-work suites",
+      "status": "passed",
+      "command": "node --test tests/sdw_dag_workflows.test.cjs tests/sdw_00162_dag_chunk_and_config_check.test.cjs tests/sdw_00162_dag_max_units.test.cjs tests/sdw_00161_parallel_dag_small_work.test.cjs",
+      "result": "exit 0; 38 pass, 0 fail"
+    },
+    {
+      "name": "refinement, parallel-independence and testing-features planner consumers",
+      "status": "passed",
+      "command": "node --test tests/sdw_refinement_gates.test.cjs tests/sdw_00161_parallel_dag_independence.test.cjs tests/sdw_enable_testing_features.test.cjs",
+      "result": "exit 0; 61 pass, 0 fail"
+    },
+    {
+      "name": "corpus differential over .sdw/specs planner plans",
+      "status": "passed",
+      "command": "node -e <before/after generateDagPlan comparison over .sdw/specs/*.md, segregateTests:false, no blueprint>",
+      "result": "175 specs compared on refused/reason/task ids/targetFiles/coveredAcs; diffCount=11 (9 specs gain appended ordered-step tasks, 00158 refusal reason precedence exact-files-uncovered -> unmapped-ordered-step, 00164 exact-files refusal resolved by ordered-step assignment); no pre-existing task targetFiles changed in any non-refused spec"
+    },
+    {
+      "name": "memo trap recall search",
+      "status": "passed",
+      "command": "memo search \"ordered step DAG orphaned\"",
+      "result": "exit 0; no matching records found (memo present on PATH)"
+    }
+  ],
+  "summary": "dag_planner.cjs now parses `### Ordered steps` entries, extracts each step's assignable files from the pre-`Done when:` clause (command spans and the spec file itself excluded, bare root docs included when present), appends one task unit per step with uncovered files carrying the full step text in its brief after the AC units in step order, and refuses with reason `unmapped-ordered-step` naming step number and deliverable when an output-deliverable step names no assignable file. Invariants considered: AC-unit ids, levels, waves, coveredAcs ordering and targetFiles are unchanged for specs without uncovered ordered steps (ordered units append as new sequential waves chained on the previous task, including segregated and parallel modes spot-checked); exact-file coverage now sees ordered-task assignments; `resolveDeclaredTargetFiles` turbo counting is deliberately unchanged (AC4-AC6 belong to later tasks). Sibling writers/consumers checked by grep: sdw_run.cjs Step 3 and `dag preview` consume generateDagPlan output generically (its refuseDagPlan/step-output surface is AC3); batch_queue.cjs counts targets separately and was not touched; index.cjs re-export needs no change. Differential diff count: 11 of 175 in-repo specs differ under no-blueprint planning as itemized in the corpus check, 0 became refused (refusals 30 -> 29). Fixture conflict flagged explicitly: the AC2 fixture treats a regeneration-only step (`node scripts/build-site.cjs`, no other file changed) as unassignable even though the skills-data island lives in docs/index.html, and spec 00175 step 5 never names docs/index.html yet the test expects it assigned; resolved without weakening assertions by adding docs/index.html as the generated asset only when the same step already names assignable files, while a command-only output step refuses. This assumes the test-pinned reading over the broader spec wording that island regeneration alone is an assignable generated-asset deliverable."
+}

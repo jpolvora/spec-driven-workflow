@@ -1,0 +1,66 @@
+{
+  "threadId": "PRRT_kwDOVPKGU87DAdHJ",
+  "status": "fixed",
+  "defectClass": "update-drops-ledger-entry-without-implemented-specification-file",
+  "approach": "refuse-update",
+  "filesChanged": [
+    "skills/sdw-project/scripts/sdw_project.cjs",
+    "tests/sdw_project_constitution_workflows.test.cjs"
+  ],
+  "summary": "Approach chosen: refuse-update (not the placeholder preserve shape). Verified the suggested preserve shape against generate()/buildConstitution()/buildRouter()/areaContent(): a ghost row pushed into orderedSpecs re-enters groupAreas(), so it is counted in the Specs folded / delivered-by header, creates or consumes an area entry, and when it is the sole or latest spec in its area latestAreaState() falls back to its title as Current state (empty currentState) and areaSummary() falls back to its title, resurrecting content for an area no implemented specification file currently delivers (AC8) and rewriting that area on an unrelated update (AC6). cmdUpdate therefore now refuses before generating anything when an existing ledger row's slug is absent from bySlug (built from listImplementedSpecs, so this covers a deleted file and a no-longer-implemented spec): it names the ghost slug(s), exits 1, and writes nothing, preserving the router and every area byte-for-byte so cmdCheck still reports 'ledger entry without a specification file: <slug>' with exit 1 until the file is restored. cmdBootstrap is unchanged and remains the full-rebuild path that drops such rows. Regression test added (additions only): bootstrap folds A+B in split mode, delete the B file, run bare update and update --spec A (both exit 1, name B, write nothing, all constitution files unchanged), then check exits 1 still reporting B ledger-without-file drift.",
+  "comment": "<!-- resolution-reply -->\nResolved review issue: fixed update-drops-ledger-entry-without-implemented-specification-file at skills/sdw-project/scripts/sdw_project.cjs:460 (cmdUpdate). Verified against generate(): folding a ghost ledger row back through groupAreas()/latestAreaState() would resurrect its title as Current state for an area no implemented spec delivers (AC8) and could rewrite that area during an unrelated update (AC6), so update now refuses instead: when an existing ledger slug has no implemented specification file it exits 1 naming the slug(s) and writes nothing, preserving the ledger evidence byte-for-byte so check still reports the drift (exit 1) until the file is restored; bootstrap remains the full-rebuild path that drops such rows. Regression test added in tests/sdw_project_constitution_workflows.test.cjs (bootstrap A+B, delete B, update refuses, check still reports B). Fixed in commit {commitSha}.",
+  "threads": [
+    {
+      "threadId": "PRRT_kwDOVPKGU87DAdHJ",
+      "status": "fixed",
+      "defectClass": "update-drops-ledger-entry-without-implemented-specification-file",
+      "approach": "refuse-update",
+      "filesChanged": [
+        "skills/sdw-project/scripts/sdw_project.cjs",
+        "tests/sdw_project_constitution_workflows.test.cjs"
+      ],
+      "summary": "Approach chosen: refuse-update (not the placeholder preserve shape). Verified the suggested preserve shape against generate()/buildConstitution()/buildRouter()/areaContent(): a ghost row pushed into orderedSpecs re-enters groupAreas(), so it is counted in the Specs folded / delivered-by header, creates or consumes an area entry, and when it is the sole or latest spec in its area latestAreaState() falls back to its title as Current state (empty currentState) and areaSummary() falls back to its title, resurrecting content for an area no implemented specification file currently delivers (AC8) and rewriting that area on an unrelated update (AC6). cmdUpdate therefore now refuses before generating anything when an existing ledger row's slug is absent from bySlug (built from listImplementedSpecs, so this covers a deleted file and a no-longer-implemented spec): it names the ghost slug(s), exits 1, and writes nothing, preserving the router and every area byte-for-byte so cmdCheck still reports 'ledger entry without a specification file: <slug>' with exit 1 until the file is restored. cmdBootstrap is unchanged and remains the full-rebuild path that drops such rows. Regression test added (additions only): bootstrap folds A+B in split mode, delete the B file, run bare update and update --spec A (both exit 1, name B, write nothing, all constitution files unchanged), then check exits 1 still reporting B ledger-without-file drift.",
+      "comment": "<!-- resolution-reply -->\nResolved review issue: fixed update-drops-ledger-entry-without-implemented-specification-file at skills/sdw-project/scripts/sdw_project.cjs:460 (cmdUpdate). Verified against generate(): folding a ghost ledger row back through groupAreas()/latestAreaState() would resurrect its title as Current state for an area no implemented spec delivers (AC8) and could rewrite that area during an unrelated update (AC6), so update now refuses instead: when an existing ledger slug has no implemented specification file it exits 1 naming the slug(s) and writes nothing, preserving the ledger evidence byte-for-byte so check still reports the drift (exit 1) until the file is restored; bootstrap remains the full-rebuild path that drops such rows. Regression test added in tests/sdw_project_constitution_workflows.test.cjs (bootstrap A+B, delete B, update refuses, check still reports B). Fixed in commit {commitSha}."
+    }
+  ],
+  "comments": [
+    {
+      "threadId": "PRRT_kwDOVPKGU87DAdHJ",
+      "comment": "<!-- resolution-reply -->\nResolved review issue: fixed update-drops-ledger-entry-without-implemented-specification-file at skills/sdw-project/scripts/sdw_project.cjs:460 (cmdUpdate). Verified against generate(): folding a ghost ledger row back through groupAreas()/latestAreaState() would resurrect its title as Current state for an area no implemented spec delivers (AC8) and could rewrite that area during an unrelated update (AC6), so update now refuses instead: when an existing ledger slug has no implemented specification file it exits 1 naming the slug(s) and writes nothing, preserving the ledger evidence byte-for-byte so check still reports the drift (exit 1) until the file is restored; bootstrap remains the full-rebuild path that drops such rows. Regression test added in tests/sdw_project_constitution_workflows.test.cjs (bootstrap A+B, delete B, update refuses, check still reports B). Fixed in commit {commitSha}."
+    }
+  ],
+  "tests": [
+    {
+      "command": "nvm use (repo .nvmrc pin 22) && node --version && node --check skills/sdw-project/scripts/sdw_project.cjs",
+      "outcome": "pass: node v22.23.5, node --check OK"
+    },
+    {
+      "command": "node --test --test-name-pattern=\"PRRT_kwDOVPKGU87DAdHJ\" tests/sdw_project_constitution_workflows.test.cjs (before fix)",
+      "outcome": "fail as expected (red): update exited 0 and wrote the router, dropping B; assertion expected exit 1"
+    },
+    {
+      "command": "node --test --test-name-pattern=\"PRRT_kwDOVPKGU87DAdHJ\" tests/sdw_project_constitution_workflows.test.cjs (after fix)",
+      "outcome": "pass: 1 test, 1 pass, 0 fail"
+    },
+    {
+      "command": "node --test tests/sdw_project_constitution_core.test.cjs tests/sdw_project_constitution_workflows.test.cjs",
+      "outcome": "pass: 40 tests, 40 pass, 0 fail"
+    }
+  ],
+  "verification": {
+    "status": "passed",
+    "exitCode": 0,
+    "nodeVersion": "v22.23.5 (nvm use, repo .nvmrc pin 22)",
+    "tests": [
+      { "command": "node --check skills/sdw-project/scripts/sdw_project.cjs", "outcome": "pass (node v22.23.5)" },
+      { "command": "node --test --test-name-pattern=\"PRRT_kwDOVPKGU87DAdHJ\" tests/sdw_project_constitution_workflows.test.cjs (before fix)", "outcome": "fail as expected (red): update exited 0 and wrote the router" },
+      { "command": "node --test --test-name-pattern=\"PRRT_kwDOVPKGU87DAdHJ\" tests/sdw_project_constitution_workflows.test.cjs (after fix)", "outcome": "pass: 1 test, 1 pass, 0 fail" },
+      { "command": "node --test tests/sdw_project_constitution_core.test.cjs tests/sdw_project_constitution_workflows.test.cjs", "outcome": "pass: 40 tests, 40 pass, 0 fail" }
+    ]
+  },
+  "notes": [
+    "Approach: refuse-update, not preserve. The placeholder preserve shape violates AC8 (and can alter an area under AC6) once generate()/groupAreas()/latestAreaState() render a sole-or-latest ghost; refusing writes nothing and leaves check drift intact.",
+    "No existing test assertions were modified: git diff is additions only (skills/sdw-project/scripts/sdw_project.cjs +20/-0, tests/sdw_project_constitution_workflows.test.cjs +44/-0).",
+    "No git commit/push/branch/checkout/worktree/tag was performed; working tree changes are left for the orchestrator. The {commitSha} placeholder in the comment is intentional and must be substituted by the orchestrator once the commit exists."
+  ]
+}

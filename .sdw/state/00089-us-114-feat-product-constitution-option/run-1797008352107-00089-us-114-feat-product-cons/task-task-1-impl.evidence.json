@@ -1,0 +1,27 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3", "AC4", "AC5", "AC6", "AC7", "AC8"],
+  "filesChanged": [
+    ".sdw/config.json",
+    ".sdw/config.schema.json",
+    "skills/sdw-config/references/config.schema.json",
+    "skills/sdw-config/references/config_spec.md",
+    "skills/sdw-config/scripts/sdw_config.cjs",
+    "skills/sdw-doctor/scripts/sdw_doctor.cjs",
+    "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+    "skills/sdw-project/SKILL.md",
+    "skills/sdw-project/references/constitution_format.md",
+    "skills/sdw-project/scripts/sdw_project.cjs",
+    "skills/sdw-project/evals/evals.json"
+  ],
+  "tests": [
+    { "name": "node --test tests/sdw_project_constitution_core.test.cjs (18 tests, 18 pass)", "status": "passed" },
+    { "name": "node --check skills/sdw-project/scripts/sdw_project.cjs && node --check skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs && node --check skills/sdw-config/scripts/sdw_config.cjs", "status": "passed" },
+    { "name": "node --test tests/sdw_evals.test.cjs tests/sdw_packaging.test.cjs (66 pass)", "status": "passed" },
+    { "name": "node --test tests/sdw_doctor.test.cjs (10 pass)", "status": "passed" },
+    { "name": "node scripts/validate_evals.cjs (15 eval files across 15 skills)", "status": "passed" },
+    { "name": "npm test (full suite: 719 tests, 718 pass, 1 fail = pre-existing unrelated sdw_retro zstd transcript failure, verified failing without this change via git stash and recorded in the task-1-test baseline)", "status": "failed" }
+  ],
+  "summary": "Implemented AC1-AC8 through production code only: constitution schema/defaults, sdw-config init/loadConfig resolution and check validation naming invalid keys; the new sdw-project skill script (update/bootstrap/check) deriving the router, ledger, and split area subfiles solely from implemented specifications with atomic writes and disabled no-op exit 0; and the sdw-ship-pr constitution pre-PR board row (skipped while disabled). Focused suite is 18/18 green and the full suite is 718/719 with only the pre-existing zstd failure."
+}

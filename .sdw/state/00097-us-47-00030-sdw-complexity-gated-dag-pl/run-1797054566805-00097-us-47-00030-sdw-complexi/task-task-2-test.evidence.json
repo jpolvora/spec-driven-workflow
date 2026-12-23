@@ -1,0 +1,49 @@
+{
+  "taskId": "task-2-test",
+  "status": "success",
+  "acIds": [
+    "AC14",
+    "AC15",
+    "AC16",
+    "AC17",
+    "AC18",
+    "AC19",
+    "AC20",
+    "AC21",
+    "AC22",
+    "AC23",
+    "AC24",
+    "AC25"
+  ],
+  "filesChanged": [
+    "tests/sdw_dag_workflows.test.cjs",
+    "tests/sdw_run_dispatch.test.cjs"
+  ],
+  "tests": [
+    {
+      "name": "AC14-AC25 workflow/integration suite (new sibling file, red TDD)",
+      "status": "failed",
+      "command": "node --test tests/sdw_dag_workflows.test.cjs",
+      "result": "exit 1: 14 tests, 2 pass (AC21 prompt scoping, AC25 coverage meta), 12 fail as intended red awaiting task-2-impl: AC14 splitProposal absent, AC14 CLI split-required absent, AC15 no disjointness record, AC16/AC18 execMode absent, AC17 recorded execMode/flags absent (sequential-dispatch behavior itself verified before the failing recorded-field assertions), AC19/AC20 dag preview unknown subcommand, AC22 foreign-AC evidence accepted (0 !== 1), AC23 no Queue line, AC24 docs thresholds absent"
+    },
+    {
+      "name": "AC17 sequential dispatch under forced parallelizable=true",
+      "status": "failed",
+      "command": "node --test --test-name-pattern='AC17' tests/sdw_dag_workflows.test.cjs",
+      "result": "exit 1: one-at-a-time dispatch behavior passed (concurrent dispatch refused, sequence unchanged, next task dispatched singly after finish); failure only at final assertions that recorded plan carries execMode/parallelizable flags"
+    },
+    {
+      "name": "legacy dispatch fixtures updated to 4-unit classification (spec 028 AC3/AC4-AC8 titles in tests/sdw_run_dispatch.test.cjs)",
+      "status": "passed",
+      "command": "node --test tests/sdw_run_dispatch.test.cjs",
+      "result": "exit 0: 16/16 pass. The two previously failing tests now assert the derived 18-criteria complex spec decomposes into task-1..task-4: dispatch exhaustion only after 4 units (sequences 1-4), and one checkpoint commit plus tag per unit (rev-list count 4, four task subjects, deliveryCommit at task-4)"
+    },
+    {
+      "name": "full suite before reporting",
+      "status": "failed",
+      "command": "npm test",
+      "result": "exit 1: 935 tests, 919 pass, 15 fail, 1 skipped. Failures are exactly the 12 new red AC14-AC24 workflow tests, 2 tests/sdw_branch_worktree.test.cjs production-side failures belonging to task-2-impl, and 1 pre-existing tests/sdw_retro.test.cjs zstd failure. No other regressions"
+    }
+  ],
+  "summary": "Authored tests/sdw_dag_workflows.test.cjs strictly asserting AC14-AC25 (split proposal with -a/-b slugs and file partitions on cap refusal, recorded file disjointness, execMode/waves/parallelizable in plan and run state, sequential dispatch under parallelizable flags, pure dag preview with and without --json, AC-limited dispatch prompts, out-of-scope evidence rejection, status queue depth, skill-doc thresholds, and AC1-AC25 coverage), intentionally red against current production code except AC21/AC25. Also updated the two legacy dispatch-fixture expectations in tests/sdw_run_dispatch.test.cjs to the new 4-unit semantics with concrete task/commit counts; that suite now passes 16/16. No production code modified."
+}

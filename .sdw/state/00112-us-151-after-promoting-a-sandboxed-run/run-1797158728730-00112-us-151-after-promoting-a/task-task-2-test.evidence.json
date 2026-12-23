@@ -1,0 +1,32 @@
+{
+  "taskId": "task-2-test",
+  "status": "success",
+  "acIds": [
+    "AC4",
+    "AC5"
+  ],
+  "filesChanged": [
+    "tests/sdw_sandbox.test.cjs"
+  ],
+  "tests": [
+    {
+      "name": "00112 focused tests, first run (Node 22)",
+      "status": "failed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; node --test --test-name-pattern=\"00112\" tests/sdw_sandbox.test.cjs",
+      "result": "exit non-zero functionally: 8 pass, 2 fail (conflict/refused helper over-asserted report.md existence on pre-merge paths where no promotion report is written yet); fixed helper and re-ran"
+    },
+    {
+      "name": "00112 focused tests, rerun after fix (Node 22)",
+      "status": "passed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; node --test --test-name-pattern=\"00112\" tests/sdw_sandbox.test.cjs",
+      "result": "exit 0: 10 pass, 0 fail (AC1 confirm, AC1 default/decline/invalid, AC3 non-TTY/--unattended, AC4 pending-eval/conflicted/refused no prompt, AC4+AC5 pending-eval-then-resumed-ship-ready sequence)"
+    },
+    {
+      "name": "full test suite (Node 22)",
+      "status": "passed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; npm test",
+      "result": "1184 tests: 1183 pass, 1 skipped, 0 fail"
+    }
+  ],
+  "summary": "Added 00112 AC4/AC5 tests to tests/sdw_sandbox.test.cjs: pending-eval, conflicted, and refused promotes offer no removal prompt and keep the clone exactly even with --interactive and a piped yes, plus a pending-eval-then-resumed-ship-ready sequence that prompts only after success. Combined with task-1 tests (confirm, decline/default, non-interactive skip), AC5 coverage is complete and the full suite passes on Node 22."
+}

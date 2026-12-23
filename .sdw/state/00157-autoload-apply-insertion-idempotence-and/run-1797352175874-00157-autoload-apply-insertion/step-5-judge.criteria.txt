@@ -1,0 +1,3 @@
+- AC1: When the user declines or skips the autoload step, the system shall exit the step without writes and shall name the manual fallback (`consumer_agents_setup.md`) in one line.
+- AC2: When `autoload-apply` runs with a confirmed project-relative file that has no marker and no semantic reference, the system shall insert the marker block after the first H1 (or at top) preserving all other content, or create the file minimally when absent.
+- AC3: When `autoload-apply` runs twice on the same file, the system shall produce byte-identical output on the second run through marker replacement.

@@ -1,0 +1,72 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3"],
+  "filesChanged": [
+    "skills/sdw-run/scripts/implementation_runner.cjs",
+    "skills/sdw-run/templates/evidence-notes.md"
+  ],
+  "exactFileWaivers": [
+    {
+      "path": "skills/sdw-run/scripts/sdw_run.cjs",
+      "reason": "cmdTaskFinish already collects and accepts exactFileWaivers/{file,reason} arrays and path-to-reason maps in collectWaivers; the AC2 and AC3 end-to-end tests pass unchanged, so no production edit was required."
+    },
+    {
+      "path": "skills/sdw-run/references/orchestrator_protocol.md",
+      "reason": "The documented evidence contract text is unchanged; this change only extends the generated prompt schema, and the spec calls for protocol sync only if the contract text changes."
+    },
+    {
+      "path": "skills/sdw-run/scripts/evidence_validator.cjs",
+      "reason": "validateEvidence already permits the exactFileWaivers field and extra worker fields; the waiver gate lives in sdw_run.cjs and is already correct, so no change was required."
+    },
+    {
+      "path": "skills/sdw-spec/scripts/validate_spec.cjs",
+      "reason": "No specification-validation behavior is affected by the prompt schema addition; no change was required."
+    }
+  ],
+  "tests": [
+    {
+      "name": "baseline evidence schema suite (TDD red)",
+      "status": "failed",
+      "command": "node --test tests/sdw_run_evidence_schema.test.cjs",
+      "result": "exit 1, 3 of 7 failed: the three 00189 AC1 tests were red by design before the fix"
+    },
+    {
+      "name": "baseline implementation suite (TDD red)",
+      "status": "failed",
+      "command": "node --test tests/sdw_run_implementation.test.cjs",
+      "result": "exit 1, 1 of 14 failed: 00189 AC2 red by design; two AC3 guards already passed"
+    },
+    {
+      "name": "baseline golden/hash suite",
+      "status": "passed",
+      "command": "node --test tests/sdw_run_prompt_templates.test.cjs",
+      "result": "exit 0, 31/31 passed before the prompt text change"
+    },
+    {
+      "name": "focused evidence schema suite after fix",
+      "status": "passed",
+      "command": "node --test tests/sdw_run_evidence_schema.test.cjs",
+      "result": "exit 0, 7/7 passed (Node 22.23.5, NODE_TEST_CONTEXT unset)"
+    },
+    {
+      "name": "focused implementation suite after fix",
+      "status": "passed",
+      "command": "node --test tests/sdw_run_implementation.test.cjs",
+      "result": "exit 0, 14/14 passed including AC2 waiver acceptance and both AC3 guards"
+    },
+    {
+      "name": "adjacent write-set/no-change/golden suites after fix",
+      "status": "failed",
+      "command": "node --test tests/sdw_run_prompt_templates.test.cjs tests/sdw_00169_task_write_set.test.cjs tests/sdw_run_no_change_finish.test.cjs",
+      "result": "exit 1, 64/66 passed; the two failures are byte-exact golden prompt hash pins (old 1cafbd44..., new db2ef774...) caused by the intentional prompt text change"
+    },
+    {
+      "name": "full suite after fix",
+      "status": "failed",
+      "command": "npm test",
+      "result": "exit 1, 2413 pass, 2 fail, 1 skip; only the two implementation-prompt golden hash pins in tests/sdw_run_prompt_templates.test.cjs (00127 AC3 and 00130 AC1) fail"
+    }
+  ],
+  "summary": "Generated Evidence Schema now includes the canonical exactFileWaivers: [{path, reason}] example plus guidance to record a non-empty, truthful reason for an exact-file path left intentionally unchanged and never a token edit; AC1/AC2/AC3 and their regression guards pass. Invariants considered: sole schema producer is renderTaskPrompt's evidenceExample plus the evidence-notes template, sole waiver consumer is cmdTaskFinish collectWaivers/validation (exactFileWaivers, waivedExactFiles, and noChange/noChangeReason), turbo acEvidence conditional rendering and existing field order are untouched, and legacy {file,reason} entries, path-to-reason maps, and no-change completion semantics still hold. Sibling writers checked by grep: sdw_run.cjs (noChange writes at lines 2947/5688), evidence_validator.cjs (noChange/acEvidence reads), orchestrator_protocol.md line 184, sdw-spec validate_spec.cjs, and prompt hash pin consumers in tests/sdw_run_prompt_templates.test.cjs. Differential diff count: 0 (additive documentation only, no inference/mapping/parsing/classification logic changed). Follow-up outside this fence: the two byte-exact golden hash pins in tests/sdw_run_prompt_templates.test.cjs still expect the pre-change hash and must be reconciled by a test-author task; test files are immutable for this role."
+}

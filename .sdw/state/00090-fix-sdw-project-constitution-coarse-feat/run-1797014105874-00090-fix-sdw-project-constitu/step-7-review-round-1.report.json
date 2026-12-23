@@ -1,0 +1,48 @@
+{
+  "passed": false,
+  "blockingCount": 2,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "unanchored-area-hint-extraction",
+      "file": "skills/sdw-project/scripts/sdw_project.cjs",
+      "line": 252,
+      "evidence": "specArea() scans the whole spec content for precedence levels 2-3: line 250 fallback /\\bArea:\\s*([A-Za-z0-9-]+)/ and line 252 /Subsystem directory:\\s*([^\\s/]+)/i. Spec 00090's Design section (.sdw/specs/00090-fix-sdw-project-constitution-coarse-feat.md:48) merely documents the format as `Subsystem directory: <name>`; the capture '<name>`' slugifies to area 'name', which beats the sdw-project slug token. Verified: listImplementedSpecs assigns 00090 => 'name', and a bootstrap on a temp copy of this repo writes area-name.md plus ledger '| 59 | 00090 | ... | name |' (Areas: 16) while check still passes, so the AC12 test's <=16 budget masks it (16 only because the bogus area replaces the correct fold). Once the ship hook writes Area=name, ledger precedence level 1 locks the bogus assignment in permanently. This violates AC1 (subsystem level) and AC12.",
+      "suggestedFix": "-  const areaMatch = content.match(/^\\s*-\\s*Area:\\s*([^\\s]+)/im) || content.match(/\\bArea:\\s*([A-Za-z0-9-]+)/);\n+  const areaMatch = content.match(/^\\s*-\\s*Area:\\s*([A-Za-z0-9][A-Za-z0-9-]*)/im);\n   if (areaMatch) return slugify(areaMatch[1]);\n-  const subsystemMatch = content.match(/Subsystem directory:\\s*([^\\s/]+)/i);\n+  const subsystemMatch = content.match(/^\\s*-\\s*Subsystem directory:\\s*([A-Za-z0-9][A-Za-z0-9-]*)/im);\n   if (subsystemMatch) return slugify(subsystemMatch[1]);\nPlus a regression test: a spec whose body documents `Subsystem directory: <name>` (and prose 'Area: <word>') must resolve via token/keyword, never to area 'name'. Existing fixtures use '- Subsystem directory: x/' Notes list lines, so anchoring keeps them passing.",
+      "otherLocations": [
+        "skills/sdw-project/scripts/sdw_project.cjs:250",
+        ".sdw/specs/00090-fix-sdw-project-constitution-coarse-feat.md:48",
+        "tests/sdw_project_constitution_workflows.test.cjs:1497"
+      ],
+      "severity": "critical"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "live-constitution-missing-self-spec",
+      "file": ".sdw/specs/constitution.md",
+      "line": 3,
+      "evidence": "Live router header reads 'Specs folded: 58 · Areas: 15' while .sdw/specs/index.specs.md:90 marks 00090 completed (listImplementedSpecs returns 59). Live `node skills/sdw-project/scripts/sdw_project.cjs check` exits 1: 'implemented specification missing from ledger: 00090-fix-sdw-project-constitution-coarse-feat', violating AC12 (bootstrap in this repo, then check exits 0). Temp-copy proof of the second half: once 00090 is correctly folded into sdw-project at ledger order 59, area-sdw-project.md:6 still carries synthesized-through: 58, so check exits 1 with 'stale area prose: sdw-project' until the agent prose and marker are refreshed. The AC12 test never sees this because it copies only spec files into a temp project (tests/sdw_project_constitution_workflows.test.cjs:1512) and checks there; full npm test passes 770/770 while the committed constitution fails check.",
+      "suggestedFix": "After CR-001: fold 00090 (bootstrap or update --spec 00090-fix-sdw-project-constitution-coarse-feat) so ledger row 59 has Area=sdw-project and Delivered features gains 00090, then refresh the agent-state block in area-sdw-project.md to cover coarse detection precedence, ledger assignments, agent-state preservation, --force reset, and stale-prose drift, with:\n <!-- sdw-constitution:agent-state area:sdw-project -->\n-<!-- synthesized-through: 58 -->\n+<!-- synthesized-through: 59 -->\nThen re-run non-force bootstrap and check (exit 0), leaving no area-name.md and Areas: 15 for 59 specs.",
+      "otherLocations": [
+        ".sdw/specs/constitution/area-sdw-project.md:6",
+        ".sdw/specs/index.specs.md:90",
+        "tests/sdw_project_constitution_workflows.test.cjs:1506"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-003",
+      "defectClass": "stale-feature-doc-retired-format",
+      "file": "FEATURES.md",
+      "line": 288,
+      "evidence": "FEATURES.md:288 still says 'while the *Delivered by* list and router ledger keep the full history', but the v2 serialization retired the Delivered by slug table (area subfiles now carry a Delivered features Prefix|Feature table; tests assert '## Delivered by' is gone). The spec's in-scope files include 'documentation sync in FEATURES.md / GLOSSARY.md where they describe the retired format', yet neither file is in the diff. Lines 286-289 also omit coarse precedence, agent-state preservation, and stale-prose drift (incomplete rather than false).",
+      "suggestedFix": "- **Current-State Areas:** Each specification belongs to exactly one area; a later specification touching an area rewrites its *Current state* (superseded behavior is rewritten out, never appended as history), while the *Delivered by* list and router ledger keep the full history.\n+ **Current-State Areas:** Each specification belongs to exactly one coarse area (ledger assignment, then `- Area:` hint, then subsystem directory, then `sdw-*` token alias, then keyword families, then `general`); a later specification touching an area rewrites its *Current state* (superseded behavior is rewritten out, never appended as history), while the *Delivered features* table and router ledger keep the full history. Agent-state prose is preserved verbatim across update and non-force bootstrap, and `check` flags `stale area prose: <area>` when synthesized-through lags the ledger.",
+      "otherLocations": [
+        "FEATURES.md:286",
+        "FEATURES.md:289"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "2 blocking findings (1 critical, 1 warning) plus 1 info. The two constitution suites (64 tests) and the full npm test suite (770 tests) pass, and generated area files otherwise match the v2 format (15 areas, Delivered features tables, synthesized-through markers current for orders 1-58, no Delivered by). But specArea() extracts the subsystem hint from anywhere in the spec body, so spec 00090 (whose Design section quotes `Subsystem directory: <name>`) is assigned to the bogus area 'name': a temp-copy bootstrap creates area-name.md with ledger Area=name and check still passes, masked by the AC12 <=16 budget. The committed live constitution folds only 58 of 59 completed specs and live check exits 1 (missing ledger entry); after a correct fold it would flag stale sdw-project prose (marker 58 < order 59) until refreshed. Fix: anchor hint/subsystem extraction to Notes list lines with a valid slug token plus a regression test, fold 00090 into sdw-project with refreshed prose and synthesized-through 59 so live check exits 0, and sync FEATURES.md:288."
+}

@@ -1,0 +1,94 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3"],
+  "filesChanged": [
+    "tests/sdw_node_version_check.test.cjs",
+    "tests/sdw_worker_environment.test.cjs",
+    "tests/sdw_review_dry_run_parity.test.cjs",
+    "tests/sdw_project_reverse_specs.test.cjs",
+    "tests/sdw_retro.test.cjs",
+    "tests/sdw_rules.test.cjs"
+  ],
+  "exactFileWaivers": [
+    {
+      "path": "tests/my_test.test.cjs",
+      "reason": "Covers task role segregation and scope-fence behavior only; it contains no Node version/range pin or zstd fixture assertion and needs no change for AC1-AC3."
+    },
+    {
+      "path": "tests/sdw_spec.test.cjs",
+      "reason": "Covers sdw-spec authoring, indexing, and revisions only; it contains no Node version/range pin or zstd fixture assertion and needs no change for AC1-AC3."
+    }
+  ],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "tests": [
+    {
+      "name": "syntax check edited test files",
+      "status": "passed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; for f in tests/sdw_node_version_check.test.cjs tests/sdw_worker_environment.test.cjs tests/sdw_review_dry_run_parity.test.cjs tests/sdw_project_reverse_specs.test.cjs tests/sdw_retro.test.cjs tests/sdw_rules.test.cjs; do node --check \"$f\" || exit 1; done",
+      "result": "exit 0; SYNTAX OK for all six edited test files"
+    },
+    {
+      "name": "tests/sdw_node_version_check.test.cjs (TDD red)",
+      "status": "failed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; unset NODE_TEST_CONTEXT; node --test tests/sdw_node_version_check.test.cjs",
+      "result": "exit 1; 0 pass, 10 fail: package.json engines.node and FALLBACK_RANGE still declare '>=22.20.0 <23', error wording still says 'pinned range', and mocked Node 24/26 are rejected"
+    },
+    {
+      "name": "tests/sdw_worker_environment.test.cjs (TDD red)",
+      "status": "failed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; unset NODE_TEST_CONTEXT; node --test tests/sdw_worker_environment.test.cjs",
+      "result": "exit 1; 0 pass, 6 fail: worker environment block still says 'repo-pinned Node 22' instead of a supported Node with .nvmrc/nvm use as the recommended default"
+    },
+    {
+      "name": "tests/sdw_review_dry_run_parity.test.cjs (TDD red)",
+      "status": "failed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; unset NODE_TEST_CONTEXT; node --test tests/sdw_review_dry_run_parity.test.cjs",
+      "result": "exit 1; 12 pass, 1 fail: AC8 expects package.json engines.node '>=22.20.0' but found '>=22.20.0 <23'"
+    },
+    {
+      "name": "tests/sdw_project_reverse_specs.test.cjs",
+      "status": "passed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; unset NODE_TEST_CONTEXT; node --test tests/sdw_project_reverse_specs.test.cjs",
+      "result": "exit 0; 15 pass, 0 fail (00188 AC6 host ^v22 assertion dropped; passes on supported Node)"
+    },
+    {
+      "name": "tests/sdw_retro.test.cjs under Node 22",
+      "status": "passed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; unset NODE_TEST_CONTEXT; node --test tests/sdw_retro.test.cjs",
+      "result": "exit 0; 30 pass, 0 fail under Node v22.23.5 with fixed 5-line/content zstd assertion"
+    },
+    {
+      "name": "tests/sdw_retro.test.cjs zstd case under Node 26",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT; PATH=\"$HOME/.nvm/versions/node/v26.14.0/bin:$PATH\" node --test --test-name-pattern=\"zstd transcript is decoded\" tests/sdw_retro.test.cjs",
+      "result": "exit 0; 1 pass, 0 fail under Node v26.14.0 (fixed expected line count and both-frame content assertion pass)"
+    },
+    {
+      "name": "tests/sdw_retro.test.cjs full file under Node 26 (pre-widening gate failure)",
+      "status": "failed",
+      "command": "unset NODE_TEST_CONTEXT; PATH=\"$HOME/.nvm/versions/node/v26.14.0/bin:$PATH\" node --test tests/sdw_retro.test.cjs",
+      "result": "exit 1; file-level fail when an sdw-run child is refused by the current '<23' gate under Node v26.14.0; the zstd fixture case itself passes"
+    },
+    {
+      "name": "tests/sdw_rules.test.cjs (TDD red)",
+      "status": "failed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; unset NODE_TEST_CONTEXT; node --test tests/sdw_rules.test.cjs",
+      "result": "exit 1; 18 pass, 1 fail: product_guarantees.md still states 'Node.js 22' instead of the widened 22.20+ guarantee"
+    },
+    {
+      "name": "tests/my_test.test.cjs (unchanged waiver verification)",
+      "status": "passed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; unset NODE_TEST_CONTEXT; node --test tests/my_test.test.cjs",
+      "result": "exit 0; 14 pass, 0 fail"
+    },
+    {
+      "name": "tests/sdw_spec.test.cjs (unchanged waiver verification)",
+      "status": "passed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; unset NODE_TEST_CONTEXT; node --test tests/sdw_spec.test.cjs",
+      "result": "exit 0; 26 pass, 0 fail"
+    }
+  ],
+  "summary": "Authored failing-first tests for AC1-AC3: widened supported range via package.json engines.node and FALLBACK_RANGE to >=22.20.0 with accepted 22.20+/23/24/26 injected versions, single-line below-floor rejection with zero test/gate work, mocked supported-version gate and CLI entry coverage, and updated worker-environment, parity, reverse-spec, rules, and fixed-baseline zstd tests. Existing assertions were preserved within the widening/rename requirements; two unrelated target test files were left unchanged with waivers."
+}

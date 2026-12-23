@@ -1,0 +1,39 @@
+{
+  "passed": true,
+  "blockingCount": 0,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "provenance-citation-parses-only-single-line-tokens",
+      "file": "skills/sdw-run/scripts/score_evaluator.cjs",
+      "line": 984,
+      "evidence": "`citedPathsFromEvidence` only recognises `path:LINE` (optionally `path:LINE:COL`) via `/^(.+?):(\\d+)(?::\\d+)?$/`. A line-range citation, the most common LLM style, is therefore not extracted as a citation at all: probing `mergeSplitVerdicts` with the truncated visible diff `diff --git a/app.cjs b/app.cjs ... @@ -1,1 +1,400000 @@ +a +b +c ... [diff truncated at 120000 bytes]` and evidence `app.cjs:2-3` returns `valid: false` with `parts[0].verdicts[0] (AC1) is verified but its evidence cites no file visible in that part's truncated visible diff (provenance: beyond truncation)`, although lines 2-3 are visible; the same probe with `app.cjs:2`, `app.cjs line 2-3`, or `app.cjs` passes. The rejection is fail-closed (no score inflation) and the documented contract example is `path/to/file:line`, so this is informational, but the error message names the wrong cause and an honest judge that cited a range would force a re-dispatch because the host may not edit verdict evidence.",
+      "suggestedFix": "-    const lineMatch = /^(.+?):(\\d+)(?::\\d+)?$/.exec(token);\n+    const lineMatch = /^(.+?):(\\d+)(?:-\\d+)?(?::\\d+)?$/.exec(token);",
+      "otherLocations": [
+        "skills/sdw-run/scripts/score_evaluator.cjs:991",
+        "skills/sdw-run/scripts/score_evaluator.cjs:1248"
+      ],
+      "severity": "info"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "feature-docs-not-synced-with-new-split-judge-capability",
+      "file": "FEATURES.md",
+      "line": 67,
+      "evidence": "Step 5 now has a second completion path (split-judge completion: uncapped carve source, subset emitter, slice, mechanical merge, provenance guard), but FEATURES.md item 5 still describes only the single-judge flow, README.md item 5 does the same, and GLOSSARY.md defines `Judge` / `Conformance score` without the new named concepts (`split-judge completion`, subset verdict, merged verdict). AGENTS.md §7 asks README/FEATURES/GLOSSARY to stay in sync when a feature changes. No behavioral impact; docs/index.html needs no island rebuild because no `SKILL.md` changed.",
+      "suggestedFix": "Add one sentence to the Step 5 bullet in FEATURES.md and README.md: when the judge diff is truncated, the host may emit disjoint criterion subsets from the uncapped diff, judge each with a fresh judge, and merge them mechanically with `score_evaluator.cjs merge` before `score submit`; add a `Split-judge completion` row to GLOSSARY.md §2 next to `Judge`.",
+      "otherLocations": [
+        "README.md:133",
+        "GLOSSARY.md:55",
+        "docs/index.html:266"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Clean final review: no blocking findings. Verified scope (spec 00119 / work item #170): orchestrator_protocol.md Step 5 formalizes split-judge completion, and `score_evaluator.cjs` ships the matching deterministic anchors (uncapped artifact, subset emitter, slice, mechanical merge with coverage-by-provenance), with `sdw_run.cjs` recording `judgeUncappedDiffPath` only for the capture that produced the judged verdict. I re-checked the round 1-4 defect classes for new shapes (over-cap carve presented as complete, stale artifact/verdict reuse, host-only procedure leaking into judge prompts, documented step without a CLI anchor, cap-diff prohibition scoping) and found the fixes holding across the sibling paths (`capDiffInput`, `capSubsetDiff`, subset/slice/merge CLI stale-output removal, non-truncated iteration deleting the stale uncapped artifact). Evidence run under repo-pinned Node 22 (v22.23.5, NODE_TEST_CONTEXT unset): `node --test tests/sdw_split_judge_truncated_diff.test.cjs` 31/31 pass; `npm test` 1286 pass, 0 fail, 1 pre-existing skip of 1287; `validate_spec.cjs --mode=authoring` PASS (1 AC); `sdw_rules.cjs doctor` 15 skills, 0 violations. The two findings are informational: a line-range citation (`file:10-20`) is not parsed by the provenance guard (fail-closed, misleading error), and README/FEATURES/GLOSSARY were not updated for the new capability (repo lifecycle-sync rule).",
+  "verdict": "pass",
+  "round": 5,
+  "reviewMode": "fresh_context_subagent",
+  "runId": "run-1797171077772-00119-us-170-retro-retro-101-f",
+  "spec": "00119-us-170-retro-retro-101-formalize-split"
+}

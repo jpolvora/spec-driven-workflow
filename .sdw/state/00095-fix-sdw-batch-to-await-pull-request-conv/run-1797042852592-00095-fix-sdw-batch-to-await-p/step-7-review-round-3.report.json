@@ -1,0 +1,35 @@
+{
+  "passed": false,
+  "blockingCount": 1,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "stale-base-advance-after-failed-sync",
+      "file": "skills/sdw-batch/scripts/batch_queue.cjs",
+      "line": 1053,
+      "evidence": "The work-branch sync decision runs before the retro follow-up stage appends new queue items. `hasNextItem` is computed from `manifest.queue.slice(i + 1)` and the item pauses only when `sync.status === 'failed' && hasNextItem` (line 1054); the same ordering exists on the resume path (hasNextItem at line 933, sync-failure pause at line 934). `applyRetroFollowUp` runs afterwards (line 1073, and line 949 on resume) and `appendFollowUpQueueEntry` pushes a `pending` item into the same `manifest.queue` (line 304) with `manifest.total` bumped, which the same loop then delegates (`for (let i = manifest.currentIndex; i < manifest.queue.length; i += 1)`). So when the sync cannot fast-forward (dirty tree or a work branch that is not an ancestor of the integration tip) and the awaited item is the last entry at decision time, the item is marked `completed` with `workBranchSync.status: 'failed'` recorded only inside the manifest JSON, nothing is logged about the failed sync, the batch exits `0`, and the freshly queued follow-up spec is delegated from the unsynchronized work branch. Reproduced end-to-end with a scratch repo (main ahead of develop holding the \"merged\" commit, dirty tree, single queued spec, `retro.followUp: 'queue'`, recorded `pullRequest: {state:'MERGED'}`): resume returned 0, manifest became `completed`, `develop` stayed at the pre-merge tip while `main` was one commit ahead, and the queued `00009-followup-RETRO-1` was delegated with `develop` at that stale tip; `queue[0].workBranchSync.reason` was \"working tree is dirty; refusing to switch branches\". This contradicts AC3 (\"create its feature branch from the synchronized work-branch tip containing every previously merged queue item\") and spec Notes line 53 (\"if synchronization cannot fast-forward the work branch, AC4 halt naming the divergent branch applies instead of creating the feature branch from a stale base\"), and it is the same stale-base class the specification exists to remove.",
+      "suggestedFix": "Run the retro follow-up stage before computing whether an item remains, so follow-ups queued in this same pass count as the next spec, then drop the now-duplicate call on the success path. Same reordering is needed in the awaiting_merge resume branch (lines 931-949):\n-        if (effectivePr && isMergedPr(effectivePr)) {\n-          const sync = syncWorkBranchAfterMerge(config, { item, state: finalState, options });\n-          const hasNextItem = manifest.queue.slice(i + 1).some(next => next.status !== 'completed' && next.status !== 'already_implemented');\n+        if (effectivePr && isMergedPr(effectivePr)) {\n+          applyRetroFollowUp({ config, manifest, item, options, deps: options._retroDeps });\n+          const sync = syncWorkBranchAfterMerge(config, { item, state: finalState, options });\n+          const hasNextItem = manifest.queue.slice(i + 1).some(next => next.status !== 'completed' && next.status !== 'already_implemented');\n(keep `applyRetroFollowUp` idempotent or make the later call conditional on the item not having been processed).",
+      "otherLocations": [
+        "skills/sdw-batch/scripts/batch_queue.cjs:933",
+        "skills/sdw-batch/scripts/batch_queue.cjs:949",
+        "skills/sdw-batch/scripts/batch_queue.cjs:1073",
+        "skills/sdw-batch/scripts/batch_queue.cjs:304"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "dead-assignment",
+      "file": "skills/sdw-run/scripts/sdw_run.cjs",
+      "line": 3102,
+      "evidence": "`state.reviewConvergence = shipResult.reviewConvergence` in the Step 8 block is discarded: `stateManager.updateStepState` (line 3117) reloads the run state from disk and returns the reloaded object (state_manager.cjs:209), replacing the in-memory object that this assignment targets. The value only persists through the re-apply from `prPayload` at line 3123. Round-2 CR-003 removed the identical dead `state.merge` assignment but left this one, so the same defect class survives in the new AC6 code.",
+      "suggestedFix": "-          if (shipResult.reviewConvergence) {\n-            state.reviewConvergence = shipResult.reviewConvergence;\n-          }\n           prPayload.reviewConvergence = shipResult.reviewConvergence;\n(keep the top-level re-apply after updateStepState at line 3123, which is the one that persists).",
+      "otherLocations": [
+        "skills/sdw-run/scripts/sdw_run.cjs:3123",
+        "skills/sdw-run/scripts/state_manager.cjs:209"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Round-2 blocker CR-001 is fixed and verified: pull-request observation and recording were hoisted out of the resolveAutoMerge guard, so with autoMerge disabled a completing item observes the live SCM state (gh/az query) when the recorded pull request carries none and records prNumber/prState/prMerged; the AC5 regression test with the real sdw-ship-pr PR shape and a stubbed gh passes. CR-002 (unsafe checkout) is resolved by the dirty-tree guard plus ref-only fast-forward, and CR-003 is resolved for merge but its class survives as the new reviewConvergence assignment (info). Verification: sdw_batch_awaiting_merge suite 21/21 passes, full npm test 905 tests with 904 pass, 0 fail, 1 skipped; spec authoring validation PASS and sdw-rules doctor PASS; FEATURES.md counts (65 completed, 15 archived) match the registry. Remaining blocker: the sync-failure halt still evaluates \"is there a next spec\" before the retro follow-up stage appends follow-ups, so a failed work-branch sync (dirty tree or divergent branch) on the last queue entry completes silently and delegates a just-queued follow-up spec from a stale base, contrary to AC3 and Notes line 53; reproduced end-to-end."
+}

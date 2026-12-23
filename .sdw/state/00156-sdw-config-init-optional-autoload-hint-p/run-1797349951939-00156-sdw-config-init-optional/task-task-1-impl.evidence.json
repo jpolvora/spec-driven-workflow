@@ -1,0 +1,62 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3", "AC4"],
+  "filesChanged": [
+    "skills/sdw-config/scripts/sdw_config.cjs",
+    "skills/sdw-config/SKILL.md",
+    "skills/sdw-config/templates/autoload-block.md",
+    "docs/index.html"
+  ],
+  "tests": [
+    {
+      "name": "syntax check sdw_config.cjs",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --check skills/sdw-config/scripts/sdw_config.cjs",
+      "result": "exit 0 (Node v22.23.5)"
+    },
+    {
+      "name": "focused sdw_config suite (00156 AC1-AC4 plus pre-existing)",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_config.test.cjs",
+      "result": "exit 0; 26 tests, 26 pass, 0 fail (11 new 00156 tests green, 15 pre-existing pass)"
+    },
+    {
+      "name": "sdw-rules doctor (Tier 1 line budgets)",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "exit 0; 15 skills verified, 0 violations; sdw-config SKILL.md 103 lines (<=120)"
+    },
+    {
+      "name": "full suite first run (iteration 1)",
+      "status": "failed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; npm test",
+      "result": "exit 1; 1793 tests, 1790 pass, 2 fail (docs island stale after SKILL.md change; product-skills harness-doc scan), 1 skipped; both fixed in production (island regenerated via scripts/build-site.cjs, SKILL.md reworded)"
+    },
+    {
+      "name": "full suite second run (iteration 2)",
+      "status": "failed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; npm test",
+      "result": "exit 1; 1793 tests, 1791 pass, 1 fail (product-skills harness-doc scan only), 1 skipped; fixed by removing literal harness-doc filename from sdw-config SKILL.md"
+    },
+    {
+      "name": "affected tests after fixes",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_config.test.cjs tests/sdw_rules.test.cjs tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs",
+      "result": "exit 0; 89 tests, 88 pass, 0 fail, 1 skipped"
+    },
+    {
+      "name": "full suite final run",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; npm test",
+      "result": "exit 0; 1793 tests, 1792 pass, 0 fail, 1 skipped (pre-existing skip)"
+    },
+    {
+      "name": "manual autoload-plan smoke on repo root",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node skills/sdw-config/scripts/sdw_config.cjs autoload-plan --root . --json",
+      "result": "exit 0; canonical mode, root AGENTS.md reported semantic with line numbers [4,67,82,111], snippet rendered with resolved skillsRoot"
+    }
+  ],
+  "summary": "Implemented 00156 AC1-AC4: cmdInit prints the exact optional autoload hint only when no candidate (including .cursor/rules/*.mdc) references sdw-router and never writes instruction files; new read-only cmdAutoloadPlan (CLI autoload-plan --root/--json/--skills-root, exported) reports resolved skillsRoot/skillsMode, the fail-closed template-rendered snippet from skills/sdw-config/templates/autoload-block.md (global mode renders ~/.agents/skills, local/canonical render the resolved root), per-candidate exists/alreadyConfigured (marker|semantic|none) with 1-based lineNumbers, duplicateWarning across configured files, and a single recommendation (null when exactly one file is configured, primary file on duplicates, first existing candidate or root AGENTS.md otherwise); sdw-config SKILL.md documents the ranked placement conversation with evidence reasons, one recommendation, apply-here/apply-elsewhere/skip, the exact file+position confirmation gate, and the three-result unverified-aware verification; docs island regenerated mechanically. Invariants considered: marker precedence over semantic, line numbers aligned to split('\\n') indexing, existing-beats-to-be-created and root-beats-nested ranking, duplicate warning only at >=2 configured files, hint-silence on any sdw-router reference, uncached template load so a missing store fails closed with no partial block. Sibling writers checked: grep over skills/ found cmdInit/resolveSkillsRoot consumers only in sdw-run (resolution) and sdw-doctor (remediation text); no other writer of harness instruction files exists, sdw-run prompt_templates.cjs is the fail-closed loader precedent, and the manual copy in consumer_agents_setup.md is untouched (companion 00155 owns its dedup). Differential: new classification logic with no prior implementation to diff (diff count n/a); verified against the repo-root AGENTS.md corpus file and the marker/semantic/legacy test fixtures."
+}

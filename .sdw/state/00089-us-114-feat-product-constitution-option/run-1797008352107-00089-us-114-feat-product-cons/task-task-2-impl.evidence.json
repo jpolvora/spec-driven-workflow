@@ -1,0 +1,24 @@
+{
+  "taskId": "task-2-impl",
+  "status": "success",
+  "acIds": ["AC9", "AC10", "AC11", "AC12", "AC13", "AC14", "AC15"],
+  "filesChanged": [
+    "skills/sdw-project/scripts/sdw_project.cjs",
+    "skills/sdw-router/SKILL.md",
+    "skills/sdw-router/references/routing_table.md",
+    "skills/sdw-router/scripts/sdw_router.cjs",
+    "skills/sdw-rules/SKILL.md",
+    "skills/sdw-run/SKILL.md",
+    "skills/sdw-run/references/orchestrator_protocol.md",
+    "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs"
+  ],
+  "tests": [
+    { "name": "node --check skills/sdw-project/scripts/sdw_project.cjs && node --check skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs && node --test --test-name-pattern='AC12 input rejection|AC10' tests/sdw_project_constitution_workflows.test.cjs (3 pass)", "status": "passed" },
+    { "name": "node --test tests/sdw_project_constitution_workflows.test.cjs (17 tests, 17 pass)", "status": "passed" },
+    { "name": "node --test tests/sdw_project_constitution_core.test.cjs tests/sdw_router.test.cjs tests/sdw_code_review.test.cjs (46 tests, 46 pass)", "status": "passed" },
+    { "name": "node --test tests/sdw_ship_pr.test.cjs (73 tests, 73 pass)", "status": "passed" },
+    { "name": "node skills/sdw-rules/scripts/sdw_rules.cjs doctor (15 skills verified, 0 violations)", "status": "passed" },
+    { "name": "npm test (full suite: 736 tests, 735 pass, 1 fail = pre-existing unrelated sdw_retro zstd transcript failure, also recorded in the task-1 baseline and reproduced in isolation; no retro files touched by this task)", "status": "failed" }
+  ],
+  "summary": "Closed the six red workflow gaps through production code and docs only: sdw-project check now validates constitution config before the disabled short-circuit (exit 1 naming constitution.enabled), and sdw-ship-pr resolves constitution delivery files into collectRunFiles and the approved dirty list so changed router/area files enter the delivery commit before push. Added sdw-router sdw-project intent rules, matrix and routing-table rows, sdw-run Step 8 constitution-hook documentation, and the sdw-rules constitution.enabled delivery directive; AC9 and AC14-AC15 behavior from task-1 is verified by the green workflow suite."
+}

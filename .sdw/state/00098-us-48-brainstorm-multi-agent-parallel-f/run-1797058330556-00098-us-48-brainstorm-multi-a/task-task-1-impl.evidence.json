@@ -1,0 +1,39 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": [
+    "AC1",
+    "AC2",
+    "AC3"
+  ],
+  "filesChanged": [
+    "skills/sdw-run/scripts/sdw_run.cjs"
+  ],
+  "tests": [
+    {
+      "name": "00098 AC1 repeated --run-id (TDD red, before fix)",
+      "status": "failed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\" && node --test --test-name-pattern \"00098 AC1: repeated\" tests/sdw_sandbox.test.cjs",
+      "result": "1 fail, 0 pass: gate order was ['work-a.txt'] instead of ['work-b.txt','work-a.txt'] (only the last --run-id was kept), as expected before the fix"
+    },
+    {
+      "name": "syntax check sdw_run.cjs",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\" && node --check skills/sdw-run/scripts/sdw_run.cjs",
+      "result": "exit 0"
+    },
+    {
+      "name": "00098 multi-promote tests (AC1-AC3)",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\" && node --test --test-name-pattern \"00098\" tests/sdw_sandbox.test.cjs",
+      "result": "exit 0: 6 pass, 0 fail"
+    },
+    {
+      "name": "full sandbox test file",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\" && node --test tests/sdw_sandbox.test.cjs",
+      "result": "exit 0: 69 pass, 0 fail"
+    }
+  ],
+  "summary": "parseArgs now accumulates every --run-id occurrence in order plus comma-split --run-ids values into runIds (runId still holds the last value for existing single-id commands), and the sandbox promote case loops over runIds calling the existing promoteSandbox for each run, returning the first error's exit code immediately so earlier promotions stay and later runs are never attempted. No promotion logic was duplicated; sandbox.cjs is untouched."
+}

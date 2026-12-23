@@ -1,0 +1,2670 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1797990800592-00147-v02-us-222-feat-check-an",
+  "specSlug": "00147-v02-us-222-feat-check-analyze-and-adapt-pro",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00147-v02-us-222-feat-check-analyze-and-adapt-pro.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-23T01:53:20.595Z",
+  "updatedAt": "2026-12-23T03:25:16.284Z",
+  "baseCommit": "82dc39ffe5ddbe0ddf6476212b1e2e3d850581ef",
+  "refineMode": false,
+  "mode": "full",
+  "turboForced": false,
+  "turboAuto": false,
+  "turboFallback": null,
+  "verification": {
+    "testScope": "affected",
+    "affectedTestCommandPresent": true,
+    "fullTests": false
+  },
+  "dag": {
+    "maxUnits": 5,
+    "maxAcsPerUnit": 8,
+    "maxFilesPerUnit": 5
+  },
+  "deliveryCommitCreated": true,
+  "branch": "feature/00147-v02-us-222-feat-check-analyze-and-adapt-pro",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00147-v02-us-222-feat-check-analyze-and-adapt-pro",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "skipped",
+    "reason": "pull request not observed as MERGED",
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-23T03:25:15.966Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": null,
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "72fb0d7cfe7c8a2ec86697fe93bdf846b7ef2da9",
+  "reviewCommit": "72fb0d7cfe7c8a2ec86697fe93bdf846b7ef2da9",
+  "score": 10,
+  "scoreIteration": 2,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-1-test",
+      "role": "test_author",
+      "title": "00147-v02-us-222-feat-check-analyze-and-adapt-pro — Test Authoring (Core Logic & Foundation)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_node_version_check.test.cjs",
+        "tests/sdw_worker_environment.test.cjs",
+        "tests/sdw_review_dry_run_parity.test.cjs",
+        "tests/sdw_project_reverse_specs.test.cjs",
+        "tests/sdw_retro.test.cjs",
+        "tests/sdw_rules.test.cjs",
+        "tests/my_test.test.cjs",
+        "tests/sdw_spec.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Make this project run transparently on every Node.js version from 22.20 upward (22, 24, 26 and beyond, with no upper bound) instead of the pinned `>=22.20.0 <23`: the same commands, gates, test suite, and user workflow behave identically on any supported major, with no per-version branching, no per-version configuration, and no runtime dependency changes. The declared range stays single-sourced in `package.json` `engines.node`, `.nvmrc` stays the recommended developer default (`22`), and every live claim, test, CI leg, doc, site page, agent instruction, and constitution entry agrees on the widened range. Delivery runs end to end through the normal skill lifecycle: refine/validate, feature branch, full `sdw-run`, ship PR, review convergence, merge to `develop`, and patch release.",
+      "testPlan": "Mocked below-floor Node (v22.19.9 or v20.x) at pretest, `sdw-run` CLI, or `runVerificationGates`: expect exactly one actionable error line naming the range and `nvm use`, non-zero exit, and zero test files/gate work executed.",
+      "contextPrompt": "You are authoring tests for Task 1 of \"00147-v02-us-222-feat-check-analyze-and-adapt-pro\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When the version check receives any injected Node version of 22.20.0 or later, including 22.x, 23.x, 24.x, and 26.x, the system shall accept it through `package.json` `engines.node` `>=22.20.0` and the fallback range `>=22.20.0` with no host dependence.\n- AC2: If an injected Node version is below 22.20.0, then the system shall reject it with one actionable error line naming the supported range, the actual version, and the `nvm use` fix while running zero tests or gate work.\n- AC3: The system shall pass the full test suite and `sdw-run` verification gate entry points under Node 22.x, 24.x, and 26.x with per-version evidence in the delivery PR and `tests/sdw_retro.test.cjs` asserting a fixed expected zstd line count and content instead of a host-derived native baseline.\n\nArchitectural Approach:\nMake this project run transparently on every Node.js version from 22.20 upward (22, 24, 26 and beyond, with no upper bound) instead of the pinned `>=22.20.0 <23`: the same commands, gates, test suite, and user workflow behave identically on any supported major, with no per-version branching, no per-version configuration, and no runtime dependency changes. The declared range stays single-sourced in `package.json` `engines.node`, `.nvmrc` stays the recommended developer default (`22`), and every live claim, test, CI leg, doc, site page, agent instruction, and constitution entry agrees on the widened range. Delivery runs end to end through the normal skill lifecycle: refine/validate, feature branch, full `sdw-run`, ship PR, review convergence, merge to `develop`, and patch release.\n\nTest Plan:\nMocked below-floor Node (v22.19.9 or v20.x) at pretest, `sdw-run` CLI, or `runVerificationGates`: expect exactly one actionable error line naming the range and `nvm use`, non-zero exit, and zero test files/gate work executed."
+    },
+    {
+      "id": "task-1-impl",
+      "role": "implementation",
+      "title": "00147-v02-us-222-feat-check-analyze-and-adapt-pro — Core Logic & Foundation",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3"
+      ],
+      "level": 1,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-run/scripts/node_version_check.cjs",
+        "skills/sdw-run/templates/worker-environment.md",
+        "docs/index.html",
+        "skills/sdw-rules/SKILL.md",
+        "skills/sdw-rules/references/product_guarantees.md",
+        "skills/sdw-security-checks/SKILL.md",
+        "skills/sdw-code-review/scripts/sdw_code_review.cjs",
+        "docs/constitution.html",
+        "skills/sdw-run/references/orchestrator_protocol.md",
+        "scripts/build-site.cjs",
+        ".sdw/state/run-1797329910027-00147-v01-feat-check-an.state.json",
+        "skills/sdw-memory/scripts/sdw_memory.cjs",
+        ".github/workflows/ci.yml",
+        "skills/sdw-run/scripts/sdw_run.cjs",
+        "skills/sdw-retro/scripts/retro.cjs",
+        "skills/sdw-config/scripts/sdw_config.cjs",
+        "skills/sdw-rules/scripts/sdw_rules.cjs",
+        "skills/sdw-spec/scripts/sdw_spec.cjs",
+        ".github/workflows/release.yml",
+        ".github/workflows/deploy-site.yml",
+        ".github/workflows/agentic-code-review.yml",
+        "skills/sdw-spec/scripts/validate_spec.cjs",
+        "$NVM_DIR/nvm.sh",
+        "22//.20//.0"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Make this project run transparently on every Node.js version from 22.20 upward (22, 24, 26 and beyond, with no upper bound) instead of the pinned `>=22.20.0 <23`: the same commands, gates, test suite, and user workflow behave identically on any supported major, with no per-version branching, no per-version configuration, and no runtime dependency changes. The declared range stays single-sourced in `package.json` `engines.node`, `.nvmrc` stays the recommended developer default (`22`), and every live claim, test, CI leg, doc, site page, agent instruction, and constitution entry agrees on the widened range. Delivery runs end to end through the normal skill lifecycle: refine/validate, feature branch, full `sdw-run`, ship PR, review convergence, merge to `develop`, and patch release.",
+      "testPlan": "Mocked below-floor Node (v22.19.9 or v20.x) at pretest, `sdw-run` CLI, or `runVerificationGates`: expect exactly one actionable error line naming the range and `nvm use`, non-zero exit, and zero test files/gate work executed.",
+      "contextPrompt": "You are implementing Task 1 for \"00147-v02-us-222-feat-check-analyze-and-adapt-pro\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: When the version check receives any injected Node version of 22.20.0 or later, including 22.x, 23.x, 24.x, and 26.x, the system shall accept it through `package.json` `engines.node` `>=22.20.0` and the fallback range `>=22.20.0` with no host dependence.\n- AC2: If an injected Node version is below 22.20.0, then the system shall reject it with one actionable error line naming the supported range, the actual version, and the `nvm use` fix while running zero tests or gate work.\n- AC3: The system shall pass the full test suite and `sdw-run` verification gate entry points under Node 22.x, 24.x, and 26.x with per-version evidence in the delivery PR and `tests/sdw_retro.test.cjs` asserting a fixed expected zstd line count and content instead of a host-derived native baseline.\n\nArchitectural Approach:\nMake this project run transparently on every Node.js version from 22.20 upward (22, 24, 26 and beyond, with no upper bound) instead of the pinned `>=22.20.0 <23`: the same commands, gates, test suite, and user workflow behave identically on any supported major, with no per-version branching, no per-version configuration, and no runtime dependency changes. The declared range stays single-sourced in `package.json` `engines.node`, `.nvmrc` stays the recommended developer default (`22`), and every live claim, test, CI leg, doc, site page, agent instruction, and constitution entry agrees on the widened range. Delivery runs end to end through the normal skill lifecycle: refine/validate, feature branch, full `sdw-run`, ship PR, review convergence, merge to `develop`, and patch release.\n\nTest Plan:\nMocked below-floor Node (v22.19.9 or v20.x) at pretest, `sdw-run` CLI, or `runVerificationGates`: expect exactly one actionable error line naming the range and `nvm use`, non-zero exit, and zero test files/gate work executed."
+    },
+    {
+      "id": "task-2-test",
+      "role": "test_author",
+      "title": "00147-v02-us-222-feat-check-analyze-and-adapt-pro — Test Authoring (Workflows & Integration)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC4",
+        "AC5",
+        "AC6"
+      ],
+      "level": 2,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_github_actions.test.cjs",
+        "tests/my_test.test.cjs",
+        "tests/sdw_spec.test.cjs",
+        "tests/sdw_site.test.cjs",
+        "tests/sdw_site_interactions.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Make this project run transparently on every Node.js version from 22.20 upward (22, 24, 26 and beyond, with no upper bound) instead of the pinned `>=22.20.0 <23`: the same commands, gates, test suite, and user workflow behave identically on any supported major, with no per-version branching, no per-version configuration, and no runtime dependency changes. The declared range stays single-sourced in `package.json` `engines.node`, `.nvmrc` stays the recommended developer default (`22`), and every live claim, test, CI leg, doc, site page, agent instruction, and constitution entry agrees on the widened range. Delivery runs end to end through the normal skill lifecycle: refine/validate, feature branch, full `sdw-run`, ship PR, review convergence, merge to `develop`, and patch release.",
+      "testPlan": "Mocked below-floor Node (v22.19.9 or v20.x) at pretest, `sdw-run` CLI, or `runVerificationGates`: expect exactly one actionable error line naming the range and `nvm use`, non-zero exit, and zero test files/gate work executed.",
+      "contextPrompt": "You are authoring tests for Task 2 of \"00147-v02-us-222-feat-check-analyze-and-adapt-pro\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC4: When CI runs, the system shall execute `npm test` on Node 22, 24, and 26 through a matrix strategy in `.github/workflows/ci.yml` asserted by `tests/sdw_github_actions.test.cjs` while operational workflows keep the supported recommended default Node 22.\n- AC5: While `.nvmrc` remains `22` as the recommended developer default, the system shall state the widened `>=22.20.0` range consistently across AGENTS.md, README.md, FEATURES.md, docs/index.html regenerated by `node scripts/build-site.cjs`, docs/constitution.html, skills docs and prompts, product guarantees, and constitution stack claims without live `>=22.20.0 <23` or Node-22-only claims remaining, verified by `tests/sdw_site.test.cjs` and `tests/sdw_site_interactions.test.cjs`.\n- AC6: The system shall preserve zero runtime dependencies, `.cjs` standard-library-only scripts, deterministic CLI anchors, and version-agnostic test assertions across Node 22, 24, and 26 without per-version branching or version-specific configuration.\n\nArchitectural Approach:\nMake this project run transparently on every Node.js version from 22.20 upward (22, 24, 26 and beyond, with no upper bound) instead of the pinned `>=22.20.0 <23`: the same commands, gates, test suite, and user workflow behave identically on any supported major, with no per-version branching, no per-version configuration, and no runtime dependency changes. The declared range stays single-sourced in `package.json` `engines.node`, `.nvmrc` stays the recommended developer default (`22`), and every live claim, test, CI leg, doc, site page, agent instruction, and constitution entry agrees on the widened range. Delivery runs end to end through the normal skill lifecycle: refine/validate, feature branch, full `sdw-run`, ship PR, review convergence, merge to `develop`, and patch release.\n\nTest Plan:\nMocked below-floor Node (v22.19.9 or v20.x) at pretest, `sdw-run` CLI, or `runVerificationGates`: expect exactly one actionable error line naming the range and `nvm use`, non-zero exit, and zero test files/gate work executed."
+    },
+    {
+      "id": "task-2-impl",
+      "role": "implementation",
+      "title": "00147-v02-us-222-feat-check-analyze-and-adapt-pro — Workflows & Integration",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC4",
+        "AC5",
+        "AC6"
+      ],
+      "level": 3,
+      "parallelizable": false,
+      "dependencies": [
+        "task-2-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-run/scripts/node_version_check.cjs",
+        "skills/sdw-run/templates/worker-environment.md",
+        "docs/index.html",
+        "skills/sdw-rules/SKILL.md",
+        "skills/sdw-rules/references/product_guarantees.md",
+        "skills/sdw-security-checks/SKILL.md",
+        "skills/sdw-code-review/scripts/sdw_code_review.cjs",
+        "docs/constitution.html",
+        "skills/sdw-run/references/orchestrator_protocol.md",
+        "scripts/build-site.cjs",
+        ".sdw/state/run-1797329910027-00147-v01-feat-check-an.state.json",
+        "skills/sdw-memory/scripts/sdw_memory.cjs",
+        ".github/workflows/ci.yml",
+        "skills/sdw-run/scripts/sdw_run.cjs",
+        "skills/sdw-retro/scripts/retro.cjs",
+        "skills/sdw-config/scripts/sdw_config.cjs",
+        "skills/sdw-rules/scripts/sdw_rules.cjs",
+        "skills/sdw-spec/scripts/sdw_spec.cjs",
+        ".github/workflows/release.yml",
+        ".github/workflows/deploy-site.yml",
+        ".github/workflows/agentic-code-review.yml",
+        "skills/sdw-spec/scripts/validate_spec.cjs",
+        "$NVM_DIR/nvm.sh",
+        "22//.20//.0"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Make this project run transparently on every Node.js version from 22.20 upward (22, 24, 26 and beyond, with no upper bound) instead of the pinned `>=22.20.0 <23`: the same commands, gates, test suite, and user workflow behave identically on any supported major, with no per-version branching, no per-version configuration, and no runtime dependency changes. The declared range stays single-sourced in `package.json` `engines.node`, `.nvmrc` stays the recommended developer default (`22`), and every live claim, test, CI leg, doc, site page, agent instruction, and constitution entry agrees on the widened range. Delivery runs end to end through the normal skill lifecycle: refine/validate, feature branch, full `sdw-run`, ship PR, review convergence, merge to `develop`, and patch release.",
+      "testPlan": "Mocked below-floor Node (v22.19.9 or v20.x) at pretest, `sdw-run` CLI, or `runVerificationGates`: expect exactly one actionable error line naming the range and `nvm use`, non-zero exit, and zero test files/gate work executed.",
+      "contextPrompt": "You are implementing Task 2 for \"00147-v02-us-222-feat-check-analyze-and-adapt-pro\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC4: When CI runs, the system shall execute `npm test` on Node 22, 24, and 26 through a matrix strategy in `.github/workflows/ci.yml` asserted by `tests/sdw_github_actions.test.cjs` while operational workflows keep the supported recommended default Node 22.\n- AC5: While `.nvmrc` remains `22` as the recommended developer default, the system shall state the widened `>=22.20.0` range consistently across AGENTS.md, README.md, FEATURES.md, docs/index.html regenerated by `node scripts/build-site.cjs`, docs/constitution.html, skills docs and prompts, product guarantees, and constitution stack claims without live `>=22.20.0 <23` or Node-22-only claims remaining, verified by `tests/sdw_site.test.cjs` and `tests/sdw_site_interactions.test.cjs`.\n- AC6: The system shall preserve zero runtime dependencies, `.cjs` standard-library-only scripts, deterministic CLI anchors, and version-agnostic test assertions across Node 22, 24, and 26 without per-version branching or version-specific configuration.\n\nArchitectural Approach:\nMake this project run transparently on every Node.js version from 22.20 upward (22, 24, 26 and beyond, with no upper bound) instead of the pinned `>=22.20.0 <23`: the same commands, gates, test suite, and user workflow behave identically on any supported major, with no per-version branching, no per-version configuration, and no runtime dependency changes. The declared range stays single-sourced in `package.json` `engines.node`, `.nvmrc` stays the recommended developer default (`22`), and every live claim, test, CI leg, doc, site page, agent instruction, and constitution entry agrees on the widened range. Delivery runs end to end through the normal skill lifecycle: refine/validate, feature branch, full `sdw-run`, ship PR, review convergence, merge to `develop`, and patch release.\n\nTest Plan:\nMocked below-floor Node (v22.19.9 or v20.x) at pretest, `sdw-run` CLI, or `runVerificationGates`: expect exactly one actionable error line naming the range and `nvm use`, non-zero exit, and zero test files/gate work executed."
+    },
+    {
+      "id": "task-3-impl",
+      "role": "implementation",
+      "title": "00147-v02-us-222-feat-check-analyze-and-adapt-pro — Ordered Step 4",
+      "description": "Execute the ordered-step deliverable assigned to this task unit.",
+      "coveredAcs": [],
+      "orderedStepNumber": 4,
+      "level": 4,
+      "parallelizable": false,
+      "dependencies": [
+        "task-2-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "README.md",
+        "FEATURES.md",
+        "AGENTS.md",
+        "docs/index.html",
+        "skills/sdw-rules/SKILL.md",
+        "skills/sdw-rules/references/product_guarantees.md",
+        "skills/sdw-security-checks/SKILL.md",
+        "skills/sdw-code-review/scripts/sdw_code_review.cjs",
+        "skills/sdw-run/templates/worker-environment.md",
+        "skills/sdw-run/references/orchestrator_protocol.md"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Make this project run transparently on every Node.js version from 22.20 upward (22, 24, 26 and beyond, with no upper bound) instead of the pinned `>=22.20.0 <23`: the same commands, gates, test suite, and user workflow behave identically on any supported major, with no per-version branching, no per-version configuration, and no runtime dependency changes. The declared range stays single-sourced in `package.json` `engines.node`, `.nvmrc` stays the recommended developer default (`22`), and every live claim, test, CI leg, doc, site page, agent instruction, and constitution entry agrees on the widened range. Delivery runs end to end through the normal skill lifecycle: refine/validate, feature branch, full `sdw-run`, ship PR, review convergence, merge to `develop`, and patch release.",
+      "testPlan": "Mocked below-floor Node (v22.19.9 or v20.x) at pretest, `sdw-run` CLI, or `runVerificationGates`: expect exactly one actionable error line naming the range and `nvm use`, non-zero exit, and zero test files/gate work executed.",
+      "contextPrompt": "You are implementing ordered step 4 for \"00147-v02-us-222-feat-check-analyze-and-adapt-pro\". Satisfy the ordered-step deliverable without modifying test files:\n\nOrdered-step deliverable (step 4): **Sync docs, website, agent instructions, and product guarantees.** Update live claims in `README.md` (Runtime row, suite section including \"targets Node.js 22\" / \"nvm use resolves to pinned Node 22\", install/requirements wording), `FEATURES.md`, `AGENTS.md` (Prerequisites and Node pin bullet; keep the Node 22 recommended default wording where `.nvmrc` is named), `docs/index.html` static copy, `skills/sdw-rules/SKILL.md` directive 7, `skills/sdw-rules/references/product_guarantees.md` Node.js rows, `skills/sdw-security-checks/SKILL.md`, `skills/sdw-code-review/scripts/sdw_code_review.cjs` helper rewrite text, `skills/sdw-run/templates/worker-environment.md`, and `skills/sdw-run/references/orchestrator_protocol.md` worker-environment paragraph. Update `tests/sdw_worker_environment.test.cjs`, `tests/sdw_review_dry_run_parity.test.cjs`, `tests/sdw_project_reverse_specs.test.cjs`, `tests/sdw_rules.test.cjs` to match. Regenerate the site with `node scripts/build-site.cjs` (never hand-edit the island/footer) and run site tests. Verify constitution stack claims through `sdw-project update` during delivery. Done when: grep evidence shows no remaining live `>=22.20.0 <23` or \"Node.js 22 standard library\"/\"Node.js 22 CommonJS\" claims where the widened range applies (only historical specs/archive mentions remain), `node --test tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs` passes, and `docs/index.html` was regenerated by the build script.\n\nArchitectural Approach:\nMake this project run transparently on every Node.js version from 22.20 upward (22, 24, 26 and beyond, with no upper bound) instead of the pinned `>=22.20.0 <23`: the same commands, gates, test suite, and user workflow behave identically on any supported major, with no per-version branching, no per-version configuration, and no runtime dependency changes. The declared range stays single-sourced in `package.json` `engines.node`, `.nvmrc` stays the recommended developer default (`22`), and every live claim, test, CI leg, doc, site page, agent instruction, and constitution entry agrees on the widened range. Delivery runs end to end through the normal skill lifecycle: refine/validate, feature branch, full `sdw-run`, ship PR, review convergence, merge to `develop`, and patch release.\n\nTest Plan:\nMocked below-floor Node (v22.19.9 or v20.x) at pretest, `sdw-run` CLI, or `runVerificationGates`: expect exactly one actionable error line naming the range and `nvm use`, non-zero exit, and zero test files/gate work executed."
+    },
+    {
+      "id": "task-4-impl",
+      "role": "implementation",
+      "title": "00147-v02-us-222-feat-check-analyze-and-adapt-pro — Exact Files Overflow",
+      "description": "Execute the declared Exact files assigned to this overflow task unit.",
+      "coveredAcs": [],
+      "overflowUnit": true,
+      "level": 5,
+      "parallelizable": false,
+      "dependencies": [
+        "task-3-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "package.json",
+        "package-lock.json",
+        ".sdw/specs/constitution.md",
+        "CHANGELOG.md"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Make this project run transparently on every Node.js version from 22.20 upward (22, 24, 26 and beyond, with no upper bound) instead of the pinned `>=22.20.0 <23`: the same commands, gates, test suite, and user workflow behave identically on any supported major, with no per-version branching, no per-version configuration, and no runtime dependency changes. The declared range stays single-sourced in `package.json` `engines.node`, `.nvmrc` stays the recommended developer default (`22`), and every live claim, test, CI leg, doc, site page, agent instruction, and constitution entry agrees on the widened range. Delivery runs end to end through the normal skill lifecycle: refine/validate, feature branch, full `sdw-run`, ship PR, review convergence, merge to `develop`, and patch release.",
+      "testPlan": "Mocked below-floor Node (v22.19.9 or v20.x) at pretest, `sdw-run` CLI, or `runVerificationGates`: expect exactly one actionable error line naming the range and `nvm use`, non-zero exit, and zero test files/gate work executed.",
+      "contextPrompt": "You are implementing the declared Exact files assigned to the overflow task for \"00147-v02-us-222-feat-check-analyze-and-adapt-pro\": package.json, package-lock.json, .sdw/specs/constitution.md, CHANGELOG.md\n\nArchitectural Approach:\nMake this project run transparently on every Node.js version from 22.20 upward (22, 24, 26 and beyond, with no upper bound) instead of the pinned `>=22.20.0 <23`: the same commands, gates, test suite, and user workflow behave identically on any supported major, with no per-version branching, no per-version configuration, and no runtime dependency changes. The declared range stays single-sourced in `package.json` `engines.node`, `.nvmrc` stays the recommended developer default (`22`), and every live claim, test, CI leg, doc, site page, agent instruction, and constitution entry agrees on the widened range. Delivery runs end to end through the normal skill lifecycle: refine/validate, feature branch, full `sdw-run`, ship PR, review convergence, merge to `develop`, and patch release.\n\nTest Plan:\nMocked below-floor Node (v22.19.9 or v20.x) at pretest, `sdw-run` CLI, or `runVerificationGates`: expect exactly one actionable error line naming the range and `nvm use`, non-zero exit, and zero test files/gate work executed."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00147-v02-us-222-feat-check-analyze-and-adapt-pro/run-1797990800592-00147-v02-us-222-feat-check-an",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-23T01:53:20.609Z",
+      "completedAt": "2026-12-23T01:53:20.615Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-23T01:53:20.618Z",
+      "completedAt": "2026-12-23T01:53:31.147Z",
+      "output": {
+        "hasGaps": false,
+        "gaps": [],
+        "gapsResolved": [],
+        "blueprint": {
+          "targetFiles": [
+            "skills/sdw-run/scripts/node_version_check.cjs",
+            "tests/sdw_node_version_check.test.cjs",
+            "tests/sdw_worker_environment.test.cjs",
+            "skills/sdw-run/templates/worker-environment.md",
+            "tests/sdw_review_dry_run_parity.test.cjs",
+            "tests/sdw_project_reverse_specs.test.cjs",
+            "tests/sdw_github_actions.test.cjs",
+            "docs/index.html",
+            "skills/sdw-rules/SKILL.md",
+            "skills/sdw-rules/references/product_guarantees.md",
+            "skills/sdw-security-checks/SKILL.md",
+            "skills/sdw-code-review/scripts/sdw_code_review.cjs",
+            "tests/sdw_retro.test.cjs",
+            "docs/constitution.html",
+            "skills/sdw-run/references/orchestrator_protocol.md",
+            "tests/sdw_rules.test.cjs",
+            "scripts/build-site.cjs",
+            ".sdw/state/run-1797329910027-00147-v01-feat-check-an.state.json",
+            "skills/sdw-memory/scripts/sdw_memory.cjs",
+            ".github/workflows/ci.yml",
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "tests/my_test.test.cjs",
+            "tests/sdw_spec.test.cjs",
+            "skills/sdw-retro/scripts/retro.cjs",
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            "tests/sdw_site.test.cjs",
+            "tests/sdw_site_interactions.test.cjs",
+            "skills/sdw-rules/scripts/sdw_rules.cjs",
+            "skills/sdw-spec/scripts/sdw_spec.cjs",
+            ".github/workflows/release.yml",
+            ".github/workflows/deploy-site.yml",
+            ".github/workflows/agentic-code-review.yml",
+            "skills/sdw-spec/scripts/validate_spec.cjs",
+            "$NVM_DIR/nvm.sh",
+            "22//.20//.0"
+          ],
+          "architecturalApproach": "Make this project run transparently on every Node.js version from 22.20 upward (22, 24, 26 and beyond, with no upper bound) instead of the pinned `>=22.20.0 <23`: the same commands, gates, test suite, and user workflow behave identically on any supported major, with no per-version branching, no per-version configuration, and no runtime dependency changes. The declared range stays single-sourced in `package.json` `engines.node`, `.nvmrc` stays the recommended developer default (`22`), and every live claim, test, CI leg, doc, site page, agent instruction, and constitution entry agrees on the widened range. Delivery runs end to end through the normal skill lifecycle: refine/validate, feature branch, full `sdw-run`, ship PR, review convergence, merge to `develop`, and patch release.",
+          "testPlan": "Mocked below-floor Node (v22.19.9 or v20.x) at pretest, `sdw-run` CLI, or `runVerificationGates`: expect exactly one actionable error line naming the range and `nvm use`, non-zero exit, and zero test files/gate work executed."
+        },
+        "advisory": {
+          "signals": [
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-run",
+              "path": ".sdw/specs/constitution/area-sdw-run.md",
+              "specSlug": "00001-sdw-implement-initial-version",
+              "snippet": "Current state sdw-run executes exactly one specification through an eight-step, state-backed pipeline, from ingestion and refinement through implementation, scoring, delivery, review, and pull-request shipping. Step 1 resolves the project root, creates isolated run state under .sdw/state/{runId}.state.json , activates"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-run",
+              "path": ".sdw/specs/constitution/area-sdw-run.md",
+              "specSlug": "00001-sdw-implement-initial-version",
+              "snippet": "Prefix Feature --- --- 00001 SDW Implement Orchestrator Skill 00004 Rename sdw-implement to sdw-orch (sdw-orchestrator) 00005 SDW Orchestrator Multi-Spec Batch Execution 00010 SDW Orchestrator Branch & Worktree Strategy — Configurable Feature Branches and Per-Task Worktrees 00013 SDW Orchestrator Refinement Step & Pre-"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "general",
+              "path": ".sdw/specs/constitution/area-general.md",
+              "specSlug": "00040-sdw-branching-strategy",
+              "snippet": "Current state general collects cross-cutting execution controls that no single sdw- skill token owns: branching, specification metadata, test discipline, quality evaluation, harness dispatch, and model configuration. Branching is configuration-driven: presets and lanes model trunk-based, Git Flow, and environment-lane"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "general",
+              "path": ".sdw/specs/constitution/area-general.md",
+              "specSlug": "00040-sdw-branching-strategy",
+              "snippet": "Prefix Feature --- --- 00027 LLM-Judge Conformance Scoring 00040 SDW Branching Strategy — Configurable Presets, Branch Lanes, and Post-Merge Sync 00041 Versioned spec files for creation, editing, and drift repair 00042 Reduce repeated full test suite runs during task implementation 00063 Orchestrator checkpoint commits"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-ship-pr",
+              "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+              "specSlug": "00024-sdw-ship-pr",
+              "snippet": "Current state sdw-ship-pr owns the delivery tail: pre-PR verification gates, branch publishing, pull-request creation or reuse, check polling, review-thread convergence, and merge handoff. It runs standalone or as the sdw-run Step 8 delegate, carrying the active run id and specification slug into its gates and evidence"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-ship-pr",
+              "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+              "specSlug": "00024-sdw-ship-pr",
+              "snippet": "Prefix Feature --- --- 00024 SDW Ship PR Skill — Standalone Delivery, SCM Submission, and Review Convergence 00050 sdw-ship-pr native pre-PR enforcement: gate shipping on run-state evidence and discovered consumer prepare obligations 00059 SDW Review Thread Fidelity — Full Thread Content in list-threads and the Fixer I"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "scm",
+              "path": ".sdw/specs/constitution/area-scm.md",
+              "specSlug": "00011-github-actions-integration",
+              "snippet": "Current state scm is the explicit source-control surface: one configured provider drives GitHub or Azure DevOps operations, repository automation runs through GitHub Actions, and imported tracker items close through the delivering pull request. scmProvider in .sdw/config.json selects the active provider ( github or azu"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "scm",
+              "path": ".sdw/specs/constitution/area-scm.md",
+              "specSlug": "00011-github-actions-integration",
+              "snippet": "Prefix Feature --- --- 00011 GitHub Actions Integration — CI, Agentic Code Review, and Skills Distribution 00012 SCM Provider Selection — Explicit GitHub/Azure DevOps Routing with Safe Disable 00051 issue linkage: imported SCM issues close automatically when the implementing pull request references the source item id 0"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-retro",
+              "path": ".sdw/specs/constitution/area-sdw-retro.md",
+              "specSlug": "00045-sdw-retro-auto-run",
+              "snippet": "Current state sdw-retro reviews one completed sdw-run run after delivery, reporting deterministic friction signals and evidence-bound improvement candidates from run state, step artifacts, and named transcripts. When retro.enabled is true , sdw-run runs the retrospective automatically and records the outcome in state.r"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-retro",
+              "path": ".sdw/specs/constitution/area-sdw-retro.md",
+              "specSlug": "00045-sdw-retro-auto-run",
+              "snippet": "Prefix Feature --- --- 00045 Automatic Retrospective After Delivery and Operational-Slip Detection 00047 Host-Aware Session Transcript Discovery and Context Fallback for Retrospectives 00048 Transcript Signal Precision — Command Shape and Repeated Invocation Matching 00049 Agent-Agnostic Transcript Discovery — Environm"
+            }
+          ]
+        }
+      },
+      "artifact": ".sdw/state/00147-v02-us-222-feat-check-analyze-and-adapt-pro/run-1797990800592-00147-v02-us-222-feat-check-an/00147-v02-us-222-feat-check-analyze-and-adapt-pro-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "completed",
+      "startedAt": "2026-12-23T01:53:31.151Z",
+      "completedAt": "2026-12-23T01:56:52.149Z",
+      "output": {
+        "complexity": {
+          "acCount": 6,
+          "touchpoints": [
+            "cli",
+            "state",
+            "vcs",
+            "pr",
+            "ui"
+          ],
+          "level": "standard",
+          "isComplex": false
+        },
+        "execMode": "sequential",
+        "taskCount": 2,
+        "totalTasks": 6,
+        "levels": [
+          [
+            "task-1-test"
+          ],
+          [
+            "task-1-impl"
+          ],
+          [
+            "task-2-test"
+          ],
+          [
+            "task-2-impl"
+          ],
+          [
+            "task-3-impl"
+          ],
+          [
+            "task-4-impl"
+          ]
+        ],
+        "fileDisjointness": {
+          "disjoint": false,
+          "disjointPairs": [],
+          "overlappingPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ]
+          ]
+        },
+        "taskFileDisjointness": {
+          "disjoint": false,
+          "disjointPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ],
+            [
+              "task-1-test",
+              "task-2-impl"
+            ],
+            [
+              "task-1-test",
+              "task-3-impl"
+            ],
+            [
+              "task-1-test",
+              "task-4-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-2-test"
+            ],
+            [
+              "task-1-impl",
+              "task-4-impl"
+            ],
+            [
+              "task-2-test",
+              "task-2-impl"
+            ],
+            [
+              "task-2-test",
+              "task-3-impl"
+            ],
+            [
+              "task-2-test",
+              "task-4-impl"
+            ],
+            [
+              "task-2-impl",
+              "task-4-impl"
+            ],
+            [
+              "task-3-impl",
+              "task-4-impl"
+            ]
+          ],
+          "overlappingPairs": [
+            [
+              "task-1-test",
+              "task-2-test"
+            ],
+            [
+              "task-1-impl",
+              "task-2-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-3-impl"
+            ],
+            [
+              "task-2-impl",
+              "task-3-impl"
+            ]
+          ]
+        },
+        "exactFileCoverage": {
+          "exactFiles": [
+            "package.json",
+            "package-lock.json",
+            "skills/sdw-run/scripts/node_version_check.cjs",
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-run/templates/worker-environment.md",
+            "skills/sdw-rules/SKILL.md",
+            "skills/sdw-rules/references/product_guarantees.md",
+            "skills/sdw-security-checks/SKILL.md",
+            "skills/sdw-code-review/scripts/sdw_code_review.cjs",
+            "AGENTS.md",
+            "README.md",
+            "FEATURES.md",
+            "docs/index.html",
+            "docs/constitution.html",
+            ".github/workflows/ci.yml",
+            ".github/workflows/release.yml",
+            ".github/workflows/deploy-site.yml",
+            ".github/workflows/agentic-code-review.yml",
+            "tests/sdw_node_version_check.test.cjs",
+            "tests/sdw_retro.test.cjs",
+            "skills/sdw-retro/scripts/retro.cjs",
+            "tests/sdw_worker_environment.test.cjs",
+            "tests/sdw_review_dry_run_parity.test.cjs",
+            "tests/sdw_project_reverse_specs.test.cjs",
+            "tests/sdw_rules.test.cjs",
+            "tests/sdw_github_actions.test.cjs",
+            "tests/sdw_site.test.cjs",
+            "tests/sdw_site_interactions.test.cjs",
+            ".sdw/specs/constitution.md",
+            "scripts/build-site.cjs",
+            "CHANGELOG.md"
+          ],
+          "entries": [
+            {
+              "path": "package.json",
+              "tasks": [
+                "task-4-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "package-lock.json",
+              "tasks": [
+                "task-4-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "skills/sdw-run/scripts/node_version_check.cjs",
+              "tasks": [
+                "task-1-impl",
+                "task-2-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "skills/sdw-run/scripts/sdw_run.cjs",
+              "tasks": [
+                "task-1-impl",
+                "task-2-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "skills/sdw-run/templates/worker-environment.md",
+              "tasks": [
+                "task-1-impl",
+                "task-2-impl",
+                "task-3-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "skills/sdw-rules/SKILL.md",
+              "tasks": [
+                "task-1-impl",
+                "task-2-impl",
+                "task-3-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "skills/sdw-rules/references/product_guarantees.md",
+              "tasks": [
+                "task-1-impl",
+                "task-2-impl",
+                "task-3-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "skills/sdw-security-checks/SKILL.md",
+              "tasks": [
+                "task-1-impl",
+                "task-2-impl",
+                "task-3-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "skills/sdw-code-review/scripts/sdw_code_review.cjs",
+              "tasks": [
+                "task-1-impl",
+                "task-2-impl",
+                "task-3-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "AGENTS.md",
+              "tasks": [
+                "task-3-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "README.md",
+              "tasks": [
+                "task-3-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "FEATURES.md",
+              "tasks": [
+                "task-3-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "docs/index.html",
+              "tasks": [
+                "task-1-impl",
+                "task-2-impl",
+                "task-3-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "docs/constitution.html",
+              "tasks": [
+                "task-1-impl",
+                "task-2-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": ".github/workflows/ci.yml",
+              "tasks": [
+                "task-1-impl",
+                "task-2-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": ".github/workflows/release.yml",
+              "tasks": [
+                "task-1-impl",
+                "task-2-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": ".github/workflows/deploy-site.yml",
+              "tasks": [
+                "task-1-impl",
+                "task-2-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": ".github/workflows/agentic-code-review.yml",
+              "tasks": [
+                "task-1-impl",
+                "task-2-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "tests/sdw_node_version_check.test.cjs",
+              "tasks": [
+                "task-1-test"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "tests/sdw_retro.test.cjs",
+              "tasks": [
+                "task-1-test"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "skills/sdw-retro/scripts/retro.cjs",
+              "tasks": [
+                "task-1-impl",
+                "task-2-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "tests/sdw_worker_environment.test.cjs",
+              "tasks": [
+                "task-1-test"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "tests/sdw_review_dry_run_parity.test.cjs",
+              "tasks": [
+                "task-1-test"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "tests/sdw_project_reverse_specs.test.cjs",
+              "tasks": [
+                "task-1-test"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "tests/sdw_rules.test.cjs",
+              "tasks": [
+                "task-1-test"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "tests/sdw_github_actions.test.cjs",
+              "tasks": [
+                "task-2-test"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "tests/sdw_site.test.cjs",
+              "tasks": [
+                "task-2-test"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "tests/sdw_site_interactions.test.cjs",
+              "tasks": [
+                "task-2-test"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": ".sdw/specs/constitution.md",
+              "tasks": [
+                "task-4-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "scripts/build-site.cjs",
+              "tasks": [
+                "task-1-impl",
+                "task-2-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "CHANGELOG.md",
+              "tasks": [
+                "task-4-impl"
+              ],
+              "status": "assigned"
+            }
+          ],
+          "uncovered": []
+        },
+        "orderedStepCoverage": [
+          {
+            "step": 1,
+            "taskId": "task-1-impl",
+            "targetFiles": [
+              "package.json",
+              "skills/sdw-run/scripts/node_version_check.cjs",
+              "skills/sdw-run/scripts/sdw_run.cjs",
+              "skills/sdw-run/templates/worker-environment.md",
+              "skills/sdw-security-checks/SKILL.md",
+              "skills/sdw-code-review/scripts/sdw_code_review.cjs",
+              "tests/sdw_retro.test.cjs"
+            ]
+          },
+          {
+            "step": 2,
+            "taskId": "task-1-test",
+            "targetFiles": [
+              "tests/sdw_retro.test.cjs"
+            ]
+          },
+          {
+            "step": 3,
+            "taskId": "task-1-impl",
+            "targetFiles": [
+              "package.json",
+              "skills/sdw-run/scripts/node_version_check.cjs",
+              "tests/sdw_node_version_check.test.cjs"
+            ]
+          },
+          {
+            "step": 4,
+            "taskId": "task-3-impl",
+            "targetFiles": [
+              "README.md",
+              "FEATURES.md",
+              "AGENTS.md",
+              "docs/index.html",
+              "skills/sdw-rules/SKILL.md",
+              "skills/sdw-rules/references/product_guarantees.md",
+              "skills/sdw-security-checks/SKILL.md",
+              "skills/sdw-code-review/scripts/sdw_code_review.cjs",
+              "skills/sdw-run/templates/worker-environment.md",
+              "skills/sdw-run/references/orchestrator_protocol.md",
+              "tests/sdw_worker_environment.test.cjs",
+              "tests/sdw_review_dry_run_parity.test.cjs",
+              "tests/sdw_project_reverse_specs.test.cjs",
+              "tests/sdw_rules.test.cjs"
+            ]
+          },
+          {
+            "step": 5,
+            "taskId": "task-1-impl",
+            "targetFiles": [
+              ".github/workflows/ci.yml",
+              "tests/sdw_github_actions.test.cjs"
+            ]
+          },
+          {
+            "step": 6,
+            "taskId": "task-1-impl",
+            "targetFiles": []
+          },
+          {
+            "step": 7,
+            "taskId": "task-4-impl",
+            "targetFiles": [
+              "package.json",
+              "package-lock.json",
+              "CHANGELOG.md"
+            ]
+          }
+        ],
+        "tasks": [
+          {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00147-v02-us-222-feat-check-analyze-and-adapt-pro — Test Authoring (Core Logic & Foundation)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_node_version_check.test.cjs",
+              "tests/sdw_worker_environment.test.cjs",
+              "tests/sdw_review_dry_run_parity.test.cjs",
+              "tests/sdw_project_reverse_specs.test.cjs",
+              "tests/sdw_retro.test.cjs",
+              "tests/sdw_rules.test.cjs",
+              "tests/my_test.test.cjs",
+              "tests/sdw_spec.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Make this project run transparently on every Node.js version from 22.20 upward (22, 24, 26 and beyond, with no upper bound) instead of the pinned `>=22.20.0 <23`: the same commands, gates, test suite, and user workflow behave identically on any supported major, with no per-version branching, no per-version configuration, and no runtime dependency changes. The declared range stays single-sourced in `package.json` `engines.node`, `.nvmrc` stays the recommended developer default (`22`), and every live claim, test, CI leg, doc, site page, agent instruction, and constitution entry agrees on the widened range. Delivery runs end to end through the normal skill lifecycle: refine/validate, feature branch, full `sdw-run`, ship PR, review convergence, merge to `develop`, and patch release.",
+            "testPlan": "Mocked below-floor Node (v22.19.9 or v20.x) at pretest, `sdw-run` CLI, or `runVerificationGates`: expect exactly one actionable error line naming the range and `nvm use`, non-zero exit, and zero test files/gate work executed.",
+            "contextPrompt": "You are authoring tests for Task 1 of \"00147-v02-us-222-feat-check-analyze-and-adapt-pro\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When the version check receives any injected Node version of 22.20.0 or later, including 22.x, 23.x, 24.x, and 26.x, the system shall accept it through `package.json` `engines.node` `>=22.20.0` and the fallback range `>=22.20.0` with no host dependence.\n- AC2: If an injected Node version is below 22.20.0, then the system shall reject it with one actionable error line naming the supported range, the actual version, and the `nvm use` fix while running zero tests or gate work.\n- AC3: The system shall pass the full test suite and `sdw-run` verification gate entry points under Node 22.x, 24.x, and 26.x with per-version evidence in the delivery PR and `tests/sdw_retro.test.cjs` asserting a fixed expected zstd line count and content instead of a host-derived native baseline.\n\nArchitectural Approach:\nMake this project run transparently on every Node.js version from 22.20 upward (22, 24, 26 and beyond, with no upper bound) instead of the pinned `>=22.20.0 <23`: the same commands, gates, test suite, and user workflow behave identically on any supported major, with no per-version branching, no per-version configuration, and no runtime dependency changes. The declared range stays single-sourced in `package.json` `engines.node`, `.nvmrc` stays the recommended developer default (`22`), and every live claim, test, CI leg, doc, site page, agent instruction, and constitution entry agrees on the widened range. Delivery runs end to end through the normal skill lifecycle: refine/validate, feature branch, full `sdw-run`, ship PR, review convergence, merge to `develop`, and patch release.\n\nTest Plan:\nMocked below-floor Node (v22.19.9 or v20.x) at pretest, `sdw-run` CLI, or `runVerificationGates`: expect exactly one actionable error line naming the range and `nvm use`, non-zero exit, and zero test files/gate work executed."
+          },
+          {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00147-v02-us-222-feat-check-analyze-and-adapt-pro — Core Logic & Foundation",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "level": 1,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-run/scripts/node_version_check.cjs",
+              "skills/sdw-run/templates/worker-environment.md",
+              "docs/index.html",
+              "skills/sdw-rules/SKILL.md",
+              "skills/sdw-rules/references/product_guarantees.md",
+              "skills/sdw-security-checks/SKILL.md",
+              "skills/sdw-code-review/scripts/sdw_code_review.cjs",
+              "docs/constitution.html",
+              "skills/sdw-run/references/orchestrator_protocol.md",
+              "scripts/build-site.cjs",
+              ".sdw/state/run-1797329910027-00147-v01-feat-check-an.state.json",
+              "skills/sdw-memory/scripts/sdw_memory.cjs",
+              ".github/workflows/ci.yml",
+              "skills/sdw-run/scripts/sdw_run.cjs",
+              "skills/sdw-retro/scripts/retro.cjs",
+              "skills/sdw-config/scripts/sdw_config.cjs",
+              "skills/sdw-rules/scripts/sdw_rules.cjs",
+              "skills/sdw-spec/scripts/sdw_spec.cjs",
+              ".github/workflows/release.yml",
+              ".github/workflows/deploy-site.yml",
+              ".github/workflows/agentic-code-review.yml",
+              "skills/sdw-spec/scripts/validate_spec.cjs",
+              "$NVM_DIR/nvm.sh",
+              "22//.20//.0"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Make this project run transparently on every Node.js version from 22.20 upward (22, 24, 26 and beyond, with no upper bound) instead of the pinned `>=22.20.0 <23`: the same commands, gates, test suite, and user workflow behave identically on any supported major, with no per-version branching, no per-version configuration, and no runtime dependency changes. The declared range stays single-sourced in `package.json` `engines.node`, `.nvmrc` stays the recommended developer default (`22`), and every live claim, test, CI leg, doc, site page, agent instruction, and constitution entry agrees on the widened range. Delivery runs end to end through the normal skill lifecycle: refine/validate, feature branch, full `sdw-run`, ship PR, review convergence, merge to `develop`, and patch release.",
+            "testPlan": "Mocked below-floor Node (v22.19.9 or v20.x) at pretest, `sdw-run` CLI, or `runVerificationGates`: expect exactly one actionable error line naming the range and `nvm use`, non-zero exit, and zero test files/gate work executed.",
+            "contextPrompt": "You are implementing Task 1 for \"00147-v02-us-222-feat-check-analyze-and-adapt-pro\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: When the version check receives any injected Node version of 22.20.0 or later, including 22.x, 23.x, 24.x, and 26.x, the system shall accept it through `package.json` `engines.node` `>=22.20.0` and the fallback range `>=22.20.0` with no host dependence.\n- AC2: If an injected Node version is below 22.20.0, then the system shall reject it with one actionable error line naming the supported range, the actual version, and the `nvm use` fix while running zero tests or gate work.\n- AC3: The system shall pass the full test suite and `sdw-run` verification gate entry points under Node 22.x, 24.x, and 26.x with per-version evidence in the delivery PR and `tests/sdw_retro.test.cjs` asserting a fixed expected zstd line count and content instead of a host-derived native baseline.\n\nArchitectural Approach:\nMake this project run transparently on every Node.js version from 22.20 upward (22, 24, 26 and beyond, with no upper bound) instead of the pinned `>=22.20.0 <23`: the same commands, gates, test suite, and user workflow behave identically on any supported major, with no per-version branching, no per-version configuration, and no runtime dependency changes. The declared range stays single-sourced in `package.json` `engines.node`, `.nvmrc` stays the recommended developer default (`22`), and every live claim, test, CI leg, doc, site page, agent instruction, and constitution entry agrees on the widened range. Delivery runs end to end through the normal skill lifecycle: refine/validate, feature branch, full `sdw-run`, ship PR, review convergence, merge to `develop`, and patch release.\n\nTest Plan:\nMocked below-floor Node (v22.19.9 or v20.x) at pretest, `sdw-run` CLI, or `runVerificationGates`: expect exactly one actionable error line naming the range and `nvm use`, non-zero exit, and zero test files/gate work executed."
+          },
+          {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00147-v02-us-222-feat-check-analyze-and-adapt-pro — Test Authoring (Workflows & Integration)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "level": 2,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_github_actions.test.cjs",
+              "tests/my_test.test.cjs",
+              "tests/sdw_spec.test.cjs",
+              "tests/sdw_site.test.cjs",
+              "tests/sdw_site_interactions.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Make this project run transparently on every Node.js version from 22.20 upward (22, 24, 26 and beyond, with no upper bound) instead of the pinned `>=22.20.0 <23`: the same commands, gates, test suite, and user workflow behave identically on any supported major, with no per-version branching, no per-version configuration, and no runtime dependency changes. The declared range stays single-sourced in `package.json` `engines.node`, `.nvmrc` stays the recommended developer default (`22`), and every live claim, test, CI leg, doc, site page, agent instruction, and constitution entry agrees on the widened range. Delivery runs end to end through the normal skill lifecycle: refine/validate, feature branch, full `sdw-run`, ship PR, review convergence, merge to `develop`, and patch release.",
+            "testPlan": "Mocked below-floor Node (v22.19.9 or v20.x) at pretest, `sdw-run` CLI, or `runVerificationGates`: expect exactly one actionable error line naming the range and `nvm use`, non-zero exit, and zero test files/gate work executed.",
+            "contextPrompt": "You are authoring tests for Task 2 of \"00147-v02-us-222-feat-check-analyze-and-adapt-pro\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC4: When CI runs, the system shall execute `npm test` on Node 22, 24, and 26 through a matrix strategy in `.github/workflows/ci.yml` asserted by `tests/sdw_github_actions.test.cjs` while operational workflows keep the supported recommended default Node 22.\n- AC5: While `.nvmrc` remains `22` as the recommended developer default, the system shall state the widened `>=22.20.0` range consistently across AGENTS.md, README.md, FEATURES.md, docs/index.html regenerated by `node scripts/build-site.cjs`, docs/constitution.html, skills docs and prompts, product guarantees, and constitution stack claims without live `>=22.20.0 <23` or Node-22-only claims remaining, verified by `tests/sdw_site.test.cjs` and `tests/sdw_site_interactions.test.cjs`.\n- AC6: The system shall preserve zero runtime dependencies, `.cjs` standard-library-only scripts, deterministic CLI anchors, and version-agnostic test assertions across Node 22, 24, and 26 without per-version branching or version-specific configuration.\n\nArchitectural Approach:\nMake this project run transparently on every Node.js version from 22.20 upward (22, 24, 26 and beyond, with no upper bound) instead of the pinned `>=22.20.0 <23`: the same commands, gates, test suite, and user workflow behave identically on any supported major, with no per-version branching, no per-version configuration, and no runtime dependency changes. The declared range stays single-sourced in `package.json` `engines.node`, `.nvmrc` stays the recommended developer default (`22`), and every live claim, test, CI leg, doc, site page, agent instruction, and constitution entry agrees on the widened range. Delivery runs end to end through the normal skill lifecycle: refine/validate, feature branch, full `sdw-run`, ship PR, review convergence, merge to `develop`, and patch release.\n\nTest Plan:\nMocked below-floor Node (v22.19.9 or v20.x) at pretest, `sdw-run` CLI, or `runVerificationGates`: expect exactly one actionable error line naming the range and `nvm use`, non-zero exit, and zero test files/gate work executed."
+          },
+          {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00147-v02-us-222-feat-check-analyze-and-adapt-pro — Workflows & Integration",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "level": 3,
+            "parallelizable": false,
+            "dependencies": [
+              "task-2-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-run/scripts/node_version_check.cjs",
+              "skills/sdw-run/templates/worker-environment.md",
+              "docs/index.html",
+              "skills/sdw-rules/SKILL.md",
+              "skills/sdw-rules/references/product_guarantees.md",
+              "skills/sdw-security-checks/SKILL.md",
+              "skills/sdw-code-review/scripts/sdw_code_review.cjs",
+              "docs/constitution.html",
+              "skills/sdw-run/references/orchestrator_protocol.md",
+              "scripts/build-site.cjs",
+              ".sdw/state/run-1797329910027-00147-v01-feat-check-an.state.json",
+              "skills/sdw-memory/scripts/sdw_memory.cjs",
+              ".github/workflows/ci.yml",
+              "skills/sdw-run/scripts/sdw_run.cjs",
+              "skills/sdw-retro/scripts/retro.cjs",
+              "skills/sdw-config/scripts/sdw_config.cjs",
+              "skills/sdw-rules/scripts/sdw_rules.cjs",
+              "skills/sdw-spec/scripts/sdw_spec.cjs",
+              ".github/workflows/release.yml",
+              ".github/workflows/deploy-site.yml",
+              ".github/workflows/agentic-code-review.yml",
+              "skills/sdw-spec/scripts/validate_spec.cjs",
+              "$NVM_DIR/nvm.sh",
+              "22//.20//.0"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Make this project run transparently on every Node.js version from 22.20 upward (22, 24, 26 and beyond, with no upper bound) instead of the pinned `>=22.20.0 <23`: the same commands, gates, test suite, and user workflow behave identically on any supported major, with no per-version branching, no per-version configuration, and no runtime dependency changes. The declared range stays single-sourced in `package.json` `engines.node`, `.nvmrc` stays the recommended developer default (`22`), and every live claim, test, CI leg, doc, site page, agent instruction, and constitution entry agrees on the widened range. Delivery runs end to end through the normal skill lifecycle: refine/validate, feature branch, full `sdw-run`, ship PR, review convergence, merge to `develop`, and patch release.",
+            "testPlan": "Mocked below-floor Node (v22.19.9 or v20.x) at pretest, `sdw-run` CLI, or `runVerificationGates`: expect exactly one actionable error line naming the range and `nvm use`, non-zero exit, and zero test files/gate work executed.",
+            "contextPrompt": "You are implementing Task 2 for \"00147-v02-us-222-feat-check-analyze-and-adapt-pro\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC4: When CI runs, the system shall execute `npm test` on Node 22, 24, and 26 through a matrix strategy in `.github/workflows/ci.yml` asserted by `tests/sdw_github_actions.test.cjs` while operational workflows keep the supported recommended default Node 22.\n- AC5: While `.nvmrc` remains `22` as the recommended developer default, the system shall state the widened `>=22.20.0` range consistently across AGENTS.md, README.md, FEATURES.md, docs/index.html regenerated by `node scripts/build-site.cjs`, docs/constitution.html, skills docs and prompts, product guarantees, and constitution stack claims without live `>=22.20.0 <23` or Node-22-only claims remaining, verified by `tests/sdw_site.test.cjs` and `tests/sdw_site_interactions.test.cjs`.\n- AC6: The system shall preserve zero runtime dependencies, `.cjs` standard-library-only scripts, deterministic CLI anchors, and version-agnostic test assertions across Node 22, 24, and 26 without per-version branching or version-specific configuration.\n\nArchitectural Approach:\nMake this project run transparently on every Node.js version from 22.20 upward (22, 24, 26 and beyond, with no upper bound) instead of the pinned `>=22.20.0 <23`: the same commands, gates, test suite, and user workflow behave identically on any supported major, with no per-version branching, no per-version configuration, and no runtime dependency changes. The declared range stays single-sourced in `package.json` `engines.node`, `.nvmrc` stays the recommended developer default (`22`), and every live claim, test, CI leg, doc, site page, agent instruction, and constitution entry agrees on the widened range. Delivery runs end to end through the normal skill lifecycle: refine/validate, feature branch, full `sdw-run`, ship PR, review convergence, merge to `develop`, and patch release.\n\nTest Plan:\nMocked below-floor Node (v22.19.9 or v20.x) at pretest, `sdw-run` CLI, or `runVerificationGates`: expect exactly one actionable error line naming the range and `nvm use`, non-zero exit, and zero test files/gate work executed."
+          },
+          {
+            "id": "task-3-impl",
+            "role": "implementation",
+            "title": "00147-v02-us-222-feat-check-analyze-and-adapt-pro — Ordered Step 4",
+            "description": "Execute the ordered-step deliverable assigned to this task unit.",
+            "coveredAcs": [],
+            "orderedStepNumber": 4,
+            "level": 4,
+            "parallelizable": false,
+            "dependencies": [
+              "task-2-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "README.md",
+              "FEATURES.md",
+              "AGENTS.md",
+              "docs/index.html",
+              "skills/sdw-rules/SKILL.md",
+              "skills/sdw-rules/references/product_guarantees.md",
+              "skills/sdw-security-checks/SKILL.md",
+              "skills/sdw-code-review/scripts/sdw_code_review.cjs",
+              "skills/sdw-run/templates/worker-environment.md",
+              "skills/sdw-run/references/orchestrator_protocol.md"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Make this project run transparently on every Node.js version from 22.20 upward (22, 24, 26 and beyond, with no upper bound) instead of the pinned `>=22.20.0 <23`: the same commands, gates, test suite, and user workflow behave identically on any supported major, with no per-version branching, no per-version configuration, and no runtime dependency changes. The declared range stays single-sourced in `package.json` `engines.node`, `.nvmrc` stays the recommended developer default (`22`), and every live claim, test, CI leg, doc, site page, agent instruction, and constitution entry agrees on the widened range. Delivery runs end to end through the normal skill lifecycle: refine/validate, feature branch, full `sdw-run`, ship PR, review convergence, merge to `develop`, and patch release.",
+            "testPlan": "Mocked below-floor Node (v22.19.9 or v20.x) at pretest, `sdw-run` CLI, or `runVerificationGates`: expect exactly one actionable error line naming the range and `nvm use`, non-zero exit, and zero test files/gate work executed.",
+            "contextPrompt": "You are implementing ordered step 4 for \"00147-v02-us-222-feat-check-analyze-and-adapt-pro\". Satisfy the ordered-step deliverable without modifying test files:\n\nOrdered-step deliverable (step 4): **Sync docs, website, agent instructions, and product guarantees.** Update live claims in `README.md` (Runtime row, suite section including \"targets Node.js 22\" / \"nvm use resolves to pinned Node 22\", install/requirements wording), `FEATURES.md`, `AGENTS.md` (Prerequisites and Node pin bullet; keep the Node 22 recommended default wording where `.nvmrc` is named), `docs/index.html` static copy, `skills/sdw-rules/SKILL.md` directive 7, `skills/sdw-rules/references/product_guarantees.md` Node.js rows, `skills/sdw-security-checks/SKILL.md`, `skills/sdw-code-review/scripts/sdw_code_review.cjs` helper rewrite text, `skills/sdw-run/templates/worker-environment.md`, and `skills/sdw-run/references/orchestrator_protocol.md` worker-environment paragraph. Update `tests/sdw_worker_environment.test.cjs`, `tests/sdw_review_dry_run_parity.test.cjs`, `tests/sdw_project_reverse_specs.test.cjs`, `tests/sdw_rules.test.cjs` to match. Regenerate the site with `node scripts/build-site.cjs` (never hand-edit the island/footer) and run site tests. Verify constitution stack claims through `sdw-project update` during delivery. Done when: grep evidence shows no remaining live `>=22.20.0 <23` or \"Node.js 22 standard library\"/\"Node.js 22 CommonJS\" claims where the widened range applies (only historical specs/archive mentions remain), `node --test tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs` passes, and `docs/index.html` was regenerated by the build script.\n\nArchitectural Approach:\nMake this project run transparently on every Node.js version from 22.20 upward (22, 24, 26 and beyond, with no upper bound) instead of the pinned `>=22.20.0 <23`: the same commands, gates, test suite, and user workflow behave identically on any supported major, with no per-version branching, no per-version configuration, and no runtime dependency changes. The declared range stays single-sourced in `package.json` `engines.node`, `.nvmrc` stays the recommended developer default (`22`), and every live claim, test, CI leg, doc, site page, agent instruction, and constitution entry agrees on the widened range. Delivery runs end to end through the normal skill lifecycle: refine/validate, feature branch, full `sdw-run`, ship PR, review convergence, merge to `develop`, and patch release.\n\nTest Plan:\nMocked below-floor Node (v22.19.9 or v20.x) at pretest, `sdw-run` CLI, or `runVerificationGates`: expect exactly one actionable error line naming the range and `nvm use`, non-zero exit, and zero test files/gate work executed."
+          },
+          {
+            "id": "task-4-impl",
+            "role": "implementation",
+            "title": "00147-v02-us-222-feat-check-analyze-and-adapt-pro — Exact Files Overflow",
+            "description": "Execute the declared Exact files assigned to this overflow task unit.",
+            "coveredAcs": [],
+            "overflowUnit": true,
+            "level": 5,
+            "parallelizable": false,
+            "dependencies": [
+              "task-3-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "package.json",
+              "package-lock.json",
+              ".sdw/specs/constitution.md",
+              "CHANGELOG.md"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Make this project run transparently on every Node.js version from 22.20 upward (22, 24, 26 and beyond, with no upper bound) instead of the pinned `>=22.20.0 <23`: the same commands, gates, test suite, and user workflow behave identically on any supported major, with no per-version branching, no per-version configuration, and no runtime dependency changes. The declared range stays single-sourced in `package.json` `engines.node`, `.nvmrc` stays the recommended developer default (`22`), and every live claim, test, CI leg, doc, site page, agent instruction, and constitution entry agrees on the widened range. Delivery runs end to end through the normal skill lifecycle: refine/validate, feature branch, full `sdw-run`, ship PR, review convergence, merge to `develop`, and patch release.",
+            "testPlan": "Mocked below-floor Node (v22.19.9 or v20.x) at pretest, `sdw-run` CLI, or `runVerificationGates`: expect exactly one actionable error line naming the range and `nvm use`, non-zero exit, and zero test files/gate work executed.",
+            "contextPrompt": "You are implementing the declared Exact files assigned to the overflow task for \"00147-v02-us-222-feat-check-analyze-and-adapt-pro\": package.json, package-lock.json, .sdw/specs/constitution.md, CHANGELOG.md\n\nArchitectural Approach:\nMake this project run transparently on every Node.js version from 22.20 upward (22, 24, 26 and beyond, with no upper bound) instead of the pinned `>=22.20.0 <23`: the same commands, gates, test suite, and user workflow behave identically on any supported major, with no per-version branching, no per-version configuration, and no runtime dependency changes. The declared range stays single-sourced in `package.json` `engines.node`, `.nvmrc` stays the recommended developer default (`22`), and every live claim, test, CI leg, doc, site page, agent instruction, and constitution entry agrees on the widened range. Delivery runs end to end through the normal skill lifecycle: refine/validate, feature branch, full `sdw-run`, ship PR, review convergence, merge to `develop`, and patch release.\n\nTest Plan:\nMocked below-floor Node (v22.19.9 or v20.x) at pretest, `sdw-run` CLI, or `runVerificationGates`: expect exactly one actionable error line naming the range and `nvm use`, non-zero exit, and zero test files/gate work executed."
+          }
+        ],
+        "fallbackReason": "no-worktrees"
+      },
+      "artifact": ".sdw/state/00147-v02-us-222-feat-check-analyze-and-adapt-pro/run-1797990800592-00147-v02-us-222-feat-check-an/00147-v02-us-222-feat-check-analyze-and-adapt-pro-step-3.md",
+      "tasks": [
+        {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00147-v02-us-222-feat-check-analyze-and-adapt-pro — Test Authoring (Core Logic & Foundation)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_node_version_check.test.cjs",
+            "tests/sdw_worker_environment.test.cjs",
+            "tests/sdw_review_dry_run_parity.test.cjs",
+            "tests/sdw_project_reverse_specs.test.cjs",
+            "tests/sdw_retro.test.cjs",
+            "tests/sdw_rules.test.cjs",
+            "tests/my_test.test.cjs",
+            "tests/sdw_spec.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Make this project run transparently on every Node.js version from 22.20 upward (22, 24, 26 and beyond, with no upper bound) instead of the pinned `>=22.20.0 <23`: the same commands, gates, test suite, and user workflow behave identically on any supported major, with no per-version branching, no per-version configuration, and no runtime dependency changes. The declared range stays single-sourced in `package.json` `engines.node`, `.nvmrc` stays the recommended developer default (`22`), and every live claim, test, CI leg, doc, site page, agent instruction, and constitution entry agrees on the widened range. Delivery runs end to end through the normal skill lifecycle: refine/validate, feature branch, full `sdw-run`, ship PR, review convergence, merge to `develop`, and patch release.",
+          "testPlan": "Mocked below-floor Node (v22.19.9 or v20.x) at pretest, `sdw-run` CLI, or `runVerificationGates`: expect exactly one actionable error line naming the range and `nvm use`, non-zero exit, and zero test files/gate work executed.",
+          "contextPrompt": "You are authoring tests for Task 1 of \"00147-v02-us-222-feat-check-analyze-and-adapt-pro\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When the version check receives any injected Node version of 22.20.0 or later, including 22.x, 23.x, 24.x, and 26.x, the system shall accept it through `package.json` `engines.node` `>=22.20.0` and the fallback range `>=22.20.0` with no host dependence.\n- AC2: If an injected Node version is below 22.20.0, then the system shall reject it with one actionable error line naming the supported range, the actual version, and the `nvm use` fix while running zero tests or gate work.\n- AC3: The system shall pass the full test suite and `sdw-run` verification gate entry points under Node 22.x, 24.x, and 26.x with per-version evidence in the delivery PR and `tests/sdw_retro.test.cjs` asserting a fixed expected zstd line count and content instead of a host-derived native baseline.\n\nArchitectural Approach:\nMake this project run transparently on every Node.js version from 22.20 upward (22, 24, 26 and beyond, with no upper bound) instead of the pinned `>=22.20.0 <23`: the same commands, gates, test suite, and user workflow behave identically on any supported major, with no per-version branching, no per-version configuration, and no runtime dependency changes. The declared range stays single-sourced in `package.json` `engines.node`, `.nvmrc` stays the recommended developer default (`22`), and every live claim, test, CI leg, doc, site page, agent instruction, and constitution entry agrees on the widened range. Delivery runs end to end through the normal skill lifecycle: refine/validate, feature branch, full `sdw-run`, ship PR, review convergence, merge to `develop`, and patch release.\n\nTest Plan:\nMocked below-floor Node (v22.19.9 or v20.x) at pretest, `sdw-run` CLI, or `runVerificationGates`: expect exactly one actionable error line naming the range and `nvm use`, non-zero exit, and zero test files/gate work executed."
+        },
+        {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00147-v02-us-222-feat-check-analyze-and-adapt-pro — Core Logic & Foundation",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "level": 1,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-run/scripts/node_version_check.cjs",
+            "skills/sdw-run/templates/worker-environment.md",
+            "docs/index.html",
+            "skills/sdw-rules/SKILL.md",
+            "skills/sdw-rules/references/product_guarantees.md",
+            "skills/sdw-security-checks/SKILL.md",
+            "skills/sdw-code-review/scripts/sdw_code_review.cjs",
+            "docs/constitution.html",
+            "skills/sdw-run/references/orchestrator_protocol.md",
+            "scripts/build-site.cjs",
+            ".sdw/state/run-1797329910027-00147-v01-feat-check-an.state.json",
+            "skills/sdw-memory/scripts/sdw_memory.cjs",
+            ".github/workflows/ci.yml",
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-retro/scripts/retro.cjs",
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            "skills/sdw-rules/scripts/sdw_rules.cjs",
+            "skills/sdw-spec/scripts/sdw_spec.cjs",
+            ".github/workflows/release.yml",
+            ".github/workflows/deploy-site.yml",
+            ".github/workflows/agentic-code-review.yml",
+            "skills/sdw-spec/scripts/validate_spec.cjs",
+            "$NVM_DIR/nvm.sh",
+            "22//.20//.0"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Make this project run transparently on every Node.js version from 22.20 upward (22, 24, 26 and beyond, with no upper bound) instead of the pinned `>=22.20.0 <23`: the same commands, gates, test suite, and user workflow behave identically on any supported major, with no per-version branching, no per-version configuration, and no runtime dependency changes. The declared range stays single-sourced in `package.json` `engines.node`, `.nvmrc` stays the recommended developer default (`22`), and every live claim, test, CI leg, doc, site page, agent instruction, and constitution entry agrees on the widened range. Delivery runs end to end through the normal skill lifecycle: refine/validate, feature branch, full `sdw-run`, ship PR, review convergence, merge to `develop`, and patch release.",
+          "testPlan": "Mocked below-floor Node (v22.19.9 or v20.x) at pretest, `sdw-run` CLI, or `runVerificationGates`: expect exactly one actionable error line naming the range and `nvm use`, non-zero exit, and zero test files/gate work executed.",
+          "contextPrompt": "You are implementing Task 1 for \"00147-v02-us-222-feat-check-analyze-and-adapt-pro\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: When the version check receives any injected Node version of 22.20.0 or later, including 22.x, 23.x, 24.x, and 26.x, the system shall accept it through `package.json` `engines.node` `>=22.20.0` and the fallback range `>=22.20.0` with no host dependence.\n- AC2: If an injected Node version is below 22.20.0, then the system shall reject it with one actionable error line naming the supported range, the actual version, and the `nvm use` fix while running zero tests or gate work.\n- AC3: The system shall pass the full test suite and `sdw-run` verification gate entry points under Node 22.x, 24.x, and 26.x with per-version evidence in the delivery PR and `tests/sdw_retro.test.cjs` asserting a fixed expected zstd line count and content instead of a host-derived native baseline.\n\nArchitectural Approach:\nMake this project run transparently on every Node.js version from 22.20 upward (22, 24, 26 and beyond, with no upper bound) instead of the pinned `>=22.20.0 <23`: the same commands, gates, test suite, and user workflow behave identically on any supported major, with no per-version branching, no per-version configuration, and no runtime dependency changes. The declared range stays single-sourced in `package.json` `engines.node`, `.nvmrc` stays the recommended developer default (`22`), and every live claim, test, CI leg, doc, site page, agent instruction, and constitution entry agrees on the widened range. Delivery runs end to end through the normal skill lifecycle: refine/validate, feature branch, full `sdw-run`, ship PR, review convergence, merge to `develop`, and patch release.\n\nTest Plan:\nMocked below-floor Node (v22.19.9 or v20.x) at pretest, `sdw-run` CLI, or `runVerificationGates`: expect exactly one actionable error line naming the range and `nvm use`, non-zero exit, and zero test files/gate work executed."
+        },
+        {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00147-v02-us-222-feat-check-analyze-and-adapt-pro — Test Authoring (Workflows & Integration)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "level": 2,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_github_actions.test.cjs",
+            "tests/my_test.test.cjs",
+            "tests/sdw_spec.test.cjs",
+            "tests/sdw_site.test.cjs",
+            "tests/sdw_site_interactions.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Make this project run transparently on every Node.js version from 22.20 upward (22, 24, 26 and beyond, with no upper bound) instead of the pinned `>=22.20.0 <23`: the same commands, gates, test suite, and user workflow behave identically on any supported major, with no per-version branching, no per-version configuration, and no runtime dependency changes. The declared range stays single-sourced in `package.json` `engines.node`, `.nvmrc` stays the recommended developer default (`22`), and every live claim, test, CI leg, doc, site page, agent instruction, and constitution entry agrees on the widened range. Delivery runs end to end through the normal skill lifecycle: refine/validate, feature branch, full `sdw-run`, ship PR, review convergence, merge to `develop`, and patch release.",
+          "testPlan": "Mocked below-floor Node (v22.19.9 or v20.x) at pretest, `sdw-run` CLI, or `runVerificationGates`: expect exactly one actionable error line naming the range and `nvm use`, non-zero exit, and zero test files/gate work executed.",
+          "contextPrompt": "You are authoring tests for Task 2 of \"00147-v02-us-222-feat-check-analyze-and-adapt-pro\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC4: When CI runs, the system shall execute `npm test` on Node 22, 24, and 26 through a matrix strategy in `.github/workflows/ci.yml` asserted by `tests/sdw_github_actions.test.cjs` while operational workflows keep the supported recommended default Node 22.\n- AC5: While `.nvmrc` remains `22` as the recommended developer default, the system shall state the widened `>=22.20.0` range consistently across AGENTS.md, README.md, FEATURES.md, docs/index.html regenerated by `node scripts/build-site.cjs`, docs/constitution.html, skills docs and prompts, product guarantees, and constitution stack claims without live `>=22.20.0 <23` or Node-22-only claims remaining, verified by `tests/sdw_site.test.cjs` and `tests/sdw_site_interactions.test.cjs`.\n- AC6: The system shall preserve zero runtime dependencies, `.cjs` standard-library-only scripts, deterministic CLI anchors, and version-agnostic test assertions across Node 22, 24, and 26 without per-version branching or version-specific configuration.\n\nArchitectural Approach:\nMake this project run transparently on every Node.js version from 22.20 upward (22, 24, 26 and beyond, with no upper bound) instead of the pinned `>=22.20.0 <23`: the same commands, gates, test suite, and user workflow behave identically on any supported major, with no per-version branching, no per-version configuration, and no runtime dependency changes. The declared range stays single-sourced in `package.json` `engines.node`, `.nvmrc` stays the recommended developer default (`22`), and every live claim, test, CI leg, doc, site page, agent instruction, and constitution entry agrees on the widened range. Delivery runs end to end through the normal skill lifecycle: refine/validate, feature branch, full `sdw-run`, ship PR, review convergence, merge to `develop`, and patch release.\n\nTest Plan:\nMocked below-floor Node (v22.19.9 or v20.x) at pretest, `sdw-run` CLI, or `runVerificationGates`: expect exactly one actionable error line naming the range and `nvm use`, non-zero exit, and zero test files/gate work executed."
+        },
+        {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00147-v02-us-222-feat-check-analyze-and-adapt-pro — Workflows & Integration",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "level": 3,
+          "parallelizable": false,
+          "dependencies": [
+            "task-2-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-run/scripts/node_version_check.cjs",
+            "skills/sdw-run/templates/worker-environment.md",
+            "docs/index.html",
+            "skills/sdw-rules/SKILL.md",
+            "skills/sdw-rules/references/product_guarantees.md",
+            "skills/sdw-security-checks/SKILL.md",
+            "skills/sdw-code-review/scripts/sdw_code_review.cjs",
+            "docs/constitution.html",
+            "skills/sdw-run/references/orchestrator_protocol.md",
+            "scripts/build-site.cjs",
+            ".sdw/state/run-1797329910027-00147-v01-feat-check-an.state.json",
+            "skills/sdw-memory/scripts/sdw_memory.cjs",
+            ".github/workflows/ci.yml",
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-retro/scripts/retro.cjs",
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            "skills/sdw-rules/scripts/sdw_rules.cjs",
+            "skills/sdw-spec/scripts/sdw_spec.cjs",
+            ".github/workflows/release.yml",
+            ".github/workflows/deploy-site.yml",
+            ".github/workflows/agentic-code-review.yml",
+            "skills/sdw-spec/scripts/validate_spec.cjs",
+            "$NVM_DIR/nvm.sh",
+            "22//.20//.0"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Make this project run transparently on every Node.js version from 22.20 upward (22, 24, 26 and beyond, with no upper bound) instead of the pinned `>=22.20.0 <23`: the same commands, gates, test suite, and user workflow behave identically on any supported major, with no per-version branching, no per-version configuration, and no runtime dependency changes. The declared range stays single-sourced in `package.json` `engines.node`, `.nvmrc` stays the recommended developer default (`22`), and every live claim, test, CI leg, doc, site page, agent instruction, and constitution entry agrees on the widened range. Delivery runs end to end through the normal skill lifecycle: refine/validate, feature branch, full `sdw-run`, ship PR, review convergence, merge to `develop`, and patch release.",
+          "testPlan": "Mocked below-floor Node (v22.19.9 or v20.x) at pretest, `sdw-run` CLI, or `runVerificationGates`: expect exactly one actionable error line naming the range and `nvm use`, non-zero exit, and zero test files/gate work executed.",
+          "contextPrompt": "You are implementing Task 2 for \"00147-v02-us-222-feat-check-analyze-and-adapt-pro\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC4: When CI runs, the system shall execute `npm test` on Node 22, 24, and 26 through a matrix strategy in `.github/workflows/ci.yml` asserted by `tests/sdw_github_actions.test.cjs` while operational workflows keep the supported recommended default Node 22.\n- AC5: While `.nvmrc` remains `22` as the recommended developer default, the system shall state the widened `>=22.20.0` range consistently across AGENTS.md, README.md, FEATURES.md, docs/index.html regenerated by `node scripts/build-site.cjs`, docs/constitution.html, skills docs and prompts, product guarantees, and constitution stack claims without live `>=22.20.0 <23` or Node-22-only claims remaining, verified by `tests/sdw_site.test.cjs` and `tests/sdw_site_interactions.test.cjs`.\n- AC6: The system shall preserve zero runtime dependencies, `.cjs` standard-library-only scripts, deterministic CLI anchors, and version-agnostic test assertions across Node 22, 24, and 26 without per-version branching or version-specific configuration.\n\nArchitectural Approach:\nMake this project run transparently on every Node.js version from 22.20 upward (22, 24, 26 and beyond, with no upper bound) instead of the pinned `>=22.20.0 <23`: the same commands, gates, test suite, and user workflow behave identically on any supported major, with no per-version branching, no per-version configuration, and no runtime dependency changes. The declared range stays single-sourced in `package.json` `engines.node`, `.nvmrc` stays the recommended developer default (`22`), and every live claim, test, CI leg, doc, site page, agent instruction, and constitution entry agrees on the widened range. Delivery runs end to end through the normal skill lifecycle: refine/validate, feature branch, full `sdw-run`, ship PR, review convergence, merge to `develop`, and patch release.\n\nTest Plan:\nMocked below-floor Node (v22.19.9 or v20.x) at pretest, `sdw-run` CLI, or `runVerificationGates`: expect exactly one actionable error line naming the range and `nvm use`, non-zero exit, and zero test files/gate work executed."
+        },
+        {
+          "id": "task-3-impl",
+          "role": "implementation",
+          "title": "00147-v02-us-222-feat-check-analyze-and-adapt-pro — Ordered Step 4",
+          "description": "Execute the ordered-step deliverable assigned to this task unit.",
+          "coveredAcs": [],
+          "orderedStepNumber": 4,
+          "level": 4,
+          "parallelizable": false,
+          "dependencies": [
+            "task-2-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "README.md",
+            "FEATURES.md",
+            "AGENTS.md",
+            "docs/index.html",
+            "skills/sdw-rules/SKILL.md",
+            "skills/sdw-rules/references/product_guarantees.md",
+            "skills/sdw-security-checks/SKILL.md",
+            "skills/sdw-code-review/scripts/sdw_code_review.cjs",
+            "skills/sdw-run/templates/worker-environment.md",
+            "skills/sdw-run/references/orchestrator_protocol.md"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Make this project run transparently on every Node.js version from 22.20 upward (22, 24, 26 and beyond, with no upper bound) instead of the pinned `>=22.20.0 <23`: the same commands, gates, test suite, and user workflow behave identically on any supported major, with no per-version branching, no per-version configuration, and no runtime dependency changes. The declared range stays single-sourced in `package.json` `engines.node`, `.nvmrc` stays the recommended developer default (`22`), and every live claim, test, CI leg, doc, site page, agent instruction, and constitution entry agrees on the widened range. Delivery runs end to end through the normal skill lifecycle: refine/validate, feature branch, full `sdw-run`, ship PR, review convergence, merge to `develop`, and patch release.",
+          "testPlan": "Mocked below-floor Node (v22.19.9 or v20.x) at pretest, `sdw-run` CLI, or `runVerificationGates`: expect exactly one actionable error line naming the range and `nvm use`, non-zero exit, and zero test files/gate work executed.",
+          "contextPrompt": "You are implementing ordered step 4 for \"00147-v02-us-222-feat-check-analyze-and-adapt-pro\". Satisfy the ordered-step deliverable without modifying test files:\n\nOrdered-step deliverable (step 4): **Sync docs, website, agent instructions, and product guarantees.** Update live claims in `README.md` (Runtime row, suite section including \"targets Node.js 22\" / \"nvm use resolves to pinned Node 22\", install/requirements wording), `FEATURES.md`, `AGENTS.md` (Prerequisites and Node pin bullet; keep the Node 22 recommended default wording where `.nvmrc` is named), `docs/index.html` static copy, `skills/sdw-rules/SKILL.md` directive 7, `skills/sdw-rules/references/product_guarantees.md` Node.js rows, `skills/sdw-security-checks/SKILL.md`, `skills/sdw-code-review/scripts/sdw_code_review.cjs` helper rewrite text, `skills/sdw-run/templates/worker-environment.md`, and `skills/sdw-run/references/orchestrator_protocol.md` worker-environment paragraph. Update `tests/sdw_worker_environment.test.cjs`, `tests/sdw_review_dry_run_parity.test.cjs`, `tests/sdw_project_reverse_specs.test.cjs`, `tests/sdw_rules.test.cjs` to match. Regenerate the site with `node scripts/build-site.cjs` (never hand-edit the island/footer) and run site tests. Verify constitution stack claims through `sdw-project update` during delivery. Done when: grep evidence shows no remaining live `>=22.20.0 <23` or \"Node.js 22 standard library\"/\"Node.js 22 CommonJS\" claims where the widened range applies (only historical specs/archive mentions remain), `node --test tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs` passes, and `docs/index.html` was regenerated by the build script.\n\nArchitectural Approach:\nMake this project run transparently on every Node.js version from 22.20 upward (22, 24, 26 and beyond, with no upper bound) instead of the pinned `>=22.20.0 <23`: the same commands, gates, test suite, and user workflow behave identically on any supported major, with no per-version branching, no per-version configuration, and no runtime dependency changes. The declared range stays single-sourced in `package.json` `engines.node`, `.nvmrc` stays the recommended developer default (`22`), and every live claim, test, CI leg, doc, site page, agent instruction, and constitution entry agrees on the widened range. Delivery runs end to end through the normal skill lifecycle: refine/validate, feature branch, full `sdw-run`, ship PR, review convergence, merge to `develop`, and patch release.\n\nTest Plan:\nMocked below-floor Node (v22.19.9 or v20.x) at pretest, `sdw-run` CLI, or `runVerificationGates`: expect exactly one actionable error line naming the range and `nvm use`, non-zero exit, and zero test files/gate work executed."
+        },
+        {
+          "id": "task-4-impl",
+          "role": "implementation",
+          "title": "00147-v02-us-222-feat-check-analyze-and-adapt-pro — Exact Files Overflow",
+          "description": "Execute the declared Exact files assigned to this overflow task unit.",
+          "coveredAcs": [],
+          "overflowUnit": true,
+          "level": 5,
+          "parallelizable": false,
+          "dependencies": [
+            "task-3-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "package.json",
+            "package-lock.json",
+            ".sdw/specs/constitution.md",
+            "CHANGELOG.md"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Make this project run transparently on every Node.js version from 22.20 upward (22, 24, 26 and beyond, with no upper bound) instead of the pinned `>=22.20.0 <23`: the same commands, gates, test suite, and user workflow behave identically on any supported major, with no per-version branching, no per-version configuration, and no runtime dependency changes. The declared range stays single-sourced in `package.json` `engines.node`, `.nvmrc` stays the recommended developer default (`22`), and every live claim, test, CI leg, doc, site page, agent instruction, and constitution entry agrees on the widened range. Delivery runs end to end through the normal skill lifecycle: refine/validate, feature branch, full `sdw-run`, ship PR, review convergence, merge to `develop`, and patch release.",
+          "testPlan": "Mocked below-floor Node (v22.19.9 or v20.x) at pretest, `sdw-run` CLI, or `runVerificationGates`: expect exactly one actionable error line naming the range and `nvm use`, non-zero exit, and zero test files/gate work executed.",
+          "contextPrompt": "You are implementing the declared Exact files assigned to the overflow task for \"00147-v02-us-222-feat-check-analyze-and-adapt-pro\": package.json, package-lock.json, .sdw/specs/constitution.md, CHANGELOG.md\n\nArchitectural Approach:\nMake this project run transparently on every Node.js version from 22.20 upward (22, 24, 26 and beyond, with no upper bound) instead of the pinned `>=22.20.0 <23`: the same commands, gates, test suite, and user workflow behave identically on any supported major, with no per-version branching, no per-version configuration, and no runtime dependency changes. The declared range stays single-sourced in `package.json` `engines.node`, `.nvmrc` stays the recommended developer default (`22`), and every live claim, test, CI leg, doc, site page, agent instruction, and constitution entry agrees on the widened range. Delivery runs end to end through the normal skill lifecycle: refine/validate, feature branch, full `sdw-run`, ship PR, review convergence, merge to `develop`, and patch release.\n\nTest Plan:\nMocked below-floor Node (v22.19.9 or v20.x) at pretest, `sdw-run` CLI, or `runVerificationGates`: expect exactly one actionable error line naming the range and `nvm use`, non-zero exit, and zero test files/gate work executed."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-23T02:46:25.332Z",
+      "output": {
+        "tasks": {
+          "task-1-test": {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00147-v02-us-222-feat-check-analyze-and-adapt-pro — Test Authoring (Core Logic & Foundation)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00147-v02-us-222-feat-check-analyze-and-adapt-pro/run-1797990800592-00147-v02-us-222-feat-check-an/task-task-1-test.prompt.md",
+            "evidencePath": ".sdw/state/00147-v02-us-222-feat-check-analyze-and-adapt-pro/run-1797990800592-00147-v02-us-222-feat-check-an/task-task-1-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-23T01:56:52.156Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/deepseek-v4.1-flash",
+            "effort": "high",
+            "requestedEffort": "high",
+            "effectiveEffort": "high",
+            "commitSha": "7fc1e02a407289e06492a0862788a27ae38a21e6",
+            "checkpointTag": "sdw-checkpoint-run-1797990800592-00147-v02-us-222-feat-check-an-task-1-test",
+            "filesChanged": [
+              "tests/sdw_node_version_check.test.cjs",
+              "tests/sdw_worker_environment.test.cjs",
+              "tests/sdw_review_dry_run_parity.test.cjs",
+              "tests/sdw_project_reverse_specs.test.cjs",
+              "tests/sdw_retro.test.cjs",
+              "tests/sdw_rules.test.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "summary": "Authored failing-first tests for AC1-AC3: widened supported range via package.json engines.node and FALLBACK_RANGE to >=22.20.0 with accepted 22.20+/23/24/26 injected versions, single-line below-floor rejection with zero test/gate work, mocked supported-version gate and CLI entry coverage, and updated worker-environment, parity, reverse-spec, rules, and fixed-baseline zstd tests. Existing assertions were preserved within the widening/rename requirements; two unrelated target test files were left unchanged with waivers.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-23T02:00:56.844Z"
+          },
+          "task-1-impl": {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00147-v02-us-222-feat-check-analyze-and-adapt-pro — Core Logic & Foundation",
+            "status": "completed",
+            "promptPath": ".sdw/state/00147-v02-us-222-feat-check-analyze-and-adapt-pro/run-1797990800592-00147-v02-us-222-feat-check-an/task-task-1-impl.prompt.md",
+            "evidencePath": ".sdw/state/00147-v02-us-222-feat-check-analyze-and-adapt-pro/run-1797990800592-00147-v02-us-222-feat-check-an/task-task-1-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "sequence": 2,
+            "dispatchedAt": "2026-12-23T02:01:01.057Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/deepseek-v4.1-flash",
+            "effort": "high",
+            "requestedEffort": "high",
+            "effectiveEffort": "high",
+            "commitSha": "5e3d2b4b67ecafa0c62b20b4d9d82455467dbf0e",
+            "checkpointTag": "sdw-checkpoint-run-1797990800592-00147-v02-us-222-feat-check-an-task-1-impl",
+            "filesChanged": [
+              "docs/index.html",
+              "skills/sdw-rules/SKILL.md",
+              "skills/sdw-rules/references/product_guarantees.md",
+              "skills/sdw-run/references/orchestrator_protocol.md",
+              "skills/sdw-run/scripts/node_version_check.cjs",
+              "skills/sdw-run/templates/worker-environment.md"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "summary": "Widened the in-scope production surfaces for AC1-AC3: skills/sdw-run/scripts/node_version_check.cjs FALLBACK_RANGE is now >=22.20.0 with updated comments and one-line 'supported range' error wording (keeping actual version and nvm use), worker-environment.md and orchestrator_protocol.md Step 4 now name a supported Node with .nvmrc/nvm use as the recommended developer default, product_guarantees.md and sdw-rules SKILL.md now state Node.js 22.20+, and docs/index.html was regenerated by scripts/build-site.cjs. Invariants considered: package.json engines.node stays the single source read by findDeclaredRange, floor-only version ordering with no upper bound, one-line stderr failure before zero tests/gate work, .nvmrc stays 22, zero runtime dependencies and .cjs stdlib only; sibling writers checked: node_version_check consumers are only sdw_run.cjs CLI entry and runVerificationGates (call sites unchanged), worker-environment.md is loaded only via prompt_templates.cjs/worker_environment.cjs, docs/index.html island is generated only by scripts/build-site.cjs; differential diff count n/a (no inference, mapping, parsing, or classification logic changed; satisfiesRange unchanged). Remaining blockers outside this task's write set: package.json (owned by task-4-impl) still declares engines.node '>=22.20.0 <23', failing 9 tests/sdw_node_version_check.test.cjs tests and tests/sdw_review_dry_run_parity.test.cjs AC8 until task-4-impl sets it to '>=22.20.0' and syncs package-lock.json; 5 golden prompt-hash tests in tests/sdw_run_prompt_templates.test.cjs still pin pre-change worker-environment bytes and need test-side updates (this role is forbidden from editing tests); tests/sdw_llm_profiles.test.cjs 00201 AC8 fails pre-existing unrelated to commit d529479; Node 24 is not installed locally (Node 22 and 26 focused checks ran); memo is absent from PATH under Node 22 and its step is recorded skipped.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-23T02:24:39.081Z"
+          },
+          "task-2-test": {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00147-v02-us-222-feat-check-analyze-and-adapt-pro — Test Authoring (Workflows & Integration)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00147-v02-us-222-feat-check-analyze-and-adapt-pro/run-1797990800592-00147-v02-us-222-feat-check-an/task-task-2-test.prompt.md",
+            "evidencePath": ".sdw/state/00147-v02-us-222-feat-check-analyze-and-adapt-pro/run-1797990800592-00147-v02-us-222-feat-check-an/task-task-2-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "sequence": 3,
+            "dispatchedAt": "2026-12-23T02:24:43.259Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/muse-ember-1.1",
+            "effort": "high",
+            "requestedEffort": "high",
+            "effectiveEffort": "high",
+            "commitSha": "18878e3e1e50b5cd82d2349e8b7e60bd88ec68eb",
+            "checkpointTag": "sdw-checkpoint-run-1797990800592-00147-v02-us-222-feat-check-an-task-2-test",
+            "filesChanged": [
+              "tests/sdw_github_actions.test.cjs",
+              "tests/sdw_site.test.cjs",
+              "tests/sdw_site_interactions.test.cjs"
+            ],
+            "acIds": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "summary": "Authored failing-first tests for AC4-AC6: tests/sdw_github_actions.test.cjs now asserts the Node 22/24/26 CI test matrix and Node 22 operational workflow default; tests/sdw_site.test.cjs and tests/sdw_site_interactions.test.cjs sweep live docs, skills, prompts, package metadata, constitution stack claims, docs/index.html/island copy, and generator regeneration for widened >=22.20.0 wording with no stale Node-22-only or <23 claims, while pinning zero runtime dependencies, stdlib-only .cjs scripts, deterministic CLI anchors, and version-agnostic tests/configuration with no per-major branching. Two unrelated target test files were left unchanged with exact-file waivers.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-23T02:29:30.386Z"
+          },
+          "task-2-impl": {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00147-v02-us-222-feat-check-analyze-and-adapt-pro — Workflows & Integration",
+            "status": "completed",
+            "promptPath": ".sdw/state/00147-v02-us-222-feat-check-analyze-and-adapt-pro/run-1797990800592-00147-v02-us-222-feat-check-an/task-task-2-impl.prompt.md",
+            "evidencePath": ".sdw/state/00147-v02-us-222-feat-check-analyze-and-adapt-pro/run-1797990800592-00147-v02-us-222-feat-check-an/task-task-2-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "dependencies": [
+              "task-2-test"
+            ],
+            "sequence": 4,
+            "dispatchedAt": "2026-12-23T02:29:34.488Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/deepseek-v4.1-flash",
+            "effort": "high",
+            "requestedEffort": "high",
+            "effectiveEffort": "high",
+            "commitSha": "6c0b7d11388c9677e5364fdbe2f58cabc9a9b7f2",
+            "checkpointTag": "sdw-checkpoint-run-1797990800592-00147-v02-us-222-feat-check-an-task-2-impl",
+            "filesChanged": [
+              ".github/workflows/ci.yml",
+              "docs/index.html",
+              "skills/sdw-code-review/scripts/sdw_code_review.cjs",
+              "skills/sdw-run/scripts/node_version_check.cjs",
+              "skills/sdw-security-checks/SKILL.md"
+            ],
+            "acIds": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "summary": "Implemented the task-2 workflows/integration slice for AC4-AC6: .github/workflows/ci.yml test job now declares strategy.matrix.node-version [22, 24, 26] with actions/setup-node consuming ${{ matrix.node-version }} while release/deploy-site/agentic-code-review workflows keep recommended default Node 22; widened live copy in skills/sdw-security-checks/SKILL.md, skills/sdw-code-review/scripts/sdw_code_review.cjs, and docs/index.html static copy; removed the stale >=22.20.0 <23 comment example from node_version_check.cjs; regenerated docs/index.html via node scripts/build-site.cjs so the skills-data island carries the widened wording. Invariants considered: package.json engines.node remains the single range producer (task-4 pending), node_version_check findDeclaredRange/satisfiesRange/assertNodeVersion consumers in sdw_run.cjs CLI entry and runVerificationGates stay unchanged, .nvmrc stays 22, operational workflows carry no matrix and stay Node 22, zero runtime dependencies and .cjs standard-library-only/deterministic CLI anchors/version-agnostic tests/no per-major branching or config preserved (AC6 site tests pass), docs/constitution.html stays generated-only from unchanged task-4 sources; sibling writers checked: scripts/build-site.cjs is sole writer of docs/index.html catalog/island/footer and docs/constitution.html, skill docs feed only the generator island, task-3 owns README/FEATURES/AGENTS and task-4 owns package.json/package-lock/constitution sources; differential diff count n/a (no inference, mapping, parsing, or classification logic changed). Remaining blockers outside this task's write set: task-3 README.md/FEATURES.md/AGENTS.md and task-4 package.json plus constitution sources still carry stale Node-22/<23 claims, and docs/constitution.html must be regenerated after task-4 updates constitution sources; docs/tutorial.html also has an out-of-fence 'Node 22 standard library only' phrase not covered by the task-2 fence or tests.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-23T02:34:25.687Z"
+          },
+          "task-3-impl": {
+            "id": "task-3-impl",
+            "role": "implementation",
+            "title": "00147-v02-us-222-feat-check-analyze-and-adapt-pro — Ordered Step 4",
+            "status": "completed",
+            "promptPath": ".sdw/state/00147-v02-us-222-feat-check-analyze-and-adapt-pro/run-1797990800592-00147-v02-us-222-feat-check-an/task-task-3-impl.prompt.md",
+            "evidencePath": ".sdw/state/00147-v02-us-222-feat-check-analyze-and-adapt-pro/run-1797990800592-00147-v02-us-222-feat-check-an/task-task-3-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [],
+            "dependencies": [
+              "task-2-impl"
+            ],
+            "sequence": 5,
+            "dispatchedAt": "2026-12-23T02:34:30.246Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/deepseek-v4.1-flash",
+            "effort": "high",
+            "requestedEffort": "high",
+            "effectiveEffort": "high",
+            "commitSha": "11f27e5bb6bc6c94b7b701ba69c0cb5a107fcc87",
+            "checkpointTag": "sdw-checkpoint-run-1797990800592-00147-v02-us-222-feat-check-an-task-3-impl",
+            "filesChanged": [
+              "AGENTS.md",
+              "FEATURES.md",
+              "README.md"
+            ],
+            "acIds": [],
+            "orderedStepNumber": 4,
+            "summary": "Synced the remaining in-fence live Node claims for ordered step 4: README.md now states Node.js 22.20+ standard-library/CommonJS and suite Node.js 22.20+ support with .nvmrc Node 22 as recommended default, FEATURES.md states Node.js 22.20+ in its runtime and security rows, and AGENTS.md states Node.js 22.20 or later prerequisites plus >=22.20.0 support with .nvmrc Node 22 recommended default; docs/index.html was regenerated byte-identically via node scripts/build-site.cjs and the already-widened skill surfaces were verified and waived. Invariants considered: .nvmrc stays 22 as recommended default, package.json engines.node remains the sole declared range producer (task-4 pending), zero runtime dependencies and standard-library .cjs scripts preserved, no per-major branching/config, generated docs/index.html island/footer untouched by hand; sibling writers checked: scripts/build-site.cjs is sole writer of docs/index.html generated regions and docs/constitution.html, skill docs feed the island, task-4 owns package.json/package-lock/constitution sources; differential diff count n/a (no inference, mapping, parsing, or classification logic changed). Blockers outside this task's write set: package.json and package-lock.json still declare >=22.20.0 <23, .sdw/specs/constitution*.md and generated docs/constitution.html still carry <23, docs/tutorial.html line 35 still says 'Node 22 standard library only', and scripts/build-site.cjs line 6 comment still says 'Node 22 CommonJS, standard library only'.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-23T02:37:01.185Z"
+          },
+          "task-4-impl": {
+            "id": "task-4-impl",
+            "role": "implementation",
+            "title": "00147-v02-us-222-feat-check-analyze-and-adapt-pro — Exact Files Overflow",
+            "status": "completed",
+            "promptPath": ".sdw/state/00147-v02-us-222-feat-check-analyze-and-adapt-pro/run-1797990800592-00147-v02-us-222-feat-check-an/task-task-4-impl.prompt.md",
+            "evidencePath": ".sdw/state/00147-v02-us-222-feat-check-analyze-and-adapt-pro/run-1797990800592-00147-v02-us-222-feat-check-an/task-task-4-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [],
+            "dependencies": [
+              "task-3-impl"
+            ],
+            "sequence": 6,
+            "dispatchedAt": "2026-12-23T02:37:01.355Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/deepseek-v4.1-flash",
+            "effort": "high",
+            "requestedEffort": "high",
+            "effectiveEffort": "high",
+            "commitSha": "efda61d745f6940c7d69aa515cf8d9a2b5c78fd7",
+            "checkpointTag": "sdw-checkpoint-run-1797990800592-00147-v02-us-222-feat-check-an-task-4-impl",
+            "filesChanged": [
+              "package.json",
+              "package-lock.json",
+              ".sdw/specs/constitution.md"
+            ],
+            "acIds": [],
+            "summary": "Widened package.json engines.node to >=22.20.0, mirrored the same engines.node range in package-lock.json without touching versions, and updated .sdw/specs/constitution.md Current stack choice to Node.js >=22.20.0; CHANGELOG.md is intentionally waived because the specification defers the delivery/release entry to post-merge release preparation. Invariants considered: package.json engines.node remains the single declared range producer consumed by node_version_check.cjs findDeclaredRange/satisfiesRange/assertNodeVersion and pretest, .nvmrc stays 22 as recommended default, zero runtime dependencies and .cjs stdlib-only scripts preserved, no per-major branching/config, package versions 0.16.9 untouched. Sibling writers checked: scripts/build-site.cjs is the sole writer of generated docs/index.html and docs/constitution.html, sdw-project updates constitution sources/area files, skill docs feed the site island; differential diff count n/a (no inference, mapping, parsing, or classification logic changed). Remaining out-of-fence blockers: all 16 .sdw/specs/constitution/area-*.md files still carry Node.js >=22.20.0 <23 stack lines (need host/ship update via sdw-project or equivalent), generated docs/constitution.html is stale relative to constitution.md and must be regenerated with node scripts/build-site.cjs after area updates, docs/tutorial.html line 35 still says 'Node 22 standard library only', and scripts/build-site.cjs line 6 comment still says 'Node 22 CommonJS, standard library only'.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-23T02:39:06.110Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 153960,
+            "scope": "affected",
+            "fallbackReason": "shared-delta",
+            "selected": [],
+            "total": 181,
+            "selectorMs": 126,
+            "treeFingerprint": "fe53d682ea8fbcdcb7e25d0c4754392b0030bf2961b5b6c0d0c0d5c4f2a5f3bb",
+            "treeHash": "e65d46ab3f95b96d3403325a5b8e8f00f1db211209163c7b6c75672f78b3c84f",
+            "head": "c0a74abd4f373a1bd9bc009afc99e0ad16a51dd4",
+            "recordedAt": "2026-12-23T02:46:25.319Z",
+            "gateRecordFile": ".sdw/state/00147-v02-us-222-feat-check-analyze-and-adapt-pro.gate-record.json"
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-1-test": {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00147-v02-us-222-feat-check-analyze-and-adapt-pro — Test Authoring (Core Logic & Foundation)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00147-v02-us-222-feat-check-analyze-and-adapt-pro/run-1797990800592-00147-v02-us-222-feat-check-an/task-task-1-test.prompt.md",
+          "evidencePath": ".sdw/state/00147-v02-us-222-feat-check-analyze-and-adapt-pro/run-1797990800592-00147-v02-us-222-feat-check-an/task-task-1-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-23T01:56:52.156Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/deepseek-v4.1-flash",
+          "effort": "high",
+          "requestedEffort": "high",
+          "effectiveEffort": "high",
+          "commitSha": "7fc1e02a407289e06492a0862788a27ae38a21e6",
+          "checkpointTag": "sdw-checkpoint-run-1797990800592-00147-v02-us-222-feat-check-an-task-1-test",
+          "filesChanged": [
+            "tests/sdw_node_version_check.test.cjs",
+            "tests/sdw_worker_environment.test.cjs",
+            "tests/sdw_review_dry_run_parity.test.cjs",
+            "tests/sdw_project_reverse_specs.test.cjs",
+            "tests/sdw_retro.test.cjs",
+            "tests/sdw_rules.test.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "summary": "Authored failing-first tests for AC1-AC3: widened supported range via package.json engines.node and FALLBACK_RANGE to >=22.20.0 with accepted 22.20+/23/24/26 injected versions, single-line below-floor rejection with zero test/gate work, mocked supported-version gate and CLI entry coverage, and updated worker-environment, parity, reverse-spec, rules, and fixed-baseline zstd tests. Existing assertions were preserved within the widening/rename requirements; two unrelated target test files were left unchanged with waivers.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-23T02:00:56.844Z"
+        },
+        "task-1-impl": {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00147-v02-us-222-feat-check-analyze-and-adapt-pro — Core Logic & Foundation",
+          "status": "completed",
+          "promptPath": ".sdw/state/00147-v02-us-222-feat-check-analyze-and-adapt-pro/run-1797990800592-00147-v02-us-222-feat-check-an/task-task-1-impl.prompt.md",
+          "evidencePath": ".sdw/state/00147-v02-us-222-feat-check-analyze-and-adapt-pro/run-1797990800592-00147-v02-us-222-feat-check-an/task-task-1-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "sequence": 2,
+          "dispatchedAt": "2026-12-23T02:01:01.057Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/deepseek-v4.1-flash",
+          "effort": "high",
+          "requestedEffort": "high",
+          "effectiveEffort": "high",
+          "commitSha": "5e3d2b4b67ecafa0c62b20b4d9d82455467dbf0e",
+          "checkpointTag": "sdw-checkpoint-run-1797990800592-00147-v02-us-222-feat-check-an-task-1-impl",
+          "filesChanged": [
+            "docs/index.html",
+            "skills/sdw-rules/SKILL.md",
+            "skills/sdw-rules/references/product_guarantees.md",
+            "skills/sdw-run/references/orchestrator_protocol.md",
+            "skills/sdw-run/scripts/node_version_check.cjs",
+            "skills/sdw-run/templates/worker-environment.md"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "summary": "Widened the in-scope production surfaces for AC1-AC3: skills/sdw-run/scripts/node_version_check.cjs FALLBACK_RANGE is now >=22.20.0 with updated comments and one-line 'supported range' error wording (keeping actual version and nvm use), worker-environment.md and orchestrator_protocol.md Step 4 now name a supported Node with .nvmrc/nvm use as the recommended developer default, product_guarantees.md and sdw-rules SKILL.md now state Node.js 22.20+, and docs/index.html was regenerated by scripts/build-site.cjs. Invariants considered: package.json engines.node stays the single source read by findDeclaredRange, floor-only version ordering with no upper bound, one-line stderr failure before zero tests/gate work, .nvmrc stays 22, zero runtime dependencies and .cjs stdlib only; sibling writers checked: node_version_check consumers are only sdw_run.cjs CLI entry and runVerificationGates (call sites unchanged), worker-environment.md is loaded only via prompt_templates.cjs/worker_environment.cjs, docs/index.html island is generated only by scripts/build-site.cjs; differential diff count n/a (no inference, mapping, parsing, or classification logic changed; satisfiesRange unchanged). Remaining blockers outside this task's write set: package.json (owned by task-4-impl) still declares engines.node '>=22.20.0 <23', failing 9 tests/sdw_node_version_check.test.cjs tests and tests/sdw_review_dry_run_parity.test.cjs AC8 until task-4-impl sets it to '>=22.20.0' and syncs package-lock.json; 5 golden prompt-hash tests in tests/sdw_run_prompt_templates.test.cjs still pin pre-change worker-environment bytes and need test-side updates (this role is forbidden from editing tests); tests/sdw_llm_profiles.test.cjs 00201 AC8 fails pre-existing unrelated to commit d529479; Node 24 is not installed locally (Node 22 and 26 focused checks ran); memo is absent from PATH under Node 22 and its step is recorded skipped.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-23T02:24:39.081Z"
+        },
+        "task-2-test": {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00147-v02-us-222-feat-check-analyze-and-adapt-pro — Test Authoring (Workflows & Integration)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00147-v02-us-222-feat-check-analyze-and-adapt-pro/run-1797990800592-00147-v02-us-222-feat-check-an/task-task-2-test.prompt.md",
+          "evidencePath": ".sdw/state/00147-v02-us-222-feat-check-analyze-and-adapt-pro/run-1797990800592-00147-v02-us-222-feat-check-an/task-task-2-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "sequence": 3,
+          "dispatchedAt": "2026-12-23T02:24:43.259Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/muse-ember-1.1",
+          "effort": "high",
+          "requestedEffort": "high",
+          "effectiveEffort": "high",
+          "commitSha": "18878e3e1e50b5cd82d2349e8b7e60bd88ec68eb",
+          "checkpointTag": "sdw-checkpoint-run-1797990800592-00147-v02-us-222-feat-check-an-task-2-test",
+          "filesChanged": [
+            "tests/sdw_github_actions.test.cjs",
+            "tests/sdw_site.test.cjs",
+            "tests/sdw_site_interactions.test.cjs"
+          ],
+          "acIds": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "summary": "Authored failing-first tests for AC4-AC6: tests/sdw_github_actions.test.cjs now asserts the Node 22/24/26 CI test matrix and Node 22 operational workflow default; tests/sdw_site.test.cjs and tests/sdw_site_interactions.test.cjs sweep live docs, skills, prompts, package metadata, constitution stack claims, docs/index.html/island copy, and generator regeneration for widened >=22.20.0 wording with no stale Node-22-only or <23 claims, while pinning zero runtime dependencies, stdlib-only .cjs scripts, deterministic CLI anchors, and version-agnostic tests/configuration with no per-major branching. Two unrelated target test files were left unchanged with exact-file waivers.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-23T02:29:30.386Z"
+        },
+        "task-2-impl": {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00147-v02-us-222-feat-check-analyze-and-adapt-pro — Workflows & Integration",
+          "status": "completed",
+          "promptPath": ".sdw/state/00147-v02-us-222-feat-check-analyze-and-adapt-pro/run-1797990800592-00147-v02-us-222-feat-check-an/task-task-2-impl.prompt.md",
+          "evidencePath": ".sdw/state/00147-v02-us-222-feat-check-analyze-and-adapt-pro/run-1797990800592-00147-v02-us-222-feat-check-an/task-task-2-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "dependencies": [
+            "task-2-test"
+          ],
+          "sequence": 4,
+          "dispatchedAt": "2026-12-23T02:29:34.488Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/deepseek-v4.1-flash",
+          "effort": "high",
+          "requestedEffort": "high",
+          "effectiveEffort": "high",
+          "commitSha": "6c0b7d11388c9677e5364fdbe2f58cabc9a9b7f2",
+          "checkpointTag": "sdw-checkpoint-run-1797990800592-00147-v02-us-222-feat-check-an-task-2-impl",
+          "filesChanged": [
+            ".github/workflows/ci.yml",
+            "docs/index.html",
+            "skills/sdw-code-review/scripts/sdw_code_review.cjs",
+            "skills/sdw-run/scripts/node_version_check.cjs",
+            "skills/sdw-security-checks/SKILL.md"
+          ],
+          "acIds": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "summary": "Implemented the task-2 workflows/integration slice for AC4-AC6: .github/workflows/ci.yml test job now declares strategy.matrix.node-version [22, 24, 26] with actions/setup-node consuming ${{ matrix.node-version }} while release/deploy-site/agentic-code-review workflows keep recommended default Node 22; widened live copy in skills/sdw-security-checks/SKILL.md, skills/sdw-code-review/scripts/sdw_code_review.cjs, and docs/index.html static copy; removed the stale >=22.20.0 <23 comment example from node_version_check.cjs; regenerated docs/index.html via node scripts/build-site.cjs so the skills-data island carries the widened wording. Invariants considered: package.json engines.node remains the single range producer (task-4 pending), node_version_check findDeclaredRange/satisfiesRange/assertNodeVersion consumers in sdw_run.cjs CLI entry and runVerificationGates stay unchanged, .nvmrc stays 22, operational workflows carry no matrix and stay Node 22, zero runtime dependencies and .cjs standard-library-only/deterministic CLI anchors/version-agnostic tests/no per-major branching or config preserved (AC6 site tests pass), docs/constitution.html stays generated-only from unchanged task-4 sources; sibling writers checked: scripts/build-site.cjs is sole writer of docs/index.html catalog/island/footer and docs/constitution.html, skill docs feed only the generator island, task-3 owns README/FEATURES/AGENTS and task-4 owns package.json/package-lock/constitution sources; differential diff count n/a (no inference, mapping, parsing, or classification logic changed). Remaining blockers outside this task's write set: task-3 README.md/FEATURES.md/AGENTS.md and task-4 package.json plus constitution sources still carry stale Node-22/<23 claims, and docs/constitution.html must be regenerated after task-4 updates constitution sources; docs/tutorial.html also has an out-of-fence 'Node 22 standard library only' phrase not covered by the task-2 fence or tests.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-23T02:34:25.687Z"
+        },
+        "task-3-impl": {
+          "id": "task-3-impl",
+          "role": "implementation",
+          "title": "00147-v02-us-222-feat-check-analyze-and-adapt-pro — Ordered Step 4",
+          "status": "completed",
+          "promptPath": ".sdw/state/00147-v02-us-222-feat-check-analyze-and-adapt-pro/run-1797990800592-00147-v02-us-222-feat-check-an/task-task-3-impl.prompt.md",
+          "evidencePath": ".sdw/state/00147-v02-us-222-feat-check-analyze-and-adapt-pro/run-1797990800592-00147-v02-us-222-feat-check-an/task-task-3-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [],
+          "dependencies": [
+            "task-2-impl"
+          ],
+          "sequence": 5,
+          "dispatchedAt": "2026-12-23T02:34:30.246Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/deepseek-v4.1-flash",
+          "effort": "high",
+          "requestedEffort": "high",
+          "effectiveEffort": "high",
+          "commitSha": "11f27e5bb6bc6c94b7b701ba69c0cb5a107fcc87",
+          "checkpointTag": "sdw-checkpoint-run-1797990800592-00147-v02-us-222-feat-check-an-task-3-impl",
+          "filesChanged": [
+            "AGENTS.md",
+            "FEATURES.md",
+            "README.md"
+          ],
+          "acIds": [],
+          "orderedStepNumber": 4,
+          "summary": "Synced the remaining in-fence live Node claims for ordered step 4: README.md now states Node.js 22.20+ standard-library/CommonJS and suite Node.js 22.20+ support with .nvmrc Node 22 as recommended default, FEATURES.md states Node.js 22.20+ in its runtime and security rows, and AGENTS.md states Node.js 22.20 or later prerequisites plus >=22.20.0 support with .nvmrc Node 22 recommended default; docs/index.html was regenerated byte-identically via node scripts/build-site.cjs and the already-widened skill surfaces were verified and waived. Invariants considered: .nvmrc stays 22 as recommended default, package.json engines.node remains the sole declared range producer (task-4 pending), zero runtime dependencies and standard-library .cjs scripts preserved, no per-major branching/config, generated docs/index.html island/footer untouched by hand; sibling writers checked: scripts/build-site.cjs is sole writer of docs/index.html generated regions and docs/constitution.html, skill docs feed the island, task-4 owns package.json/package-lock/constitution sources; differential diff count n/a (no inference, mapping, parsing, or classification logic changed). Blockers outside this task's write set: package.json and package-lock.json still declare >=22.20.0 <23, .sdw/specs/constitution*.md and generated docs/constitution.html still carry <23, docs/tutorial.html line 35 still says 'Node 22 standard library only', and scripts/build-site.cjs line 6 comment still says 'Node 22 CommonJS, standard library only'.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-23T02:37:01.185Z"
+        },
+        "task-4-impl": {
+          "id": "task-4-impl",
+          "role": "implementation",
+          "title": "00147-v02-us-222-feat-check-analyze-and-adapt-pro — Exact Files Overflow",
+          "status": "completed",
+          "promptPath": ".sdw/state/00147-v02-us-222-feat-check-analyze-and-adapt-pro/run-1797990800592-00147-v02-us-222-feat-check-an/task-task-4-impl.prompt.md",
+          "evidencePath": ".sdw/state/00147-v02-us-222-feat-check-analyze-and-adapt-pro/run-1797990800592-00147-v02-us-222-feat-check-an/task-task-4-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [],
+          "dependencies": [
+            "task-3-impl"
+          ],
+          "sequence": 6,
+          "dispatchedAt": "2026-12-23T02:37:01.355Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/deepseek-v4.1-flash",
+          "effort": "high",
+          "requestedEffort": "high",
+          "effectiveEffort": "high",
+          "commitSha": "efda61d745f6940c7d69aa515cf8d9a2b5c78fd7",
+          "checkpointTag": "sdw-checkpoint-run-1797990800592-00147-v02-us-222-feat-check-an-task-4-impl",
+          "filesChanged": [
+            "package.json",
+            "package-lock.json",
+            ".sdw/specs/constitution.md"
+          ],
+          "acIds": [],
+          "summary": "Widened package.json engines.node to >=22.20.0, mirrored the same engines.node range in package-lock.json without touching versions, and updated .sdw/specs/constitution.md Current stack choice to Node.js >=22.20.0; CHANGELOG.md is intentionally waived because the specification defers the delivery/release entry to post-merge release preparation. Invariants considered: package.json engines.node remains the single declared range producer consumed by node_version_check.cjs findDeclaredRange/satisfiesRange/assertNodeVersion and pretest, .nvmrc stays 22 as recommended default, zero runtime dependencies and .cjs stdlib-only scripts preserved, no per-major branching/config, package versions 0.16.9 untouched. Sibling writers checked: scripts/build-site.cjs is the sole writer of generated docs/index.html and docs/constitution.html, sdw-project updates constitution sources/area files, skill docs feed the site island; differential diff count n/a (no inference, mapping, parsing, or classification logic changed). Remaining out-of-fence blockers: all 16 .sdw/specs/constitution/area-*.md files still carry Node.js >=22.20.0 <23 stack lines (need host/ship update via sdw-project or equivalent), generated docs/constitution.html is stale relative to constitution.md and must be regenerated with node scripts/build-site.cjs after area updates, docs/tutorial.html line 35 still says 'Node 22 standard library only', and scripts/build-site.cjs line 6 comment still says 'Node 22 CommonJS, standard library only'.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-23T02:39:06.110Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 153960,
+          "scope": "affected",
+          "fallbackReason": "shared-delta",
+          "selected": [],
+          "total": 181,
+          "selectorMs": 126,
+          "treeFingerprint": "fe53d682ea8fbcdcb7e25d0c4754392b0030bf2961b5b6c0d0c0d5c4f2a5f3bb",
+          "treeHash": "e65d46ab3f95b96d3403325a5b8e8f00f1db211209163c7b6c75672f78b3c84f",
+          "head": "c0a74abd4f373a1bd9bc009afc99e0ad16a51dd4",
+          "recordedAt": "2026-12-23T02:46:25.319Z",
+          "gateRecordFile": ".sdw/state/00147-v02-us-222-feat-check-analyze-and-adapt-pro.gate-record.json"
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "activeTaskIds": [],
+        "sequence": 6,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [],
+          "hashes": {},
+          "head": "11f27e5bb6bc6c94b7b701ba69c0cb5a107fcc87"
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "completed",
+      "startedAt": "2026-12-23T02:46:25.404Z",
+      "completedAt": "2026-12-23T03:00:24.644Z",
+      "output": {
+        "score": 10,
+        "passed": true,
+        "minScore": 9,
+        "totalAcs": 6,
+        "verifiedCount": 6,
+        "failingCount": 0,
+        "verifiedAcs": [
+          {
+            "id": "AC1",
+            "text": "When the version check receives any injected Node version of 22.20.0 or later, including 22.x, 23.x, 24.x, and 26.x, the system shall accept it through `package.json` `engines.node` `>=22.20.0` and the fallback range `>=22.20.0` with no host dependence.",
+            "evidence": "package.json:7 declares engines.node '>=22.20.0'; skills/sdw-run/scripts/node_version_check.cjs:21 sets FALLBACK_RANGE='>=22.20.0' and :88-99 resolves the range through findDeclaredRange/satisfiesRange with no host dependence; tests/sdw_node_version_check.test.cjs:70-80 injects v22.20.0/v22.23.5/v22.99.0/v23.0.0/v24.0.0/v24.23.0/v26.0.0/v26.14.0/v99.0.0 and :100-109 verifies the fallback range, with :140-157 child preloads accepting 22.20.0/22.23.5/23.0.0/24.0.0/26.14.0. Passed under Node v22.23.5 and v26.14.0."
+          },
+          {
+            "id": "AC2",
+            "text": "If an injected Node version is below 22.20.0, then the system shall reject it with one actionable error line naming the supported range, the actual version, and the `nvm use` fix while running zero tests or gate work.",
+            "evidence": "skills/sdw-run/scripts/node_version_check.cjs:80-81 formats one actionable line naming the supported range, actual version, and 'nvm use'; tests/sdw_node_version_check.test.cjs:41-68 rejects v22.19.9/v22.0.0/v21.7.3/v20.20.2 and :111-138/:160-185/:213-229 prove pretest, runVerificationGates, and the sdw_run CLI exit non-zero with exactly one stderr line, empty stdout/CLI output, and zero TAP or gate work. Passed under Node v22.23.5 and v26.14.0."
+          },
+          {
+            "id": "AC3",
+            "text": "The system shall pass the full test suite and `sdw-run` verification gate entry points under Node 22.x, 24.x, and 26.x with per-version evidence in the delivery PR and `tests/sdw_retro.test.cjs` asserting a fixed expected zstd line count and content instead of a host-derived native baseline.",
+            "evidence": "tests/sdw_retro.test.cjs:779-799 asserts the fixed 5-line count, [1,3] invocation content, and markdown content instead of a zstdDecompressSync-derived baseline; tests/sdw_node_version_check.test.cjs:187-211 and :231-249 exercise runVerificationGates and the sdw_run CLI under mocked 22.23.5/24.0.0/26.14.0; .github/workflows/ci.yml:16-18 adds the 22/24/26 matrix. Step 4 gate record passed at c0a74ab; targeted suites (258 tests, 257 pass, 1 skip, 0 fail) passed under Node v22.23.5 and v26.14.0 after the docs-only 320a553 follow-up, full npm test passes on Node 22 (2627 pass, 1 skip, 0 fail), and the Node 24 leg is delegated to the CI matrix per spec."
+          },
+          {
+            "id": "AC4",
+            "text": "When CI runs, the system shall execute `npm test` on Node 22, 24, and 26 through a matrix strategy in `.github/workflows/ci.yml` asserted by `tests/sdw_github_actions.test.cjs` while operational workflows keep the supported recommended default Node 22.",
+            "evidence": ".github/workflows/ci.yml:16-18,25-29,63 declares strategy.matrix.node-version [22, 24, 26], passes matrix.node-version to actions/setup-node, and runs npm test; tests/sdw_github_actions.test.cjs:68-97 asserts the matrix, setup-node wiring, and that release.yml/deploy-site.yml/agentic-code-review.yml keep node-version 22 without a matrix or exclusivity wording. Passed under Node v22.23.5 and v26.14.0."
+          },
+          {
+            "id": "AC5",
+            "text": "While `.nvmrc` remains `22` as the recommended developer default, the system shall state the widened `>=22.20.0` range consistently across AGENTS.md, README.md, FEATURES.md, docs/index.html regenerated by `node scripts/build-site.cjs`, docs/constitution.html, skills docs and prompts, product guarantees, and constitution stack claims without live `>=22.20.0 <23` or Node-22-only claims remaining, verified by `tests/sdw_site.test.cjs` and `tests/sdw_site_interactions.test.cjs`.",
+            "evidence": ".nvmrc:1 remains '22'; README.md:27,33,593, FEATURES.md:20,151, AGENTS.md:152,227, docs/index.html:64,171,690,694, docs/tutorial.html:35, docs/llms.txt:14, WS-SKILLS.MD:280, skills/sdw-rules/SKILL.md:36, skills/sdw-rules/references/product_guarantees.md:13-14, skills/sdw-security-checks/SKILL.md:14, skills/sdw-code-review/scripts/sdw_code_review.cjs:333, skills/sdw-run/templates/worker-environment.md:2, and skills/sdw-run/references/orchestrator_protocol.md:219 all state Node.js 22.20+/>=22.20.0; .sdw/specs/constitution.md:11 and all 16 area files carry 'Current stack choice: Node.js >=22.20.0'; docs/constitution.html:240-2744 renders all 17 stack claims as >=22.20.0 and is byte-identical to a fresh render (00198 AC6 freshness); docs/index.html is byte-identical to a fresh build-site run (AC8/AC9 freshness); live grep for '22.20.0 <23' and Node-22-only patterns is clean. tests/sdw_site.test.cjs:1783-1881 and tests/sdw_site_interactions.test.cjs:677-708 passed under Node v22.23.5 and v26.14.0; prior stale docs/constitution.html, docs/llms.txt, and WS-SKILLS.MD findings are fixed in 320a553."
+          },
+          {
+            "id": "AC6",
+            "text": "The system shall preserve zero runtime dependencies, `.cjs` standard-library-only scripts, deterministic CLI anchors, and version-agnostic test assertions across Node 22, 24, and 26 without per-version branching or version-specific configuration.",
+            "evidence": "package.json:6-19 keeps zero runtime dependencies (only devDependencies @opencode/cli) and deterministic pretest/test anchors; skills/sdw-run/scripts/node_version_check.cjs:24-69 is generic range comparison with no major branching; tests/sdw_site.test.cjs:1882-1993 asserts empty runtime/optional/peer dependencies, deterministic pretest/test commands, 15 skills with .cjs scripts, standard-library/relative-only requires, only sdw_doctor/node_version_check reading process.version, and no node-version config keys; tests/sdw_review_dry_run_parity.test.cjs:495-512 and tests/sdw_project_reverse_specs.test.cjs:576-578 remove host v22 pins. Passed under Node v22.23.5 and v26.14.0."
+          }
+        ],
+        "failingAcs": [],
+        "touchedFiles": [
+          ".github/workflows/ci.yml",
+          ".sdw/config.json",
+          ".sdw/specs/00147-v02-us-222-feat-check-analyze-and-adapt-pro.md",
+          ".sdw/specs/constitution.md",
+          ".sdw/specs/constitution/area-agent-entrypoints.md",
+          ".sdw/specs/constitution/area-general.md",
+          ".sdw/specs/constitution/area-packaging.md",
+          ".sdw/specs/constitution/area-review-quality.md",
+          ".sdw/specs/constitution/area-scm.md",
+          ".sdw/specs/constitution/area-sdw-batch.md",
+          ".sdw/specs/constitution/area-sdw-changelog.md",
+          ".sdw/specs/constitution/area-sdw-config.md",
+          ".sdw/specs/constitution/area-sdw-fixer.md",
+          ".sdw/specs/constitution/area-sdw-memory.md",
+          ".sdw/specs/constitution/area-sdw-project.md",
+          ".sdw/specs/constitution/area-sdw-retro.md",
+          ".sdw/specs/constitution/area-sdw-run.md",
+          ".sdw/specs/constitution/area-sdw-security-checks.md",
+          ".sdw/specs/constitution/area-sdw-ship-pr.md",
+          ".sdw/specs/constitution/area-sdw-spec.md",
+          "AGENTS.md",
+          "FEATURES.md",
+          "README.md",
+          "WS-SKILLS.MD",
+          "docs/constitution.html",
+          "docs/index.html",
+          "docs/llms.txt",
+          "docs/tutorial.html",
+          "package-lock.json",
+          "package.json",
+          "scripts/build-site.cjs",
+          "skills/sdw-code-review/scripts/sdw_code_review.cjs",
+          "skills/sdw-rules/SKILL.md",
+          "skills/sdw-rules/references/product_guarantees.md",
+          "skills/sdw-run/references/orchestrator_protocol.md",
+          "skills/sdw-run/scripts/node_version_check.cjs",
+          "skills/sdw-run/templates/worker-environment.md",
+          "skills/sdw-security-checks/SKILL.md",
+          "tests/sdw_github_actions.test.cjs",
+          "tests/sdw_llm_profiles.test.cjs",
+          "tests/sdw_node_version_check.test.cjs",
+          "tests/sdw_project_reverse_specs.test.cjs",
+          "tests/sdw_retro.test.cjs",
+          "tests/sdw_review_dry_run_parity.test.cjs",
+          "tests/sdw_rules.test.cjs",
+          "tests/sdw_run_prompt_templates.test.cjs",
+          "tests/sdw_site.test.cjs",
+          "tests/sdw_site_interactions.test.cjs",
+          "tests/sdw_worker_environment.test.cjs"
+        ],
+        "evidenceLinks": {},
+        "judge": {
+          "mode": "submitted",
+          "criticity": "strict",
+          "model": "opencode-go/deepseek-v4.1-flash",
+          "provider": null,
+          "effort": "max",
+          "apiEndpoint": null,
+          "reportedScore": 10,
+          "scoreMismatch": false,
+          "notes": "Prompt diff was capped at 120000 of 249036 bytes; reviewed the full uncapped diff and current HEAD 320a553 including the 14 post-gate docs/constitution fix files. Targeted suites executed under Node v22.23.5 and v26.14.0 with NODE_TEST_CONTEXT unset: 258 tests, 257 pass, 1 skip, 0 fail each. Full npm test on Node 22 confirmed by host evidence (2627 pass, 1 skip, 0 fail); Node 24 is not installed locally and is carried by the CI matrix per spec. AC5's previous stale claims in docs/constitution.html, docs/llms.txt, and WS-SKILLS.MD are verified fixed in 320a553. 6/6 verified -> score 10.",
+          "diffBytes": 249036,
+          "diffTruncated": true
+        },
+        "feedback": "Conformance score is 10/10 (meets or exceeds required threshold 9/10). 6/6 acceptance criteria judged verified against the diff.",
+        "verdict": {
+          "score": 10,
+          "verdicts": [
+            {
+              "id": "AC1",
+              "verdict": "verified",
+              "evidence": "package.json:7 declares engines.node '>=22.20.0'; skills/sdw-run/scripts/node_version_check.cjs:21 sets FALLBACK_RANGE='>=22.20.0' and :88-99 resolves the range through findDeclaredRange/satisfiesRange with no host dependence; tests/sdw_node_version_check.test.cjs:70-80 injects v22.20.0/v22.23.5/v22.99.0/v23.0.0/v24.0.0/v24.23.0/v26.0.0/v26.14.0/v99.0.0 and :100-109 verifies the fallback range, with :140-157 child preloads accepting 22.20.0/22.23.5/23.0.0/24.0.0/26.14.0. Passed under Node v22.23.5 and v26.14.0."
+            },
+            {
+              "id": "AC2",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/node_version_check.cjs:80-81 formats one actionable line naming the supported range, actual version, and 'nvm use'; tests/sdw_node_version_check.test.cjs:41-68 rejects v22.19.9/v22.0.0/v21.7.3/v20.20.2 and :111-138/:160-185/:213-229 prove pretest, runVerificationGates, and the sdw_run CLI exit non-zero with exactly one stderr line, empty stdout/CLI output, and zero TAP or gate work. Passed under Node v22.23.5 and v26.14.0."
+            },
+            {
+              "id": "AC3",
+              "verdict": "verified",
+              "evidence": "tests/sdw_retro.test.cjs:779-799 asserts the fixed 5-line count, [1,3] invocation content, and markdown content instead of a zstdDecompressSync-derived baseline; tests/sdw_node_version_check.test.cjs:187-211 and :231-249 exercise runVerificationGates and the sdw_run CLI under mocked 22.23.5/24.0.0/26.14.0; .github/workflows/ci.yml:16-18 adds the 22/24/26 matrix. Step 4 gate record passed at c0a74ab; targeted suites (258 tests, 257 pass, 1 skip, 0 fail) passed under Node v22.23.5 and v26.14.0 after the docs-only 320a553 follow-up, full npm test passes on Node 22 (2627 pass, 1 skip, 0 fail), and the Node 24 leg is delegated to the CI matrix per spec."
+            },
+            {
+              "id": "AC4",
+              "verdict": "verified",
+              "evidence": ".github/workflows/ci.yml:16-18,25-29,63 declares strategy.matrix.node-version [22, 24, 26], passes matrix.node-version to actions/setup-node, and runs npm test; tests/sdw_github_actions.test.cjs:68-97 asserts the matrix, setup-node wiring, and that release.yml/deploy-site.yml/agentic-code-review.yml keep node-version 22 without a matrix or exclusivity wording. Passed under Node v22.23.5 and v26.14.0."
+            },
+            {
+              "id": "AC5",
+              "verdict": "verified",
+              "evidence": ".nvmrc:1 remains '22'; README.md:27,33,593, FEATURES.md:20,151, AGENTS.md:152,227, docs/index.html:64,171,690,694, docs/tutorial.html:35, docs/llms.txt:14, WS-SKILLS.MD:280, skills/sdw-rules/SKILL.md:36, skills/sdw-rules/references/product_guarantees.md:13-14, skills/sdw-security-checks/SKILL.md:14, skills/sdw-code-review/scripts/sdw_code_review.cjs:333, skills/sdw-run/templates/worker-environment.md:2, and skills/sdw-run/references/orchestrator_protocol.md:219 all state Node.js 22.20+/>=22.20.0; .sdw/specs/constitution.md:11 and all 16 area files carry 'Current stack choice: Node.js >=22.20.0'; docs/constitution.html:240-2744 renders all 17 stack claims as >=22.20.0 and is byte-identical to a fresh render (00198 AC6 freshness); docs/index.html is byte-identical to a fresh build-site run (AC8/AC9 freshness); live grep for '22.20.0 <23' and Node-22-only patterns is clean. tests/sdw_site.test.cjs:1783-1881 and tests/sdw_site_interactions.test.cjs:677-708 passed under Node v22.23.5 and v26.14.0; prior stale docs/constitution.html, docs/llms.txt, and WS-SKILLS.MD findings are fixed in 320a553."
+            },
+            {
+              "id": "AC6",
+              "verdict": "verified",
+              "evidence": "package.json:6-19 keeps zero runtime dependencies (only devDependencies @opencode/cli) and deterministic pretest/test anchors; skills/sdw-run/scripts/node_version_check.cjs:24-69 is generic range comparison with no major branching; tests/sdw_site.test.cjs:1882-1993 asserts empty runtime/optional/peer dependencies, deterministic pretest/test commands, 15 skills with .cjs scripts, standard-library/relative-only requires, only sdw_doctor/node_version_check reading process.version, and no node-version config keys; tests/sdw_review_dry_run_parity.test.cjs:495-512 and tests/sdw_project_reverse_specs.test.cjs:576-578 remove host v22 pins. Passed under Node v22.23.5 and v26.14.0."
+            }
+          ],
+          "qualitativeFindings": {
+            "quality": "The compatibility change is sound and complete: package.json is the single range source, node_version_check.cjs keeps one fail-fast path with one actionable error line, injected-version tests avoid host dependence, the retro zstd test asserts fixed expected behavior, and the CI matrix covers 22/24/26 while operational workflows stay on the recommended Node 22. The 320a553 follow-up fixed the remaining live documentation claims and regenerated docs/constitution.html; freshness tests and live greps are clean. Experimental reverse-specs snapshots under .sdw/specs/constitution/reverse-specs still contain historical text but are generated snapshots outside the live surfaces and out of scope per the spec.",
+            "simplicity": "Implementation stays minimal with no per-major branching or new runtime dependencies. Test coverage is thorough; the stale-claim pattern lists are duplicated between tests/sdw_site.test.cjs and tests/sdw_site_interactions.test.cjs. The branch also carries an unrelated .sdw/config.json model-profile swap with matching tests/sdw_llm_profiles.test.cjs expectations plus prompt golden-hash updates required by the worker-environment wording change.",
+            "performance": "No runtime performance concern: the version check performs the same bounded ancestor package.json read and string range comparison, and tests spawn only short-lived child processes for version mocks. Site tests remain generator-based; added sweep tests are linear file scans."
+          },
+          "notes": "Prompt diff was capped at 120000 of 249036 bytes; reviewed the full uncapped diff and current HEAD 320a553 including the 14 post-gate docs/constitution fix files. Targeted suites executed under Node v22.23.5 and v26.14.0 with NODE_TEST_CONTEXT unset: 258 tests, 257 pass, 1 skip, 0 fail each. Full npm test on Node 22 confirmed by host evidence (2627 pass, 1 skip, 0 fail); Node 24 is not installed locally and is carried by the CI matrix per spec. AC5's previous stale claims in docs/constitution.html, docs/llms.txt, and WS-SKILLS.MD are verified fixed in 320a553. 6/6 verified -> score 10."
+        },
+        "judgeResolution": "submitted",
+        "judgePromptPath": ".sdw/state/00147-v02-us-222-feat-check-analyze-and-adapt-pro/run-1797990800592-00147-v02-us-222-feat-check-an/step-5-judge.prompt.md",
+        "judgeVerdictPath": ".sdw/state/00147-v02-us-222-feat-check-analyze-and-adapt-pro/run-1797990800592-00147-v02-us-222-feat-check-an/step-5-judge.verdict.json",
+        "judgeUncappedDiffPath": ".sdw/state/00147-v02-us-222-feat-check-analyze-and-adapt-pro/run-1797990800592-00147-v02-us-222-feat-check-an/step-5-judge-uncapped.diff.txt",
+        "judgeAcIds": [
+          "AC1",
+          "AC2",
+          "AC3",
+          "AC4",
+          "AC5",
+          "AC6"
+        ],
+        "judgedAt": "2026-12-23T03:00:24.639Z"
+      },
+      "artifact": ".sdw/state/00147-v02-us-222-feat-check-analyze-and-adapt-pro/run-1797990800592-00147-v02-us-222-feat-check-an/00147-v02-us-222-feat-check-analyze-and-adapt-pro-step-5.md"
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-23T03:00:25.353Z",
+      "completedAt": "2026-12-23T03:00:25.600Z",
+      "output": {
+        "deliveryCommit": "72fb0d7cfe7c8a2ec86697fe93bdf846b7ef2da9",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": null,
+      "output": {
+        "passed": true,
+        "blockingCount": 0,
+        "findings": [],
+        "summary": "Reviewed the full branch diff (50 files). The functional change widens the supported Node range from >=22.20.0 <23 to >=22.20.0 across package.json engines, FALLBACK_RANGE, node_version_check.cjs, tests, worker-environment wording, docs/site/constitution, and CI matrix. No correctness, safety, or maintainability defects found in the code paths. The unrelated model-profile swap in .sdw/config.json (d529479) is matched by tests/sdw_llm_profiles.test.cjs and introduces no defect.",
+        "codeReview": {
+          "mode": "subagent",
+          "round": 1,
+          "maxIterations": 5,
+          "status": "completed",
+          "rounds": [
+            {
+              "round": 1,
+              "report": {
+                "passed": true,
+                "blockingCount": 0,
+                "findings": [],
+                "summary": "Reviewed the full branch diff (50 files). The functional change widens the supported Node range from >=22.20.0 <23 to >=22.20.0 across package.json engines, FALLBACK_RANGE, node_version_check.cjs, tests, worker-environment wording, docs/site/constitution, and CI matrix. No correctness, safety, or maintainability defects found in the code paths. The unrelated model-profile swap in .sdw/config.json (d529479) is matched by tests/sdw_llm_profiles.test.cjs and introduces no defect."
+              },
+              "reportFile": ".sdw/state/00147-v02-us-222-feat-check-analyze-and-adapt-pro/run-1797990800592-00147-v02-us-222-feat-check-an/step-7-review-round-1.report.json"
+            }
+          ],
+          "skillsRoot": "skills"
+        }
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-23T03:25:15.972Z",
+      "completedAt": "2026-12-23T03:25:15.994Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00147-v02-us-222-feat-check-analyze-and-adapt-pro): implement 00147-v02-us-222-feat-check-analyze-and-adapt-pro",
+        "specSlug": "00147-v02-us-222-feat-check-analyze-and-adapt-pro",
+        "head": "feature/00147-v02-us-222-feat-check-analyze-and-adapt-pro",
+        "base": "master",
+        "baseCommit": "82dc39ffe5ddbe0ddf6476212b1e2e3d850581ef",
+        "deliveryCommit": "72fb0d7cfe7c8a2ec86697fe93bdf846b7ef2da9",
+        "score": 10,
+        "mode": "full",
+        "completedAt": "2026-12-23T03:21:39.878Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "332",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/332",
+          "head": "feature/00147-v02-us-222-feat-check-analyze-and-adapt-pro",
+          "base": "develop",
+          "reused": true,
+          "dryRun": false
+        },
+        "shipStatus": "awaiting_merge",
+        "pushedBranch": "feature/00147-v02-us-222-feat-check-analyze-and-adapt-pro",
+        "branchingSync": {
+          "status": "skipped",
+          "reason": "pull request not observed as MERGED",
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-23T03:25:15.966Z"
+        },
+        "merge": {
+          "requested": true,
+          "attempted": true,
+          "ok": false,
+          "reason": null,
+          "settled": true,
+          "status": "awaiting_merge",
+          "error": "GitHub mergePullRequest failed: GraphQL: Auto merge is not allowed for this repository (enablePullRequestAutoMerge)",
+          "durationMs": 1771,
+          "branchCleanup": {
+            "enabled": true,
+            "remoteDeleted": false,
+            "localDeleted": false,
+            "skippedReason": "pull request not observed as MERGED"
+          }
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": true,
+          "rounds": 2,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 793,
+            "polls": 1
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        }
+      }
+    }
+  },
+  "errors": [],
+  "enableParallelDAG": true,
+  "parallelDag": {
+    "enabled": true,
+    "execMode": "sequential",
+    "fallbackReason": "no-worktrees"
+  },
+  "worktreeDecision": {
+    "effective": false,
+    "source": "parallel-dag",
+    "fallbackReason": "no-worktrees"
+  },
+  "step2": {
+    "advisory": {
+      "signals": [
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-run",
+          "path": ".sdw/specs/constitution/area-sdw-run.md",
+          "specSlug": "00001-sdw-implement-initial-version",
+          "snippet": "Current state sdw-run executes exactly one specification through an eight-step, state-backed pipeline, from ingestion and refinement through implementation, scoring, delivery, review, and pull-request shipping. Step 1 resolves the project root, creates isolated run state under .sdw/state/{runId}.state.json , activates"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-run",
+          "path": ".sdw/specs/constitution/area-sdw-run.md",
+          "specSlug": "00001-sdw-implement-initial-version",
+          "snippet": "Prefix Feature --- --- 00001 SDW Implement Orchestrator Skill 00004 Rename sdw-implement to sdw-orch (sdw-orchestrator) 00005 SDW Orchestrator Multi-Spec Batch Execution 00010 SDW Orchestrator Branch & Worktree Strategy — Configurable Feature Branches and Per-Task Worktrees 00013 SDW Orchestrator Refinement Step & Pre-"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "general",
+          "path": ".sdw/specs/constitution/area-general.md",
+          "specSlug": "00040-sdw-branching-strategy",
+          "snippet": "Current state general collects cross-cutting execution controls that no single sdw- skill token owns: branching, specification metadata, test discipline, quality evaluation, harness dispatch, and model configuration. Branching is configuration-driven: presets and lanes model trunk-based, Git Flow, and environment-lane"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "general",
+          "path": ".sdw/specs/constitution/area-general.md",
+          "specSlug": "00040-sdw-branching-strategy",
+          "snippet": "Prefix Feature --- --- 00027 LLM-Judge Conformance Scoring 00040 SDW Branching Strategy — Configurable Presets, Branch Lanes, and Post-Merge Sync 00041 Versioned spec files for creation, editing, and drift repair 00042 Reduce repeated full test suite runs during task implementation 00063 Orchestrator checkpoint commits"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-ship-pr",
+          "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+          "specSlug": "00024-sdw-ship-pr",
+          "snippet": "Current state sdw-ship-pr owns the delivery tail: pre-PR verification gates, branch publishing, pull-request creation or reuse, check polling, review-thread convergence, and merge handoff. It runs standalone or as the sdw-run Step 8 delegate, carrying the active run id and specification slug into its gates and evidence"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-ship-pr",
+          "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+          "specSlug": "00024-sdw-ship-pr",
+          "snippet": "Prefix Feature --- --- 00024 SDW Ship PR Skill — Standalone Delivery, SCM Submission, and Review Convergence 00050 sdw-ship-pr native pre-PR enforcement: gate shipping on run-state evidence and discovered consumer prepare obligations 00059 SDW Review Thread Fidelity — Full Thread Content in list-threads and the Fixer I"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "scm",
+          "path": ".sdw/specs/constitution/area-scm.md",
+          "specSlug": "00011-github-actions-integration",
+          "snippet": "Current state scm is the explicit source-control surface: one configured provider drives GitHub or Azure DevOps operations, repository automation runs through GitHub Actions, and imported tracker items close through the delivering pull request. scmProvider in .sdw/config.json selects the active provider ( github or azu"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "scm",
+          "path": ".sdw/specs/constitution/area-scm.md",
+          "specSlug": "00011-github-actions-integration",
+          "snippet": "Prefix Feature --- --- 00011 GitHub Actions Integration — CI, Agentic Code Review, and Skills Distribution 00012 SCM Provider Selection — Explicit GitHub/Azure DevOps Routing with Safe Disable 00051 issue linkage: imported SCM issues close automatically when the implementing pull request references the source item id 0"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-retro",
+          "path": ".sdw/specs/constitution/area-sdw-retro.md",
+          "specSlug": "00045-sdw-retro-auto-run",
+          "snippet": "Current state sdw-retro reviews one completed sdw-run run after delivery, reporting deterministic friction signals and evidence-bound improvement candidates from run state, step artifacts, and named transcripts. When retro.enabled is true , sdw-run runs the retrospective automatically and records the outcome in state.r"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-retro",
+          "path": ".sdw/specs/constitution/area-sdw-retro.md",
+          "specSlug": "00045-sdw-retro-auto-run",
+          "snippet": "Prefix Feature --- --- 00045 Automatic Retrospective After Delivery and Operational-Slip Detection 00047 Host-Aware Session Transcript Discovery and Context Fallback for Retrospectives 00048 Transcript Signal Precision — Command Shape and Repeated Invocation Matching 00049 Agent-Agnostic Transcript Discovery — Environm"
+        }
+      ]
+    }
+  },
+  "exactFileCoverage": {
+    "exactFiles": [
+      "package.json",
+      "package-lock.json",
+      "skills/sdw-run/scripts/node_version_check.cjs",
+      "skills/sdw-run/scripts/sdw_run.cjs",
+      "skills/sdw-run/templates/worker-environment.md",
+      "skills/sdw-rules/SKILL.md",
+      "skills/sdw-rules/references/product_guarantees.md",
+      "skills/sdw-security-checks/SKILL.md",
+      "skills/sdw-code-review/scripts/sdw_code_review.cjs",
+      "AGENTS.md",
+      "README.md",
+      "FEATURES.md",
+      "docs/index.html",
+      "docs/constitution.html",
+      ".github/workflows/ci.yml",
+      ".github/workflows/release.yml",
+      ".github/workflows/deploy-site.yml",
+      ".github/workflows/agentic-code-review.yml",
+      "tests/sdw_node_version_check.test.cjs",
+      "tests/sdw_retro.test.cjs",
+      "skills/sdw-retro/scripts/retro.cjs",
+      "tests/sdw_worker_environment.test.cjs",
+      "tests/sdw_review_dry_run_parity.test.cjs",
+      "tests/sdw_project_reverse_specs.test.cjs",
+      "tests/sdw_rules.test.cjs",
+      "tests/sdw_github_actions.test.cjs",
+      "tests/sdw_site.test.cjs",
+      "tests/sdw_site_interactions.test.cjs",
+      ".sdw/specs/constitution.md",
+      "scripts/build-site.cjs",
+      "CHANGELOG.md"
+    ],
+    "entries": [
+      {
+        "path": "package.json",
+        "tasks": [
+          "task-4-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "package-lock.json",
+        "tasks": [
+          "task-4-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "skills/sdw-run/scripts/node_version_check.cjs",
+        "tasks": [
+          "task-1-impl",
+          "task-2-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "skills/sdw-run/scripts/sdw_run.cjs",
+        "tasks": [
+          "task-1-impl",
+          "task-2-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "skills/sdw-run/templates/worker-environment.md",
+        "tasks": [
+          "task-1-impl",
+          "task-2-impl",
+          "task-3-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "skills/sdw-rules/SKILL.md",
+        "tasks": [
+          "task-1-impl",
+          "task-2-impl",
+          "task-3-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "skills/sdw-rules/references/product_guarantees.md",
+        "tasks": [
+          "task-1-impl",
+          "task-2-impl",
+          "task-3-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "skills/sdw-security-checks/SKILL.md",
+        "tasks": [
+          "task-1-impl",
+          "task-2-impl",
+          "task-3-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "skills/sdw-code-review/scripts/sdw_code_review.cjs",
+        "tasks": [
+          "task-1-impl",
+          "task-2-impl",
+          "task-3-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "AGENTS.md",
+        "tasks": [
+          "task-3-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "README.md",
+        "tasks": [
+          "task-3-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "FEATURES.md",
+        "tasks": [
+          "task-3-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "docs/index.html",
+        "tasks": [
+          "task-1-impl",
+          "task-2-impl",
+          "task-3-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "docs/constitution.html",
+        "tasks": [
+          "task-1-impl",
+          "task-2-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": ".github/workflows/ci.yml",
+        "tasks": [
+          "task-1-impl",
+          "task-2-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": ".github/workflows/release.yml",
+        "tasks": [
+          "task-1-impl",
+          "task-2-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": ".github/workflows/deploy-site.yml",
+        "tasks": [
+          "task-1-impl",
+          "task-2-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": ".github/workflows/agentic-code-review.yml",
+        "tasks": [
+          "task-1-impl",
+          "task-2-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "tests/sdw_node_version_check.test.cjs",
+        "tasks": [
+          "task-1-test"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "tests/sdw_retro.test.cjs",
+        "tasks": [
+          "task-1-test"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "skills/sdw-retro/scripts/retro.cjs",
+        "tasks": [
+          "task-1-impl",
+          "task-2-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "tests/sdw_worker_environment.test.cjs",
+        "tasks": [
+          "task-1-test"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "tests/sdw_review_dry_run_parity.test.cjs",
+        "tasks": [
+          "task-1-test"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "tests/sdw_project_reverse_specs.test.cjs",
+        "tasks": [
+          "task-1-test"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "tests/sdw_rules.test.cjs",
+        "tasks": [
+          "task-1-test"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "tests/sdw_github_actions.test.cjs",
+        "tasks": [
+          "task-2-test"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "tests/sdw_site.test.cjs",
+        "tasks": [
+          "task-2-test"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "tests/sdw_site_interactions.test.cjs",
+        "tasks": [
+          "task-2-test"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": ".sdw/specs/constitution.md",
+        "tasks": [
+          "task-4-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "scripts/build-site.cjs",
+        "tasks": [
+          "task-1-impl",
+          "task-2-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "CHANGELOG.md",
+        "tasks": [
+          "task-4-impl"
+        ],
+        "status": "assigned"
+      }
+    ],
+    "uncovered": []
+  },
+  "orderedStepCoverage": [
+    {
+      "step": 1,
+      "taskId": "task-1-impl",
+      "targetFiles": [
+        "package.json",
+        "skills/sdw-run/scripts/node_version_check.cjs",
+        "skills/sdw-run/scripts/sdw_run.cjs",
+        "skills/sdw-run/templates/worker-environment.md",
+        "skills/sdw-security-checks/SKILL.md",
+        "skills/sdw-code-review/scripts/sdw_code_review.cjs",
+        "tests/sdw_retro.test.cjs"
+      ]
+    },
+    {
+      "step": 2,
+      "taskId": "task-1-test",
+      "targetFiles": [
+        "tests/sdw_retro.test.cjs"
+      ]
+    },
+    {
+      "step": 3,
+      "taskId": "task-1-impl",
+      "targetFiles": [
+        "package.json",
+        "skills/sdw-run/scripts/node_version_check.cjs",
+        "tests/sdw_node_version_check.test.cjs"
+      ]
+    },
+    {
+      "step": 4,
+      "taskId": "task-3-impl",
+      "targetFiles": [
+        "README.md",
+        "FEATURES.md",
+        "AGENTS.md",
+        "docs/index.html",
+        "skills/sdw-rules/SKILL.md",
+        "skills/sdw-rules/references/product_guarantees.md",
+        "skills/sdw-security-checks/SKILL.md",
+        "skills/sdw-code-review/scripts/sdw_code_review.cjs",
+        "skills/sdw-run/templates/worker-environment.md",
+        "skills/sdw-run/references/orchestrator_protocol.md",
+        "tests/sdw_worker_environment.test.cjs",
+        "tests/sdw_review_dry_run_parity.test.cjs",
+        "tests/sdw_project_reverse_specs.test.cjs",
+        "tests/sdw_rules.test.cjs"
+      ]
+    },
+    {
+      "step": 5,
+      "taskId": "task-1-impl",
+      "targetFiles": [
+        ".github/workflows/ci.yml",
+        "tests/sdw_github_actions.test.cjs"
+      ]
+    },
+    {
+      "step": 6,
+      "taskId": "task-1-impl",
+      "targetFiles": []
+    },
+    {
+      "step": 7,
+      "taskId": "task-4-impl",
+      "targetFiles": [
+        "package.json",
+        "package-lock.json",
+        "CHANGELOG.md"
+      ]
+    }
+  ],
+  "codeReviewSkillsRoot": "skills",
+  "pullRequest": {
+    "number": "332",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/332",
+    "head": "feature/00147-v02-us-222-feat-check-analyze-and-adapt-pro",
+    "base": "develop",
+    "reused": true,
+    "dryRun": false
+  },
+  "shipStatus": "awaiting_merge",
+  "merge": {
+    "requested": true,
+    "attempted": true,
+    "ok": false,
+    "reason": null,
+    "settled": true,
+    "status": "awaiting_merge",
+    "error": "GitHub mergePullRequest failed: GraphQL: Auto merge is not allowed for this repository (enablePullRequestAutoMerge)",
+    "durationMs": 1771,
+    "branchCleanup": {
+      "enabled": true,
+      "remoteDeleted": false,
+      "localDeleted": false,
+      "skippedReason": "pull request not observed as MERGED"
+    }
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": true,
+    "rounds": 2,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": {
+      "detected": true,
+      "waitedMs": 793,
+      "polls": 1
+    },
+    "issuesFixed": [],
+    "preemptions": 0,
+    "supersededChecks": []
+  },
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1797990800592-00147-v02-us-222-feat-check-an --root \"/home/jone/source/spec-driven-workflow\"",
+  "retro": {
+    "status": "passed",
+    "reportMd": ".sdw/state/00147-v02-us-222-feat-check-analyze-and-adapt-pro/run-1797990800592-00147-v02-us-222-feat-check-an/run-1797990800592-00147-v02-us-222-feat-check-an.retro.md",
+    "reportJson": ".sdw/state/00147-v02-us-222-feat-check-analyze-and-adapt-pro/run-1797990800592-00147-v02-us-222-feat-check-an/run-1797990800592-00147-v02-us-222-feat-check-an.retro.json",
+    "error": null,
+    "ranAt": "2026-12-23T03:25:16.035Z"
+  }
+}

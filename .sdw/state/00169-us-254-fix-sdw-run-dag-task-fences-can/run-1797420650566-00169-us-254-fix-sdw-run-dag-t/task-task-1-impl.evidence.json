@@ -1,0 +1,85 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3"],
+  "filesChanged": [
+    "skills/sdw-run/scripts/artifact_writer.cjs",
+    "skills/sdw-run/scripts/dag_planner.cjs",
+    "skills/sdw-run/scripts/evidence_validator.cjs",
+    "skills/sdw-run/scripts/implementation_runner.cjs",
+    "skills/sdw-run/scripts/sdw_run.cjs",
+    "skills/sdw-run/references/orchestrator_protocol.md",
+    "skills/sdw-run/templates/fixer-scope-fence.md",
+    "skills/sdw-run/templates/implementation-rules.md",
+    "skills/sdw-run/templates/test-author-instructions.md"
+  ],
+  "exactFileWaivers": [
+    {
+      "path": "skills/sdw-run/scripts/review_evaluator.cjs",
+      "reason": "Fixer write-fence wording is supplied by the updated skills/sdw-run/templates/fixer-scope-fence.md template rendered by buildFixerPrompt and verified by the focused tests; buildFixerPrompt retains no read or territory restriction wording."
+    }
+  ],
+  "tests": [
+    {
+      "name": "00169 new coverage and write-set tests (TDD red baseline)",
+      "status": "failed",
+      "command": "node --test tests/sdw_00169_write_set_coverage.test.cjs tests/sdw_00169_task_write_set.test.cjs",
+      "result": "exit 1; tests 12, pass 2, fail 10 (intentional TDD red baseline)"
+    },
+    {
+      "name": "00169 new coverage and write-set tests (after implementation)",
+      "status": "passed",
+      "command": "node --test tests/sdw_00169_write_set_coverage.test.cjs tests/sdw_00169_task_write_set.test.cjs",
+      "result": "exit 0; tests 12, pass 12, fail 0"
+    },
+    {
+      "name": "00169 focused new tests (host follow-up verification)",
+      "status": "passed",
+      "command": "node --test tests/sdw_00169_write_set_coverage.test.cjs tests/sdw_00169_task_write_set.test.cjs",
+      "result": "exit 0; tests 12, pass 12, fail 0"
+    },
+    {
+      "name": "DAG/fence/evidence schema focused suites",
+      "status": "passed",
+      "command": "node --test tests/sdw_dag_target_files.test.cjs tests/sdw_dag_spec_named_target_files.test.cjs tests/sdw_review_fix_fence_regression_tests.test.cjs tests/sdw_run_evidence_schema.test.cjs tests/sdw_dag_micro.test.cjs tests/sdw_00162_dag_chunk_and_config_check.test.cjs tests/sdw_00162_dag_max_units.test.cjs",
+      "result": "exit 0; tests 79, pass 79, fail 0"
+    },
+    {
+      "name": "Task-finish and DAG workflow focused suites",
+      "status": "passed",
+      "command": "node --test tests/my_test.test.cjs tests/sdw_dag_workflows.test.cjs tests/sdw_run_dispatch.test.cjs tests/sdw_run_implementation.test.cjs tests/sdw_run_no_change_finish.test.cjs tests/sdw_run_refine.test.cjs",
+      "result": "exit 0; tests 89, pass 89, fail 0"
+    },
+    {
+      "name": "Prompt/turbo/artifact/testing-features focused suites",
+      "status": "failed",
+      "command": "node --test tests/sdw_run_prompt_templates.test.cjs tests/sdw_run_turbo.test.cjs tests/sdw_turbo_reentry_217.test.cjs tests/sdw_00162_dag_turbo_skip.test.cjs tests/sdw_step_artifacts.test.cjs tests/sdw_enable_testing_features.test.cjs",
+      "result": "exit 1; tests 109, pass 106, fail 3. All 3 are golden prompt hashes in tests/sdw_run_prompt_templates.test.cjs expected to change for AC1 wording (tests not edited per scope)."
+    },
+    {
+      "name": "Prompt template golden hash suite (details)",
+      "status": "failed",
+      "command": "node --test tests/sdw_run_prompt_templates.test.cjs",
+      "result": "exit 1; 3 hash-pin assertions failed: 'AC3: implementation prompt hash matches the pre-refactor golden' old afaba20e0787b744a933efa5e8749e7d2e51219acc2cab9aae9a44ee7b1d8cd1 new 1cafbd44c8e4c87ecabe0178b652642e69def5455fa90b532fcccf35b9a09098; '00130 AC1: the finish-command script path is normalized out of the prompt before hashing' same old afaba20e... new 1cafbd44c8e4c87ecabe0178b652642e69def5455fa90b532fcccf35b9a09098; 'AC3: fixer prompt hash matches the pre-refactor golden' old d77b11e3f5a3ae94d07f497190b85b29db8b401f03f0defa9f240f5a03437b87 new c32327a343ce3199a234d06752751fd3e69a54836be79914528c26601ae9f082"
+    },
+    {
+      "name": "Branch guard and sandbox task-finish suites",
+      "status": "passed",
+      "command": "node --test tests/sdw_run_branch_guard.test.cjs tests/sdw_sandbox.test.cjs",
+      "result": "exit 0; tests 106, pass 106, fail 0"
+    },
+    {
+      "name": "DAG workflow and spec-named target suites",
+      "status": "passed",
+      "command": "node --test tests/sdw_dag_workflows.test.cjs tests/sdw_dag_spec_named_target_files.test.cjs",
+      "result": "exit 0; tests 34, pass 34, fail 0"
+    },
+    {
+      "name": "sdw-rules doctor and syntax checks",
+      "status": "passed",
+      "command": "node skills/sdw-rules/scripts/sdw_rules.cjs doctor && node --check skills/sdw-run/scripts/dag_planner.cjs && node --check skills/sdw-run/scripts/sdw_run.cjs && node --check skills/sdw-run/scripts/artifact_writer.cjs && node --check skills/sdw-run/scripts/evidence_validator.cjs && node --check skills/sdw-run/scripts/implementation_runner.cjs",
+      "result": "exit 0; 15 skills verified with 0 violations; syntax-ok"
+    }
+  ],
+  "summary": "AC1-AC3 implemented: task/fixer prompt templates and Scope Fence block state a write-only fence (read any project file, write only the task write set) with role segregation intact; dag_planner adds extractExactFiles and Step 3 Exact-files coverage that refuses uncovered paths while artifact_writer records the coverage table; evidence_validator adds validateWriteSet and cmdTaskFinish rejects out-of-set filesChanged entries and flags unaddressed in-write-set Exact files. Invariants considered: normalized project-relative paths (backslashes/leading ./), declaration-order dedup, pathless legacy plans with empty write sets, refine/noChange empty-filesChanged allowances, legacy states without exactFileCoverage, and unchanged validateFixScope fixer behavior. Sibling writers/consumers checked: sdw_run Step 3 state/artifact writer, dispatchNextTask prompt/envelope consumption of targetFiles, implementation_runner templates, review_evaluator buildFixerPrompt/validateFixScope, evidence_validator validateEvidence/File; no other producers of exactFileCoverage, writeSetViolations, or exactFileFlags found. Corpus check over 172 in-repo specs: 25 Exact-files declarations, 207 normalized paths, 0 anomalous tokens; no prior parser existed, diff count 0 against fixtures. Host follow-up: updated orchestrator_protocol.md with the write-fence, Exact-files coverage, and task-finish write-set contract; waived review_evaluator.cjs with a recorded reason because buildFixerPrompt renders the updated fixer-scope-fence template and has no stale read/territory wording."
+}

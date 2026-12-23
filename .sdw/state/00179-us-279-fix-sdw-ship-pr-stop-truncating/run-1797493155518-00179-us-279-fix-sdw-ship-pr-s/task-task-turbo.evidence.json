@@ -1,0 +1,44 @@
+{
+  "taskId": "task-turbo",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3"],
+  "filesChanged": ["skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs"],
+  "acEvidence": {
+    "AC1": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs::truncateDeliveryLine/boundDeliverySummaryLines (sentence-boundary cut, no mid-sentence ellipsis)",
+    "AC2": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs::runShipPr PR reuse path (regenerates the body from current head commits and rewrites when it differs)",
+    "AC3": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs::buildPrBody (keeps ## Summary/## Delivery summary sections and the closing keyword exactly once)"
+  },
+  "tests": [
+    {
+      "name": "syntax check sdw_ship_pr.cjs",
+      "status": "passed",
+      "command": "node --check skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+      "result": "exit 0, no syntax errors"
+    },
+    {
+      "name": "delivery summary focused tests",
+      "status": "passed",
+      "command": "node --test tests/sdw_ship_pr_delivery_summary.test.cjs tests/sdw_ship_pr_delivery_summary_integration.test.cjs",
+      "result": "exit 0, 16 pass, 0 fail"
+    },
+    {
+      "name": "sdw-ship-pr main suite",
+      "status": "passed",
+      "command": "node --test tests/sdw_ship_pr.test.cjs",
+      "result": "exit 0, 96 pass, 0 fail (includes PR reuse and closing-keyword tests)"
+    },
+    {
+      "name": "AC1/AC2/AC3 empirical verification",
+      "status": "passed",
+      "command": "node /tmp/opencode/verify-00179.cjs",
+      "result": "exit 0, all 11 checks passed: sentence-boundary cut on an 800+ char goal, no ellipsis, no mid-word fragment; reused PR body rewritten with the post-push commit while keeping prior content, ## Summary/## Delivery summary and one closing keyword"
+    },
+    {
+      "name": "full test suite",
+      "status": "passed",
+      "command": "npm test",
+      "result": "exit 0, 2374 pass, 0 fail, 1 skipped"
+    }
+  ],
+  "summary": "Made delivery-summary bounding sentence-aware (cut at the last complete sentence inside the 800-char budget, omit an unbreakable line rather than truncate mid-sentence) and changed the PR reuse path to regenerate the body from the current head commits and rewrite it when it differs, preserving ## Summary/## Delivery summary and a single closing keyword."
+}

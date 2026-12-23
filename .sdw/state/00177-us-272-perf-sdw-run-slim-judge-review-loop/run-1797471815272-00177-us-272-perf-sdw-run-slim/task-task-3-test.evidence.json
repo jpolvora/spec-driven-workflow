@@ -1,0 +1,27 @@
+{
+  "taskId": "task-3-test",
+  "status": "success",
+  "acIds": ["AC7", "AC8", "AC9"],
+  "filesChanged": ["tests/sdw_00177_judge_review_slim.test.cjs"],
+  "tests": [
+    {
+      "name": "syntax check of edited test file",
+      "status": "passed",
+      "command": "node --check tests/sdw_00177_judge_review_slim.test.cjs",
+      "result": "exit 0; SYNTAX_OK"
+    },
+    {
+      "name": "focused 00177 suite (TDD-red baseline for AC8/AC9, green-by-design AC7)",
+      "status": "failed",
+      "command": "node --test tests/sdw_00177_judge_review_slim.test.cjs",
+      "result": "exit 1; 20 tests, 16 pass, 4 fail. PASS: AC7 turbo run keeps Steps 5/7 skipped with reason turbo and writes no judge/review-loop artifacts (green-by-design pin, behavior pre-exists); AC1-AC6 remain green. FAIL for the intended reason (Step 4 tree fingerprint not yet implemented): 'AC8: passing Step 4 test gate records a stable, non-empty tree fingerprint for an identical tree', 'AC8: a tracked file edit changes the recorded tree fingerprint', 'AC8: tree fingerprint recording preserves existing gate fields and leaves the tree unchanged', 'AC9: real Step 4 fingerprint drives capped-only judge reuse on an identical tree and fail-closed mismatch on a changed tree'. Each failure is an assertion that gates.test.treeFingerprint is a non-empty string / changes on a tracked edit, not a fixture error."
+    },
+    {
+      "name": "neighbor target suites (no regression from new test file)",
+      "status": "passed",
+      "command": "node --test tests/sdw_run_scoring.test.cjs tests/sdw_fresh_context_judge.test.cjs tests/sdw_split_judge_truncated_diff.test.cjs tests/sdw_run_turbo.test.cjs tests/sdw_batch_turbo.test.cjs",
+      "result": "exit 0; 124 tests, 124 pass, 0 fail"
+    }
+  ],
+  "summary": "Appended five Task 3 test-author pins to tests/sdw_00177_judge_review_slim.test.cjs: AC7 (turbo Steps 5/7 skipped with reason turbo, no judge prompt or review-loop artifacts) is green-by-design because that behavior pre-exists and is unchanged by this spec; AC8 (deterministic Step 4 gate tree fingerprint, stable on identical tree, changes on a tracked edit, added without dropping legacy gate fields or mutating the tree) and AC9 (producer-to-consumer handoff using the real fingerprint for capped-only reuse on an identical tree and fail-closed fingerprint-mismatch fallback on a changed tree) are TDD-red until task-3-impl adds the fingerprint helper. AC9's remaining listed behaviors are pinned by the existing AC1-AC6 and new AC7 tests in the same suite; all 15 pre-existing tests remain untouched and green, and the 124-test neighbor set stays green."
+}

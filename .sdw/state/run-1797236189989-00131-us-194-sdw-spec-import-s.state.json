@@ -1,0 +1,811 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1797236189989-00131-us-194-sdw-spec-import-s",
+  "specSlug": "00131-us-194-sdw-spec-import-synthesized-acce",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00131-us-194-sdw-spec-import-synthesized-acce.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-14T08:16:30.805Z",
+  "updatedAt": "2026-12-14T09:07:20.190Z",
+  "baseCommit": "c83e5915448d870d5d8f9d5ace44a486710a48c2",
+  "refineMode": false,
+  "deliveryCommitCreated": true,
+  "branch": "feature/00131-us-194-sdw-spec-import-synthesized-acce",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00131-us-194-sdw-spec-import-synthesized-acce",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "synced",
+    "reason": null,
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-14T09:07:16.484Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": null,
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "e889f432f6ea450a93627ff045bca5f32295ae92",
+  "reviewCommit": "e889f432f6ea450a93627ff045bca5f32295ae92",
+  "score": 10,
+  "scoreIteration": 3,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-1-test",
+      "role": "test_author",
+      "title": "Author Tests for 00131-us-194-sdw-spec-import-synthesized-acce",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3",
+        "AC4"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [],
+      "status": "pending",
+      "targetFiles": [],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for sdw-spec import: synthesized acceptance criteria are malformed EARS from checklist text.",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are authoring tests for the feature \"00131-us-194-sdw-spec-import-synthesized-acce\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When sdw-spec import or new prepares a specification, the system shall preserve each source checklist item verbatim in the Acceptance sketch section.\n- AC2: When a host agent executes the sdw-spec import or new skill step, the system shall dispatch acceptance-criteria authoring to the configured refine model.\n- AC3: When refine authoring completes for a prepared specification, the system shall pass authoring validation before the registry records a PASS validation status.\n- AC4: When refine authoring is unavailable, the system shall preserve the source checklist verbatim and leave fabricated acceptance criteria absent from the prepared specification.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for sdw-spec import: synthesized acceptance criteria are malformed EARS from checklist text.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+    },
+    {
+      "id": "task-1-impl",
+      "role": "implementation",
+      "title": "Implement 00131-us-194-sdw-spec-import-synthesized-acce",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3",
+        "AC4"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-spec/scripts/spec_creator.cjs",
+        "references/spec_standard.md"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for sdw-spec import: synthesized acceptance criteria are malformed EARS from checklist text.",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are implementing the feature \"00131-us-194-sdw-spec-import-synthesized-acce\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: When sdw-spec import or new prepares a specification, the system shall preserve each source checklist item verbatim in the Acceptance sketch section.\n- AC2: When a host agent executes the sdw-spec import or new skill step, the system shall dispatch acceptance-criteria authoring to the configured refine model.\n- AC3: When refine authoring completes for a prepared specification, the system shall pass authoring validation before the registry records a PASS validation status.\n- AC4: When refine authoring is unavailable, the system shall preserve the source checklist verbatim and leave fabricated acceptance criteria absent from the prepared specification.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for sdw-spec import: synthesized acceptance criteria are malformed EARS from checklist text.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00131-us-194-sdw-spec-import-synthesized-acce/run-1797236189989-00131-us-194-sdw-spec-import-s",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-14T08:16:30.808Z",
+      "completedAt": "2026-12-14T08:16:30.811Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-14T08:16:30.812Z",
+      "completedAt": "2026-12-14T08:16:30.818Z",
+      "output": {
+        "hasGaps": true,
+        "gaps": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "options": [
+              "(Recommended) Persist to .sdw/state/{runId}.state.json",
+              "Store ephemeral state in memory without writing to disk",
+              "Persist state to repo root .state.json"
+            ],
+            "defaultChoice": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "gapsResolved": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "chosenOption": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "blueprint": {
+          "targetFiles": [
+            "skills/sdw-spec/scripts/spec_creator.cjs",
+            "references/spec_standard.md"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for sdw-spec import: synthesized acceptance criteria are malformed EARS from checklist text.",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        }
+      },
+      "artifact": ".sdw/state/00131-us-194-sdw-spec-import-synthesized-acce/run-1797236189989-00131-us-194-sdw-spec-import-s/00131-us-194-sdw-spec-import-synthesized-acce-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "completed",
+      "startedAt": "2026-12-14T08:16:30.819Z",
+      "completedAt": "2026-12-14T08:16:30.827Z",
+      "output": {
+        "complexity": {
+          "acCount": 4,
+          "touchpoints": [
+            "cli",
+            "state",
+            "vcs",
+            "pr",
+            "ui"
+          ],
+          "level": "low",
+          "isComplex": false
+        },
+        "execMode": "sequential",
+        "taskCount": 1,
+        "totalTasks": 2,
+        "levels": [
+          [
+            "task-1-test",
+            "task-1-impl"
+          ]
+        ],
+        "fileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [],
+          "overlappingPairs": []
+        },
+        "taskFileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ]
+          ],
+          "overlappingPairs": []
+        },
+        "tasks": [
+          {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "Author Tests for 00131-us-194-sdw-spec-import-synthesized-acce",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [],
+            "status": "pending",
+            "targetFiles": [],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for sdw-spec import: synthesized acceptance criteria are malformed EARS from checklist text.",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are authoring tests for the feature \"00131-us-194-sdw-spec-import-synthesized-acce\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When sdw-spec import or new prepares a specification, the system shall preserve each source checklist item verbatim in the Acceptance sketch section.\n- AC2: When a host agent executes the sdw-spec import or new skill step, the system shall dispatch acceptance-criteria authoring to the configured refine model.\n- AC3: When refine authoring completes for a prepared specification, the system shall pass authoring validation before the registry records a PASS validation status.\n- AC4: When refine authoring is unavailable, the system shall preserve the source checklist verbatim and leave fabricated acceptance criteria absent from the prepared specification.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for sdw-spec import: synthesized acceptance criteria are malformed EARS from checklist text.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+          },
+          {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "Implement 00131-us-194-sdw-spec-import-synthesized-acce",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-spec/scripts/spec_creator.cjs",
+              "references/spec_standard.md"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for sdw-spec import: synthesized acceptance criteria are malformed EARS from checklist text.",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are implementing the feature \"00131-us-194-sdw-spec-import-synthesized-acce\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: When sdw-spec import or new prepares a specification, the system shall preserve each source checklist item verbatim in the Acceptance sketch section.\n- AC2: When a host agent executes the sdw-spec import or new skill step, the system shall dispatch acceptance-criteria authoring to the configured refine model.\n- AC3: When refine authoring completes for a prepared specification, the system shall pass authoring validation before the registry records a PASS validation status.\n- AC4: When refine authoring is unavailable, the system shall preserve the source checklist verbatim and leave fabricated acceptance criteria absent from the prepared specification.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for sdw-spec import: synthesized acceptance criteria are malformed EARS from checklist text.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+          }
+        ]
+      },
+      "artifact": ".sdw/state/00131-us-194-sdw-spec-import-synthesized-acce/run-1797236189989-00131-us-194-sdw-spec-import-s/00131-us-194-sdw-spec-import-synthesized-acce-step-3.md",
+      "tasks": [
+        {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "Author Tests for 00131-us-194-sdw-spec-import-synthesized-acce",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [],
+          "status": "pending",
+          "targetFiles": [],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for sdw-spec import: synthesized acceptance criteria are malformed EARS from checklist text.",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are authoring tests for the feature \"00131-us-194-sdw-spec-import-synthesized-acce\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When sdw-spec import or new prepares a specification, the system shall preserve each source checklist item verbatim in the Acceptance sketch section.\n- AC2: When a host agent executes the sdw-spec import or new skill step, the system shall dispatch acceptance-criteria authoring to the configured refine model.\n- AC3: When refine authoring completes for a prepared specification, the system shall pass authoring validation before the registry records a PASS validation status.\n- AC4: When refine authoring is unavailable, the system shall preserve the source checklist verbatim and leave fabricated acceptance criteria absent from the prepared specification.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for sdw-spec import: synthesized acceptance criteria are malformed EARS from checklist text.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        },
+        {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "Implement 00131-us-194-sdw-spec-import-synthesized-acce",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-spec/scripts/spec_creator.cjs",
+            "references/spec_standard.md"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for sdw-spec import: synthesized acceptance criteria are malformed EARS from checklist text.",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are implementing the feature \"00131-us-194-sdw-spec-import-synthesized-acce\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: When sdw-spec import or new prepares a specification, the system shall preserve each source checklist item verbatim in the Acceptance sketch section.\n- AC2: When a host agent executes the sdw-spec import or new skill step, the system shall dispatch acceptance-criteria authoring to the configured refine model.\n- AC3: When refine authoring completes for a prepared specification, the system shall pass authoring validation before the registry records a PASS validation status.\n- AC4: When refine authoring is unavailable, the system shall preserve the source checklist verbatim and leave fabricated acceptance criteria absent from the prepared specification.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for sdw-spec import: synthesized acceptance criteria are malformed EARS from checklist text.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-14T08:40:35.761Z",
+      "output": {
+        "tasks": {
+          "task-1-test": {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "Author Tests for 00131-us-194-sdw-spec-import-synthesized-acce",
+            "status": "completed",
+            "promptPath": ".sdw/state/00131-us-194-sdw-spec-import-synthesized-acce/run-1797236189989-00131-us-194-sdw-spec-import-s/task-task-1-test.prompt.md",
+            "evidencePath": ".sdw/state/00131-us-194-sdw-spec-import-synthesized-acce/run-1797236189989-00131-us-194-sdw-spec-import-s/task-task-1-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-14T08:16:30.833Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/deepseek-v4.1-flash",
+            "effort": "high",
+            "commitSha": "790ab8a82d6a68695cd5a0f423839c85ce77421a",
+            "checkpointTag": "sdw-checkpoint-run-1797236189989-00131-us-194-sdw-spec-import-s-task-1-test",
+            "filesChanged": [
+              "tests/sdw_spec_prepare_authoring_split.test.cjs",
+              "tests/sdw_spec.test.cjs",
+              "tests/sdw_invariants_brief_quality.test.cjs",
+              "tests/sdw_fixer_reaudit_retro_hints.test.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "summary": "Added tests/sdw_spec_prepare_authoring_split.test.cjs asserting AC1-AC4 of spec 00131 (verbatim Acceptance sketch, refine-model authoring dispatch, authoring-validation gate before registry PASS, verbatim fallback with no fabricated criteria) and updated the three existing test files whose import/new assertions encoded the old synthesized-AC behavior. Tests are red by design until the implementation task lands.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-14T08:25:33.295Z"
+          },
+          "task-1-impl": {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "Implement 00131-us-194-sdw-spec-import-synthesized-acce",
+            "status": "completed",
+            "promptPath": ".sdw/state/00131-us-194-sdw-spec-import-synthesized-acce/run-1797236189989-00131-us-194-sdw-spec-import-s/task-task-1-impl.prompt.md",
+            "evidencePath": ".sdw/state/00131-us-194-sdw-spec-import-synthesized-acce/run-1797236189989-00131-us-194-sdw-spec-import-s/task-task-1-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "sequence": 2,
+            "dispatchedAt": "2026-12-14T08:25:42.703Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/muse-ember-1.1-free",
+            "effort": "xhigh",
+            "commitSha": "ce8421dce3773dd1d902907fd89a0ee00916ced3",
+            "checkpointTag": "sdw-checkpoint-run-1797236189989-00131-us-194-sdw-spec-import-s-task-1-impl",
+            "filesChanged": [
+              "skills/sdw-spec/scripts/spec_creator.cjs",
+              "skills/sdw-spec/references/spec_standard.md"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "summary": "spec_creator.cjs preparation now preserves each source checklist item verbatim (list markers only stripped; bare checkbox text kept) in a new ## Acceptance sketch section with no synthesized AC lines: toEarsCriterion and both fabricated defaults (template fallback and import no-checklist shall line) are removed, the ## Acceptance Criteria section is left empty, and createNewSpec/importRemoteSpec register validation FAIL so PASS is earned only after refine authoring passes validate_spec --mode=authoring (sync recomputes it); spec_standard.md now instructs the host agent to dispatch a fresh authoring subagent using the llmConfig refine model, pointed at references/spec_standard.md, the prepared file, and the source. Invariants considered: verbatim text and checklist order, no fabricated criteria or defaults, FAIL-until-authoring-validation, deterministic byte-identical re-import, forward-only effect on legacy specs. Sibling writers checked: spec_sync.syncIndex and spec_index.scanSpecsDir/registerSpec and spec_creator.createSpecRevision (all gate PASS on validateFile authoring; registerSpec defaults PASS only when validation is omitted, which preparation never does now), plus consumers sdw_spec cmdNew/cmdImport and the validate_spec EARS gate. Differential corpus diff count: 0 (5 in-repo specs, 31 sketch items). Blocker for the full suite only: tests/sdw_fix_round1_cli_wiring.test.cjs:111 still encodes the old synthesized-AC expectation and needs a test-side update outside this task's scope fence.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-14T08:32:39.189Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 126373
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-1-test": {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "Author Tests for 00131-us-194-sdw-spec-import-synthesized-acce",
+          "status": "completed",
+          "promptPath": ".sdw/state/00131-us-194-sdw-spec-import-synthesized-acce/run-1797236189989-00131-us-194-sdw-spec-import-s/task-task-1-test.prompt.md",
+          "evidencePath": ".sdw/state/00131-us-194-sdw-spec-import-synthesized-acce/run-1797236189989-00131-us-194-sdw-spec-import-s/task-task-1-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-14T08:16:30.833Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/deepseek-v4.1-flash",
+          "effort": "high",
+          "commitSha": "790ab8a82d6a68695cd5a0f423839c85ce77421a",
+          "checkpointTag": "sdw-checkpoint-run-1797236189989-00131-us-194-sdw-spec-import-s-task-1-test",
+          "filesChanged": [
+            "tests/sdw_spec_prepare_authoring_split.test.cjs",
+            "tests/sdw_spec.test.cjs",
+            "tests/sdw_invariants_brief_quality.test.cjs",
+            "tests/sdw_fixer_reaudit_retro_hints.test.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "summary": "Added tests/sdw_spec_prepare_authoring_split.test.cjs asserting AC1-AC4 of spec 00131 (verbatim Acceptance sketch, refine-model authoring dispatch, authoring-validation gate before registry PASS, verbatim fallback with no fabricated criteria) and updated the three existing test files whose import/new assertions encoded the old synthesized-AC behavior. Tests are red by design until the implementation task lands.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-14T08:25:33.295Z"
+        },
+        "task-1-impl": {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "Implement 00131-us-194-sdw-spec-import-synthesized-acce",
+          "status": "completed",
+          "promptPath": ".sdw/state/00131-us-194-sdw-spec-import-synthesized-acce/run-1797236189989-00131-us-194-sdw-spec-import-s/task-task-1-impl.prompt.md",
+          "evidencePath": ".sdw/state/00131-us-194-sdw-spec-import-synthesized-acce/run-1797236189989-00131-us-194-sdw-spec-import-s/task-task-1-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "sequence": 2,
+          "dispatchedAt": "2026-12-14T08:25:42.703Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/muse-ember-1.1-free",
+          "effort": "xhigh",
+          "commitSha": "ce8421dce3773dd1d902907fd89a0ee00916ced3",
+          "checkpointTag": "sdw-checkpoint-run-1797236189989-00131-us-194-sdw-spec-import-s-task-1-impl",
+          "filesChanged": [
+            "skills/sdw-spec/scripts/spec_creator.cjs",
+            "skills/sdw-spec/references/spec_standard.md"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "summary": "spec_creator.cjs preparation now preserves each source checklist item verbatim (list markers only stripped; bare checkbox text kept) in a new ## Acceptance sketch section with no synthesized AC lines: toEarsCriterion and both fabricated defaults (template fallback and import no-checklist shall line) are removed, the ## Acceptance Criteria section is left empty, and createNewSpec/importRemoteSpec register validation FAIL so PASS is earned only after refine authoring passes validate_spec --mode=authoring (sync recomputes it); spec_standard.md now instructs the host agent to dispatch a fresh authoring subagent using the llmConfig refine model, pointed at references/spec_standard.md, the prepared file, and the source. Invariants considered: verbatim text and checklist order, no fabricated criteria or defaults, FAIL-until-authoring-validation, deterministic byte-identical re-import, forward-only effect on legacy specs. Sibling writers checked: spec_sync.syncIndex and spec_index.scanSpecsDir/registerSpec and spec_creator.createSpecRevision (all gate PASS on validateFile authoring; registerSpec defaults PASS only when validation is omitted, which preparation never does now), plus consumers sdw_spec cmdNew/cmdImport and the validate_spec EARS gate. Differential corpus diff count: 0 (5 in-repo specs, 31 sketch items). Blocker for the full suite only: tests/sdw_fix_round1_cli_wiring.test.cjs:111 still encodes the old synthesized-AC expectation and needs a test-side update outside this task's scope fence.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-14T08:32:39.189Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 126373
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "sequence": 2,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [],
+          "hashes": {},
+          "head": "790ab8a82d6a68695cd5a0f423839c85ce77421a"
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "completed",
+      "startedAt": "2026-12-14T08:40:35.813Z",
+      "completedAt": "2026-12-14T09:01:31.526Z",
+      "output": {
+        "score": 10,
+        "passed": true,
+        "minScore": 9,
+        "totalAcs": 4,
+        "verifiedCount": 4,
+        "failingCount": 0,
+        "verifiedAcs": [
+          {
+            "id": "AC1",
+            "text": "When sdw-spec import or new prepares a specification, the system shall preserve each source checklist item verbatim in the Acceptance sketch section.",
+            "evidence": "skills/sdw-spec/scripts/spec_creator.cjs:47-62 defines sketchItems(): it strips only the list marker (bullet, numbered, checkbox after a bullet/number, AC<n>: prefix) and pushes the item text untouched, shared by both surfaces. spec_creator.cjs:98 renders `- ${item}` lines into the new `## Acceptance sketch` section (spec_creator.cjs:162), and synthesizeCanonicalSpec no longer emits `- AC<n>: The system shall ...` lines. createNewSpec now collects raw bullet lines including numbered items (spec_creator.cjs:225) and passes them through unmodified (spec_creator.cjs:227); importRemoteSpec passes item.acceptanceCriteria straight to the template (spec_creator.cjs:467). tests/sdw_spec_prepare_authoring_split.test.cjs:93-115 asserts deepEqual of sketch entries against the tracker checklist in source order; :135-165 pins numbered-item fidelity (`1.`/`2)`) on both new and import; :167-188 pins byte-identical re-preparation; :406-421 pins the blank line separating the sketch from `## Acceptance Criteria`. Tracker behaviour regression check: import still emits `### Prior Work Sweep` and the invariants scaffold/retro hints (tests/sdw_spec.test.cjs:314-330, tests/sdw_fixer_reaudit_retro_hints.test.cjs:243-252, tests/sdw_invariants_brief_quality.test.cjs:161-169 all pass), and spec_standard.md:55 renumbers the hierarchy 5..12 so `## Acceptance sketch` sits between Prior Work Sweep and Acceptance Criteria with no duplicate index."
+          },
+          {
+            "id": "AC2",
+            "text": "When a host agent executes the sdw-spec import or new skill step, the system shall dispatch acceptance-criteria authoring to the configured refine model.",
+            "evidence": "skills/sdw-spec/SKILL.md:62 (Step 2) now instructs: \"the executing host agent dispatches a fresh authoring subagent using the model/effort configured for the `refine` role in `llmConfig` (or authors directly when the host already runs that model), pointed at references/spec_standard.md, the prepared file, and the fetched source; the author writes Description/Evidence/Impact/EARS ACs in checklist order inventing no scope, replacing the Acceptance sketch, and validation failures loop back to the author.\" SKILL.md:63 (Done when) requires \"refine authoring completed AND `validate_spec.cjs --mode=authoring` passes AND the registry records `PASS` only then\", with the prepared draft kept at `status: draft`, `pending` row at `FAIL`, and the verbatim Acceptance sketch until then. skills/sdw-spec/references/spec_standard.md:78-84 carries the same contract in the standard. The split test tests/sdw_spec_prepare_authoring_split.test.cjs:190-211 locates Step 2, asserts dispatch/refine/llmConfig/author/spec_standard.md/Acceptance sketch in the step body and refine-authoring + authoring validation + PASS-only + FAIL + Acceptance sketch on the Done-when line. Genuine pin verified empirically: replaying those regexes against Step 2 from HEAD~1 (pre-fix) yields dispatch=false, refine=false, llmConfig=false, spec_standard.md=false, Acceptance sketch=false, and the old Done-when line carries none of the authoring gates, so the test fails pre-fix and passes at HEAD."
+          },
+          {
+            "id": "AC3",
+            "text": "When refine authoring completes for a prepared specification, the system shall pass authoring validation before the registry records a PASS validation status.",
+            "evidence": "Both preparation creators register validation `FAIL` instead of the old hardcoded `PASS`: createNewSpec at skills/sdw-spec/scripts/spec_creator.cjs:263 and importRemoteSpec at spec_creator.cjs:510, each with a comment that PASS is earned only after refine authoring passes authoring validation. Revision and sync paths revalidate instead of assuming PASS: createSpecRevision --force recomputes via validateFile(..., {mode:'authoring'}) at spec_creator.cjs:289-293 and the versioned revision path at spec_creator.cjs:346-350 (both fall back to FAIL when validation throws), and spec_sync.cjs:117-132 plus spec_sync.cjs:207-212 recompute registry health from validateFile for every tracked and newly discovered file, so no PASS is written without authoring validation. tests/sdw_spec_prepare_authoring_split.test.cjs:213-247 proves FAIL before authoring while the same file passes authoring validation only after authored EARS criteria and then flips to PASS through syncIndex; :249-282 proves a non-EARS authored criterion keeps FAIL through sync. tests/sdw_spec.test.cjs:785 pins that `--force` recomputes to FAIL for an unauthored draft rather than assuming PASS."
+          },
+          {
+            "id": "AC4",
+            "text": "When refine authoring is unavailable, the system shall preserve the source checklist verbatim and leave fabricated acceptance criteria absent from the prepared specification.",
+            "evidence": "importRemoteSpec no longer injects a default criterion: skills/sdw-spec/scripts/spec_creator.cjs:467 takes item.acceptanceCriteria only when it is an array (empty otherwise), replacing the removed `The system shall deliver requirements for remote work item #<id>` fallback; the template renders an empty sketch when there are no items (spec_creator.cjs:98, 162-165). The toEarsCriterion concatenation (`The system shall ${cleanedAction}`) is deleted from the import/new path, so noun-phrase checklist text can never be coerced into shall-form. createNewSpec's only non-bullet fallback is the source's own first line, emitted verbatim in the sketch, never an AC line (spec_creator.cjs:227). tests/sdw_spec_prepare_authoring_split.test.cjs:284-311 asserts the import keeps the verbatim checklist, emits no `- AC<n>:` line, contains neither old noun-phrase coercion, and stays FAIL; :313-334 asserts a tracker item with an empty checklist gets no fabricated default criterion. skill text states the same fallback at skills/sdw-spec/SKILL.md:63 and skills/sdw-spec/references/spec_standard.md:84."
+          }
+        ],
+        "failingAcs": [],
+        "touchedFiles": [
+          "docs/index.html",
+          "skills/sdw-spec/SKILL.md",
+          "skills/sdw-spec/references/spec_standard.md",
+          "skills/sdw-spec/scripts/spec_creator.cjs",
+          "tests/sdw_fix_round1_cli_wiring.test.cjs",
+          "tests/sdw_fixer_reaudit_retro_hints.test.cjs",
+          "tests/sdw_invariants_brief_quality.test.cjs",
+          "tests/sdw_spec.test.cjs",
+          "tests/sdw_spec_prepare_authoring_split.test.cjs"
+        ],
+        "evidenceLinks": {},
+        "judge": {
+          "mode": "submitted",
+          "criticity": "strict",
+          "model": "opencode-go/deepseek-v4.1-flash",
+          "provider": null,
+          "effort": "high",
+          "apiEndpoint": null,
+          "reportedScore": 10,
+          "scoreMismatch": false,
+          "notes": "Diff computed as git diff c83e591..HEAD (PR #202 merge base), 9 files, +553/-72. Round-1 AC2 gap re-checked independently: SKILL.md Step 2 now carries dispatch, llmConfig.refine model/effort, spec_standard.md + prepared file + fetched source, author output, validation loop-back, and a Done-when that gates registry PASS behind authoring validation. Focused suites run on Node 22.23.5 with NODE_TEST_CONTEXT unset: tests/sdw_spec_prepare_authoring_split.test.cjs + tests/sdw_spec.test.cjs (32/32 pass), CLI wiring/retro-hint/invariants/site suites (77 pass, 1 skipped), full npm test (1442 pass, 1 skipped, 0 fail).",
+          "diffBytes": 32621,
+          "diffTruncated": false
+        },
+        "feedback": "Conformance score is 10/10 (meets or exceeds required threshold 9/10). 4/4 acceptance criteria judged verified against the diff.",
+        "verdict": {
+          "score": 10,
+          "verdicts": [
+            {
+              "id": "AC1",
+              "verdict": "verified",
+              "evidence": "skills/sdw-spec/scripts/spec_creator.cjs:47-62 defines sketchItems(): it strips only the list marker (bullet, numbered, checkbox after a bullet/number, AC<n>: prefix) and pushes the item text untouched, shared by both surfaces. spec_creator.cjs:98 renders `- ${item}` lines into the new `## Acceptance sketch` section (spec_creator.cjs:162), and synthesizeCanonicalSpec no longer emits `- AC<n>: The system shall ...` lines. createNewSpec now collects raw bullet lines including numbered items (spec_creator.cjs:225) and passes them through unmodified (spec_creator.cjs:227); importRemoteSpec passes item.acceptanceCriteria straight to the template (spec_creator.cjs:467). tests/sdw_spec_prepare_authoring_split.test.cjs:93-115 asserts deepEqual of sketch entries against the tracker checklist in source order; :135-165 pins numbered-item fidelity (`1.`/`2)`) on both new and import; :167-188 pins byte-identical re-preparation; :406-421 pins the blank line separating the sketch from `## Acceptance Criteria`. Tracker behaviour regression check: import still emits `### Prior Work Sweep` and the invariants scaffold/retro hints (tests/sdw_spec.test.cjs:314-330, tests/sdw_fixer_reaudit_retro_hints.test.cjs:243-252, tests/sdw_invariants_brief_quality.test.cjs:161-169 all pass), and spec_standard.md:55 renumbers the hierarchy 5..12 so `## Acceptance sketch` sits between Prior Work Sweep and Acceptance Criteria with no duplicate index."
+            },
+            {
+              "id": "AC2",
+              "verdict": "verified",
+              "evidence": "skills/sdw-spec/SKILL.md:62 (Step 2) now instructs: \"the executing host agent dispatches a fresh authoring subagent using the model/effort configured for the `refine` role in `llmConfig` (or authors directly when the host already runs that model), pointed at references/spec_standard.md, the prepared file, and the fetched source; the author writes Description/Evidence/Impact/EARS ACs in checklist order inventing no scope, replacing the Acceptance sketch, and validation failures loop back to the author.\" SKILL.md:63 (Done when) requires \"refine authoring completed AND `validate_spec.cjs --mode=authoring` passes AND the registry records `PASS` only then\", with the prepared draft kept at `status: draft`, `pending` row at `FAIL`, and the verbatim Acceptance sketch until then. skills/sdw-spec/references/spec_standard.md:78-84 carries the same contract in the standard. The split test tests/sdw_spec_prepare_authoring_split.test.cjs:190-211 locates Step 2, asserts dispatch/refine/llmConfig/author/spec_standard.md/Acceptance sketch in the step body and refine-authoring + authoring validation + PASS-only + FAIL + Acceptance sketch on the Done-when line. Genuine pin verified empirically: replaying those regexes against Step 2 from HEAD~1 (pre-fix) yields dispatch=false, refine=false, llmConfig=false, spec_standard.md=false, Acceptance sketch=false, and the old Done-when line carries none of the authoring gates, so the test fails pre-fix and passes at HEAD."
+            },
+            {
+              "id": "AC3",
+              "verdict": "verified",
+              "evidence": "Both preparation creators register validation `FAIL` instead of the old hardcoded `PASS`: createNewSpec at skills/sdw-spec/scripts/spec_creator.cjs:263 and importRemoteSpec at spec_creator.cjs:510, each with a comment that PASS is earned only after refine authoring passes authoring validation. Revision and sync paths revalidate instead of assuming PASS: createSpecRevision --force recomputes via validateFile(..., {mode:'authoring'}) at spec_creator.cjs:289-293 and the versioned revision path at spec_creator.cjs:346-350 (both fall back to FAIL when validation throws), and spec_sync.cjs:117-132 plus spec_sync.cjs:207-212 recompute registry health from validateFile for every tracked and newly discovered file, so no PASS is written without authoring validation. tests/sdw_spec_prepare_authoring_split.test.cjs:213-247 proves FAIL before authoring while the same file passes authoring validation only after authored EARS criteria and then flips to PASS through syncIndex; :249-282 proves a non-EARS authored criterion keeps FAIL through sync. tests/sdw_spec.test.cjs:785 pins that `--force` recomputes to FAIL for an unauthored draft rather than assuming PASS."
+            },
+            {
+              "id": "AC4",
+              "verdict": "verified",
+              "evidence": "importRemoteSpec no longer injects a default criterion: skills/sdw-spec/scripts/spec_creator.cjs:467 takes item.acceptanceCriteria only when it is an array (empty otherwise), replacing the removed `The system shall deliver requirements for remote work item #<id>` fallback; the template renders an empty sketch when there are no items (spec_creator.cjs:98, 162-165). The toEarsCriterion concatenation (`The system shall ${cleanedAction}`) is deleted from the import/new path, so noun-phrase checklist text can never be coerced into shall-form. createNewSpec's only non-bullet fallback is the source's own first line, emitted verbatim in the sketch, never an AC line (spec_creator.cjs:227). tests/sdw_spec_prepare_authoring_split.test.cjs:284-311 asserts the import keeps the verbatim checklist, emits no `- AC<n>:` line, contains neither old noun-phrase coercion, and stays FAIL; :313-334 asserts a tracker item with an empty checklist gets no fabricated default criterion. skill text states the same fallback at skills/sdw-spec/SKILL.md:63 and skills/sdw-spec/references/spec_standard.md:84."
+            }
+          ],
+          "qualitativeFindings": {
+            "code-quality": "sketchItems is a small pure function with marker-stripping isolated in one place shared by new and import, so both surfaces render identical sketches; comments name the spec and the reason the heuristic stops at markers. The removed EARS_PATTERNS/toEarsCriterion block leaves no dead code, and no consumer still imports toEarsCriterion (repo-wide grep finds it only in historical .sdw/state prompts).",
+            "soundness": "The preparation/authoring split is enforced on both sides: scripts cannot fabricate criteria, and the registry cannot claim PASS without validateFile(..., mode:'authoring'). Verified empirically at HEAD~1 that the AC2 pin fails without the Step 2 wiring, so the test is not a tautology. Full suite: 1442 pass, 1 skipped, 0 fail on Node 22.23.5.",
+            "best-practices": "Skill instructions keep the 3-tier discipline (Tier 1 Step 2 gate plus Tier 2 spec_standard.md detail), the generator island docs/index.html was regenerated with node scripts/build-site.cjs rather than hand-edited, and site tests (tests/sdw_site.test.cjs, tests/sdw_site_interactions.test.cjs) pass.",
+            "performance": "Preparation is unchanged in cost: one filter plus one map over already-parsed checklist lines; the removed regex loop over five EARS patterns per criterion is gone, so import gets marginally cheaper.",
+            "redundancy": "The authoring contract is stated twice by design (SKILL.md Step 2 as the executable gate, spec_standard.md as the reference), with consistent wording on model/effort, inputs, outputs, and loop-back; no duplicate script logic, since marker stripping lives only in sketchItems.",
+            "simplicity-yagni": "The delivery is a deletion plus a template section and three instruction lines: no verb lexicons, ambiguity classifiers, scaffold flags, or new llmConfig role were added, matching the maintainer refinement that language work belongs to the refine model."
+          },
+          "notes": "Diff computed as git diff c83e591..HEAD (PR #202 merge base), 9 files, +553/-72. Round-1 AC2 gap re-checked independently: SKILL.md Step 2 now carries dispatch, llmConfig.refine model/effort, spec_standard.md + prepared file + fetched source, author output, validation loop-back, and a Done-when that gates registry PASS behind authoring validation. Focused suites run on Node 22.23.5 with NODE_TEST_CONTEXT unset: tests/sdw_spec_prepare_authoring_split.test.cjs + tests/sdw_spec.test.cjs (32/32 pass), CLI wiring/retro-hint/invariants/site suites (77 pass, 1 skipped), full npm test (1442 pass, 1 skipped, 0 fail)."
+        },
+        "judgeResolution": "submitted",
+        "judgePromptPath": ".sdw/state/00131-us-194-sdw-spec-import-synthesized-acce/run-1797236189989-00131-us-194-sdw-spec-import-s/step-5-judge.prompt.md",
+        "judgeVerdictPath": ".sdw/state/00131-us-194-sdw-spec-import-synthesized-acce/run-1797236189989-00131-us-194-sdw-spec-import-s/step-5-judge.verdict.json",
+        "judgeAcIds": [
+          "AC1",
+          "AC2",
+          "AC3",
+          "AC4"
+        ],
+        "judgedAt": "2026-12-14T09:01:31.525Z"
+      },
+      "artifact": ".sdw/state/00131-us-194-sdw-spec-import-synthesized-acce/run-1797236189989-00131-us-194-sdw-spec-import-s/00131-us-194-sdw-spec-import-synthesized-acce-step-5.md"
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-14T09:01:31.787Z",
+      "completedAt": "2026-12-14T09:01:31.934Z",
+      "output": {
+        "deliveryCommit": "e889f432f6ea450a93627ff045bca5f32295ae92",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": null,
+      "output": {
+        "passed": true,
+        "blockingCount": 0,
+        "findings": [
+          {
+            "id": "CR-001",
+            "defectClass": "dead-code-unused-import",
+            "file": "tests/sdw_spec.test.cjs",
+            "line": 10,
+            "evidence": "Line 10 destructures toEarsCriterion from spec_creator.cjs, but the export was removed in this diff and grep shows zero call sites (toEarsCriterion( has no matches). Destructuring a missing CommonJS export yields undefined silently, so the suite still passes, but the stale binding is misleading dead code.",
+            "suggestedFix": "- const { getNextPrefix, createNewSpec, createSpecRevision, importRemoteSpec, toEarsCriterion } = require('../skills/sdw-spec/scripts/spec_creator.cjs');\n+ const { getNextPrefix, createNewSpec, createSpecRevision, importRemoteSpec } = require('../skills/sdw-spec/scripts/spec_creator.cjs');",
+            "otherLocations": [],
+            "severity": "info"
+          }
+        ],
+        "summary": "Round 1 review: AC1-AC4 preparation/authoring split is correctly implemented (verbatim Acceptance sketch via single sketchItems strip point, no synthesized EARS, FAIL-until-authored registration on both new and import surfaces, refine dispatch documented in SKILL.md and spec_standard.md). All 12 new split tests and 52 existing spec/cli-wiring/re-audit tests pass. No blocking findings. One non-blocking info: stale toEarsCriterion import in tests/sdw_spec.test.cjs:10.",
+        "codeReview": {
+          "mode": "subagent",
+          "round": 1,
+          "maxIterations": 5,
+          "status": "completed",
+          "rounds": [
+            {
+              "round": 1,
+              "report": {
+                "passed": true,
+                "blockingCount": 0,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "dead-code-unused-import",
+                    "file": "tests/sdw_spec.test.cjs",
+                    "line": 10,
+                    "evidence": "Line 10 destructures toEarsCriterion from spec_creator.cjs, but the export was removed in this diff and grep shows zero call sites (toEarsCriterion( has no matches). Destructuring a missing CommonJS export yields undefined silently, so the suite still passes, but the stale binding is misleading dead code.",
+                    "suggestedFix": "- const { getNextPrefix, createNewSpec, createSpecRevision, importRemoteSpec, toEarsCriterion } = require('../skills/sdw-spec/scripts/spec_creator.cjs');\n+ const { getNextPrefix, createNewSpec, createSpecRevision, importRemoteSpec } = require('../skills/sdw-spec/scripts/spec_creator.cjs');",
+                    "otherLocations": [],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "Round 1 review: AC1-AC4 preparation/authoring split is correctly implemented (verbatim Acceptance sketch via single sketchItems strip point, no synthesized EARS, FAIL-until-authored registration on both new and import surfaces, refine dispatch documented in SKILL.md and spec_standard.md). All 12 new split tests and 52 existing spec/cli-wiring/re-audit tests pass. No blocking findings. One non-blocking info: stale toEarsCriterion import in tests/sdw_spec.test.cjs:10."
+              },
+              "reportFile": ".sdw/state/00131-us-194-sdw-spec-import-synthesized-acce/run-1797236189989-00131-us-194-sdw-spec-import-s/step-7-review-round-1.report.json"
+            }
+          ],
+          "skillsRoot": "skills"
+        }
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-14T09:07:20.011Z",
+      "completedAt": "2026-12-14T09:07:20.076Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00131-us-194-sdw-spec-import-synthesized-acce): implement 00131-us-194-sdw-spec-import-synthesized-acce",
+        "specSlug": "00131-us-194-sdw-spec-import-synthesized-acce",
+        "head": "feature/00131-us-194-sdw-spec-import-synthesized-acce",
+        "base": "master",
+        "baseCommit": "c83e5915448d870d5d8f9d5ace44a486710a48c2",
+        "deliveryCommit": "e889f432f6ea450a93627ff045bca5f32295ae92",
+        "score": 10,
+        "completedAt": "2026-12-14T09:02:17.465Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "203",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/203",
+          "head": "feature/00131-us-194-sdw-spec-import-synthesized-acce",
+          "base": "develop",
+          "reused": false,
+          "dryRun": false
+        },
+        "shipStatus": "delivered",
+        "pushedBranch": "feature/00131-us-194-sdw-spec-import-synthesized-acce",
+        "branchingSync": {
+          "status": "synced",
+          "reason": null,
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-14T09:07:16.484Z"
+        },
+        "merge": {
+          "requested": true,
+          "attempted": true,
+          "ok": true,
+          "reason": null,
+          "settled": true,
+          "result": {
+            "merged": true,
+            "dryRun": false,
+            "prNumber": 203,
+            "method": "merge",
+            "auto": true
+          },
+          "status": "merged",
+          "durationMs": 4933
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": true,
+          "rounds": 2,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 6291,
+            "polls": 2
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        }
+      }
+    }
+  },
+  "errors": [],
+  "harnessReload": {
+    "previousSlug": "00132-us-197-sdw-ship-pr-convergence-waits-lo",
+    "changedFiles": [
+      "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs"
+    ],
+    "atHead": "c83e5915448d870d5d8f9d5ace44a486710a48c2"
+  },
+  "codeReviewSkillsRoot": "skills",
+  "pullRequest": {
+    "number": "203",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/203",
+    "head": "feature/00131-us-194-sdw-spec-import-synthesized-acce",
+    "base": "develop",
+    "reused": false,
+    "dryRun": false
+  },
+  "shipStatus": "delivered",
+  "merge": {
+    "requested": true,
+    "attempted": true,
+    "ok": true,
+    "reason": null,
+    "settled": true,
+    "result": {
+      "merged": true,
+      "dryRun": false,
+      "prNumber": 203,
+      "method": "merge",
+      "auto": true
+    },
+    "status": "merged",
+    "durationMs": 4933
+  },
+  "retro": {
+    "status": "passed",
+    "reportMd": ".sdw/state/00131-us-194-sdw-spec-import-synthesized-acce/run-1797236189989-00131-us-194-sdw-spec-import-s/run-1797236189989-00131-us-194-sdw-spec-import-s.retro.md",
+    "reportJson": ".sdw/state/00131-us-194-sdw-spec-import-synthesized-acce/run-1797236189989-00131-us-194-sdw-spec-import-s/run-1797236189989-00131-us-194-sdw-spec-import-s.retro.json",
+    "error": null,
+    "ranAt": "2026-12-14T09:07:20.085Z"
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": true,
+    "rounds": 2,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": {
+      "detected": true,
+      "waitedMs": 6291,
+      "polls": 2
+    },
+    "issuesFixed": [],
+    "preemptions": 0,
+    "supersededChecks": []
+  },
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1797236189989-00131-us-194-sdw-spec-import-s --root \"/home/jone/source/spec-driven-workflow\""
+}

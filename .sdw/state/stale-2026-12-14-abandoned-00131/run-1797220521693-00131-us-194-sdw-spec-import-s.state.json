@@ -1,0 +1,515 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1797220521693-00131-us-194-sdw-spec-import-s",
+  "specSlug": "00131-us-194-sdw-spec-import-synthesized-acce",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00131-us-194-sdw-spec-import-synthesized-acce.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "paused",
+  "currentStep": 7,
+  "totalSteps": 8,
+  "createdAt": "2026-12-14T03:55:22.392Z",
+  "updatedAt": "2026-12-14T06:47:36.427Z",
+  "baseCommit": "0b99796acd616cd47002841ca932afb825b4120c",
+  "refineMode": false,
+  "deliveryCommitCreated": true,
+  "branch": "feature/00131-us-194-sdw-spec-import-synthesized-acce",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00131-us-194-sdw-spec-import-synthesized-acce",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": null,
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": null,
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": null,
+    "cliAuthenticated": null,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "reviewCommit": null,
+  "score": null,
+  "scoreIteration": 4,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-1-test",
+      "role": "test_author",
+      "title": "Author Tests for 00131-us-194-sdw-spec-import-synthesized-acce",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [],
+      "status": "pending",
+      "targetFiles": [],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for sdw-spec import: synthesized acceptance criteria are malformed EARS from checklist text.",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are authoring tests for the feature \"00131-us-194-sdw-spec-import-synthesized-acce\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When sdw-spec import synthesizes acceptance criteria from checklist text, the system shall emit EARS-valid shall-form criteria or explicitly flag them as scaffold requiring grilling.\n- AC2: When a checklist item is a noun phrase, the system shall wrap it in a well-formed shall-clause instead of concatenating it directly after the shall prefix.\n- AC3: The system shall pass authoring validation for imported specifications whose issue bodies use acceptance-sketch checklists, without manual acceptance-criteria grammar repair.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for sdw-spec import: synthesized acceptance criteria are malformed EARS from checklist text.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+    },
+    {
+      "id": "task-1-impl",
+      "role": "implementation",
+      "title": "Implement 00131-us-194-sdw-spec-import-synthesized-acce",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-spec/scripts/spec_creator.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for sdw-spec import: synthesized acceptance criteria are malformed EARS from checklist text.",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are implementing the feature \"00131-us-194-sdw-spec-import-synthesized-acce\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: When sdw-spec import synthesizes acceptance criteria from checklist text, the system shall emit EARS-valid shall-form criteria or explicitly flag them as scaffold requiring grilling.\n- AC2: When a checklist item is a noun phrase, the system shall wrap it in a well-formed shall-clause instead of concatenating it directly after the shall prefix.\n- AC3: The system shall pass authoring validation for imported specifications whose issue bodies use acceptance-sketch checklists, without manual acceptance-criteria grammar repair.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for sdw-spec import: synthesized acceptance criteria are malformed EARS from checklist text.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00131-us-194-sdw-spec-import-synthesized-acce/run-1797220521693-00131-us-194-sdw-spec-import-s",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-14T03:55:22.394Z",
+      "completedAt": "2026-12-14T03:55:22.397Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-14T03:55:22.398Z",
+      "completedAt": "2026-12-14T03:55:22.403Z",
+      "output": {
+        "hasGaps": true,
+        "gaps": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "options": [
+              "(Recommended) Persist to .sdw/state/{runId}.state.json",
+              "Store ephemeral state in memory without writing to disk",
+              "Persist state to repo root .state.json"
+            ],
+            "defaultChoice": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "gapsResolved": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "chosenOption": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "blueprint": {
+          "targetFiles": [
+            "skills/sdw-spec/scripts/spec_creator.cjs"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for sdw-spec import: synthesized acceptance criteria are malformed EARS from checklist text.",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        }
+      },
+      "artifact": ".sdw/state/00131-us-194-sdw-spec-import-synthesized-acce/run-1797220521693-00131-us-194-sdw-spec-import-s/00131-us-194-sdw-spec-import-synthesized-acce-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "completed",
+      "startedAt": "2026-12-14T03:55:22.404Z",
+      "completedAt": "2026-12-14T03:55:22.410Z",
+      "output": {
+        "complexity": {
+          "acCount": 3,
+          "touchpoints": [
+            "cli",
+            "state",
+            "vcs",
+            "pr",
+            "ui"
+          ],
+          "level": "low",
+          "isComplex": false
+        },
+        "execMode": "sequential",
+        "taskCount": 1,
+        "totalTasks": 2,
+        "levels": [
+          [
+            "task-1-test",
+            "task-1-impl"
+          ]
+        ],
+        "fileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [],
+          "overlappingPairs": []
+        },
+        "taskFileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ]
+          ],
+          "overlappingPairs": []
+        },
+        "tasks": [
+          {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "Author Tests for 00131-us-194-sdw-spec-import-synthesized-acce",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [],
+            "status": "pending",
+            "targetFiles": [],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for sdw-spec import: synthesized acceptance criteria are malformed EARS from checklist text.",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are authoring tests for the feature \"00131-us-194-sdw-spec-import-synthesized-acce\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When sdw-spec import synthesizes acceptance criteria from checklist text, the system shall emit EARS-valid shall-form criteria or explicitly flag them as scaffold requiring grilling.\n- AC2: When a checklist item is a noun phrase, the system shall wrap it in a well-formed shall-clause instead of concatenating it directly after the shall prefix.\n- AC3: The system shall pass authoring validation for imported specifications whose issue bodies use acceptance-sketch checklists, without manual acceptance-criteria grammar repair.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for sdw-spec import: synthesized acceptance criteria are malformed EARS from checklist text.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+          },
+          {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "Implement 00131-us-194-sdw-spec-import-synthesized-acce",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-spec/scripts/spec_creator.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for sdw-spec import: synthesized acceptance criteria are malformed EARS from checklist text.",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are implementing the feature \"00131-us-194-sdw-spec-import-synthesized-acce\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: When sdw-spec import synthesizes acceptance criteria from checklist text, the system shall emit EARS-valid shall-form criteria or explicitly flag them as scaffold requiring grilling.\n- AC2: When a checklist item is a noun phrase, the system shall wrap it in a well-formed shall-clause instead of concatenating it directly after the shall prefix.\n- AC3: The system shall pass authoring validation for imported specifications whose issue bodies use acceptance-sketch checklists, without manual acceptance-criteria grammar repair.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for sdw-spec import: synthesized acceptance criteria are malformed EARS from checklist text.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+          }
+        ]
+      },
+      "artifact": ".sdw/state/00131-us-194-sdw-spec-import-synthesized-acce/run-1797220521693-00131-us-194-sdw-spec-import-s/00131-us-194-sdw-spec-import-synthesized-acce-step-3.md",
+      "tasks": [
+        {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "Author Tests for 00131-us-194-sdw-spec-import-synthesized-acce",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [],
+          "status": "pending",
+          "targetFiles": [],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for sdw-spec import: synthesized acceptance criteria are malformed EARS from checklist text.",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are authoring tests for the feature \"00131-us-194-sdw-spec-import-synthesized-acce\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When sdw-spec import synthesizes acceptance criteria from checklist text, the system shall emit EARS-valid shall-form criteria or explicitly flag them as scaffold requiring grilling.\n- AC2: When a checklist item is a noun phrase, the system shall wrap it in a well-formed shall-clause instead of concatenating it directly after the shall prefix.\n- AC3: The system shall pass authoring validation for imported specifications whose issue bodies use acceptance-sketch checklists, without manual acceptance-criteria grammar repair.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for sdw-spec import: synthesized acceptance criteria are malformed EARS from checklist text.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        },
+        {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "Implement 00131-us-194-sdw-spec-import-synthesized-acce",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-spec/scripts/spec_creator.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for sdw-spec import: synthesized acceptance criteria are malformed EARS from checklist text.",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are implementing the feature \"00131-us-194-sdw-spec-import-synthesized-acce\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: When sdw-spec import synthesizes acceptance criteria from checklist text, the system shall emit EARS-valid shall-form criteria or explicitly flag them as scaffold requiring grilling.\n- AC2: When a checklist item is a noun phrase, the system shall wrap it in a well-formed shall-clause instead of concatenating it directly after the shall prefix.\n- AC3: The system shall pass authoring validation for imported specifications whose issue bodies use acceptance-sketch checklists, without manual acceptance-criteria grammar repair.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for sdw-spec import: synthesized acceptance criteria are malformed EARS from checklist text.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-14T04:32:36.801Z",
+      "output": {
+        "tasks": {
+          "task-1-test": {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "Author Tests for 00131-us-194-sdw-spec-import-synthesized-acce",
+            "status": "completed",
+            "promptPath": ".sdw/state/00131-us-194-sdw-spec-import-synthesized-acce/run-1797220521693-00131-us-194-sdw-spec-import-s/task-task-1-test.prompt.md",
+            "evidencePath": ".sdw/state/00131-us-194-sdw-spec-import-synthesized-acce/run-1797220521693-00131-us-194-sdw-spec-import-s/task-task-1-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-14T03:55:22.415Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/mimo-v2.6-flash",
+            "effort": "default",
+            "commitSha": "a7db077a9040908d38a68b88bb9176ca16e54d89",
+            "checkpointTag": "sdw-checkpoint-run-1797220521693-00131-us-194-sdw-spec-import-s-task-1-test",
+            "filesChanged": [
+              "tests/sdw_spec_import_synthesized_ac.test.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "summary": "Added tests/sdw_spec_import_synthesized_ac.test.cjs with six cases asserting AC1-AC3 against spec_creator.toEarsCriterion, importRemoteSpec, providers/base.extractAcceptanceCriteria, and validate_spec authoring validation; the three AC tests fail red by design on current production code while determinism, exact-fallback, and input-rejection cases pass.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-14T04:04:50.421Z"
+          },
+          "task-1-impl": {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "Implement 00131-us-194-sdw-spec-import-synthesized-acce",
+            "status": "completed",
+            "promptPath": ".sdw/state/00131-us-194-sdw-spec-import-synthesized-acce/run-1797220521693-00131-us-194-sdw-spec-import-s/task-task-1-impl.prompt.md",
+            "evidencePath": ".sdw/state/00131-us-194-sdw-spec-import-synthesized-acce/run-1797220521693-00131-us-194-sdw-spec-import-s/task-task-1-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "sequence": 2,
+            "dispatchedAt": "2026-12-14T04:05:05.905Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/muse-ember-1.1-free",
+            "effort": "xhigh",
+            "commitSha": "4dc797b68e09e5764791d6d183c3a9a8204e76d0",
+            "checkpointTag": "sdw-checkpoint-run-1797220521693-00131-us-194-sdw-spec-import-s-task-1-impl",
+            "filesChanged": [
+              "skills/sdw-spec/scripts/spec_creator.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "summary": "Reworked spec_creator.toEarsCriterion so EARS-form input passes through, verb-first checklist items (curated imperative verb set) become 'The system shall <item>', and noun-phrase items are wrapped as 'The system shall ensure <item>' instead of being concatenated after the shall prefix; the exact empty-checklist fallback and --id rejection messages are unchanged. Invariants considered: EARS regex consumers in validate_spec.cjs still accept all emitted forms, checklist order is preserved (item first word retained), re-synthesis stays deterministic, and legacy imported specs are untouched (forward-only). Sibling writers/consumers checked: spec_creator is the sole producer of imported AC text; sdw_spec.cjs CLI calls createNewSpec/importRemoteSpec; providers/base.extractAcceptanceCriteria supplies raw checklist text; spec_derivation.cjs has an independent AC path not touched. Differential corpus diff count: 0 across 1267 existing .sdw/specs AC lines.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-14T04:30:43.720Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 113072
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-1-test": {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "Author Tests for 00131-us-194-sdw-spec-import-synthesized-acce",
+          "status": "completed",
+          "promptPath": ".sdw/state/00131-us-194-sdw-spec-import-synthesized-acce/run-1797220521693-00131-us-194-sdw-spec-import-s/task-task-1-test.prompt.md",
+          "evidencePath": ".sdw/state/00131-us-194-sdw-spec-import-synthesized-acce/run-1797220521693-00131-us-194-sdw-spec-import-s/task-task-1-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-14T03:55:22.415Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/mimo-v2.6-flash",
+          "effort": "default",
+          "commitSha": "a7db077a9040908d38a68b88bb9176ca16e54d89",
+          "checkpointTag": "sdw-checkpoint-run-1797220521693-00131-us-194-sdw-spec-import-s-task-1-test",
+          "filesChanged": [
+            "tests/sdw_spec_import_synthesized_ac.test.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "summary": "Added tests/sdw_spec_import_synthesized_ac.test.cjs with six cases asserting AC1-AC3 against spec_creator.toEarsCriterion, importRemoteSpec, providers/base.extractAcceptanceCriteria, and validate_spec authoring validation; the three AC tests fail red by design on current production code while determinism, exact-fallback, and input-rejection cases pass.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-14T04:04:50.421Z"
+        },
+        "task-1-impl": {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "Implement 00131-us-194-sdw-spec-import-synthesized-acce",
+          "status": "completed",
+          "promptPath": ".sdw/state/00131-us-194-sdw-spec-import-synthesized-acce/run-1797220521693-00131-us-194-sdw-spec-import-s/task-task-1-impl.prompt.md",
+          "evidencePath": ".sdw/state/00131-us-194-sdw-spec-import-synthesized-acce/run-1797220521693-00131-us-194-sdw-spec-import-s/task-task-1-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "sequence": 2,
+          "dispatchedAt": "2026-12-14T04:05:05.905Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/muse-ember-1.1-free",
+          "effort": "xhigh",
+          "commitSha": "4dc797b68e09e5764791d6d183c3a9a8204e76d0",
+          "checkpointTag": "sdw-checkpoint-run-1797220521693-00131-us-194-sdw-spec-import-s-task-1-impl",
+          "filesChanged": [
+            "skills/sdw-spec/scripts/spec_creator.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "summary": "Reworked spec_creator.toEarsCriterion so EARS-form input passes through, verb-first checklist items (curated imperative verb set) become 'The system shall <item>', and noun-phrase items are wrapped as 'The system shall ensure <item>' instead of being concatenated after the shall prefix; the exact empty-checklist fallback and --id rejection messages are unchanged. Invariants considered: EARS regex consumers in validate_spec.cjs still accept all emitted forms, checklist order is preserved (item first word retained), re-synthesis stays deterministic, and legacy imported specs are untouched (forward-only). Sibling writers/consumers checked: spec_creator is the sole producer of imported AC text; sdw_spec.cjs CLI calls createNewSpec/importRemoteSpec; providers/base.extractAcceptanceCriteria supplies raw checklist text; spec_derivation.cjs has an independent AC path not touched. Differential corpus diff count: 0 across 1267 existing .sdw/specs AC lines.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-14T04:30:43.720Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 113072
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "sequence": 2,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [],
+          "hashes": {},
+          "head": "fee4204e209c65a525b5faa15cf04f9577728941"
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "pending",
+      "output": null,
+      "artifact": null
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "pending",
+      "output": null,
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "pending",
+      "output": null,
+      "artifact": null
+    },
+    "8": {
+      "name": "pr_preparation",
+      "status": "pending",
+      "output": null,
+      "artifact": null
+    }
+  },
+  "errors": [],
+  "harnessReload": {
+    "previousSlug": "00130-us-195-sdw-run-prompt-hash-pins-embed-c",
+    "changedFiles": [
+      "skills/sdw-run/scripts/implementation_runner.cjs"
+    ],
+    "atHead": "0b99796acd616cd47002841ca932afb825b4120c"
+  },
+  "blockedGate": {
+    "gate": "conformance",
+    "step": 5,
+    "detail": "Conformance score below threshold (3 < 9)",
+    "at": "2026-12-14T04:35:57.597Z"
+  },
+  "codeReviewSkillsRoot": "skills"
+}

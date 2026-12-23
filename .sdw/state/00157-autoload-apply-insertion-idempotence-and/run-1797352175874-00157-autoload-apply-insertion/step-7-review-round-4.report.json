@@ -1,0 +1,19 @@
+{
+  "passed": false,
+  "blockingCount": 1,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "symlink-relative-target-lexical-resolution",
+      "file": "skills/sdw-config/scripts/sdw_config.cjs",
+      "line": 161,
+      "evidence": "Relative readlink targets are resolved against the lexical path.dirname instead of the physical parent directory (same at line 119 in isRealPathInside). Repro: root/a is a symlink to outside/deep; outside/deep/l is a symlink to '../docs' (physically outside/docs, absent); root/docs/new.md is an unrelated pre-existing file; run `node skills/sdw-config/scripts/sdw_config.cjs autoload-apply --file a/l/new.md --root root`. The OS path root/a/l/new.md resolves outside root (outside/docs/new.md), but isRealPathInside lexically collapses root/a/.. to root/docs and passes; resolveDanglingInsideTarget lexically maps it to root/docs/new.md, exits 0 with action 'created', overwrites root/docs/new.md with '# Project' plus the block, and writes nothing outside root. Requested target is wrong and unrelated content is destroyed instead of refusing.",
+      "suggestedFix": "- c = path.resolve(path.dirname(c), fs.readlinkSync(c));\n+ const linkDir = path.dirname(c);\n+ let linkDirReal = linkDir;\n+ try { linkDirReal = fs.realpathSync(linkDir); } catch (_) { /* keep lexical when parent is missing */ }\n+ c = path.resolve(linkDirReal, fs.readlinkSync(c));\n\n- cur = path.resolve(path.dirname(cur), fs.readlinkSync(cur));\n+ const linkDir = path.dirname(cur);\n+ let linkDirReal = linkDir;\n+ try { linkDirReal = fs.realpathSync(linkDir); } catch (_) { /* keep lexical when parent is missing */ }\n+ cur = path.resolve(linkDirReal, fs.readlinkSync(cur));",
+      "otherLocations": [
+        "skills/sdw-config/scripts/sdw_config.cjs:119"
+      ],
+      "severity": "warning"
+    }
+  ],
+  "summary": "Round 4 review: 64/64 tests/sdw_config.test.cjs pass under Node 22.23.5; independent probes confirm round-3 fixes hold: BOM-prefixed H1 anchors after H1 with BOM bytes preserved and byte-identical rerun (pass); linkdir->missing docs creates docs/new.md and rerun is byte-identical (pass); existing-parent/dangling-target/chained/.. escapes refuse with no write (pass); prior-round fence/frontmatter/fence-length/BOM-frontmatter/thematic-break/indented-H1/CRLF cases hold (pass). One blocking warning remains in the new symlink resolver: relative symlink targets under a symlinked parent are resolved lexically, so an OS-outside path can be misresolved to an unrelated inside-root path and overwrite it. Verdict per review item: r1 CR (H1/fence/frontmatter, CRLF, symlink containment) hold except the new relative-link-under-symlinked-parent case; r2 CR (fence length, BOM frontmatter, dangling final symlink) hold; r3 CR-001 BOM-H1 fixed; r3 CR-002 dangling-parent creation fixed; escapes still refuse for standard shapes; new sibling CR-001 blocks."
+}

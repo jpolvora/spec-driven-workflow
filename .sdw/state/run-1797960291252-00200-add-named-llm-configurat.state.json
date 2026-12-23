@@ -1,0 +1,1826 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1797960291252-00200-add-named-llm-configurat",
+  "specSlug": "00200-add-named-llm-configuration-profiles-def",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00200-add-named-llm-configuration-profiles-def.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-22T17:24:52.354Z",
+  "updatedAt": "2026-12-22T17:54:08.229Z",
+  "baseCommit": "dd83da8deaae3ac949c425c689333be94f934816",
+  "refineMode": false,
+  "mode": "full",
+  "turboForced": false,
+  "turboAuto": false,
+  "turboFallback": null,
+  "verification": {
+    "testScope": "affected",
+    "affectedTestCommandPresent": true,
+    "fullTests": false
+  },
+  "dag": {
+    "maxUnits": 5,
+    "maxAcsPerUnit": 8,
+    "maxFilesPerUnit": 5
+  },
+  "deliveryCommitCreated": true,
+  "branch": "feature/00200-add-named-llm-configuration-profiles-def",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00200-add-named-llm-configuration-profiles-def",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "synced",
+    "reason": null,
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-22T17:54:07.121Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": null,
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "5348a3918a3ce79d51ba36354f719ea9e8aa9afb",
+  "reviewCommit": "32dadb27ec4e37eee46989de05059624cf9e01ee",
+  "score": 10,
+  "scoreIteration": 2,
+  "reviewIteration": 0,
+  "dagTasks": [],
+  "artifactsDir": ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-22T17:24:52.366Z",
+      "completedAt": "2026-12-22T17:24:52.369Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-22T17:24:52.371Z",
+      "completedAt": "2026-12-22T17:25:04.269Z",
+      "output": {
+        "hasGaps": true,
+        "gaps": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "options": [
+              "(Recommended) Persist to .sdw/state/{runId}.state.json",
+              "Store ephemeral state in memory without writing to disk",
+              "Persist state to repo root .state.json"
+            ],
+            "defaultChoice": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "gapsResolved": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "chosenOption": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "blueprint": {
+          "targetFiles": [
+            ".sdw/config.json",
+            ".sdw/config.schema.json",
+            "skills/sdw-config/references/config.schema.json",
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            "skills/sdw-config/scripts/llm_config.cjs",
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-config/SKILL.md",
+            "skills/sdw-config/references/config_spec.md",
+            "skills/sdw-config/references/llm_config_migration.md",
+            "docs/index.html",
+            "scripts/build-site.cjs",
+            "tests/sdw_llm_profiles.test.cjs",
+            "tests/sdw_config_defaults.test.cjs",
+            "tests/sdw_config_models.test.cjs",
+            "tests/sdw_llm_config.test.cjs",
+            "tests/sdw_llm_config_production_wiring.test.cjs",
+            "tests/sdw_site.test.cjs",
+            "tests/sdw_site_interactions.test.cjs",
+            "skills/sdw-rules/scripts/sdw_rules.cjs",
+            "skills/sdw-spec/scripts/validate_spec.cjs"
+          ],
+          "architecturalApproach": "Introduce named per-role LLM profiles (`default`, `opencode`, and `antigravity`, plus user-defined profiles) under a top-level `profiles` map and a top-level `activeProfile` selector (schema default `\"default\"`) in `.sdw/config.json`, so operators and harnesses can switch all 9 agent role models with a single one-line edit instead of rewriting every `llmConfig` entry by hand.",
+          "testPlan": "`activeProfile: \"nonexistent\"` with `profiles: { default: {...} }`: expect `validateConfigSchema()` to fail naming `activeProfile` and `\"nonexistent\"`."
+        },
+        "advisory": {
+          "signals": [
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "general",
+              "path": ".sdw/specs/constitution/area-general.md",
+              "specSlug": "00027-llm-judge-conformance-scoring",
+              "snippet": "Current state general collects cross-cutting execution controls that no single sdw- skill token owns: branching, specification metadata, test discipline, quality evaluation, harness dispatch, and model configuration. Branching is configuration-driven: presets and lanes model trunk-based, Git Flow, and environment-lane"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "general",
+              "path": ".sdw/specs/constitution/area-general.md",
+              "specSlug": "00027-llm-judge-conformance-scoring",
+              "snippet": "Prefix Feature --- --- 00027 LLM-Judge Conformance Scoring 00040 SDW Branching Strategy — Configurable Presets, Branch Lanes, and Post-Merge Sync 00041 Versioned spec files for creation, editing, and drift repair 00042 Reduce repeated full test suite runs during task implementation 00063 Orchestrator checkpoint commits"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-run",
+              "path": ".sdw/specs/constitution/area-sdw-run.md",
+              "specSlug": "00001-sdw-implement-initial-version",
+              "snippet": "Current state sdw-run executes exactly one specification through an eight-step, state-backed pipeline, from ingestion and refinement through implementation, scoring, delivery, review, and pull-request shipping. Step 1 resolves the project root, creates isolated run state under .sdw/state/{runId}.state.json , activates"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-run",
+              "path": ".sdw/specs/constitution/area-sdw-run.md",
+              "specSlug": "00001-sdw-implement-initial-version",
+              "snippet": "Prefix Feature --- --- 00001 SDW Implement Orchestrator Skill 00004 Rename sdw-implement to sdw-orch (sdw-orchestrator) 00005 SDW Orchestrator Multi-Spec Batch Execution 00010 SDW Orchestrator Branch & Worktree Strategy — Configurable Feature Branches and Per-Task Worktrees 00013 SDW Orchestrator Refinement Step & Pre-"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-spec",
+              "path": ".sdw/specs/constitution/area-sdw-spec.md",
+              "specSlug": "00002-sdw-spec-management",
+              "snippet": "Current state sdw-spec owns the specification lifecycle: authoring, validation, registry synchronization, status transitions, import, archival, and drift repair. init bootstraps {specsDir}/index.specs.md ; list shows registered specifications with statuses and validation health; sync reconciles the registry against on-"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-spec",
+              "path": ".sdw/specs/constitution/area-sdw-spec.md",
+              "specSlug": "00002-sdw-spec-management",
+              "snippet": "Prefix Feature --- --- 00002 SDW Spec Management Skill 00038 SDW Spec Drift Repair 00077 Bugfix Specification Type and Router Intent Support 00082 sdw-spec: index.specs.md round-trip corrupts rows when a spec title contains a pipe (parse ignores escaped pipes) 00131 sdw-spec import: synthesized acceptance criteria are"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-retro",
+              "path": ".sdw/specs/constitution/area-sdw-retro.md",
+              "specSlug": "00045-sdw-retro-auto-run",
+              "snippet": "Current state sdw-retro reviews one completed sdw-run run after delivery, reporting deterministic friction signals and evidence-bound improvement candidates from run state, step artifacts, and named transcripts. When retro.enabled is true , sdw-run runs the retrospective automatically and records the outcome in state.r"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-retro",
+              "path": ".sdw/specs/constitution/area-sdw-retro.md",
+              "specSlug": "00045-sdw-retro-auto-run",
+              "snippet": "Prefix Feature --- --- 00045 Automatic Retrospective After Delivery and Operational-Slip Detection 00047 Host-Aware Session Transcript Discovery and Context Fallback for Retrospectives 00048 Transcript Signal Precision — Command Shape and Repeated Invocation Matching 00049 Agent-Agnostic Transcript Discovery — Environm"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-ship-pr",
+              "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+              "specSlug": "00024-sdw-ship-pr",
+              "snippet": "Current state sdw-ship-pr owns the delivery tail: pre-PR verification gates, branch publishing, pull-request creation or reuse, check polling, review-thread convergence, and merge handoff. It runs standalone or as the sdw-run Step 8 delegate, carrying the active run id and specification slug into its gates and evidence"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-ship-pr",
+              "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+              "specSlug": "00024-sdw-ship-pr",
+              "snippet": "Prefix Feature --- --- 00024 SDW Ship PR Skill — Standalone Delivery, SCM Submission, and Review Convergence 00050 sdw-ship-pr native pre-PR enforcement: gate shipping on run-state evidence and discovered consumer prepare obligations 00059 SDW Review Thread Fidelity — Full Thread Content in list-threads and the Fixer I"
+            }
+          ]
+        }
+      },
+      "artifact": ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/00200-add-named-llm-configuration-profiles-def-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "completed",
+      "startedAt": "2026-12-22T17:25:04.273Z",
+      "completedAt": null,
+      "output": {
+        "complexity": "complex",
+        "taskCount": 5,
+        "execMode": "sequential",
+        "fallbackReason": "no-worktrees",
+        "tasks": [
+          {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00200-add-named-llm-configuration-profiles-def — Test Authoring (Schema & Resolution)",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5",
+              "AC6",
+              "AC7",
+              "AC8"
+            ],
+            "dependencies": [],
+            "targetFiles": [
+              "tests/sdw_llm_profiles.test.cjs"
+            ],
+            "sequence": 1,
+            "status": "pending"
+          },
+          {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00200-add-named-llm-configuration-profiles-def — Core Schema, Profiles & Resolution",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5",
+              "AC6",
+              "AC7",
+              "AC8"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "targetFiles": [
+              "skills/sdw-config/scripts/llm_config.cjs",
+              "skills/sdw-config/scripts/sdw_config.cjs",
+              "skills/sdw-config/references/config.schema.json",
+              ".sdw/config.schema.json"
+            ],
+            "sequence": 2,
+            "status": "pending"
+          },
+          {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00200-add-named-llm-configuration-profiles-def — Test Authoring (Validation & Mid-Session Refresh)",
+            "coveredAcs": [
+              "AC9",
+              "AC10",
+              "AC11",
+              "AC12"
+            ],
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "targetFiles": [
+              "tests/sdw_llm_profiles.test.cjs"
+            ],
+            "sequence": 3,
+            "status": "pending"
+          },
+          {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00200-add-named-llm-configuration-profiles-def — Validation, Catalog Scoping & Dispatch Refresh",
+            "coveredAcs": [
+              "AC9",
+              "AC10",
+              "AC11",
+              "AC12"
+            ],
+            "dependencies": [
+              "task-2-test"
+            ],
+            "targetFiles": [
+              "skills/sdw-config/scripts/sdw_config.cjs",
+              "skills/sdw-run/scripts/sdw_run.cjs"
+            ],
+            "sequence": 4,
+            "status": "pending"
+          },
+          {
+            "id": "task-3-impl",
+            "role": "implementation",
+            "title": "00200-add-named-llm-configuration-profiles-def — Config, Docs & Website Sync",
+            "coveredAcs": [
+              "AC13",
+              "AC14",
+              "AC15"
+            ],
+            "dependencies": [
+              "task-2-impl"
+            ],
+            "targetFiles": [
+              ".sdw/config.json",
+              "skills/sdw-config/SKILL.md",
+              "skills/sdw-config/references/config_spec.md",
+              "skills/sdw-config/references/llm_config_migration.md",
+              "GLOSSARY.md",
+              "README.md",
+              "FEATURES.md",
+              "docs/index.html"
+            ],
+            "sequence": 5,
+            "status": "pending"
+          }
+        ]
+      },
+      "artifact": ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/00200-add-named-llm-configuration-profiles-def-step-3.md",
+      "tasks": [
+        {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00200-add-named-llm-configuration-profiles-def — Test Authoring (Schema & Resolution)",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5",
+            "AC6",
+            "AC7",
+            "AC8"
+          ],
+          "dependencies": [],
+          "targetFiles": [
+            "tests/sdw_llm_profiles.test.cjs"
+          ],
+          "sequence": 1,
+          "status": "pending"
+        },
+        {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00200-add-named-llm-configuration-profiles-def — Core Schema, Profiles & Resolution",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5",
+            "AC6",
+            "AC7",
+            "AC8"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "targetFiles": [
+            "skills/sdw-config/scripts/llm_config.cjs",
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            "skills/sdw-config/references/config.schema.json",
+            ".sdw/config.schema.json"
+          ],
+          "sequence": 2,
+          "status": "pending"
+        },
+        {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00200-add-named-llm-configuration-profiles-def — Test Authoring (Validation & Mid-Session Refresh)",
+          "coveredAcs": [
+            "AC9",
+            "AC10",
+            "AC11",
+            "AC12"
+          ],
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "targetFiles": [
+            "tests/sdw_llm_profiles.test.cjs"
+          ],
+          "sequence": 3,
+          "status": "pending"
+        },
+        {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00200-add-named-llm-configuration-profiles-def — Validation, Catalog Scoping & Dispatch Refresh",
+          "coveredAcs": [
+            "AC9",
+            "AC10",
+            "AC11",
+            "AC12"
+          ],
+          "dependencies": [
+            "task-2-test"
+          ],
+          "targetFiles": [
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            "skills/sdw-run/scripts/sdw_run.cjs"
+          ],
+          "sequence": 4,
+          "status": "pending"
+        },
+        {
+          "id": "task-3-impl",
+          "role": "implementation",
+          "title": "00200-add-named-llm-configuration-profiles-def — Config, Docs & Website Sync",
+          "coveredAcs": [
+            "AC13",
+            "AC14",
+            "AC15"
+          ],
+          "dependencies": [
+            "task-2-impl"
+          ],
+          "targetFiles": [
+            ".sdw/config.json",
+            "skills/sdw-config/SKILL.md",
+            "skills/sdw-config/references/config_spec.md",
+            "skills/sdw-config/references/llm_config_migration.md",
+            "GLOSSARY.md",
+            "README.md",
+            "FEATURES.md",
+            "docs/index.html"
+          ],
+          "sequence": 5,
+          "status": "pending"
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-22T17:36:05.193Z",
+      "output": {
+        "tasks": {
+          "task-1-test": {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00200-add-named-llm-configuration-profiles-def — Test Authoring (Schema & Resolution)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/task-task-1-test.prompt.md",
+            "evidencePath": ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/task-task-1-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5",
+              "AC6",
+              "AC7",
+              "AC8"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-22T17:26:10.833Z",
+            "harnessAdapter": "antigravity",
+            "model": "gemini-helium-low",
+            "effort": "low",
+            "requestedEffort": "low",
+            "effectiveEffort": "low",
+            "commitSha": "d83447ab5e4bf88f46ea022d9e0eb78c9f37ee49",
+            "checkpointTag": "sdw-checkpoint-run-1797960291252-00200-add-named-llm-configurat-task-1-test",
+            "filesChanged": [
+              "tests/sdw_llm_profiles.test.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5",
+              "AC6",
+              "AC7",
+              "AC8"
+            ],
+            "summary": "Authored TDD red tests in tests/sdw_llm_profiles.test.cjs covering AC1-AC8 without modifying any existing tests or production code. All 9 tests fail for the intended unimplemented behavior.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-22T17:27:07.708Z"
+          },
+          "task-1-impl": {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00200-add-named-llm-configuration-profiles-def — Core Schema, Profiles & Resolution",
+            "status": "completed",
+            "promptPath": ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/task-task-1-impl.prompt.md",
+            "evidencePath": ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/task-task-1-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5",
+              "AC6",
+              "AC7",
+              "AC8"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "sequence": 2,
+            "dispatchedAt": "2026-12-22T17:27:07.865Z",
+            "harnessAdapter": "antigravity",
+            "model": "gemini-helium-medium",
+            "effort": "medium",
+            "requestedEffort": "medium",
+            "effectiveEffort": "medium",
+            "commitSha": "4aff61851eacb69351334110aa99afa47cca4a3d",
+            "checkpointTag": "sdw-checkpoint-run-1797960291252-00200-add-named-llm-configurat-task-1-impl",
+            "filesChanged": [
+              "skills/sdw-config/scripts/llm_config.cjs",
+              "skills/sdw-config/scripts/sdw_config.cjs",
+              "skills/sdw-config/references/config.schema.json",
+              ".sdw/config.schema.json"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5",
+              "AC6",
+              "AC7",
+              "AC8"
+            ],
+            "summary": "Added activeProfile (default \"default\") and profiles (default, opencode, antigravity presets plus custom 9-role additionalProperties) to .sdw/config.schema.json, skills/sdw-config/references/config.schema.json, and DEFAULT_SCHEMA; added activeProfile: 'default' to DEFAULT_CONFIG (omitting profiles/llmConfig to preserve bare-config legacy flash fallback); added BUILTIN_PROFILES, resolveActiveProfileName, and buildEffectiveLlmConfig in llm_config.cjs with precedence explicit non-'current' llmConfig > profiles[activeProfile] > explicit 'current' llmConfig > legacy > 'current'; and materialized resolved.llmConfig in loadConfig() when rawConfig.profiles is present. Invariants checked: resolveLlmConfig consumers across sdw_config.cjs, sdw_ship_pr.cjs, review_evaluator.cjs, score_evaluator.cjs, prompt_templates.cjs, and harness_adapters.cjs; config_defaults.cjs schema-default walker for init/sync; and existing llmConfig.<role>=\"current\" defaults preserved for tests/sdw_config_defaults.test.cjs.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-22T17:29:11.260Z"
+          },
+          "task-2-test": {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00200-add-named-llm-configuration-profiles-def — Test Authoring (Validation & Mid-Session Refresh)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/task-task-2-test.prompt.md",
+            "evidencePath": ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/task-task-2-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC9",
+              "AC10",
+              "AC11",
+              "AC12"
+            ],
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "sequence": 3,
+            "dispatchedAt": "2026-12-22T17:29:11.418Z",
+            "harnessAdapter": "antigravity",
+            "model": "gemini-helium-low",
+            "effort": "low",
+            "requestedEffort": "low",
+            "effectiveEffort": "low",
+            "commitSha": "68651230411c52ca61fae571d2b3f7054e5282b6",
+            "checkpointTag": "sdw-checkpoint-run-1797960291252-00200-add-named-llm-configurat-task-2-test",
+            "filesChanged": [
+              "tests/sdw_llm_profiles.test.cjs"
+            ],
+            "acIds": [
+              "AC9",
+              "AC10",
+              "AC11",
+              "AC12"
+            ],
+            "summary": "Added TDD-red tests for AC9-AC12 and negative scenarios in tests/sdw_llm_profiles.test.cjs covering activeProfile validation, inactive profile role/model/effort validation, sdw-config check catalog scoping with --models file, and resolveDispatchConfig mid-session refresh.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-22T17:30:13.582Z"
+          },
+          "task-2-impl": {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00200-add-named-llm-configuration-profiles-def — Validation, Catalog Scoping & Dispatch Refresh",
+            "status": "completed",
+            "promptPath": ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/task-task-2-impl.prompt.md",
+            "evidencePath": ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/task-task-2-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC9",
+              "AC10",
+              "AC11",
+              "AC12"
+            ],
+            "dependencies": [
+              "task-2-test"
+            ],
+            "sequence": 4,
+            "dispatchedAt": "2026-12-22T17:30:13.770Z",
+            "harnessAdapter": "antigravity",
+            "model": "gemini-helium-medium",
+            "effort": "medium",
+            "requestedEffort": "medium",
+            "effectiveEffort": "medium",
+            "commitSha": "bc3fa80fa143bcc3f0eda0ae44a1b41b809c2b01",
+            "checkpointTag": "sdw-checkpoint-run-1797960291252-00200-add-named-llm-configurat-task-2-impl",
+            "filesChanged": [
+              "skills/sdw-config/scripts/sdw_config.cjs",
+              "skills/sdw-run/scripts/sdw_run.cjs"
+            ],
+            "acIds": [
+              "AC9",
+              "AC10",
+              "AC11",
+              "AC12"
+            ],
+            "summary": "Extracted validateLlmRoleMap() to validate both llmConfig and every profile under profiles.<name>.<role> (including inactive profiles), validated activeProfile presence/type/membership in profiles, scoped collectConfiguredModels() to the active profile plus explicit llmConfig overrides and legacy scoring/codeReview keys (skipping inactive profiles), added JSON-array support to parseModelCatalog() for --models *.json catalogs, exposed activeProfile in cmdCheck() text/JSON output, and updated resolveDispatchConfig() to refresh activeProfile and profiles alongside llmConfig and availableModels. Invariants checked via grep sweep across skills/ and tests/: all callers of collectConfiguredModels (only cmdCheck in sdw_config.cjs) and resolveDispatchConfig (sdw_run.cjs judge/review/task dispatch sites, sdw_run_runtime.test.cjs, sdw_run_scoring.test.cjs); no test files modified; differential corpus check n/a as parsing changes are additive JSON-array catalog support.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-22T17:31:56.571Z"
+          },
+          "task-3-impl": {
+            "id": "task-3-impl",
+            "role": "implementation",
+            "title": "00200-add-named-llm-configuration-profiles-def — Config, Docs & Website Sync",
+            "status": "completed",
+            "promptPath": ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/task-task-3-impl.prompt.md",
+            "evidencePath": ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/task-task-3-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC13",
+              "AC14",
+              "AC15"
+            ],
+            "dependencies": [
+              "task-2-impl"
+            ],
+            "sequence": 5,
+            "dispatchedAt": "2026-12-22T17:31:56.721Z",
+            "harnessAdapter": "antigravity",
+            "model": "gemini-helium-medium",
+            "effort": "medium",
+            "requestedEffort": "medium",
+            "effectiveEffort": "medium",
+            "commitSha": "b91781b01102bd6e86386e03d78afbd3897ace05",
+            "checkpointTag": "sdw-checkpoint-run-1797960291252-00200-add-named-llm-configurat-task-3-impl",
+            "filesChanged": [
+              ".sdw/config.json",
+              "skills/sdw-config/SKILL.md",
+              "skills/sdw-config/references/config_spec.md",
+              "skills/sdw-config/references/llm_config_migration.md",
+              "GLOSSARY.md",
+              "README.md",
+              "FEATURES.md",
+              "docs/index.html"
+            ],
+            "acIds": [
+              "AC13",
+              "AC14",
+              "AC15"
+            ],
+            "summary": "Updated .sdw/config.json with activeProfile \"antigravity\", built-in profiles (default, opencode, antigravity) matching .sdw/config.schema.json defaults, and baseline \"current\" llmConfig entries while preserving availableModels and all other keys (including turboBatch: \"auto\"). Synchronized skills/sdw-config/SKILL.md (114 lines <= 120), skills/sdw-config/references/config_spec.md, skills/sdw-config/references/llm_config_migration.md, GLOSSARY.md, README.md, FEATURES.md, and docs/index.html (rebuilt via node scripts/build-site.cjs). Invariant sweep checked all activeProfile producers/consumers across skills/ and tests/ and verified sdw-config check resolves all 9 roles from profiles.antigravity; sibling writers (sdw_config.cjs sync/init, build-site.cjs) preserved without touching test files; differential corpus check n/a (config and docs sync only).",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-22T17:33:35.059Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 149843,
+            "scope": "affected",
+            "fallbackReason": "shared-delta",
+            "selected": [],
+            "total": 168,
+            "selectorMs": 119,
+            "treeFingerprint": "38bc6d3bedfeb986e7d67802e455c75be99af8f115ca8238fa3b95affe979eb0",
+            "treeHash": "865cc8d340e93bda1f084c1c3c58ee626351a4ba6fb8639afa07b588ad0b7787",
+            "head": "b91781b01102bd6e86386e03d78afbd3897ace05",
+            "recordedAt": "2026-12-22T17:36:05.188Z",
+            "gateRecordFile": ".sdw/state/00200-add-named-llm-configuration-profiles-def.gate-record.json"
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-1-test": {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00200-add-named-llm-configuration-profiles-def — Test Authoring (Schema & Resolution)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/task-task-1-test.prompt.md",
+          "evidencePath": ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/task-task-1-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5",
+            "AC6",
+            "AC7",
+            "AC8"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-22T17:26:10.833Z",
+          "harnessAdapter": "antigravity",
+          "model": "gemini-helium-low",
+          "effort": "low",
+          "requestedEffort": "low",
+          "effectiveEffort": "low",
+          "commitSha": "d83447ab5e4bf88f46ea022d9e0eb78c9f37ee49",
+          "checkpointTag": "sdw-checkpoint-run-1797960291252-00200-add-named-llm-configurat-task-1-test",
+          "filesChanged": [
+            "tests/sdw_llm_profiles.test.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5",
+            "AC6",
+            "AC7",
+            "AC8"
+          ],
+          "summary": "Authored TDD red tests in tests/sdw_llm_profiles.test.cjs covering AC1-AC8 without modifying any existing tests or production code. All 9 tests fail for the intended unimplemented behavior.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-22T17:27:07.708Z"
+        },
+        "task-1-impl": {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00200-add-named-llm-configuration-profiles-def — Core Schema, Profiles & Resolution",
+          "status": "completed",
+          "promptPath": ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/task-task-1-impl.prompt.md",
+          "evidencePath": ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/task-task-1-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5",
+            "AC6",
+            "AC7",
+            "AC8"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "sequence": 2,
+          "dispatchedAt": "2026-12-22T17:27:07.865Z",
+          "harnessAdapter": "antigravity",
+          "model": "gemini-helium-medium",
+          "effort": "medium",
+          "requestedEffort": "medium",
+          "effectiveEffort": "medium",
+          "commitSha": "4aff61851eacb69351334110aa99afa47cca4a3d",
+          "checkpointTag": "sdw-checkpoint-run-1797960291252-00200-add-named-llm-configurat-task-1-impl",
+          "filesChanged": [
+            "skills/sdw-config/scripts/llm_config.cjs",
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            "skills/sdw-config/references/config.schema.json",
+            ".sdw/config.schema.json"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5",
+            "AC6",
+            "AC7",
+            "AC8"
+          ],
+          "summary": "Added activeProfile (default \"default\") and profiles (default, opencode, antigravity presets plus custom 9-role additionalProperties) to .sdw/config.schema.json, skills/sdw-config/references/config.schema.json, and DEFAULT_SCHEMA; added activeProfile: 'default' to DEFAULT_CONFIG (omitting profiles/llmConfig to preserve bare-config legacy flash fallback); added BUILTIN_PROFILES, resolveActiveProfileName, and buildEffectiveLlmConfig in llm_config.cjs with precedence explicit non-'current' llmConfig > profiles[activeProfile] > explicit 'current' llmConfig > legacy > 'current'; and materialized resolved.llmConfig in loadConfig() when rawConfig.profiles is present. Invariants checked: resolveLlmConfig consumers across sdw_config.cjs, sdw_ship_pr.cjs, review_evaluator.cjs, score_evaluator.cjs, prompt_templates.cjs, and harness_adapters.cjs; config_defaults.cjs schema-default walker for init/sync; and existing llmConfig.<role>=\"current\" defaults preserved for tests/sdw_config_defaults.test.cjs.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-22T17:29:11.260Z"
+        },
+        "task-2-test": {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00200-add-named-llm-configuration-profiles-def — Test Authoring (Validation & Mid-Session Refresh)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/task-task-2-test.prompt.md",
+          "evidencePath": ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/task-task-2-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC9",
+            "AC10",
+            "AC11",
+            "AC12"
+          ],
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "sequence": 3,
+          "dispatchedAt": "2026-12-22T17:29:11.418Z",
+          "harnessAdapter": "antigravity",
+          "model": "gemini-helium-low",
+          "effort": "low",
+          "requestedEffort": "low",
+          "effectiveEffort": "low",
+          "commitSha": "68651230411c52ca61fae571d2b3f7054e5282b6",
+          "checkpointTag": "sdw-checkpoint-run-1797960291252-00200-add-named-llm-configurat-task-2-test",
+          "filesChanged": [
+            "tests/sdw_llm_profiles.test.cjs"
+          ],
+          "acIds": [
+            "AC9",
+            "AC10",
+            "AC11",
+            "AC12"
+          ],
+          "summary": "Added TDD-red tests for AC9-AC12 and negative scenarios in tests/sdw_llm_profiles.test.cjs covering activeProfile validation, inactive profile role/model/effort validation, sdw-config check catalog scoping with --models file, and resolveDispatchConfig mid-session refresh.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-22T17:30:13.582Z"
+        },
+        "task-2-impl": {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00200-add-named-llm-configuration-profiles-def — Validation, Catalog Scoping & Dispatch Refresh",
+          "status": "completed",
+          "promptPath": ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/task-task-2-impl.prompt.md",
+          "evidencePath": ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/task-task-2-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC9",
+            "AC10",
+            "AC11",
+            "AC12"
+          ],
+          "dependencies": [
+            "task-2-test"
+          ],
+          "sequence": 4,
+          "dispatchedAt": "2026-12-22T17:30:13.770Z",
+          "harnessAdapter": "antigravity",
+          "model": "gemini-helium-medium",
+          "effort": "medium",
+          "requestedEffort": "medium",
+          "effectiveEffort": "medium",
+          "commitSha": "bc3fa80fa143bcc3f0eda0ae44a1b41b809c2b01",
+          "checkpointTag": "sdw-checkpoint-run-1797960291252-00200-add-named-llm-configurat-task-2-impl",
+          "filesChanged": [
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            "skills/sdw-run/scripts/sdw_run.cjs"
+          ],
+          "acIds": [
+            "AC9",
+            "AC10",
+            "AC11",
+            "AC12"
+          ],
+          "summary": "Extracted validateLlmRoleMap() to validate both llmConfig and every profile under profiles.<name>.<role> (including inactive profiles), validated activeProfile presence/type/membership in profiles, scoped collectConfiguredModels() to the active profile plus explicit llmConfig overrides and legacy scoring/codeReview keys (skipping inactive profiles), added JSON-array support to parseModelCatalog() for --models *.json catalogs, exposed activeProfile in cmdCheck() text/JSON output, and updated resolveDispatchConfig() to refresh activeProfile and profiles alongside llmConfig and availableModels. Invariants checked via grep sweep across skills/ and tests/: all callers of collectConfiguredModels (only cmdCheck in sdw_config.cjs) and resolveDispatchConfig (sdw_run.cjs judge/review/task dispatch sites, sdw_run_runtime.test.cjs, sdw_run_scoring.test.cjs); no test files modified; differential corpus check n/a as parsing changes are additive JSON-array catalog support.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-22T17:31:56.571Z"
+        },
+        "task-3-impl": {
+          "id": "task-3-impl",
+          "role": "implementation",
+          "title": "00200-add-named-llm-configuration-profiles-def — Config, Docs & Website Sync",
+          "status": "completed",
+          "promptPath": ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/task-task-3-impl.prompt.md",
+          "evidencePath": ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/task-task-3-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC13",
+            "AC14",
+            "AC15"
+          ],
+          "dependencies": [
+            "task-2-impl"
+          ],
+          "sequence": 5,
+          "dispatchedAt": "2026-12-22T17:31:56.721Z",
+          "harnessAdapter": "antigravity",
+          "model": "gemini-helium-medium",
+          "effort": "medium",
+          "requestedEffort": "medium",
+          "effectiveEffort": "medium",
+          "commitSha": "b91781b01102bd6e86386e03d78afbd3897ace05",
+          "checkpointTag": "sdw-checkpoint-run-1797960291252-00200-add-named-llm-configurat-task-3-impl",
+          "filesChanged": [
+            ".sdw/config.json",
+            "skills/sdw-config/SKILL.md",
+            "skills/sdw-config/references/config_spec.md",
+            "skills/sdw-config/references/llm_config_migration.md",
+            "GLOSSARY.md",
+            "README.md",
+            "FEATURES.md",
+            "docs/index.html"
+          ],
+          "acIds": [
+            "AC13",
+            "AC14",
+            "AC15"
+          ],
+          "summary": "Updated .sdw/config.json with activeProfile \"antigravity\", built-in profiles (default, opencode, antigravity) matching .sdw/config.schema.json defaults, and baseline \"current\" llmConfig entries while preserving availableModels and all other keys (including turboBatch: \"auto\"). Synchronized skills/sdw-config/SKILL.md (114 lines <= 120), skills/sdw-config/references/config_spec.md, skills/sdw-config/references/llm_config_migration.md, GLOSSARY.md, README.md, FEATURES.md, and docs/index.html (rebuilt via node scripts/build-site.cjs). Invariant sweep checked all activeProfile producers/consumers across skills/ and tests/ and verified sdw-config check resolves all 9 roles from profiles.antigravity; sibling writers (sdw_config.cjs sync/init, build-site.cjs) preserved without touching test files; differential corpus check n/a (config and docs sync only).",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-22T17:33:35.059Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 149843,
+          "scope": "affected",
+          "fallbackReason": "shared-delta",
+          "selected": [],
+          "total": 168,
+          "selectorMs": 119,
+          "treeFingerprint": "38bc6d3bedfeb986e7d67802e455c75be99af8f115ca8238fa3b95affe979eb0",
+          "treeHash": "865cc8d340e93bda1f084c1c3c58ee626351a4ba6fb8639afa07b588ad0b7787",
+          "head": "b91781b01102bd6e86386e03d78afbd3897ace05",
+          "recordedAt": "2026-12-22T17:36:05.188Z",
+          "gateRecordFile": ".sdw/state/00200-add-named-llm-configuration-profiles-def.gate-record.json"
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "activeTaskIds": [],
+        "sequence": 5,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [
+            ".sdw/config.json",
+            ".sdw/specs/00200-add-named-llm-configuration-profiles-def.md"
+          ],
+          "hashes": {
+            ".sdw/config.json": "0afe3703221b081b107a0fe8af731a4a932ef78a9376ad073f214b6d953f6014",
+            ".sdw/specs/00200-add-named-llm-configuration-profiles-def.md": "ae863d49a883347138e727fc0b48f0458defd8e4d53cf2070e19d731ab207912"
+          },
+          "head": "bc3fa80fa143bcc3f0eda0ae44a1b41b809c2b01"
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "completed",
+      "startedAt": "2026-12-22T17:36:14.630Z",
+      "completedAt": "2026-12-22T17:38:08.486Z",
+      "output": {
+        "score": 10,
+        "passed": true,
+        "minScore": 9,
+        "totalAcs": 15,
+        "verifiedCount": 15,
+        "failingCount": 0,
+        "verifiedAcs": [
+          {
+            "id": "AC1",
+            "text": "The system shall define a top-level `activeProfile` string property with default `\"default\"` in `.sdw/config.schema.json`, `skills/sdw-config/references/config.schema.json`, and `DEFAULT_SCHEMA`.",
+            "evidence": ".sdw/config.schema.json:689-693, skills/sdw-config/references/config.schema.json:689-693, skills/sdw-config/scripts/sdw_config.cjs:1174-1178 define top-level activeProfile string with default \"default\""
+          },
+          {
+            "id": "AC2",
+            "text": "The system shall define a top-level `profiles` object property in all three schema copies with schema defaults for `default`, `opencode`, and `antigravity` plus `additionalProperties` accepting custom 9-role profile objects.",
+            "evidence": ".sdw/config.schema.json:694-813, skills/sdw-config/references/config.schema.json:694-813, skills/sdw-config/scripts/sdw_config.cjs:1179-1298 match identically with default/opencode/antigravity presets and 9-role additionalProperties (additionalProperties: false)"
+          },
+          {
+            "id": "AC3",
+            "text": "While the `default` profile preset is active without overrides, the system shall set all 9 roles (`orch`, `implement`, `test`, `judge`, `reviewer`, `fixer`, `ship`, `retro`, `refine`) to `\"current\"`.",
+            "evidence": "skills/sdw-config/scripts/llm_config.cjs:7-17 and schema defaults in all three copies set all 9 roles of default profile to \"current\""
+          },
+          {
+            "id": "AC4",
+            "text": "While the `opencode` profile preset is active without overrides, the system shall resolve `orch` to `current`, `judge` to `opencode-go/subq-savant-1.4-free` (`high`), `refine` to `opencode-go/subq-savant-1.4-free` (`default`), and the remaining 6 roles to `opencode-go/beam-contributor` (`high`).",
+            "evidence": "skills/sdw-config/scripts/llm_config.cjs:18-28, .sdw/config.schema.json:713-727, .sdw/config.json:112-148 match exact opencode preset (orch current, judge opencode-go/subq-savant-1.4-free high, refine opencode-go/subq-savant-1.4-free default, 6 roles opencode-go/beam-contributor high)"
+          },
+          {
+            "id": "AC5",
+            "text": "While the `antigravity` profile preset is active without overrides, the system shall resolve `orch` to `current` and resolve verified `gemini-helium-*` and `gemini-4-hydrogen-*` canonical models across the remaining 8 roles.",
+            "evidence": "skills/sdw-config/scripts/llm_config.cjs:29-40, .sdw/config.schema.json:728-742, .sdw/config.json:149-185 set orch current and verified gemini-helium-* / gemini-4-hydrogen-low models present in availableModels"
+          },
+          {
+            "id": "AC6",
+            "text": "When `sdw-config init` or `sdw-config sync` runs, the system shall materialize `activeProfile` and the `default`, `opencode`, and `antigravity` entries under `profiles` from the schema defaults without overwriting existing operator values.",
+            "evidence": "skills/sdw-config/scripts/sdw_config.cjs:498,1174-1298; verified via sdw-config init (materializes activeProfile \"default\" and default/opencode/antigravity) and sync (adds missing built-ins while preserving custom activeProfile and profiles.custom); tests/sdw_llm_profiles.test.cjs passes"
+          },
+          {
+            "id": "AC7",
+            "text": "When `activeProfile` selects a profile present in `profiles` and `llmConfig.<role>` is absent, `null`, or `\"current\"`, the system shall return the model and effort configured in `profiles[activeProfile][role]` from `resolveLlmConfig()`.",
+            "evidence": "skills/sdw-config/scripts/llm_config.cjs:87-199 (buildEffectiveLlmConfig, resolveLlmConfig); probed absent, null, and \"current\" llmConfig.<role> values with activeProfile \"opencode\" and all returned the profile model and effort"
+          },
+          {
+            "id": "AC8",
+            "text": "When `llmConfig.<role>` specifies a non-`\"current\"` model override, the system shall prefer `llmConfig.<role>` over `profiles[activeProfile][role]` in `resolveLlmConfig()`.",
+            "evidence": "skills/sdw-config/scripts/llm_config.cjs:60-114 (isExplicitOverride, buildEffectiveLlmConfig); probed string and { model, effort } non-\"current\" overrides and both took precedence over profiles[activeProfile][role]"
+          },
+          {
+            "id": "AC9",
+            "text": "If `activeProfile` is empty, non-string, or names a profile key absent from `profiles`, then the system shall fail `validateConfigSchema()` naming `activeProfile`.",
+            "evidence": "skills/sdw-config/scripts/sdw_config.cjs:2074-2087 (validateConfigSchema); verified empty string, whitespace, number, null, missing key in non-empty profiles, default missing in non-empty profiles, and missing non-default with empty/absent profiles all fail naming activeProfile"
+          },
+          {
+            "id": "AC10",
+            "text": "If any profile in `profiles` contains an unknown role key, an empty model string, or an invalid `effort` value, then the system shall fail `validateConfigSchema()` naming `profiles.<profileName>.<role>`.",
+            "evidence": "skills/sdw-config/scripts/sdw_config.cjs:1500-1538,2055-2072 (validateLlmRoleMap called for every entry in config.profiles including inactive ones); verified unknown role, empty model string/object, and invalid effort all fail naming profiles.<profileName>.<role>"
+          },
+          {
+            "id": "AC11",
+            "text": "When `sdw-config check` validates canonical model names against a catalog, the system shall validate models from the active profile, explicit `llmConfig` overrides, and legacy model keys while skipping inactive profiles.",
+            "evidence": "skills/sdw-config/scripts/sdw_config.cjs:2839-2890 (extractModelName, collectConfiguredModels); verified inactive profile skipped, invalid active profile model fails (tests/sdw_llm_profiles.test.cjs), invalid explicit llmConfig override fails naming llmConfig.implement, invalid legacy scoring.judgeModel fails naming scoring.judgeModel"
+          },
+          {
+            "id": "AC12",
+            "text": "When `activeProfile` or `profiles` changes in `.sdw/config.json` during an active `sdw-run` session, the system shall apply the updated profile resolution on the next dispatch via `resolveDispatchConfig()`.",
+            "evidence": "skills/sdw-run/scripts/sdw_run.cjs:1438-1439 (read from step-5-judge-uncapped.diff.txt) copies activeProfile and profiles alongside llmConfig and availableModels in resolveDispatchConfig(); tests/sdw_llm_profiles.test.cjs AC12 passes"
+          },
+          {
+            "id": "AC13",
+            "text": "The system shall update `.sdw/config.json` with `activeProfile`, the `default`, `opencode`, and `antigravity` profiles, and baseline `\"current\"` `llmConfig` entries.",
+            "evidence": ".sdw/config.json:99-197 defines activeProfile \"antigravity\", default/opencode/antigravity presets under profiles, and all 9 llmConfig roles set to \"current\"; sdw-config check passes with activeProfile \"antigravity\""
+          },
+          {
+            "id": "AC14",
+            "text": "The system shall synchronize `sdw-config` docs, `GLOSSARY.md`, `README.md`, `FEATURES.md`, and `docs/index.html` with the `activeProfile` and `profiles` contract.",
+            "evidence": "Updated skills/sdw-config/SKILL.md (114 lines), skills/sdw-config/references/config_spec.md, skills/sdw-config/references/llm_config_migration.md, GLOSSARY.md, README.md, FEATURES.md, and docs/index.html; site tests pass 85/85 (1 manual post-deploy skipped) including island freshness"
+          },
+          {
+            "id": "AC15",
+            "text": "The system shall pass `node skills/sdw-rules/scripts/sdw_rules.cjs doctor` and `npm test` without modifying existing test assertions.",
+            "evidence": "sdw-rules doctor exited 0 (15 skills verified, 0 violations); zero existing test files modified (only new tests/sdw_llm_profiles.test.cjs added); Step 4 reusable test gate passed (168 tests, affected scope), plus targeted runs tests/sdw_llm_profiles.test.cjs (13/13) and tests/sdw_site*.test.cjs (85 pass, 0 fail, 1 skipped)"
+          }
+        ],
+        "failingAcs": [],
+        "touchedFiles": [
+          ".sdw/config.json",
+          ".sdw/config.schema.json",
+          ".sdw/specs/00200-add-named-llm-configuration-profiles-def.md",
+          "FEATURES.md",
+          "GLOSSARY.md",
+          "README.md",
+          "docs/index.html",
+          "skills/sdw-config/SKILL.md",
+          "skills/sdw-config/references/config.schema.json",
+          "skills/sdw-config/references/config_spec.md",
+          "skills/sdw-config/references/llm_config_migration.md",
+          "skills/sdw-config/scripts/llm_config.cjs",
+          "skills/sdw-config/scripts/sdw_config.cjs",
+          "skills/sdw-run/scripts/sdw_run.cjs",
+          "tests/sdw_llm_profiles.test.cjs"
+        ],
+        "evidenceLinks": {},
+        "judge": {
+          "mode": "submitted",
+          "criticity": "strict",
+          "model": "gemini-helium-high",
+          "provider": null,
+          "effort": "high",
+          "apiEndpoint": null,
+          "reportedScore": 10,
+          "scoreMismatch": false,
+          "notes": "Inline diff in step-5-judge.prompt.md was truncated at 120000 bytes (cutting off skills/sdw-run/scripts/sdw_run.cjs and omitting tests/sdw_llm_profiles.test.cjs). Remaining hunks were inspected from the sibling step-5-judge-uncapped.diff.txt (all 15 touched files confirmed; zero existing test files altered) and verified empirically on Node v22.23.5. Relied on the reusable Step 4 test gate (168 tests passed, affected scope) without re-running the full suite; ran targeted suites tests/sdw_llm_profiles.test.cjs (13/13), tests/sdw_site.test.cjs + tests/sdw_site_interactions.test.cjs (85 pass, 0 fail, 1 skipped), sdw-rules doctor, and sdw-config check.",
+          "diffBytes": 147458,
+          "diffTruncated": true
+        },
+        "feedback": "Conformance score is 10/10 (meets or exceeds required threshold 9/10). 15/15 acceptance criteria judged verified against the diff.",
+        "verdict": {
+          "score": 10,
+          "verdicts": [
+            {
+              "id": "AC1",
+              "verdict": "verified",
+              "evidence": ".sdw/config.schema.json:689-693, skills/sdw-config/references/config.schema.json:689-693, skills/sdw-config/scripts/sdw_config.cjs:1174-1178 define top-level activeProfile string with default \"default\""
+            },
+            {
+              "id": "AC2",
+              "verdict": "verified",
+              "evidence": ".sdw/config.schema.json:694-813, skills/sdw-config/references/config.schema.json:694-813, skills/sdw-config/scripts/sdw_config.cjs:1179-1298 match identically with default/opencode/antigravity presets and 9-role additionalProperties (additionalProperties: false)"
+            },
+            {
+              "id": "AC3",
+              "verdict": "verified",
+              "evidence": "skills/sdw-config/scripts/llm_config.cjs:7-17 and schema defaults in all three copies set all 9 roles of default profile to \"current\""
+            },
+            {
+              "id": "AC4",
+              "verdict": "verified",
+              "evidence": "skills/sdw-config/scripts/llm_config.cjs:18-28, .sdw/config.schema.json:713-727, .sdw/config.json:112-148 match exact opencode preset (orch current, judge opencode-go/subq-savant-1.4-free high, refine opencode-go/subq-savant-1.4-free default, 6 roles opencode-go/beam-contributor high)"
+            },
+            {
+              "id": "AC5",
+              "verdict": "verified",
+              "evidence": "skills/sdw-config/scripts/llm_config.cjs:29-40, .sdw/config.schema.json:728-742, .sdw/config.json:149-185 set orch current and verified gemini-helium-* / gemini-4-hydrogen-low models present in availableModels"
+            },
+            {
+              "id": "AC6",
+              "verdict": "verified",
+              "evidence": "skills/sdw-config/scripts/sdw_config.cjs:498,1174-1298; verified via sdw-config init (materializes activeProfile \"default\" and default/opencode/antigravity) and sync (adds missing built-ins while preserving custom activeProfile and profiles.custom); tests/sdw_llm_profiles.test.cjs passes"
+            },
+            {
+              "id": "AC7",
+              "verdict": "verified",
+              "evidence": "skills/sdw-config/scripts/llm_config.cjs:87-199 (buildEffectiveLlmConfig, resolveLlmConfig); probed absent, null, and \"current\" llmConfig.<role> values with activeProfile \"opencode\" and all returned the profile model and effort"
+            },
+            {
+              "id": "AC8",
+              "verdict": "verified",
+              "evidence": "skills/sdw-config/scripts/llm_config.cjs:60-114 (isExplicitOverride, buildEffectiveLlmConfig); probed string and { model, effort } non-\"current\" overrides and both took precedence over profiles[activeProfile][role]"
+            },
+            {
+              "id": "AC9",
+              "verdict": "verified",
+              "evidence": "skills/sdw-config/scripts/sdw_config.cjs:2074-2087 (validateConfigSchema); verified empty string, whitespace, number, null, missing key in non-empty profiles, default missing in non-empty profiles, and missing non-default with empty/absent profiles all fail naming activeProfile"
+            },
+            {
+              "id": "AC10",
+              "verdict": "verified",
+              "evidence": "skills/sdw-config/scripts/sdw_config.cjs:1500-1538,2055-2072 (validateLlmRoleMap called for every entry in config.profiles including inactive ones); verified unknown role, empty model string/object, and invalid effort all fail naming profiles.<profileName>.<role>"
+            },
+            {
+              "id": "AC11",
+              "verdict": "verified",
+              "evidence": "skills/sdw-config/scripts/sdw_config.cjs:2839-2890 (extractModelName, collectConfiguredModels); verified inactive profile skipped, invalid active profile model fails (tests/sdw_llm_profiles.test.cjs), invalid explicit llmConfig override fails naming llmConfig.implement, invalid legacy scoring.judgeModel fails naming scoring.judgeModel"
+            },
+            {
+              "id": "AC12",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sdw_run.cjs:1438-1439 (read from step-5-judge-uncapped.diff.txt) copies activeProfile and profiles alongside llmConfig and availableModels in resolveDispatchConfig(); tests/sdw_llm_profiles.test.cjs AC12 passes"
+            },
+            {
+              "id": "AC13",
+              "verdict": "verified",
+              "evidence": ".sdw/config.json:99-197 defines activeProfile \"antigravity\", default/opencode/antigravity presets under profiles, and all 9 llmConfig roles set to \"current\"; sdw-config check passes with activeProfile \"antigravity\""
+            },
+            {
+              "id": "AC14",
+              "verdict": "verified",
+              "evidence": "Updated skills/sdw-config/SKILL.md (114 lines), skills/sdw-config/references/config_spec.md, skills/sdw-config/references/llm_config_migration.md, GLOSSARY.md, README.md, FEATURES.md, and docs/index.html; site tests pass 85/85 (1 manual post-deploy skipped) including island freshness"
+            },
+            {
+              "id": "AC15",
+              "verdict": "verified",
+              "evidence": "sdw-rules doctor exited 0 (15 skills verified, 0 violations); zero existing test files modified (only new tests/sdw_llm_profiles.test.cjs added); Step 4 reusable test gate passed (168 tests, affected scope), plus targeted runs tests/sdw_llm_profiles.test.cjs (13/13) and tests/sdw_site*.test.cjs (85 pass, 0 fail, 1 skipped)"
+            }
+          ],
+          "qualitativeFindings": {
+            "quality": "Implementation is clean, accurate, and matches the specification invariants, including extracting validateLlmRoleMap to eliminate validation duplication between profiles and llmConfig. Minor observations: (1) validateConfigSchema allows activeProfile \"default\" when profiles is an explicitly empty object {}, matching the spec's Ordered Step 2 text for legacy compatibility; (2) cmdCheck --json reports source: \"llmConfig\" for values resolved from profiles[activeProfile], obscuring profile provenance; (3) the inline diff adds JSON-array support to parseModelCatalog in skills/sdw-config/scripts/sdw_config.cjs:2739-2753 to support tests passing models.json, while skills/sdw-config/SKILL.md still documents only newline-delimited catalog files; (4) .sdw/config.json emits 3 pre-existing unrelated default warnings (retro.candidateMode/Model/Effort).",
+            "simplicity": "Mostly minimal and YAGNI-compliant: reuses existing config_defaults, loadConfig, and resolveLlmConfig flows with a 2-line change in sdw_run.cjs. Minor bloat/duplication: (1) JSON-array parsing in parseModelCatalog was unrequested by the spec and undocumented in SKILL.md; (2) the 9-line anyOf role schema is repeated 9 times per schema copy (27 copies total) rather than via $defs; (3) BUILTIN_PROFILES in llm_config.cjs duplicates the three schema default presets and risks drift if updated in only one place; (4) the resolveActiveProfileName fallback ternary is repeated in collectConfiguredModels and cmdCheck.",
+            "performance": "Negligible overhead. buildEffectiveLlmConfig loops over the fixed 9 LLM_ROLES per call; collectConfiguredModels performs a single linear pass over active profile, llmConfig, and legacy keys; resolveDispatchConfig reuses the existing fresh config load without adding extra disk reads."
+          },
+          "notes": "Inline diff in step-5-judge.prompt.md was truncated at 120000 bytes (cutting off skills/sdw-run/scripts/sdw_run.cjs and omitting tests/sdw_llm_profiles.test.cjs). Remaining hunks were inspected from the sibling step-5-judge-uncapped.diff.txt (all 15 touched files confirmed; zero existing test files altered) and verified empirically on Node v22.23.5. Relied on the reusable Step 4 test gate (168 tests passed, affected scope) without re-running the full suite; ran targeted suites tests/sdw_llm_profiles.test.cjs (13/13), tests/sdw_site.test.cjs + tests/sdw_site_interactions.test.cjs (85 pass, 0 fail, 1 skipped), sdw-rules doctor, and sdw-config check."
+        },
+        "judgeResolution": "submitted",
+        "judgePromptPath": ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/step-5-judge.prompt.md",
+        "judgeVerdictPath": ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/step-5-judge.verdict.json",
+        "judgeUncappedDiffPath": ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/step-5-judge-uncapped.diff.txt",
+        "judgeAcIds": [
+          "AC1",
+          "AC2",
+          "AC3",
+          "AC4",
+          "AC5",
+          "AC6",
+          "AC7",
+          "AC8",
+          "AC9",
+          "AC10",
+          "AC11",
+          "AC12",
+          "AC13",
+          "AC14",
+          "AC15"
+        ],
+        "judgedAt": "2026-12-22T17:38:08.484Z"
+      },
+      "artifact": ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/00200-add-named-llm-configuration-profiles-def-step-5.md"
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-22T17:38:09.031Z",
+      "completedAt": "2026-12-22T17:38:09.359Z",
+      "output": {
+        "deliveryCommit": "5348a3918a3ce79d51ba36354f719ea9e8aa9afb",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": null,
+      "output": {
+        "passed": true,
+        "blockingCount": 0,
+        "findings": [
+          {
+            "id": "CR-001",
+            "defectClass": "inconsistent-optional-helper-guard",
+            "file": "skills/sdw-config/scripts/sdw_config.cjs",
+            "line": 2874,
+            "evidence": "llmConfigHelper is loaded inside a try/catch (lines 9-14) and guarded before use at every other call site (lines 18, 19, 43, 2223, 3376), but collectConfiguredModels (line 2874) and cmdCheck (line 3281) call llmConfigHelper.resolveActiveProfileName(...) without checking whether llmConfigHelper is non-null. Sibling call sites probed: lines 18, 19, 43, 2223, 3376.",
+            "suggestedFix": "-  const activeName = llmConfigHelper.resolveActiveProfileName(config);\n+  const activeName = llmConfigHelper && typeof llmConfigHelper.resolveActiveProfileName === 'function' ? llmConfigHelper.resolveActiveProfileName(config) : 'default';",
+            "otherLocations": [
+              "skills/sdw-config/scripts/sdw_config.cjs:3281"
+            ],
+            "severity": "info"
+          },
+          {
+            "id": "CR-002",
+            "defectClass": "schema-and-preset-duplication",
+            "file": "skills/sdw-config/scripts/llm_config.cjs",
+            "line": 6,
+            "evidence": "BUILTIN_PROFILES (lines 6-40, exported at line 226) is required by spec Task 1 but has zero runtime callers across skills/ and tests/, maintaining a fourth copy of the default/opencode/antigravity presets alongside the three schema copies (verified identical today). In addition, the per-role anyOf schema block is repeated 36 times per schema copy (9 roles x 3 built-in profiles + 9 roles in additionalProperties = 108 copies across the three schemas). No $defs are currently used in .sdw/config.schema.json, so this follows existing schema style. Sibling shapes probed: .sdw/config.schema.json, skills/sdw-config/references/config.schema.json, DEFAULT_SCHEMA in sdw_config.cjs.",
+            "suggestedFix": "- // 108 repeated inline per-role anyOf blocks and unused BUILTIN_PROFILES drift surface\n+ // Consider sharing the role schema via $defs (or a local constant for DEFAULT_SCHEMA) and adding a parity test between BUILTIN_PROFILES and schema defaults.",
+            "otherLocations": [
+              ".sdw/config.schema.json:712",
+              "skills/sdw-config/references/config.schema.json:712",
+              "skills/sdw-config/scripts/sdw_config.cjs:1197"
+            ],
+            "severity": "info"
+          },
+          {
+            "id": "CR-003",
+            "defectClass": "cmd-parse-omitted-active-profile",
+            "file": "skills/sdw-config/scripts/sdw_config.cjs",
+            "line": 3375,
+            "evidence": "When rawConfig defines profiles but omits activeProfile, cmdParse replaces resolved.llmConfig via buildEffectiveLlmConfig(rawConfig) (line 3377) without populating resolved.activeProfile with 'default' (unlike loadConfig(), which merges DEFAULT_CONFIG.activeProfile). Similarly, validateConfigSchema (line 2110) checks activeProfile membership in profiles only when 'activeProfile' in config, so a config with profiles: { opencode: ... } and omitted activeProfile passes validation even though resolveActiveProfileName returns 'default'. Sibling shapes probed: loadConfig (lines 2222-2226), validateConfigSchema (lines 2110-2122), cmdCheck (line 3281).",
+            "suggestedFix": "-  if (rawConfig && rawConfig.profiles && typeof rawConfig.profiles === 'object' && !Array.isArray(rawConfig.profiles)\n-    && llmConfigHelper && typeof llmConfigHelper.buildEffectiveLlmConfig === 'function') {\n-    resolved.llmConfig = llmConfigHelper.buildEffectiveLlmConfig(rawConfig);\n-  }\n+  if (rawConfig && rawConfig.profiles && typeof rawConfig.profiles === 'object' && !Array.isArray(rawConfig.profiles)\n+    && llmConfigHelper && typeof llmConfigHelper.buildEffectiveLlmConfig === 'function') {\n+    if (!('activeProfile' in resolved)) {\n+      resolved.activeProfile = llmConfigHelper.resolveActiveProfileName(rawConfig);\n+    }\n+    resolved.llmConfig = llmConfigHelper.buildEffectiveLlmConfig(rawConfig);\n+  }",
+            "otherLocations": [
+              "skills/sdw-config/scripts/sdw_config.cjs:2110"
+            ],
+            "severity": "info"
+          },
+          {
+            "id": "CR-004",
+            "defectClass": "stale-test-header-comment",
+            "file": "tests/sdw_llm_profiles.test.cjs",
+            "line": 5,
+            "evidence": "The header comment still states '// Task 1 (Test Authoring): TDD red tests strictly asserting AC1-AC8.' even though the test file now covers AC1-AC12 plus round 1 regression tests (CR-001, CR-002, CR-005).",
+            "suggestedFix": "- // Task 1 (Test Authoring): TDD red tests strictly asserting AC1-AC8.\n+ // Tests asserting AC1-AC12 and round 1 review regressions for named LLM profiles.",
+            "otherLocations": [],
+            "severity": "info"
+          }
+        ],
+        "summary": "Round 2 read-only review of 00200-add-named-llm-configuration-profiles-def (branch diff develop...HEAD, 16 files, including round 1 fix commit 32dadb2): PASSED with 0 blocking defects and 4 non-blocking info findings. All round 1 blocking findings (CR-001 cmdParse merge + cmdCheck precedence label, CR-002 empty profiles {} with default activeProfile + 9-role built-in profile schemas, CR-003 unrequested JSON-array branch in parseModelCatalog) and test gaps (CR-005) are resolved. Verification under pinned Node v22.23.5: sdw-rules doctor passed (15 skills, 0 violations); sdw-config check --json passed (activeProfile antigravity, 9/9 roles valid against availableModels; pre-existing warning for 3 absent retro.candidate* defaults); schema parity verified byte-identical between .sdw/config.schema.json and skills/sdw-config/references/config.schema.json and deeply equal with DEFAULT_SCHEMA and BUILTIN_PROFILES; sdw_llm_profiles + site tests 98/99 pass (1 skipped manual post-deploy site test); sdw_config_models + sdw_config_defaults + sdw_llm_config + sdw_config 137/137 pass; sdw_llm_config_production_wiring + sdw_llm_config_workflows + sdw_run_dispatch + sdw_run_dispatch_envelope_visibility 43/43 pass; memo search \"llmConfig profiles\" returned no matching records.",
+        "codeReview": {
+          "mode": "subagent",
+          "round": 2,
+          "maxIterations": 5,
+          "status": "completed",
+          "rounds": [
+            {
+              "round": 1,
+              "report": {
+                "passed": false,
+                "blockingCount": 3,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "contract-drift-parse-effective-llmconfig",
+                    "file": "skills/sdw-config/scripts/sdw_config.cjs",
+                    "line": 3347,
+                    "evidence": "cmdParse() does not call llmConfigHelper.buildEffectiveLlmConfig(rawConfig) (unlike loadConfig() at line 2187) and does not populate top-level activeProfile/profiles. Running `node skills/sdw-config/scripts/sdw_config.cjs parse --json` on this repository emits `resolved.activeProfile: \"antigravity\"` alongside unmerged `resolved.llmConfig` where every role is still `\"current\"`, contradicting README.md:383, config_spec.md:609, and spec 00200 Telemetry ('sdw-config parse --json exposes activeProfile, profiles, and the effective merged llmConfig'). Sibling probed: cmdCheck() line 3295 also prints the stale precedence header 'Effective LLM configuration (llmConfig > legacy > current):', omitting activeProfile.",
+                    "suggestedFix": "-   for (const [key, value] of Object.entries(rawConfig)) {\n-     ...\n-   }\n+   if (rawConfig && rawConfig.profiles && typeof rawConfig.profiles === 'object' && !Array.isArray(rawConfig.profiles) && llmConfigHelper && typeof llmConfigHelper.buildEffectiveLlmConfig === 'function') {\n+     resolved.llmConfig = llmConfigHelper.buildEffectiveLlmConfig(rawConfig);\n+   }\n+   // In cmdCheck console output line 3295:\n-   console.log('Effective LLM configuration (llmConfig > legacy > current):');\n+   console.log('Effective LLM configuration (llmConfig override > activeProfile > legacy > current):');",
+                    "otherLocations": [
+                      "skills/sdw-config/references/config_spec.md:609",
+                      "README.md:383",
+                      "skills/sdw-config/scripts/sdw_config.cjs:3295"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-002",
+                    "defectClass": "schema-validation-gap-empty-profiles-and-builtins",
+                    "file": "skills/sdw-config/scripts/sdw_config.cjs",
+                    "line": 2083,
+                    "evidence": "When `profiles` is explicitly set to `{}` and `activeProfile` is `\"default\"`, `profileKeys.length === 0 && activeName !== 'default'` evaluates false, so `validateConfigSchema({ specsDir: '{projectRoot}/.sdw/specs', activeProfile: 'default', profiles: {} })` returns `{ valid: true, errors: [] }` even though `\"default\"` is absent from the explicit `profiles` map (AC9). Sibling probed: in all three JSON schema copies, `profiles.properties.default`, `opencode`, and `antigravity` declare only `{ type: \"object\", default: ... }` without the 9-role `properties` / `additionalProperties: false` constraint; because JSON Schema `additionalProperties` only governs keys absent from `properties`, external JSON Schema validators skip role/effort validation on the three built-in profile names.",
+                    "suggestedFix": "-   if (profileKeys.length > 0 && !Object.prototype.hasOwnProperty.call(config.profiles, activeName)) {\n-     errors.push(`Property \"activeProfile\" value \"${activeName}\" is not defined in \"profiles\".`);\n-   } else if (profileKeys.length === 0 && activeName !== 'default') {\n-     errors.push(`Property \"activeProfile\" value \"${activeName}\" requires \"profiles.${activeName}\" to be defined.`);\n-   }\n+   if (hasProfilesObj && !Object.prototype.hasOwnProperty.call(config.profiles, activeName)) {\n+     errors.push(`Property \"activeProfile\" value \"${activeName}\" is not defined in \"profiles\".`);\n+   } else if (!hasProfilesObj && activeName !== 'default') {\n+     errors.push(`Property \"activeProfile\" value \"${activeName}\" requires \"profiles.${activeName}\" to be defined.`);\n+   }",
+                    "otherLocations": [
+                      ".sdw/config.schema.json:698",
+                      "skills/sdw-config/references/config.schema.json:698",
+                      "skills/sdw-config/scripts/sdw_config.cjs:1183",
+                      ".sdw/config.schema.json:744",
+                      "skills/sdw-config/references/config.schema.json:744",
+                      "skills/sdw-config/scripts/sdw_config.cjs:1229"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-003",
+                    "defectClass": "unrequested-scope-json-model-catalog",
+                    "file": "skills/sdw-config/scripts/sdw_config.cjs",
+                    "line": 2739,
+                    "evidence": "parseModelCatalog() adds a JSON-array parsing branch (`raw.startsWith('[')` -> `JSON.parse`) that is not requested by any AC or ordered step in spec 00200 and diverges from skills/sdw-config/SKILL.md:37 ('--models <path>: a text file with one model ID per line; blank lines and # comments are ignored'). The only consumer is the new test fixture tests/sdw_llm_profiles.test.cjs:535 writing models.json instead of a newline-delimited catalog file.",
+                    "suggestedFix": "-   const raw = String(text).trim();\n-   if (raw.startsWith('[')) {\n-     try {\n-       const parsed = JSON.parse(raw);\n-       if (Array.isArray(parsed)) {\n-         return parsed\n-           .filter(entry => typeof entry === 'string')\n-           .map(entry => entry.trim())\n-           .filter(entry => entry.length > 0);\n-       }\n-     } catch (_) {\n-       // Fall through to newline-delimited parsing if not valid JSON.\n-     }\n-   }\n    return String(text)\n      .split(/\\r?\\n/)\n      .map(line => line.trim())\n      .filter(line => line.length > 0 && !line.startsWith('#'));",
+                    "otherLocations": [
+                      "tests/sdw_llm_profiles.test.cjs:535",
+                      "skills/sdw-config/SKILL.md:37"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-004",
+                    "defectClass": "redundant-builtin-profiles-and-schema-duplication",
+                    "file": "skills/sdw-config/scripts/llm_config.cjs",
+                    "line": 6,
+                    "evidence": "BUILTIN_PROFILES (lines 6-40, exported at line 226) has zero references across skills/ and tests/ and creates a fourth copy of the three preset objects already stored in the three schema copies, risking silent drift. Additionally, the `anyOf` role schema is repeated 9 times per schema copy (27 identical blocks), and the `resolveActiveProfileName` fallback ternary is duplicated in collectConfiguredModels (line 2853) and cmdCheck (line 3262) even though llm_config.cjs is a sibling module.",
+                    "suggestedFix": "-   const activeName = (llmConfigHelper && typeof llmConfigHelper.resolveActiveProfileName === 'function')\n-     ? llmConfigHelper.resolveActiveProfileName(config)\n-     : (config && typeof config.activeProfile === 'string' && config.activeProfile.trim() ? config.activeProfile.trim() : 'default');\n+   const activeName = llmConfigHelper.resolveActiveProfileName(config);",
+                    "otherLocations": [
+                      "skills/sdw-config/scripts/llm_config.cjs:226",
+                      "skills/sdw-config/scripts/sdw_config.cjs:1229",
+                      ".sdw/config.schema.json:744",
+                      "skills/sdw-config/references/config.schema.json:744",
+                      "skills/sdw-config/scripts/sdw_config.cjs:2853",
+                      "skills/sdw-config/scripts/sdw_config.cjs:3262"
+                    ],
+                    "severity": "info"
+                  },
+                  {
+                    "id": "CR-005",
+                    "defectClass": "missing-test-coverage-ac11-overrides-legacy-and-parse",
+                    "file": "tests/sdw_llm_profiles.test.cjs",
+                    "line": 489,
+                    "evidence": "The AC11 test verifies only skipping an inactive profile and rejecting an unknown model in the active profile. It omits assertions for explicit `llmConfig` overrides and legacy keys (`scoring.judgeModel`, `codeReview.model`) being catalog-checked alongside `profiles`, does not test `sdw-config parse --json` returning merged `llmConfig` (would have caught CR-001), and line 401 omits the `{ activeProfile: 'default', profiles: {} }` case (would have caught CR-002).",
+                    "suggestedFix": "+ // Add assertions covering:\n+ // 1. Unknown explicit llmConfig.<role> override fails llm_models_canonical with activeProfile set\n+ // 2. sdw-config parse --json emits effective merged resolved.llmConfig for the active profile\n+ // 3. validateConfigSchema({ specsDir: '{projectRoot}/.sdw/specs', activeProfile: 'default', profiles: {} }) fails naming activeProfile",
+                    "otherLocations": [
+                      "tests/sdw_llm_profiles.test.cjs:401"
+                    ],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "Round 1 read-only review of 00200-add-named-llm-configuration-profiles-def: sdw-rules doctor (15 skills, 0 violations) and 148/149 targeted tests pass (1 skipped manual post-deploy site test). Found 3 blocking warnings and 2 informational findings: CR-001 cmdParse omits buildEffectiveLlmConfig merge promised by config_spec.md/README.md/spec telemetry (plus stale cmdCheck precedence label); CR-002 validateConfigSchema accepts activeProfile='default' with explicit empty profiles={} and built-in profile schema keys omit the 9-role JSON Schema constraint; CR-003 unrequested JSON-array branch in parseModelCatalog diverges from SKILL.md; CR-004 unused BUILTIN_PROFILES copy and repeated schema/fallback blocks; CR-005 AC11/AC9/parse test coverage gaps. Also note: memo search \"llmConfig profiles\" returned no matching records."
+              },
+              "reportFile": ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/step-7-review-round-1.report.json"
+            },
+            {
+              "round": 2,
+              "report": {
+                "passed": true,
+                "blockingCount": 0,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "inconsistent-optional-helper-guard",
+                    "file": "skills/sdw-config/scripts/sdw_config.cjs",
+                    "line": 2874,
+                    "evidence": "llmConfigHelper is loaded inside a try/catch (lines 9-14) and guarded before use at every other call site (lines 18, 19, 43, 2223, 3376), but collectConfiguredModels (line 2874) and cmdCheck (line 3281) call llmConfigHelper.resolveActiveProfileName(...) without checking whether llmConfigHelper is non-null. Sibling call sites probed: lines 18, 19, 43, 2223, 3376.",
+                    "suggestedFix": "-  const activeName = llmConfigHelper.resolveActiveProfileName(config);\n+  const activeName = llmConfigHelper && typeof llmConfigHelper.resolveActiveProfileName === 'function' ? llmConfigHelper.resolveActiveProfileName(config) : 'default';",
+                    "otherLocations": [
+                      "skills/sdw-config/scripts/sdw_config.cjs:3281"
+                    ],
+                    "severity": "info"
+                  },
+                  {
+                    "id": "CR-002",
+                    "defectClass": "schema-and-preset-duplication",
+                    "file": "skills/sdw-config/scripts/llm_config.cjs",
+                    "line": 6,
+                    "evidence": "BUILTIN_PROFILES (lines 6-40, exported at line 226) is required by spec Task 1 but has zero runtime callers across skills/ and tests/, maintaining a fourth copy of the default/opencode/antigravity presets alongside the three schema copies (verified identical today). In addition, the per-role anyOf schema block is repeated 36 times per schema copy (9 roles x 3 built-in profiles + 9 roles in additionalProperties = 108 copies across the three schemas). No $defs are currently used in .sdw/config.schema.json, so this follows existing schema style. Sibling shapes probed: .sdw/config.schema.json, skills/sdw-config/references/config.schema.json, DEFAULT_SCHEMA in sdw_config.cjs.",
+                    "suggestedFix": "- // 108 repeated inline per-role anyOf blocks and unused BUILTIN_PROFILES drift surface\n+ // Consider sharing the role schema via $defs (or a local constant for DEFAULT_SCHEMA) and adding a parity test between BUILTIN_PROFILES and schema defaults.",
+                    "otherLocations": [
+                      ".sdw/config.schema.json:712",
+                      "skills/sdw-config/references/config.schema.json:712",
+                      "skills/sdw-config/scripts/sdw_config.cjs:1197"
+                    ],
+                    "severity": "info"
+                  },
+                  {
+                    "id": "CR-003",
+                    "defectClass": "cmd-parse-omitted-active-profile",
+                    "file": "skills/sdw-config/scripts/sdw_config.cjs",
+                    "line": 3375,
+                    "evidence": "When rawConfig defines profiles but omits activeProfile, cmdParse replaces resolved.llmConfig via buildEffectiveLlmConfig(rawConfig) (line 3377) without populating resolved.activeProfile with 'default' (unlike loadConfig(), which merges DEFAULT_CONFIG.activeProfile). Similarly, validateConfigSchema (line 2110) checks activeProfile membership in profiles only when 'activeProfile' in config, so a config with profiles: { opencode: ... } and omitted activeProfile passes validation even though resolveActiveProfileName returns 'default'. Sibling shapes probed: loadConfig (lines 2222-2226), validateConfigSchema (lines 2110-2122), cmdCheck (line 3281).",
+                    "suggestedFix": "-  if (rawConfig && rawConfig.profiles && typeof rawConfig.profiles === 'object' && !Array.isArray(rawConfig.profiles)\n-    && llmConfigHelper && typeof llmConfigHelper.buildEffectiveLlmConfig === 'function') {\n-    resolved.llmConfig = llmConfigHelper.buildEffectiveLlmConfig(rawConfig);\n-  }\n+  if (rawConfig && rawConfig.profiles && typeof rawConfig.profiles === 'object' && !Array.isArray(rawConfig.profiles)\n+    && llmConfigHelper && typeof llmConfigHelper.buildEffectiveLlmConfig === 'function') {\n+    if (!('activeProfile' in resolved)) {\n+      resolved.activeProfile = llmConfigHelper.resolveActiveProfileName(rawConfig);\n+    }\n+    resolved.llmConfig = llmConfigHelper.buildEffectiveLlmConfig(rawConfig);\n+  }",
+                    "otherLocations": [
+                      "skills/sdw-config/scripts/sdw_config.cjs:2110"
+                    ],
+                    "severity": "info"
+                  },
+                  {
+                    "id": "CR-004",
+                    "defectClass": "stale-test-header-comment",
+                    "file": "tests/sdw_llm_profiles.test.cjs",
+                    "line": 5,
+                    "evidence": "The header comment still states '// Task 1 (Test Authoring): TDD red tests strictly asserting AC1-AC8.' even though the test file now covers AC1-AC12 plus round 1 regression tests (CR-001, CR-002, CR-005).",
+                    "suggestedFix": "- // Task 1 (Test Authoring): TDD red tests strictly asserting AC1-AC8.\n+ // Tests asserting AC1-AC12 and round 1 review regressions for named LLM profiles.",
+                    "otherLocations": [],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "Round 2 read-only review of 00200-add-named-llm-configuration-profiles-def (branch diff develop...HEAD, 16 files, including round 1 fix commit 32dadb2): PASSED with 0 blocking defects and 4 non-blocking info findings. All round 1 blocking findings (CR-001 cmdParse merge + cmdCheck precedence label, CR-002 empty profiles {} with default activeProfile + 9-role built-in profile schemas, CR-003 unrequested JSON-array branch in parseModelCatalog) and test gaps (CR-005) are resolved. Verification under pinned Node v22.23.5: sdw-rules doctor passed (15 skills, 0 violations); sdw-config check --json passed (activeProfile antigravity, 9/9 roles valid against availableModels; pre-existing warning for 3 absent retro.candidate* defaults); schema parity verified byte-identical between .sdw/config.schema.json and skills/sdw-config/references/config.schema.json and deeply equal with DEFAULT_SCHEMA and BUILTIN_PROFILES; sdw_llm_profiles + site tests 98/99 pass (1 skipped manual post-deploy site test); sdw_config_models + sdw_config_defaults + sdw_llm_config + sdw_config 137/137 pass; sdw_llm_config_production_wiring + sdw_llm_config_workflows + sdw_run_dispatch + sdw_run_dispatch_envelope_visibility 43/43 pass; memo search \"llmConfig profiles\" returned no matching records."
+              },
+              "reportFile": ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/step-7-review-round-2.report.json"
+            }
+          ],
+          "skillsRoot": "skills"
+        }
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-22T17:54:07.784Z",
+      "completedAt": "2026-12-22T17:54:07.993Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00200-add-named-llm-configuration-profiles-def): implement 00200-add-named-llm-configuration-profiles-def",
+        "specSlug": "00200-add-named-llm-configuration-profiles-def",
+        "head": "feature/00200-add-named-llm-configuration-profiles-def",
+        "base": "master",
+        "baseCommit": "dd83da8deaae3ac949c425c689333be94f934816",
+        "deliveryCommit": "5348a3918a3ce79d51ba36354f719ea9e8aa9afb",
+        "score": 10,
+        "mode": "full",
+        "completedAt": "2026-12-22T17:47:59.749Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "326",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/326",
+          "head": "feature/00200-add-named-llm-configuration-profiles-def",
+          "base": "develop",
+          "reused": false,
+          "dryRun": false
+        },
+        "shipStatus": "delivered",
+        "pushedBranch": "feature/00200-add-named-llm-configuration-profiles-def",
+        "branchingSync": {
+          "status": "synced",
+          "reason": null,
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-22T17:54:07.121Z"
+        },
+        "merge": {
+          "requested": true,
+          "attempted": true,
+          "ok": true,
+          "reason": null,
+          "settled": true,
+          "result": {
+            "merged": true,
+            "dryRun": false,
+            "prNumber": 326,
+            "method": "merge",
+            "auto": true
+          },
+          "status": "merged",
+          "durationMs": 7251,
+          "branchCleanup": {
+            "enabled": true,
+            "remoteDeleted": true,
+            "localDeleted": false,
+            "skippedReason": "local branch deletion failed: Command failed: git branch -D feature/00200-add-named-llm-configuration-profiles-def\nerror: branch 'feature/00200-add-named-llm-configuration-profiles-def' not found\n"
+          }
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": true,
+          "rounds": 2,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 6252,
+            "polls": 2
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        }
+      }
+    }
+  },
+  "errors": [],
+  "enableParallelDAG": true,
+  "parallelDag": {
+    "enabled": true,
+    "execMode": "sequential",
+    "fallbackReason": "no-worktrees"
+  },
+  "worktreeDecision": {
+    "effective": false,
+    "source": "parallel-dag",
+    "fallbackReason": "no-worktrees"
+  },
+  "harnessReload": {
+    "previousSlug": "00199-evaluate-gemini-helium-and-hydrogen-mode",
+    "changedFiles": [
+      "skills/sdw-config/references/llm_config_migration.md",
+      "skills/sdw-config/scripts/sdw_config.cjs",
+      "skills/sdw-run/references/orchestrator_protocol.md",
+      "skills/sdw-run/scripts/harness_adapters.cjs"
+    ],
+    "atHead": "dd83da8deaae3ac949c425c689333be94f934816"
+  },
+  "step2": {
+    "advisory": {
+      "signals": [
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "general",
+          "path": ".sdw/specs/constitution/area-general.md",
+          "specSlug": "00027-llm-judge-conformance-scoring",
+          "snippet": "Current state general collects cross-cutting execution controls that no single sdw- skill token owns: branching, specification metadata, test discipline, quality evaluation, harness dispatch, and model configuration. Branching is configuration-driven: presets and lanes model trunk-based, Git Flow, and environment-lane"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "general",
+          "path": ".sdw/specs/constitution/area-general.md",
+          "specSlug": "00027-llm-judge-conformance-scoring",
+          "snippet": "Prefix Feature --- --- 00027 LLM-Judge Conformance Scoring 00040 SDW Branching Strategy — Configurable Presets, Branch Lanes, and Post-Merge Sync 00041 Versioned spec files for creation, editing, and drift repair 00042 Reduce repeated full test suite runs during task implementation 00063 Orchestrator checkpoint commits"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-run",
+          "path": ".sdw/specs/constitution/area-sdw-run.md",
+          "specSlug": "00001-sdw-implement-initial-version",
+          "snippet": "Current state sdw-run executes exactly one specification through an eight-step, state-backed pipeline, from ingestion and refinement through implementation, scoring, delivery, review, and pull-request shipping. Step 1 resolves the project root, creates isolated run state under .sdw/state/{runId}.state.json , activates"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-run",
+          "path": ".sdw/specs/constitution/area-sdw-run.md",
+          "specSlug": "00001-sdw-implement-initial-version",
+          "snippet": "Prefix Feature --- --- 00001 SDW Implement Orchestrator Skill 00004 Rename sdw-implement to sdw-orch (sdw-orchestrator) 00005 SDW Orchestrator Multi-Spec Batch Execution 00010 SDW Orchestrator Branch & Worktree Strategy — Configurable Feature Branches and Per-Task Worktrees 00013 SDW Orchestrator Refinement Step & Pre-"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-spec",
+          "path": ".sdw/specs/constitution/area-sdw-spec.md",
+          "specSlug": "00002-sdw-spec-management",
+          "snippet": "Current state sdw-spec owns the specification lifecycle: authoring, validation, registry synchronization, status transitions, import, archival, and drift repair. init bootstraps {specsDir}/index.specs.md ; list shows registered specifications with statuses and validation health; sync reconciles the registry against on-"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-spec",
+          "path": ".sdw/specs/constitution/area-sdw-spec.md",
+          "specSlug": "00002-sdw-spec-management",
+          "snippet": "Prefix Feature --- --- 00002 SDW Spec Management Skill 00038 SDW Spec Drift Repair 00077 Bugfix Specification Type and Router Intent Support 00082 sdw-spec: index.specs.md round-trip corrupts rows when a spec title contains a pipe (parse ignores escaped pipes) 00131 sdw-spec import: synthesized acceptance criteria are"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-retro",
+          "path": ".sdw/specs/constitution/area-sdw-retro.md",
+          "specSlug": "00045-sdw-retro-auto-run",
+          "snippet": "Current state sdw-retro reviews one completed sdw-run run after delivery, reporting deterministic friction signals and evidence-bound improvement candidates from run state, step artifacts, and named transcripts. When retro.enabled is true , sdw-run runs the retrospective automatically and records the outcome in state.r"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-retro",
+          "path": ".sdw/specs/constitution/area-sdw-retro.md",
+          "specSlug": "00045-sdw-retro-auto-run",
+          "snippet": "Prefix Feature --- --- 00045 Automatic Retrospective After Delivery and Operational-Slip Detection 00047 Host-Aware Session Transcript Discovery and Context Fallback for Retrospectives 00048 Transcript Signal Precision — Command Shape and Repeated Invocation Matching 00049 Agent-Agnostic Transcript Discovery — Environm"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-ship-pr",
+          "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+          "specSlug": "00024-sdw-ship-pr",
+          "snippet": "Current state sdw-ship-pr owns the delivery tail: pre-PR verification gates, branch publishing, pull-request creation or reuse, check polling, review-thread convergence, and merge handoff. It runs standalone or as the sdw-run Step 8 delegate, carrying the active run id and specification slug into its gates and evidence"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-ship-pr",
+          "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+          "specSlug": "00024-sdw-ship-pr",
+          "snippet": "Prefix Feature --- --- 00024 SDW Ship PR Skill — Standalone Delivery, SCM Submission, and Review Convergence 00050 sdw-ship-pr native pre-PR enforcement: gate shipping on run-state evidence and discovered consumer prepare obligations 00059 SDW Review Thread Fidelity — Full Thread Content in list-threads and the Fixer I"
+        }
+      ]
+    }
+  },
+  "exactFileCoverage": {
+    "exactFiles": [
+      "skills/sdw-config/scripts/llm_config.cjs",
+      "skills/sdw-config/scripts/sdw_config.cjs",
+      "skills/sdw-config/references/config.schema.json",
+      ".sdw/config.schema.json",
+      ".sdw/config.json",
+      "skills/sdw-run/scripts/sdw_run.cjs",
+      "skills/sdw-config/SKILL.md",
+      "skills/sdw-config/references/config_spec.md",
+      "skills/sdw-config/references/llm_config_migration.md",
+      "GLOSSARY.md",
+      "README.md",
+      "FEATURES.md",
+      "docs/index.html",
+      "tests/sdw_llm_profiles.test.cjs"
+    ],
+    "entries": [
+      {
+        "path": "skills/sdw-config/scripts/llm_config.cjs",
+        "tasks": [
+          "task-1-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "skills/sdw-config/scripts/sdw_config.cjs",
+        "tasks": [
+          "task-1-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "skills/sdw-config/references/config.schema.json",
+        "tasks": [
+          "task-1-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": ".sdw/config.schema.json",
+        "tasks": [
+          "task-1-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": ".sdw/config.json",
+        "tasks": [
+          "task-1-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "skills/sdw-run/scripts/sdw_run.cjs",
+        "tasks": [
+          "task-2-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "skills/sdw-config/SKILL.md",
+        "tasks": [
+          "task-2-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "skills/sdw-config/references/config_spec.md",
+        "tasks": [
+          "task-2-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "skills/sdw-config/references/llm_config_migration.md",
+        "tasks": [
+          "task-2-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "GLOSSARY.md",
+        "tasks": [],
+        "status": "uncovered"
+      },
+      {
+        "path": "README.md",
+        "tasks": [],
+        "status": "uncovered"
+      },
+      {
+        "path": "FEATURES.md",
+        "tasks": [],
+        "status": "uncovered"
+      },
+      {
+        "path": "docs/index.html",
+        "tasks": [
+          "task-2-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "tests/sdw_llm_profiles.test.cjs",
+        "tasks": [
+          "task-1-test",
+          "task-2-test",
+          "task-3-test"
+        ],
+        "status": "assigned"
+      }
+    ],
+    "uncovered": [
+      "GLOSSARY.md",
+      "README.md",
+      "FEATURES.md"
+    ]
+  },
+  "orderedStepCoverage": [
+    {
+      "step": 1,
+      "taskId": "task-1-impl",
+      "targetFiles": [
+        "skills/sdw-config/scripts/llm_config.cjs"
+      ]
+    },
+    {
+      "step": 2,
+      "taskId": "task-1-impl",
+      "targetFiles": [
+        ".sdw/config.schema.json",
+        "skills/sdw-config/references/config.schema.json",
+        "skills/sdw-config/scripts/sdw_config.cjs"
+      ]
+    },
+    {
+      "step": 3,
+      "taskId": "task-2-impl",
+      "targetFiles": [
+        "skills/sdw-run/scripts/sdw_run.cjs"
+      ]
+    },
+    {
+      "step": 4,
+      "reason": "unmapped-ordered-step",
+      "targetFiles": [
+        ".sdw/config.json",
+        "skills/sdw-config/SKILL.md",
+        "skills/sdw-config/references/config_spec.md",
+        "skills/sdw-config/references/llm_config_migration.md",
+        "GLOSSARY.md",
+        "README.md",
+        "FEATURES.md",
+        "docs/index.html"
+      ],
+      "deliverable": "**Update `.sdw/config.json` and synchronize documentation.** - Update `.sdw/config.json` to define `\"activeProfile\": \"antigravity\"`, `\"profiles\"` (`default`, `opencode`, `antigravity`), and `\"llmConfig\"` with all 9 roles set to `\"current\"` (clean override table with zero drift against `config_defaults`). - Update `skills/sdw-config/SKILL.md` (staying ≤ 120 lines), `skills/sdw-config/references/config_spec.md`, `skills/sdw-config/references/llm_config_migration.md`, `GLOSSARY.md` (`Active Profile` / `LLM Profile`), `README.md`, `FEATURES.md`, and `docs/index.html`, then regenerate the skills island via `node scripts/build-site.cjs`. Done when: `sdw-rules doctor`, `sdw-config check` (excluding unrelated host `gh` auth), and site tests pass."
+    },
+    {
+      "step": 5,
+      "taskId": "task-1-test",
+      "targetFiles": [
+        "tests/sdw_llm_profiles.test.cjs"
+      ]
+    }
+  ],
+  "codeReviewSkillsRoot": "skills",
+  "pullRequest": {
+    "number": "326",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/326",
+    "head": "feature/00200-add-named-llm-configuration-profiles-def",
+    "base": "develop",
+    "reused": false,
+    "dryRun": false
+  },
+  "shipStatus": "delivered",
+  "merge": {
+    "requested": true,
+    "attempted": true,
+    "ok": true,
+    "reason": null,
+    "settled": true,
+    "result": {
+      "merged": true,
+      "dryRun": false,
+      "prNumber": 326,
+      "method": "merge",
+      "auto": true
+    },
+    "status": "merged",
+    "durationMs": 7251,
+    "branchCleanup": {
+      "enabled": true,
+      "remoteDeleted": true,
+      "localDeleted": false,
+      "skippedReason": "local branch deletion failed: Command failed: git branch -D feature/00200-add-named-llm-configuration-profiles-def\nerror: branch 'feature/00200-add-named-llm-configuration-profiles-def' not found\n"
+    }
+  },
+  "retro": {
+    "status": "passed",
+    "reportMd": ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/run-1797960291252-00200-add-named-llm-configurat.retro.md",
+    "reportJson": ".sdw/state/00200-add-named-llm-configuration-profiles-def/run-1797960291252-00200-add-named-llm-configurat/run-1797960291252-00200-add-named-llm-configurat.retro.json",
+    "error": null,
+    "ranAt": "2026-12-22T17:54:08.010Z"
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": true,
+    "rounds": 2,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": {
+      "detected": true,
+      "waitedMs": 6252,
+      "polls": 2
+    },
+    "issuesFixed": [],
+    "preemptions": 0,
+    "supersededChecks": []
+  },
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1797960291252-00200-add-named-llm-configurat --root \"/home/jone/source/spec-driven-workflow\""
+}

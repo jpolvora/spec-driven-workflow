@@ -1,0 +1,47 @@
+{
+  "taskId": "task-2-impl",
+  "status": "success",
+  "acIds": ["AC3", "AC4"],
+  "filesChanged": [
+    "skills/sdw-run/scripts/harness_adapters.cjs"
+  ],
+  "tests": [
+    {
+      "name": "memo bootstrap/search before change (memo absent from Node 22 PATH; invoked via installed v26 path, not silently skipped)",
+      "status": "passed",
+      "command": "/home/jone/.nvm/versions/node/v26.14.0/bin/memo bootstrap && /home/jone/.nvm/versions/node/v26.14.0/bin/memo search \"harness adapters diagnoseHarness precedence\"",
+      "result": "exit 0; bootstrap brief returned 3 active decisions and no harness trap; search returned 'No matching records found'. Plain `memo` under nvm Node 22 was command-not-found (exit 127), hence the absolute installed path."
+    },
+    {
+      "name": "red-phase focused run before implementation",
+      "status": "failed",
+      "command": "node --test tests/sdw_harness_adapters.test.cjs",
+      "result": "exit 1; 38 tests, 32 passed, 6 failed (intended TDD red: 00133 AC3 diagnoseHarness missing in 4 tests and AC4 in 2 tests; sdw-run auto-dispatch collision consumer already passed via task-1 registry)"
+    },
+    {
+      "name": "syntax check and focused harness adapters suite after implementation",
+      "status": "passed",
+      "command": "node --check skills/sdw-run/scripts/harness_adapters.cjs && node --test tests/sdw_harness_adapters.test.cjs",
+      "result": "exit 0; 38 tests, 38 passed, 0 failed (Node v22.23.5 via nvm use, NODE_TEST_CONTEXT unset)"
+    },
+    {
+      "name": "differential corpus check diagnoseHarness vs detectHarness agreement (script in /tmp/opencode/diffcheck-00133-task2.cjs)",
+      "status": "passed",
+      "command": "node /tmp/opencode/diffcheck-00133-task2.cjs",
+      "result": "exit 0; corpus=12 env cases (7 precedence suffixes, neutral, near-miss DSH prefix, CURSOR_SDK_* exclusion, null env, empty env), diffs=0, agreements=12; diagnostics.adapter equals detectHarness in every case and matches[0] is the winner or generic with empty matches"
+    },
+    {
+      "name": "related suites sharing harness_adapters plus sdw-rules doctor",
+      "status": "passed",
+      "command": "node --test tests/sdw_harness_adapters.test.cjs tests/sdw_llm_config.test.cjs tests/sdw_llm_config_production_wiring.test.cjs tests/sdw_llm_config_workflows.test.cjs tests/sdw_effort_xhigh_max_default.test.cjs && node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "exit 0; 84 tests, 84 passed, 0 failed; doctor passed: 15 skills verified with 0 violations"
+    },
+    {
+      "name": "full suite before reporting",
+      "status": "passed",
+      "command": "npm test",
+      "result": "exit 0; 1455 tests, 1454 passed, 1 skipped, 0 failed (Node v22.23.5 via nvm use)"
+    }
+  ],
+  "summary": "Added diagnoseHarness(env, options) to skills/sdw-run/scripts/harness_adapters.cjs (the module owning the task-1 registry, in scope per orchestrator note) returning {adapter, matches, inspectedMarkers}: matches reuse collectHarnessMatches in registry precedence order (antigravity>dsh>claude-code>cursor-sdk>cursor>opencode>muse, CURSOR_SDK_* excluded from cursor), adapter is matches[0] or the exact generic fallback, and inspectedMarkers are derived from the registry env prefixes plus the special dsh/antigravity/muse env and fs markers detection inspects; detectHarness now delegates to diagnoseHarness so the winner cannot diverge, and no target-file config/schema/router changes were needed for AC3/AC4. Invariants considered: precedence is the documented total order with no ties, detection stays a pure function of passed env/homedir, legacy canonical ids and command shapes are untouched, and unmatched/near-miss envs keep the exact generic fallback with empty matches. Sibling writers/consumers checked by grep: sdw_run.cjs dispatchNextTask/formatDispatch auto consumers (envelope unchanged, collision consumer test passes), formatConfirmation, sdw_config harness.adapter enum and both config.schema.json copies (AC6-owned, untouched), and tests/sdw_harness_adapters.test.cjs as the only diagnoseHarness consumer; there are no sibling writers of persisted detection state because detection is read-only. Differential corpus diff count: 0 diffs / 12 cases."
+}

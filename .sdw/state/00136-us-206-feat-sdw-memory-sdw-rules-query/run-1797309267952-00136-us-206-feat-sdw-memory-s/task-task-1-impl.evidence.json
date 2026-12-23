@@ -1,0 +1,74 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3"],
+  "filesChanged": [
+    "skills/sdw-memory/scripts/sdw_memory.cjs",
+    "skills/sdw-memory/SKILL.md",
+    "skills/sdw-spec/SKILL.md",
+    "docs/index.html"
+  ],
+  "tests": [
+    {
+      "name": "Focused constitution query suite before implementation (TDD red)",
+      "status": "failed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_memory_constitution_query.test.cjs",
+      "result": "exit 1: 10 tests, 0 pass, 10 fail (baseline red confirmed)"
+    },
+    {
+      "name": "Syntax check sdw_memory.cjs",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --check skills/sdw-memory/scripts/sdw_memory.cjs",
+      "result": "exit 0"
+    },
+    {
+      "name": "Focused constitution query suite after implementation",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_memory_constitution_query.test.cjs",
+      "result": "exit 0: 10 tests, 10 pass, 0 fail"
+    },
+    {
+      "name": "Neighboring sdw-memory and sdw-fixer suites",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_memory.test.cjs tests/sdw_fixer.test.cjs",
+      "result": "exit 0: 23 tests, 23 pass, 0 fail"
+    },
+    {
+      "name": "Real-repo constitution CLI query and sdw-memory doctor",
+      "status": "passed",
+      "command": "SDW_MEMORY_NO_MEMO=1 node skills/sdw-memory/scripts/sdw_memory.cjs query \"sdw-memory constitution query\" --backend constitution --json; node skills/sdw-memory/scripts/sdw_memory.cjs doctor",
+      "result": "exit 0 both: constitution:5 hints at default limit with area/path provenance; doctor passed"
+    },
+    {
+      "name": "Full suite first run",
+      "status": "failed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; npm test",
+      "result": "exit 1: 1575 tests, 1573 pass, 1 fail (docs/index.html skills-data freshness, caused by SKILL.md edits), 1 skipped"
+    },
+    {
+      "name": "Full suite identification rerun",
+      "status": "failed",
+      "command": "npm test > /tmp/opencode/full-test-00136.log 2>&1 (Node 22 PATH, NODE_TEST_CONTEXT unset)",
+      "result": "exit 1: same failure identified as sdw_site freshness test 1419; 1575 tests, 1573 pass, 1 fail, 1 skipped"
+    },
+    {
+      "name": "Site regeneration and site plus focused suites",
+      "status": "passed",
+      "command": "node scripts/build-site.cjs; node --test tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs tests/sdw_memory_constitution_query.test.cjs (Node 22 PATH, NODE_TEST_CONTEXT unset)",
+      "result": "exit 0: 56 tests, 55 pass, 0 fail, 1 skipped"
+    },
+    {
+      "name": "Full suite final run",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; npm test",
+      "result": "exit 0: 1575 tests, 1574 pass, 0 fail, 1 skipped"
+    },
+    {
+      "name": "sdw-rules doctor",
+      "status": "passed",
+      "command": "node skills/sdw-rules/scripts/sdw_rules.cjs doctor (Node 22 PATH, NODE_TEST_CONTEXT unset)",
+      "result": "exit 0: 15 skills verified with 0 violations"
+    }
+  ],
+  "summary": "Added a read-only constitution backend to sdw-memory query/consultMemory (delegating path resolution to sdw-project's resolveConstitutionConfig with a token-expansion fallback, parsing split area subfiles and legacy inline router sections, returning per-area primary current-state hints first followed by matching history/target-file hints with area, specSlug, and path/file provenance); disabled, backend-disabled, missing, or unreadable constitutions report constitution:consult-skipped with empty hints and exit 0 via fresh per-call disk reads (no caching, so missing-present-removed sequences track state); sdw-spec SKILL.md Step 2 now instructs the sdw-memory constitution consult before its Done-when gate, sdw-memory SKILL.md documents the backend, and docs/index.html was regenerated via scripts/build-site.cjs as the lifecycle requires after skill edits. Invariants/sibling writers checked: sdw-project is the sole constitution writer (read-only here, record paths unchanged), sdw-ship-pr's resolver pattern was mirrored via delegation, sdw-run's three queryMemory call sites and sdw-fixer's consultMemory consumer were grepped (fixer ignores the new constitution key, its sourcesConsulted shape is unchanged), queryTraps shape is unchanged (constitution excluded), deterministic ranking is score-descending with area-slug tiebreak, missing memory.backends.constitution defaults to enabled while constitution.enabled must be true, and no config.json change was made because the schema forbids the new key without wider schema work. Corpus/differential check: the real in-repo constitution bundle was queried through the CLI (exit 0) and the full 1575-test suite used as regression corpus; outcome diff versus baseline is the 10 focused tests flipping red to green with zero remaining failures after site regeneration. memo was present and searched before coding (trap specs-rewritten-without-per-spec-memory-constitution-consult applied: spec and constitution area read first)."
+}

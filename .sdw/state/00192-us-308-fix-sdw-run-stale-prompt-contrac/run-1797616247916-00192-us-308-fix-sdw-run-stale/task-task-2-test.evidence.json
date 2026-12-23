@@ -1,0 +1,46 @@
+{
+  "taskId": "task-2-test",
+  "status": "success",
+  "acIds": ["AC4", "AC5"],
+  "filesChanged": ["tests/sdw_run_implementation.test.cjs"],
+  "exactFileWaivers": [
+    {
+      "path": "tests/sdw_step_artifacts.test.cjs",
+      "reason": "The specification designates this file as a read-only reference fixture shape; AC4/AC5 are dispatch-warning and full-suite criteria, so the new envelope assertions belong in tests/sdw_run_implementation.test.cjs. Its existing 00192 AC1 consumer-reference test (owned by task-1-test) already covers the named producer, so editing it would duplicate coverage and disturb the stale-assertion fixture earlier tasks pin."
+    }
+  ],
+  "noChange": false,
+  "tests": [
+    {
+      "name": "Focused green: all sdw_run_implementation tests",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT NODE_TEST_NAME_PATTERN; node --test tests/sdw_run_implementation.test.cjs",
+      "result": "exit 0; 39 tests, 39 pass, 0 fail (includes 5 new 00192 AC4 tests)"
+    },
+    {
+      "name": "TDD red: AC4 warning tests under missing-probe-wiring mutation",
+      "status": "failed",
+      "command": "unset NODE_TEST_CONTEXT NODE_TEST_NAME_PATTERN; node --require /tmp/opencode/pre192-red.cjs --test --test-name-pattern '00192 AC4' tests/sdw_run_implementation.test.cjs",
+      "result": "exit 1; 5 tests, 3 pass, 2 fail as intended: probe-error warning test and repeated-dispatch warning test fail with 'the warning field is attached to the dispatch envelope' / 'second attempt re-probes and attaches the warning field'. Mutation was a require-time wrapper deleting outOfFenceTestReferences; no production file edited."
+    },
+    {
+      "name": "TDD green: AC4 subset without mutation",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT NODE_TEST_NAME_PATTERN; node --test --test-name-pattern '00192 AC4' tests/sdw_run_implementation.test.cjs",
+      "result": "exit 0; 5 tests, 5 pass, 0 fail"
+    },
+    {
+      "name": "AC5 full suite on Node 22",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT NODE_TEST_NAME_PATTERN; npm test",
+      "result": "exit 0; 2448 tests, 2447 pass, 0 fail, 1 skipped; duration 226557 ms; node v22.23.5"
+    },
+    {
+      "name": "memo step (mandatory query/register)",
+      "status": "skipped",
+      "command": "command -v memo",
+      "result": "memo MISSING on PATH; recorded as an explicit skip rather than a silent omission, per prompt determinism rule"
+    }
+  ],
+  "summary": "Added five AC4 tests to tests/sdw_run_implementation.test.cjs pinning the non-blocking probe paths: no checkpoint delta, missing base, unresolvable base, probe spawn failure recorded as a probe-error warning, and repeated dispatch re-probing without blocking. Tests green against the delivered implementation and red under a require-time mutation that removes the warning field; full npm test suite passes on Node 22 for AC5."
+}

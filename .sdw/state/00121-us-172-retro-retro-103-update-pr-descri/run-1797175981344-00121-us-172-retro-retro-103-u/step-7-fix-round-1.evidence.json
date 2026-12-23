@@ -1,0 +1,23 @@
+{
+  "modifiedFiles": [
+    "skills/sdw-spec/scripts/providers/github.cjs",
+    "tests/sdw_github_pr_update_rest.test.cjs",
+    "tests/sdw_ship_pr.test.cjs"
+  ],
+  "findingsFixed": [
+    "CR-001",
+    "CR-002",
+    "CR-003"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; unset NODE_TEST_CONTEXT; node --test tests/sdw_github_pr_update_rest.test.cjs",
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; unset NODE_TEST_CONTEXT; node --test tests/sdw_ship_pr.test.cjs",
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; unset NODE_TEST_CONTEXT; node --test tests/sdw_ship_pr_merge_settle.test.cjs",
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; unset NODE_TEST_CONTEXT; npm test",
+      "git diff dc2f2fb -- skills/sdw-spec/scripts/providers/github.cjs"
+    ]
+  },
+  "summary": "CR-001: reverted the REST-first isPullRequestMerged() rewrite in skills/sdw-spec/scripts/providers/github.cjs to the original gh pr view <n> --json state --jq .state read (delivery diff vs base dc2f2fb now contains only the in-scope updatePullRequest REST PATCH hunk; the two bare catch{} probes added by the delivery are gone with the revert), with three new regression tests in tests/sdw_github_pr_update_rest.test.cjs asserting MERGED/OPEN/read-error/missing-id all go through that exact state read with no gh api call (pre-fix they failed 3 of 13, recording the extra gh api repos/:owner/:repo/pulls/77 probe; post-fix 13/13 pass). CR-002: restored exact gh pr view 77/88/91 --json body selectors in all four reused-PR fakes in tests/sdw_ship_pr.test.cjs (the bodyReads=2 fallback test passes unchanged assertions with the exact selector, 80/80) and tightened the delivery-added /pulls/ fake branches (ship-pr x4, REST suite x1) to require gh api + -X PATCH + --input, and the REST-suite fake gh pr view branch to the exact --json body selector. CR-003: removed the unreachable inline -f/--field fallback from readPatchPayload in tests/sdw_github_pr_update_rest.test.cjs; an unrecognized payload shape now assert.fail()s loudly instead of silently yielding {}. Neighbours re-audited: ship-pr readPullRequestBody and provider appendBody both read gh pr view --json body; ship-pr merge observers (isPullRequestMerged consumers) and the merge-settle suite expect --json state (10/10 pass, aligns with the revert); reused-PR amend flow in sdw_ship_pr.cjs calling updatePullRequest; createPullRequest/findActivePullRequest, checkPrStatus/watchPrChecks, fetch/query, mergePullRequest and closeIssue are unchanged by the delivery diff. Shapes-considered sweep (same defect class): updatePullRequest append, replace, title-only, empty-payload no-op, dry-run no-call, missing prNumber, quotes/backticks/dollar/unicode body, legacy empty body, REST 422 failure and post-success failure, idempotent repeat append (existing tests kept, assertions unweakened); merge observation MERGED/OPEN/error/missing-id; every executable gh pr edit site in the provider (none remain, comments only) and every gh api site (PATCH pulls write in-scope; GET pulls comments and POST pulls comments replies in listReviewThreads/resolveReviewThread are pre-existing and unchanged, distinguished in fakes by requiring -X PATCH --input); GraphQL sites (listReviewThreads reviewThreads query is a read with REST-comments fallback, resolveReviewThread addPullRequestReviewThreadReply+resolveReviewThread mutation is pre-existing, unchanged by the delivery, and is not a PR title/body write, so converting it would be out of scope); bare catch{} sites (delivery-added two removed; five pre-existing temp-unlink catches verified present in base and left); widened-matcher fakes (ship-pr pr-view body x4 and /pulls/ x4 fixed, REST-suite pr-view body, api PATCH and inline -f payload shapes fixed; pre-existing non-delivery patterns noted only: broad gh repo view includes matchers whose single production selector is gh repo view --json owner,name and which are dead in the update flows, the pre-existing ship-pr merge fake gh pr view + --json state matcher already present in base, and the same pattern in out-of-fence tests/sdw_ship_pr_merge_settle.test.cjs noted not fixed); Azure provider untouched by the delivery diff. Verification under Node v22.23.5: tests/sdw_github_pr_update_rest.test.cjs 13/13 pass, tests/sdw_ship_pr.test.cjs 80/80 pass, tests/sdw_ship_pr_merge_settle.test.cjs 10/10 pass, full npm test 1303 pass / 0 fail / 1 skipped of 1304. Memo was present: search found no prior record and trap widened-fake-selector-masks-out-of-scope-read-rewrite was upserted and verified via memo get."
+}

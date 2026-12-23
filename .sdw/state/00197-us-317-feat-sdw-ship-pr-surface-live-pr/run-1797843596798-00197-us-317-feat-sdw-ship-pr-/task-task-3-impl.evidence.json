@@ -1,0 +1,30 @@
+{
+  "taskId": "task-3-impl",
+  "status": "success",
+  "acIds": ["AC9", "AC10", "AC11"],
+  "filesChanged": [],
+  "exactFileWaivers": [
+    {
+      "path": "skills/sdw-spec/scripts/validate_spec.cjs",
+      "reason": "AC9-AC11 were already satisfied by task-1-impl and task-3-test; no production change is required in this target file, and editing it would be out of scope."
+    }
+  ],
+  "writeSetDeclarations": [],
+  "noChange": true,
+  "noChangeReason": "Earlier tasks (task-1-impl, task-3-test) already implemented AC1-AC10 and the full Node 22 suite passes (2486 pass, 1 skip); no edit to validate_spec.cjs is needed.",
+  "tests": [
+    {
+      "name": "00197 live progress focused suite",
+      "status": "passed",
+      "command": "env -u NODE_TEST_CONTEXT node --test tests/sdw_00197_ship_pr_live_progress.test.cjs",
+      "result": "exit 0; 11 tests passed, 0 failed"
+    },
+    {
+      "name": "full npm test on Node 22",
+      "status": "passed",
+      "command": "env -u NODE_TEST_CONTEXT npm test",
+      "result": "exit 0; 2486 passed, 0 failed, 1 skipped"
+    }
+  ],
+  "summary": "No code changes: AC9-AC11 already satisfied by prior tasks; focused 00197 suite (11/11) and full Node 22 suite (2486 pass, 1 skip) green. Invariants: ship-pr log tee and sdw-run delegation lines unchanged; validate_spec.cjs left untouched (waiver recorded)."
+}

@@ -1,0 +1,55 @@
+{
+  "taskId": "task-2-test",
+  "status": "success",
+  "acIds": ["AC4", "AC5", "AC6"],
+  "filesChanged": [
+    "tests/sdw_00161_parallel_dag_independence.test.cjs",
+    "tests/sdw_00161_parallel_dag_finish.test.cjs",
+    "tests/sdw_00161_parallel_dag_turbo.test.cjs"
+  ],
+  "tests": [
+    {
+      "name": "AC4 independence focused run (first iteration, red fixture bugs)",
+      "status": "failed",
+      "command": "node --test tests/sdw_00161_parallel_dag_independence.test.cjs",
+      "result": "exit 1; 7 tests, 5 pass, 2 fail: planner fixture used 9 ACs (standard, 2 units) instead of >10 (complex, 3 units), and a direct dispatchNextTask assertion read state from disk though the function mutates in-memory state only"
+    },
+    {
+      "name": "AC5 finish focused run (first iteration, red fixture bug)",
+      "status": "failed",
+      "command": "node --test tests/sdw_00161_parallel_dag_finish.test.cjs",
+      "result": "exit 1; 3 tests, 1 pass, 2 fail: fixture did not seed steps[4].tasks dispatched records, so task records were undefined on read-back"
+    },
+    {
+      "name": "AC6 turbo focused run (first iteration, red fixture bug)",
+      "status": "failed",
+      "command": "node --test tests/sdw_00161_parallel_dag_turbo.test.cjs",
+      "result": "exit 1; 2 tests, 1 pass, 1 fail: active-set assertion read the state file though dispatchNextTask mutates its in-memory state only"
+    },
+    {
+      "name": "AC4 independence focused run (final)",
+      "status": "passed",
+      "command": "node --test tests/sdw_00161_parallel_dag_independence.test.cjs",
+      "result": "exit 0; 7 tests, 7 pass (planner wave fences + dispatcher one-envelope fences for overlap, coveredAcs, test/impl, dependency; disjoint control emits 2)"
+    },
+    {
+      "name": "AC5 finish focused run (final)",
+      "status": "passed",
+      "command": "node --test tests/sdw_00161_parallel_dag_finish.test.cjs",
+      "result": "exit 0; 3 tests, 3 pass (any active wave task accepted, non-active rejected, serialized checkpoint tags, failure-after-success, legacy activeTaskId, conflict halts with worktree preserved and no checkpoint)"
+    },
+    {
+      "name": "AC6 turbo focused run (final)",
+      "status": "passed",
+      "command": "node --test tests/sdw_00161_parallel_dag_turbo.test.cjs",
+      "result": "exit 0; 2 tests, 2 pass (turbo + enableParallelDAG true plans one synthetic sequential task; forced effective-worktrees state still dispatches one primary-tree envelope)"
+    },
+    {
+      "name": "task-1 tests remain green",
+      "status": "passed",
+      "command": "node --test tests/sdw_00161_parallel_dag_config.test.cjs tests/sdw_00161_parallel_dag_dispatch.test.cjs",
+      "result": "exit 0; 5 tests, 5 pass; task-1 test files untouched"
+    }
+  ],
+  "summary": "Added three focused hermetic test files pinning AC4, AC5, and AC6; the three original red iterations were fixture bugs corrected in-test, and the final 12 new tests plus 5 task-1 tests all pass. memo search for related traps returned no matching records; no production code, spec, docs, or task-1 files were modified."
+}

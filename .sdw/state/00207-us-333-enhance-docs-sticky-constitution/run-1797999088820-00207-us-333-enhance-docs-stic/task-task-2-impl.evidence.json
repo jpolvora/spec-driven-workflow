@@ -1,0 +1,21 @@
+{
+  "taskId": "task-2-impl",
+  "status": "success",
+  "acIds": [
+    "AC4",
+    "AC5",
+    "AC6"
+  ],
+  "filesChanged": [
+    "docs/assets/css/style.css"
+  ],
+  "tests": [
+    {
+      "name": "00207 AC4-AC6 focused site tests (tests/sdw_site.test.cjs, tests/sdw_site_interactions.test.cjs)",
+      "status": "passed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null; unset NODE_TEST_CONTEXT; node --test --test-name-pattern='00207 AC(4|5|6)' tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs",
+      "result": "exit 0; 6 tests, 6 pass, 0 fail"
+    }
+  ],
+  "summary": "Documented the always-visible back-to-top behavior (no scroll threshold, shared html smooth scroll with prefers-reduced-motion fallback) in a comment in docs/assets/css/style.css; AC4 and AC6 were already satisfied by the existing generator and shared stylesheet. Invariants considered: writeConstitutionPage() in scripts/build-site.cjs remains the sole producer of docs/constitution.html with deterministic byte-identical output; heading ids/topics order and relative ./index.html back link unchanged; the shared stylesheet change is comment-only so non-constitution pages keep identical rendering and existing overflow/smooth-scroll rules. Sibling writers/consumers checked: main() and the delivery constitution hook regenerating docs/constitution.html, docs/index.html linking ./constitution.html, tests/sdw_site.test.cjs, tests/sdw_site_interactions.test.cjs, and tests/sdw_ship_pr.test.cjs. No parsing/classification logic changed, so no differential corpus diff applies."
+}

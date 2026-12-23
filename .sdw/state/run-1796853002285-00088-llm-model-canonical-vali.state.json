@@ -1,0 +1,1402 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1796853002285-00088-llm-model-canonical-vali",
+  "specSlug": "00088-llm-model-canonical-validation",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00088-llm-model-canonical-validation.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-09T21:50:03.067Z",
+  "updatedAt": "2026-12-09T22:44:49.206Z",
+  "baseCommit": "d68dd256eed87c5a37c1a2bfc1f6cdbe7197969b",
+  "refineMode": false,
+  "deliveryCommitCreated": true,
+  "branch": "feature/00088-llm-model-canonical-validation",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00088-llm-model-canonical-validation",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "skipped",
+    "reason": "pull request not observed as MERGED",
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-09T22:44:48.282Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": null,
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "c485ff3468f3a4728844643526381d299aac440d",
+  "reviewCommit": "a746aeba0f0f1884b07b48caf8a9d0a28cd1a4c7",
+  "score": 10,
+  "scoreIteration": 2,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-1-test",
+      "role": "test_author",
+      "title": "00088-llm-model-canonical-validation — Test Authoring (Core Logic & Foundation)",
+      "description": "Author failing tests strictly asserting core logic acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3",
+        "AC4",
+        "AC5",
+        "AC6"
+      ],
+      "dependencies": [],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_config_models.test.cjs",
+        "tests/sdw_config_defaults.test.cjs",
+        "tests/fixtures/models.txt"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Fail at configuration time, not at dispatch time. Keep the check deterministic for tests and CI by accepting an explicit catalog, shelling out only when that input is absent, and downgrading an unavailable catalog to a warning instead of a hard failure. Never invent model aliases: report the offending value and the catalog source so the operator can pick a real ID.",
+      "testPlan": "`llmConfig.test = \"deepseek 41\"` fails with the role and value named.",
+      "contextPrompt": "You are authoring tests for Task 1 (Core Logic) of \"00088-llm-model-canonical-validation\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When `sdw-config check` validates an `llmConfig` role whose model is neither `current` nor present in the resolved model catalog, the system shall exit non-zero and name the role, the offending model, and the catalog source.\n- AC2: The system shall accept `current` as a valid model for every `llmConfig` role without a catalog lookup.\n- AC3: When `sdw-config check` validates a legacy model key, the system shall apply the same canonical-name check that it applies to `llmConfig` roles.\n- AC4: Where `--models <path>` is passed to `sdw-config check`, the system shall read the catalog from that file instead of invoking the host command.\n- AC5: Where `.sdw/config.json` declares `availableModels`, the system shall use that array as the model catalog when `--models` is absent.\n- AC6: When no catalog is available, the system shall report a skipped catalog check as a warning and shall not change the command's exit code because of that skip.\n\nArchitectural Approach:\nFail at configuration time, not at dispatch time. Keep the check deterministic for tests and CI by accepting an explicit catalog, shelling out only when that input is absent, and downgrading an unavailable catalog to a warning instead of a hard failure. Never invent model aliases: report the offending value and the catalog source so the operator can pick a real ID.\n\nTest Plan:\n`llmConfig.test = \"deepseek 41\"` fails with the role and value named."
+    },
+    {
+      "id": "task-1-impl",
+      "role": "implementation",
+      "title": "00088-llm-model-canonical-validation — Core Logic & Foundation",
+      "description": "Implement core modules, state management, and baseline logic to satisfy test suite without modifying test files.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3",
+        "AC4",
+        "AC5",
+        "AC6"
+      ],
+      "dependencies": [
+        "task-1-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        ".sdw/config.json",
+        ".sdw/config.schema.json",
+        "skills/sdw-config/SKILL.md",
+        "skills/sdw-rules/SKILL.md",
+        "skills/sdw-config/references/config_spec.md",
+        "skills/sdw-config/scripts/config_defaults.cjs",
+        "skills/sdw-rules/references/product_guarantees.md",
+        "skills/sdw-config/scripts/sdw_config.cjs",
+        "skills/sdw-config/scripts/llm_config.cjs",
+        "scripts/sdw_config.cjs",
+        "scripts/llm_config.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Fail at configuration time, not at dispatch time. Keep the check deterministic for tests and CI by accepting an explicit catalog, shelling out only when that input is absent, and downgrading an unavailable catalog to a warning instead of a hard failure. Never invent model aliases: report the offending value and the catalog source so the operator can pick a real ID.",
+      "testPlan": "`llmConfig.test = \"deepseek 41\"` fails with the role and value named.",
+      "contextPrompt": "You are implementing Task 1 (Core Logic) for \"00088-llm-model-canonical-validation\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: When `sdw-config check` validates an `llmConfig` role whose model is neither `current` nor present in the resolved model catalog, the system shall exit non-zero and name the role, the offending model, and the catalog source.\n- AC2: The system shall accept `current` as a valid model for every `llmConfig` role without a catalog lookup.\n- AC3: When `sdw-config check` validates a legacy model key, the system shall apply the same canonical-name check that it applies to `llmConfig` roles.\n- AC4: Where `--models <path>` is passed to `sdw-config check`, the system shall read the catalog from that file instead of invoking the host command.\n- AC5: Where `.sdw/config.json` declares `availableModels`, the system shall use that array as the model catalog when `--models` is absent.\n- AC6: When no catalog is available, the system shall report a skipped catalog check as a warning and shall not change the command's exit code because of that skip.\n\nArchitectural Approach:\nFail at configuration time, not at dispatch time. Keep the check deterministic for tests and CI by accepting an explicit catalog, shelling out only when that input is absent, and downgrading an unavailable catalog to a warning instead of a hard failure. Never invent model aliases: report the offending value and the catalog source so the operator can pick a real ID."
+    },
+    {
+      "id": "task-2-test",
+      "role": "test_author",
+      "title": "00088-llm-model-canonical-validation — Test Authoring (Workflows & Integration)",
+      "description": "Author failing tests strictly asserting downstream workflow and integration criteria without modifying production code.",
+      "coveredAcs": [
+        "AC7",
+        "AC8",
+        "AC9",
+        "AC10",
+        "AC11",
+        "AC12"
+      ],
+      "dependencies": [
+        "task-1-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_config_models.test.cjs",
+        "tests/sdw_config_defaults.test.cjs",
+        "tests/fixtures/models.txt"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Fail at configuration time, not at dispatch time. Keep the check deterministic for tests and CI by accepting an explicit catalog, shelling out only when that input is absent, and downgrading an unavailable catalog to a warning instead of a hard failure. Never invent model aliases: report the offending value and the catalog source so the operator can pick a real ID.",
+      "testPlan": "`llmConfig.test = \"deepseek 41\"` fails with the role and value named.",
+      "contextPrompt": "You are authoring tests for Task 2 (Workflows & Integration) of \"00088-llm-model-canonical-validation\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC7: The system shall document the catalog sources, the `--models` option, and the `current` default in `skills/sdw-config/SKILL.md`.\n- AC8: The system shall state in `skills/sdw-rules/SKILL.md` that an llmConfig or model change request validates canonical model names through `sdw-config` before applying, and that `current` is the valid default.\n- AC9: When `sdw-config init` writes `.sdw/config.json`, the system shall populate every property that declares a `default` in `.sdw/config.schema.json`, recursively.\n- AC10: When `sdw-config sync` executes, the system shall add every absent defaulted property and shall preserve every existing value.\n- AC11: When `sdw-config check` finds an absent property that declares a schema default, the system shall report it as a warning and shall not write the file.\n- AC12: The system shall derive configuration defaults from `.sdw/config.schema.json` at runtime instead of a hand-maintained default table in code.\n\nTest Plan:\n`llmConfig.test = \"deepseek 41\"` fails with the role and value named."
+    },
+    {
+      "id": "task-2-impl",
+      "role": "implementation",
+      "title": "00088-llm-model-canonical-validation — Workflows, Verification & PR Integration",
+      "description": "Implement downstream workflow loops, reviews, and integrations to satisfy test suite without modifying test files.",
+      "coveredAcs": [
+        "AC7",
+        "AC8",
+        "AC9",
+        "AC10",
+        "AC11",
+        "AC12"
+      ],
+      "dependencies": [
+        "task-2-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        ".sdw/config.json",
+        ".sdw/config.schema.json",
+        "skills/sdw-config/SKILL.md",
+        "skills/sdw-rules/SKILL.md",
+        "skills/sdw-config/references/config_spec.md",
+        "skills/sdw-config/scripts/config_defaults.cjs",
+        "skills/sdw-rules/references/product_guarantees.md",
+        "skills/sdw-config/scripts/sdw_config.cjs",
+        "skills/sdw-config/scripts/llm_config.cjs",
+        "scripts/sdw_config.cjs",
+        "scripts/llm_config.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Fail at configuration time, not at dispatch time. Keep the check deterministic for tests and CI by accepting an explicit catalog, shelling out only when that input is absent, and downgrading an unavailable catalog to a warning instead of a hard failure. Never invent model aliases: report the offending value and the catalog source so the operator can pick a real ID.",
+      "testPlan": "`llmConfig.test = \"deepseek 41\"` fails with the role and value named.",
+      "contextPrompt": "You are implementing Task 2 (Workflows & Integration) for \"00088-llm-model-canonical-validation\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC7: The system shall document the catalog sources, the `--models` option, and the `current` default in `skills/sdw-config/SKILL.md`.\n- AC8: The system shall state in `skills/sdw-rules/SKILL.md` that an llmConfig or model change request validates canonical model names through `sdw-config` before applying, and that `current` is the valid default.\n- AC9: When `sdw-config init` writes `.sdw/config.json`, the system shall populate every property that declares a `default` in `.sdw/config.schema.json`, recursively.\n- AC10: When `sdw-config sync` executes, the system shall add every absent defaulted property and shall preserve every existing value.\n- AC11: When `sdw-config check` finds an absent property that declares a schema default, the system shall report it as a warning and shall not write the file.\n- AC12: The system shall derive configuration defaults from `.sdw/config.schema.json` at runtime instead of a hand-maintained default table in code.\n\nTest Plan:\n`llmConfig.test = \"deepseek 41\"` fails with the role and value named."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00088-llm-model-canonical-validation/run-1796853002285-00088-llm-model-canonical-vali",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-09T21:50:03.068Z",
+      "completedAt": "2026-12-09T21:50:03.071Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-09T21:50:03.072Z",
+      "completedAt": "2026-12-09T21:50:03.080Z",
+      "output": {
+        "hasGaps": true,
+        "gaps": [
+          {
+            "dimension": "concurrency_and_ordering",
+            "question": "How should task execution ordering be scheduled?",
+            "options": [
+              "(Recommended) Execute sequentially by default, parallelizing only independent DAG tasks",
+              "Execute all tasks sequentially without parallelization",
+              "Execute all tasks concurrently with independent workers"
+            ],
+            "defaultChoice": "(Recommended) Execute sequentially by default, parallelizing only independent DAG tasks"
+          },
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "options": [
+              "(Recommended) Persist to .sdw/state/{runId}.state.json",
+              "Store ephemeral state in memory without writing to disk",
+              "Persist state to repo root .state.json"
+            ],
+            "defaultChoice": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "gapsResolved": [
+          {
+            "dimension": "concurrency_and_ordering",
+            "question": "How should task execution ordering be scheduled?",
+            "chosenOption": "(Recommended) Execute sequentially by default, parallelizing only independent DAG tasks"
+          },
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "chosenOption": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "blueprint": {
+          "targetFiles": [
+            ".sdw/config.json",
+            ".sdw/config.schema.json",
+            "skills/sdw-config/SKILL.md",
+            "skills/sdw-rules/SKILL.md",
+            "skills/sdw-config/references/config_spec.md",
+            "skills/sdw-config/scripts/config_defaults.cjs",
+            "skills/sdw-rules/references/product_guarantees.md",
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            "skills/sdw-config/scripts/llm_config.cjs",
+            "tests/sdw_config_models.test.cjs",
+            "tests/sdw_config_defaults.test.cjs",
+            "scripts/sdw_config.cjs",
+            "scripts/llm_config.cjs",
+            "tests/fixtures/models.txt"
+          ],
+          "architecturalApproach": "Fail at configuration time, not at dispatch time. Keep the check deterministic for tests and CI by accepting an explicit catalog, shelling out only when that input is absent, and downgrading an unavailable catalog to a warning instead of a hard failure. Never invent model aliases: report the offending value and the catalog source so the operator can pick a real ID.",
+          "testPlan": "`llmConfig.test = \"deepseek 41\"` fails with the role and value named."
+        }
+      },
+      "artifact": ".sdw/state/00088-llm-model-canonical-validation/run-1796853002285-00088-llm-model-canonical-vali/00088-llm-model-canonical-validation-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "completed",
+      "startedAt": "2026-12-09T21:50:03.081Z",
+      "completedAt": "2026-12-09T21:50:03.088Z",
+      "output": {
+        "complexity": {
+          "acCount": 12,
+          "touchpoints": [
+            "cli",
+            "state",
+            "vcs",
+            "pr",
+            "ui"
+          ],
+          "level": "complex",
+          "isComplex": true
+        },
+        "totalTasks": 4,
+        "tasks": [
+          {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00088-llm-model-canonical-validation — Test Authoring (Core Logic & Foundation)",
+            "description": "Author failing tests strictly asserting core logic acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "dependencies": [],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_config_models.test.cjs",
+              "tests/sdw_config_defaults.test.cjs",
+              "tests/fixtures/models.txt"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Fail at configuration time, not at dispatch time. Keep the check deterministic for tests and CI by accepting an explicit catalog, shelling out only when that input is absent, and downgrading an unavailable catalog to a warning instead of a hard failure. Never invent model aliases: report the offending value and the catalog source so the operator can pick a real ID.",
+            "testPlan": "`llmConfig.test = \"deepseek 41\"` fails with the role and value named.",
+            "contextPrompt": "You are authoring tests for Task 1 (Core Logic) of \"00088-llm-model-canonical-validation\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When `sdw-config check` validates an `llmConfig` role whose model is neither `current` nor present in the resolved model catalog, the system shall exit non-zero and name the role, the offending model, and the catalog source.\n- AC2: The system shall accept `current` as a valid model for every `llmConfig` role without a catalog lookup.\n- AC3: When `sdw-config check` validates a legacy model key, the system shall apply the same canonical-name check that it applies to `llmConfig` roles.\n- AC4: Where `--models <path>` is passed to `sdw-config check`, the system shall read the catalog from that file instead of invoking the host command.\n- AC5: Where `.sdw/config.json` declares `availableModels`, the system shall use that array as the model catalog when `--models` is absent.\n- AC6: When no catalog is available, the system shall report a skipped catalog check as a warning and shall not change the command's exit code because of that skip.\n\nArchitectural Approach:\nFail at configuration time, not at dispatch time. Keep the check deterministic for tests and CI by accepting an explicit catalog, shelling out only when that input is absent, and downgrading an unavailable catalog to a warning instead of a hard failure. Never invent model aliases: report the offending value and the catalog source so the operator can pick a real ID.\n\nTest Plan:\n`llmConfig.test = \"deepseek 41\"` fails with the role and value named."
+          },
+          {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00088-llm-model-canonical-validation — Core Logic & Foundation",
+            "description": "Implement core modules, state management, and baseline logic to satisfy test suite without modifying test files.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              ".sdw/config.json",
+              ".sdw/config.schema.json",
+              "skills/sdw-config/SKILL.md",
+              "skills/sdw-rules/SKILL.md",
+              "skills/sdw-config/references/config_spec.md",
+              "skills/sdw-config/scripts/config_defaults.cjs",
+              "skills/sdw-rules/references/product_guarantees.md",
+              "skills/sdw-config/scripts/sdw_config.cjs",
+              "skills/sdw-config/scripts/llm_config.cjs",
+              "scripts/sdw_config.cjs",
+              "scripts/llm_config.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Fail at configuration time, not at dispatch time. Keep the check deterministic for tests and CI by accepting an explicit catalog, shelling out only when that input is absent, and downgrading an unavailable catalog to a warning instead of a hard failure. Never invent model aliases: report the offending value and the catalog source so the operator can pick a real ID.",
+            "testPlan": "`llmConfig.test = \"deepseek 41\"` fails with the role and value named.",
+            "contextPrompt": "You are implementing Task 1 (Core Logic) for \"00088-llm-model-canonical-validation\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: When `sdw-config check` validates an `llmConfig` role whose model is neither `current` nor present in the resolved model catalog, the system shall exit non-zero and name the role, the offending model, and the catalog source.\n- AC2: The system shall accept `current` as a valid model for every `llmConfig` role without a catalog lookup.\n- AC3: When `sdw-config check` validates a legacy model key, the system shall apply the same canonical-name check that it applies to `llmConfig` roles.\n- AC4: Where `--models <path>` is passed to `sdw-config check`, the system shall read the catalog from that file instead of invoking the host command.\n- AC5: Where `.sdw/config.json` declares `availableModels`, the system shall use that array as the model catalog when `--models` is absent.\n- AC6: When no catalog is available, the system shall report a skipped catalog check as a warning and shall not change the command's exit code because of that skip.\n\nArchitectural Approach:\nFail at configuration time, not at dispatch time. Keep the check deterministic for tests and CI by accepting an explicit catalog, shelling out only when that input is absent, and downgrading an unavailable catalog to a warning instead of a hard failure. Never invent model aliases: report the offending value and the catalog source so the operator can pick a real ID."
+          },
+          {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00088-llm-model-canonical-validation — Test Authoring (Workflows & Integration)",
+            "description": "Author failing tests strictly asserting downstream workflow and integration criteria without modifying production code.",
+            "coveredAcs": [
+              "AC7",
+              "AC8",
+              "AC9",
+              "AC10",
+              "AC11",
+              "AC12"
+            ],
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_config_models.test.cjs",
+              "tests/sdw_config_defaults.test.cjs",
+              "tests/fixtures/models.txt"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Fail at configuration time, not at dispatch time. Keep the check deterministic for tests and CI by accepting an explicit catalog, shelling out only when that input is absent, and downgrading an unavailable catalog to a warning instead of a hard failure. Never invent model aliases: report the offending value and the catalog source so the operator can pick a real ID.",
+            "testPlan": "`llmConfig.test = \"deepseek 41\"` fails with the role and value named.",
+            "contextPrompt": "You are authoring tests for Task 2 (Workflows & Integration) of \"00088-llm-model-canonical-validation\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC7: The system shall document the catalog sources, the `--models` option, and the `current` default in `skills/sdw-config/SKILL.md`.\n- AC8: The system shall state in `skills/sdw-rules/SKILL.md` that an llmConfig or model change request validates canonical model names through `sdw-config` before applying, and that `current` is the valid default.\n- AC9: When `sdw-config init` writes `.sdw/config.json`, the system shall populate every property that declares a `default` in `.sdw/config.schema.json`, recursively.\n- AC10: When `sdw-config sync` executes, the system shall add every absent defaulted property and shall preserve every existing value.\n- AC11: When `sdw-config check` finds an absent property that declares a schema default, the system shall report it as a warning and shall not write the file.\n- AC12: The system shall derive configuration defaults from `.sdw/config.schema.json` at runtime instead of a hand-maintained default table in code.\n\nTest Plan:\n`llmConfig.test = \"deepseek 41\"` fails with the role and value named."
+          },
+          {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00088-llm-model-canonical-validation — Workflows, Verification & PR Integration",
+            "description": "Implement downstream workflow loops, reviews, and integrations to satisfy test suite without modifying test files.",
+            "coveredAcs": [
+              "AC7",
+              "AC8",
+              "AC9",
+              "AC10",
+              "AC11",
+              "AC12"
+            ],
+            "dependencies": [
+              "task-2-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              ".sdw/config.json",
+              ".sdw/config.schema.json",
+              "skills/sdw-config/SKILL.md",
+              "skills/sdw-rules/SKILL.md",
+              "skills/sdw-config/references/config_spec.md",
+              "skills/sdw-config/scripts/config_defaults.cjs",
+              "skills/sdw-rules/references/product_guarantees.md",
+              "skills/sdw-config/scripts/sdw_config.cjs",
+              "skills/sdw-config/scripts/llm_config.cjs",
+              "scripts/sdw_config.cjs",
+              "scripts/llm_config.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Fail at configuration time, not at dispatch time. Keep the check deterministic for tests and CI by accepting an explicit catalog, shelling out only when that input is absent, and downgrading an unavailable catalog to a warning instead of a hard failure. Never invent model aliases: report the offending value and the catalog source so the operator can pick a real ID.",
+            "testPlan": "`llmConfig.test = \"deepseek 41\"` fails with the role and value named.",
+            "contextPrompt": "You are implementing Task 2 (Workflows & Integration) for \"00088-llm-model-canonical-validation\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC7: The system shall document the catalog sources, the `--models` option, and the `current` default in `skills/sdw-config/SKILL.md`.\n- AC8: The system shall state in `skills/sdw-rules/SKILL.md` that an llmConfig or model change request validates canonical model names through `sdw-config` before applying, and that `current` is the valid default.\n- AC9: When `sdw-config init` writes `.sdw/config.json`, the system shall populate every property that declares a `default` in `.sdw/config.schema.json`, recursively.\n- AC10: When `sdw-config sync` executes, the system shall add every absent defaulted property and shall preserve every existing value.\n- AC11: When `sdw-config check` finds an absent property that declares a schema default, the system shall report it as a warning and shall not write the file.\n- AC12: The system shall derive configuration defaults from `.sdw/config.schema.json` at runtime instead of a hand-maintained default table in code.\n\nTest Plan:\n`llmConfig.test = \"deepseek 41\"` fails with the role and value named."
+          }
+        ]
+      },
+      "artifact": ".sdw/state/00088-llm-model-canonical-validation/run-1796853002285-00088-llm-model-canonical-vali/00088-llm-model-canonical-validation-step-3.md",
+      "tasks": [
+        {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00088-llm-model-canonical-validation — Test Authoring (Core Logic & Foundation)",
+          "description": "Author failing tests strictly asserting core logic acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "dependencies": [],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_config_models.test.cjs",
+            "tests/sdw_config_defaults.test.cjs",
+            "tests/fixtures/models.txt"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Fail at configuration time, not at dispatch time. Keep the check deterministic for tests and CI by accepting an explicit catalog, shelling out only when that input is absent, and downgrading an unavailable catalog to a warning instead of a hard failure. Never invent model aliases: report the offending value and the catalog source so the operator can pick a real ID.",
+          "testPlan": "`llmConfig.test = \"deepseek 41\"` fails with the role and value named.",
+          "contextPrompt": "You are authoring tests for Task 1 (Core Logic) of \"00088-llm-model-canonical-validation\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When `sdw-config check` validates an `llmConfig` role whose model is neither `current` nor present in the resolved model catalog, the system shall exit non-zero and name the role, the offending model, and the catalog source.\n- AC2: The system shall accept `current` as a valid model for every `llmConfig` role without a catalog lookup.\n- AC3: When `sdw-config check` validates a legacy model key, the system shall apply the same canonical-name check that it applies to `llmConfig` roles.\n- AC4: Where `--models <path>` is passed to `sdw-config check`, the system shall read the catalog from that file instead of invoking the host command.\n- AC5: Where `.sdw/config.json` declares `availableModels`, the system shall use that array as the model catalog when `--models` is absent.\n- AC6: When no catalog is available, the system shall report a skipped catalog check as a warning and shall not change the command's exit code because of that skip.\n\nArchitectural Approach:\nFail at configuration time, not at dispatch time. Keep the check deterministic for tests and CI by accepting an explicit catalog, shelling out only when that input is absent, and downgrading an unavailable catalog to a warning instead of a hard failure. Never invent model aliases: report the offending value and the catalog source so the operator can pick a real ID.\n\nTest Plan:\n`llmConfig.test = \"deepseek 41\"` fails with the role and value named."
+        },
+        {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00088-llm-model-canonical-validation — Core Logic & Foundation",
+          "description": "Implement core modules, state management, and baseline logic to satisfy test suite without modifying test files.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            ".sdw/config.json",
+            ".sdw/config.schema.json",
+            "skills/sdw-config/SKILL.md",
+            "skills/sdw-rules/SKILL.md",
+            "skills/sdw-config/references/config_spec.md",
+            "skills/sdw-config/scripts/config_defaults.cjs",
+            "skills/sdw-rules/references/product_guarantees.md",
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            "skills/sdw-config/scripts/llm_config.cjs",
+            "scripts/sdw_config.cjs",
+            "scripts/llm_config.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Fail at configuration time, not at dispatch time. Keep the check deterministic for tests and CI by accepting an explicit catalog, shelling out only when that input is absent, and downgrading an unavailable catalog to a warning instead of a hard failure. Never invent model aliases: report the offending value and the catalog source so the operator can pick a real ID.",
+          "testPlan": "`llmConfig.test = \"deepseek 41\"` fails with the role and value named.",
+          "contextPrompt": "You are implementing Task 1 (Core Logic) for \"00088-llm-model-canonical-validation\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: When `sdw-config check` validates an `llmConfig` role whose model is neither `current` nor present in the resolved model catalog, the system shall exit non-zero and name the role, the offending model, and the catalog source.\n- AC2: The system shall accept `current` as a valid model for every `llmConfig` role without a catalog lookup.\n- AC3: When `sdw-config check` validates a legacy model key, the system shall apply the same canonical-name check that it applies to `llmConfig` roles.\n- AC4: Where `--models <path>` is passed to `sdw-config check`, the system shall read the catalog from that file instead of invoking the host command.\n- AC5: Where `.sdw/config.json` declares `availableModels`, the system shall use that array as the model catalog when `--models` is absent.\n- AC6: When no catalog is available, the system shall report a skipped catalog check as a warning and shall not change the command's exit code because of that skip.\n\nArchitectural Approach:\nFail at configuration time, not at dispatch time. Keep the check deterministic for tests and CI by accepting an explicit catalog, shelling out only when that input is absent, and downgrading an unavailable catalog to a warning instead of a hard failure. Never invent model aliases: report the offending value and the catalog source so the operator can pick a real ID."
+        },
+        {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00088-llm-model-canonical-validation — Test Authoring (Workflows & Integration)",
+          "description": "Author failing tests strictly asserting downstream workflow and integration criteria without modifying production code.",
+          "coveredAcs": [
+            "AC7",
+            "AC8",
+            "AC9",
+            "AC10",
+            "AC11",
+            "AC12"
+          ],
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_config_models.test.cjs",
+            "tests/sdw_config_defaults.test.cjs",
+            "tests/fixtures/models.txt"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Fail at configuration time, not at dispatch time. Keep the check deterministic for tests and CI by accepting an explicit catalog, shelling out only when that input is absent, and downgrading an unavailable catalog to a warning instead of a hard failure. Never invent model aliases: report the offending value and the catalog source so the operator can pick a real ID.",
+          "testPlan": "`llmConfig.test = \"deepseek 41\"` fails with the role and value named.",
+          "contextPrompt": "You are authoring tests for Task 2 (Workflows & Integration) of \"00088-llm-model-canonical-validation\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC7: The system shall document the catalog sources, the `--models` option, and the `current` default in `skills/sdw-config/SKILL.md`.\n- AC8: The system shall state in `skills/sdw-rules/SKILL.md` that an llmConfig or model change request validates canonical model names through `sdw-config` before applying, and that `current` is the valid default.\n- AC9: When `sdw-config init` writes `.sdw/config.json`, the system shall populate every property that declares a `default` in `.sdw/config.schema.json`, recursively.\n- AC10: When `sdw-config sync` executes, the system shall add every absent defaulted property and shall preserve every existing value.\n- AC11: When `sdw-config check` finds an absent property that declares a schema default, the system shall report it as a warning and shall not write the file.\n- AC12: The system shall derive configuration defaults from `.sdw/config.schema.json` at runtime instead of a hand-maintained default table in code.\n\nTest Plan:\n`llmConfig.test = \"deepseek 41\"` fails with the role and value named."
+        },
+        {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00088-llm-model-canonical-validation — Workflows, Verification & PR Integration",
+          "description": "Implement downstream workflow loops, reviews, and integrations to satisfy test suite without modifying test files.",
+          "coveredAcs": [
+            "AC7",
+            "AC8",
+            "AC9",
+            "AC10",
+            "AC11",
+            "AC12"
+          ],
+          "dependencies": [
+            "task-2-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            ".sdw/config.json",
+            ".sdw/config.schema.json",
+            "skills/sdw-config/SKILL.md",
+            "skills/sdw-rules/SKILL.md",
+            "skills/sdw-config/references/config_spec.md",
+            "skills/sdw-config/scripts/config_defaults.cjs",
+            "skills/sdw-rules/references/product_guarantees.md",
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            "skills/sdw-config/scripts/llm_config.cjs",
+            "scripts/sdw_config.cjs",
+            "scripts/llm_config.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Fail at configuration time, not at dispatch time. Keep the check deterministic for tests and CI by accepting an explicit catalog, shelling out only when that input is absent, and downgrading an unavailable catalog to a warning instead of a hard failure. Never invent model aliases: report the offending value and the catalog source so the operator can pick a real ID.",
+          "testPlan": "`llmConfig.test = \"deepseek 41\"` fails with the role and value named.",
+          "contextPrompt": "You are implementing Task 2 (Workflows & Integration) for \"00088-llm-model-canonical-validation\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC7: The system shall document the catalog sources, the `--models` option, and the `current` default in `skills/sdw-config/SKILL.md`.\n- AC8: The system shall state in `skills/sdw-rules/SKILL.md` that an llmConfig or model change request validates canonical model names through `sdw-config` before applying, and that `current` is the valid default.\n- AC9: When `sdw-config init` writes `.sdw/config.json`, the system shall populate every property that declares a `default` in `.sdw/config.schema.json`, recursively.\n- AC10: When `sdw-config sync` executes, the system shall add every absent defaulted property and shall preserve every existing value.\n- AC11: When `sdw-config check` finds an absent property that declares a schema default, the system shall report it as a warning and shall not write the file.\n- AC12: The system shall derive configuration defaults from `.sdw/config.schema.json` at runtime instead of a hand-maintained default table in code.\n\nTest Plan:\n`llmConfig.test = \"deepseek 41\"` fails with the role and value named."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-09T22:18:46.896Z",
+      "output": {
+        "tasks": {
+          "task-1-test": {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00088-llm-model-canonical-validation — Test Authoring (Core Logic & Foundation)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00088-llm-model-canonical-validation/run-1796853002285-00088-llm-model-canonical-vali/task-task-1-test.prompt.md",
+            "evidencePath": ".sdw/state/00088-llm-model-canonical-validation/run-1796853002285-00088-llm-model-canonical-vali/task-task-1-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-09T21:50:03.093Z",
+            "commitSha": "74dadccdfc1ffe68ca69c0d4b040c04fa8b9122b",
+            "checkpointTag": "sdw-checkpoint-run-1796853002285-00088-llm-model-canonical-vali-task-1-test",
+            "filesChanged": [
+              "tests/sdw_config_models.test.cjs",
+              "tests/fixtures/models.txt"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "summary": "Added red-phase tests for canonical LLM model validation: AC1/AC3 rejection messages with role, model, and catalog source, AC2 current acceptance, AC4 --models file catalog, AC5 availableModels catalog, and AC6 no-catalog warning that preserves exit 0. Added tests/fixtures/models.txt with comments, blank lines, and an indented ID. tests/sdw_config_defaults.test.cjs was not created because AC9-AC12 are owned by task-2-test.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-09T21:53:02.901Z"
+          },
+          "task-1-impl": {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00088-llm-model-canonical-validation — Core Logic & Foundation",
+            "status": "completed",
+            "promptPath": ".sdw/state/00088-llm-model-canonical-validation/run-1796853002285-00088-llm-model-canonical-vali/task-task-1-impl.prompt.md",
+            "evidencePath": ".sdw/state/00088-llm-model-canonical-validation/run-1796853002285-00088-llm-model-canonical-vali/task-task-1-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "sequence": 2,
+            "dispatchedAt": "2026-12-09T21:53:05.733Z",
+            "commitSha": "33d9479de799d10bd40e5e02f29b8d5c06b45150",
+            "checkpointTag": "sdw-checkpoint-run-1796853002285-00088-llm-model-canonical-vali-task-1-impl",
+            "filesChanged": [
+              "skills/sdw-config/scripts/sdw_config.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "summary": "sdw-config check validates canonical model IDs for llmConfig.<role>, scoring.judgeModel, and codeReview.model against the --models file, config.availableModels, or the opencode host catalog, and never resolves harness.subagent.defaultModel, which stays a shape-checked tier alias. The llm_models_canonical check keeps id/status/source/roles/errors and the no-catalog skip warning preserves exit 0. The corrected spec (AC3 covers ID-valued legacy keys only) and an orchestrator-authorized test retarget aligned the last stale assertion; the focused file and the full suite are green.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-09T22:02:46.143Z"
+          },
+          "task-2-test": {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00088-llm-model-canonical-validation — Test Authoring (Workflows & Integration)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00088-llm-model-canonical-validation/run-1796853002285-00088-llm-model-canonical-vali/task-task-2-test.prompt.md",
+            "evidencePath": ".sdw/state/00088-llm-model-canonical-validation/run-1796853002285-00088-llm-model-canonical-vali/task-task-2-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC7",
+              "AC8",
+              "AC9",
+              "AC10",
+              "AC11",
+              "AC12"
+            ],
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "sequence": 3,
+            "dispatchedAt": "2026-12-09T22:02:52.948Z",
+            "commitSha": "dcf0c3759b18ddc66adbaeae8209c85d91199ee1",
+            "checkpointTag": "sdw-checkpoint-run-1796853002285-00088-llm-model-canonical-vali-task-2-test",
+            "filesChanged": [
+              "tests/sdw_config_models.test.cjs",
+              "tests/sdw_config_defaults.test.cjs"
+            ],
+            "acIds": [
+              "AC7",
+              "AC8",
+              "AC9",
+              "AC10",
+              "AC11",
+              "AC12"
+            ],
+            "summary": "Appended AC7/AC8 documentation tests to tests/sdw_config_models.test.cjs and created tests/sdw_config_defaults.test.cjs covering AC9-AC12 (recursive init default filling, add-only idempotent sync, read-only check warning, and schema-derived collectDefaults/fillDefaults including sync of an unknown schema key). All seven new cases fail against current production code by design while AC1-AC6 remain green; no production code was modified.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-09T22:06:19.792Z"
+          },
+          "task-2-impl": {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00088-llm-model-canonical-validation — Workflows, Verification & PR Integration",
+            "status": "completed",
+            "promptPath": ".sdw/state/00088-llm-model-canonical-validation/run-1796853002285-00088-llm-model-canonical-vali/task-task-2-impl.prompt.md",
+            "evidencePath": ".sdw/state/00088-llm-model-canonical-validation/run-1796853002285-00088-llm-model-canonical-vali/task-task-2-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC7",
+              "AC8",
+              "AC9",
+              "AC10",
+              "AC11",
+              "AC12"
+            ],
+            "dependencies": [
+              "task-2-test"
+            ],
+            "sequence": 4,
+            "dispatchedAt": "2026-12-09T22:06:22.454Z",
+            "commitSha": "3ae27af6ca544b4e53eb9464745b51c0e263cdf7",
+            "checkpointTag": "sdw-checkpoint-run-1796853002285-00088-llm-model-canonical-vali-task-2-impl",
+            "filesChanged": [
+              ".sdw/config.schema.json",
+              "skills/sdw-config/SKILL.md",
+              "skills/sdw-config/references/config_spec.md",
+              "skills/sdw-config/scripts/config_defaults.cjs",
+              "skills/sdw-config/scripts/sdw_config.cjs",
+              "skills/sdw-rules/SKILL.md",
+              "skills/sdw-rules/references/product_guarantees.md"
+            ],
+            "acIds": [
+              "AC7",
+              "AC8",
+              "AC9",
+              "AC10",
+              "AC11",
+              "AC12"
+            ],
+            "summary": "Added skills/sdw-config/scripts/config_defaults.cjs with collectDefaults and fillDefaults, made init write every schema-defaulted key (including all nine llmConfig roles as current), added add-only sdw-config sync that preserves operator values and is idempotent, and made check report absent defaulted keys as a warning without writing. Documented the behavior in sdw-config SKILL.md and config_spec.md, added the sdw-rules directive, and updated the schema. The AC10 test's default-equality assertion contradicted its own preservation fixture, so an orchestrator-authorized retarget changed it to a presence-only check; the focused file and the full 701-test suite are green.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-09T22:18:09.976Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 36911
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-1-test": {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00088-llm-model-canonical-validation — Test Authoring (Core Logic & Foundation)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00088-llm-model-canonical-validation/run-1796853002285-00088-llm-model-canonical-vali/task-task-1-test.prompt.md",
+          "evidencePath": ".sdw/state/00088-llm-model-canonical-validation/run-1796853002285-00088-llm-model-canonical-vali/task-task-1-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-09T21:50:03.093Z",
+          "commitSha": "74dadccdfc1ffe68ca69c0d4b040c04fa8b9122b",
+          "checkpointTag": "sdw-checkpoint-run-1796853002285-00088-llm-model-canonical-vali-task-1-test",
+          "filesChanged": [
+            "tests/sdw_config_models.test.cjs",
+            "tests/fixtures/models.txt"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "summary": "Added red-phase tests for canonical LLM model validation: AC1/AC3 rejection messages with role, model, and catalog source, AC2 current acceptance, AC4 --models file catalog, AC5 availableModels catalog, and AC6 no-catalog warning that preserves exit 0. Added tests/fixtures/models.txt with comments, blank lines, and an indented ID. tests/sdw_config_defaults.test.cjs was not created because AC9-AC12 are owned by task-2-test.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-09T21:53:02.901Z"
+        },
+        "task-1-impl": {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00088-llm-model-canonical-validation — Core Logic & Foundation",
+          "status": "completed",
+          "promptPath": ".sdw/state/00088-llm-model-canonical-validation/run-1796853002285-00088-llm-model-canonical-vali/task-task-1-impl.prompt.md",
+          "evidencePath": ".sdw/state/00088-llm-model-canonical-validation/run-1796853002285-00088-llm-model-canonical-vali/task-task-1-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "sequence": 2,
+          "dispatchedAt": "2026-12-09T21:53:05.733Z",
+          "commitSha": "33d9479de799d10bd40e5e02f29b8d5c06b45150",
+          "checkpointTag": "sdw-checkpoint-run-1796853002285-00088-llm-model-canonical-vali-task-1-impl",
+          "filesChanged": [
+            "skills/sdw-config/scripts/sdw_config.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "summary": "sdw-config check validates canonical model IDs for llmConfig.<role>, scoring.judgeModel, and codeReview.model against the --models file, config.availableModels, or the opencode host catalog, and never resolves harness.subagent.defaultModel, which stays a shape-checked tier alias. The llm_models_canonical check keeps id/status/source/roles/errors and the no-catalog skip warning preserves exit 0. The corrected spec (AC3 covers ID-valued legacy keys only) and an orchestrator-authorized test retarget aligned the last stale assertion; the focused file and the full suite are green.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-09T22:02:46.143Z"
+        },
+        "task-2-test": {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00088-llm-model-canonical-validation — Test Authoring (Workflows & Integration)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00088-llm-model-canonical-validation/run-1796853002285-00088-llm-model-canonical-vali/task-task-2-test.prompt.md",
+          "evidencePath": ".sdw/state/00088-llm-model-canonical-validation/run-1796853002285-00088-llm-model-canonical-vali/task-task-2-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC7",
+            "AC8",
+            "AC9",
+            "AC10",
+            "AC11",
+            "AC12"
+          ],
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "sequence": 3,
+          "dispatchedAt": "2026-12-09T22:02:52.948Z",
+          "commitSha": "dcf0c3759b18ddc66adbaeae8209c85d91199ee1",
+          "checkpointTag": "sdw-checkpoint-run-1796853002285-00088-llm-model-canonical-vali-task-2-test",
+          "filesChanged": [
+            "tests/sdw_config_models.test.cjs",
+            "tests/sdw_config_defaults.test.cjs"
+          ],
+          "acIds": [
+            "AC7",
+            "AC8",
+            "AC9",
+            "AC10",
+            "AC11",
+            "AC12"
+          ],
+          "summary": "Appended AC7/AC8 documentation tests to tests/sdw_config_models.test.cjs and created tests/sdw_config_defaults.test.cjs covering AC9-AC12 (recursive init default filling, add-only idempotent sync, read-only check warning, and schema-derived collectDefaults/fillDefaults including sync of an unknown schema key). All seven new cases fail against current production code by design while AC1-AC6 remain green; no production code was modified.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-09T22:06:19.792Z"
+        },
+        "task-2-impl": {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00088-llm-model-canonical-validation — Workflows, Verification & PR Integration",
+          "status": "completed",
+          "promptPath": ".sdw/state/00088-llm-model-canonical-validation/run-1796853002285-00088-llm-model-canonical-vali/task-task-2-impl.prompt.md",
+          "evidencePath": ".sdw/state/00088-llm-model-canonical-validation/run-1796853002285-00088-llm-model-canonical-vali/task-task-2-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC7",
+            "AC8",
+            "AC9",
+            "AC10",
+            "AC11",
+            "AC12"
+          ],
+          "dependencies": [
+            "task-2-test"
+          ],
+          "sequence": 4,
+          "dispatchedAt": "2026-12-09T22:06:22.454Z",
+          "commitSha": "3ae27af6ca544b4e53eb9464745b51c0e263cdf7",
+          "checkpointTag": "sdw-checkpoint-run-1796853002285-00088-llm-model-canonical-vali-task-2-impl",
+          "filesChanged": [
+            ".sdw/config.schema.json",
+            "skills/sdw-config/SKILL.md",
+            "skills/sdw-config/references/config_spec.md",
+            "skills/sdw-config/scripts/config_defaults.cjs",
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            "skills/sdw-rules/SKILL.md",
+            "skills/sdw-rules/references/product_guarantees.md"
+          ],
+          "acIds": [
+            "AC7",
+            "AC8",
+            "AC9",
+            "AC10",
+            "AC11",
+            "AC12"
+          ],
+          "summary": "Added skills/sdw-config/scripts/config_defaults.cjs with collectDefaults and fillDefaults, made init write every schema-defaulted key (including all nine llmConfig roles as current), added add-only sdw-config sync that preserves operator values and is idempotent, and made check report absent defaulted keys as a warning without writing. Documented the behavior in sdw-config SKILL.md and config_spec.md, added the sdw-rules directive, and updated the schema. The AC10 test's default-equality assertion contradicted its own preservation fixture, so an orchestrator-authorized retarget changed it to a presence-only check; the focused file and the full 701-test suite are green.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-09T22:18:09.976Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 36911
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "sequence": 4,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [
+            ".sdw/config.json",
+            ".sdw/specs/00088-llm-model-canonical-validation.md"
+          ],
+          "hashes": {
+            ".sdw/config.json": "37cf2a43ad607ccc13c4e6aedd487dd79c1d1d535f25cd5719bd3f9a19b92682",
+            ".sdw/specs/00088-llm-model-canonical-validation.md": "8dee7d45e5667d2ffd02967d46031ceb3c7b011652f5ffbef3a1b8f6c739dcb4"
+          }
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "completed",
+      "startedAt": "2026-12-09T22:18:53.559Z",
+      "completedAt": "2026-12-09T22:23:54.824Z",
+      "output": {
+        "score": 10,
+        "passed": true,
+        "minScore": 8,
+        "totalAcs": 12,
+        "verifiedCount": 12,
+        "failingCount": 0,
+        "verifiedAcs": [
+          {
+            "id": "AC1",
+            "text": "When `sdw-config check` validates an `llmConfig` role whose model is neither `current` nor present in the resolved model catalog, the system shall exit non-zero and name the role, the offending model, and the catalog source.",
+            "evidence": "skills/sdw-config/scripts/sdw_config.cjs:1865-1882 (one error per key: role, model, source; valid=false and exit 1 via cmdCheck); verified by CLI probe: llmConfig.judge=bogus-model with --models exits 1 and prints role, model, and models.txt"
+          },
+          {
+            "id": "AC2",
+            "text": "The system shall accept `current` as a valid model for every `llmConfig` role without a catalog lookup.",
+            "evidence": "skills/sdw-config/scripts/sdw_config.cjs:1728 (current values are dropped before catalog matching); CLI probe with all nine roles=current and no catalog exits 0 with no rejection"
+          },
+          {
+            "id": "AC3",
+            "text": "When `sdw-config check` validates a legacy model-ID key (`scoring.judgeModel` or `codeReview.model`), the system shall apply the same canonical-name check that it applies to `llmConfig` roles.",
+            "evidence": "skills/sdw-config/scripts/sdw_config.cjs:1730-1737 (scoring.judgeModel and codeReview.model feed the same collectConfiguredModels/knownModels check); CLI probes for both keys exit 1 and name the key and value"
+          },
+          {
+            "id": "AC4",
+            "text": "Where `--models <path>` is passed to `sdw-config check`, the system shall read the catalog from that file instead of invoking the host command.",
+            "evidence": "skills/sdw-config/scripts/sdw_config.cjs:1683-1690 (--models reads and parses the file, returning before host resolution); CLI probe with PATH empty succeeds"
+          },
+          {
+            "id": "AC5",
+            "text": "Where `.sdw/config.json` declares `availableModels`, the system shall use that array as the model catalog when `--models` is absent.",
+            "evidence": "skills/sdw-config/scripts/sdw_config.cjs:1691-1695 (availableModels becomes the catalog when --models is absent); CLI probe accepts a listed ID and rejects an unlisted one with PATH empty"
+          },
+          {
+            "id": "AC6",
+            "text": "When no catalog is available, the system shall report a skipped catalog check as a warning and shall not change the command's exit code because of that skip.",
+            "evidence": "skills/sdw-config/scripts/sdw_config.cjs:1849-1861 (no catalog pushes a warning and a passed/skipped check without touching valid); CLI probe exits 0 with 'catalog check skipped'"
+          },
+          {
+            "id": "AC7",
+            "text": "The system shall document the catalog sources, the `--models` option, and the `current` default in `skills/sdw-config/SKILL.md`.",
+            "evidence": "skills/sdw-config/SKILL.md:28-41 (catalog sources, --models, and the current default documented)"
+          },
+          {
+            "id": "AC8",
+            "text": "The system shall state in `skills/sdw-rules/SKILL.md` that an llmConfig or model change request validates canonical model names through `sdw-config` before applying, and that `current` is the valid default.",
+            "evidence": "skills/sdw-rules/SKILL.md:39 (directive 10 routes llmConfig/model changes through sdw-config check before applying and names current as the valid default)"
+          },
+          {
+            "id": "AC9",
+            "text": "When `sdw-config init` writes `.sdw/config.json`, the system shall populate every property that declares a `default` in `.sdw/config.schema.json`, recursively.",
+            "evidence": "skills/sdw-config/scripts/sdw_config.cjs:1564-1569 (init fills from DEFAULT_SCHEMA, which init also writes as .sdw/config.schema.json); fresh init probe shows 73 schema-defaulted paths with 0 missing recursively"
+          },
+          {
+            "id": "AC10",
+            "text": "When `sdw-config sync` executes, the system shall add every absent defaulted property and shall preserve every existing value.",
+            "evidence": "skills/sdw-config/scripts/sdw_config.cjs:1613-1665 (cmdSync fillDefaults add-only, writes only when added, reports keys); CLI probe adds absent llmConfig.orch/branching, preserves scoreMin=4, second run is a byte-identical no-op"
+          },
+          {
+            "id": "AC11",
+            "text": "When `sdw-config check` finds an absent property that declares a schema default, the system shall report it as a warning and shall not write the file.",
+            "evidence": "skills/sdw-config/scripts/sdw_config.cjs:1828-1842 (config_defaults warning appended, valid untouched, no write); CLI probe exits 0, emits the warning, config stays byte-identical"
+          },
+          {
+            "id": "AC12",
+            "text": "The system shall derive configuration defaults from `.sdw/config.schema.json` at runtime instead of a hand-maintained default table in code.",
+            "evidence": "skills/sdw-config/scripts/config_defaults.cjs:17-59 (collectDefaults walks schema properties recursively; fillDefaults derives values) used by init, sync, and check; no hand-maintained schema-default table remains"
+          }
+        ],
+        "failingAcs": [],
+        "touchedFiles": [
+          ".sdw/config.json",
+          ".sdw/config.schema.json",
+          ".sdw/specs/00088-llm-model-canonical-validation.md",
+          "skills/sdw-config/SKILL.md",
+          "skills/sdw-config/references/config_spec.md",
+          "skills/sdw-config/scripts/config_defaults.cjs",
+          "skills/sdw-config/scripts/sdw_config.cjs",
+          "skills/sdw-rules/SKILL.md",
+          "skills/sdw-rules/references/product_guarantees.md",
+          "tests/fixtures/models.txt",
+          "tests/sdw_config_defaults.test.cjs",
+          "tests/sdw_config_models.test.cjs",
+          "tests/sdw_llm_config.test.cjs"
+        ],
+        "evidenceLinks": {},
+        "judge": {
+          "mode": "submitted",
+          "criticity": "strict",
+          "model": "current",
+          "provider": null,
+          "effort": null,
+          "apiEndpoint": null,
+          "reportedScore": 10,
+          "scoreMismatch": false,
+          "notes": "All 12 acceptance criteria verified against the actual files and deterministic commands: node scripts/validate_evals.cjs (exit 0), node scripts/verify_skills.cjs (exit 0), node --test tests/sdw_config_models.test.cjs tests/sdw_config_defaults.test.cjs tests/sdw_llm_config.test.cjs (32/32), and tests/sdw_config.test.cjs (10/10), plus independent CLI probes. Minor edge not scored: when .sdw/config.schema.json already exists with extra project-specific defaults and .sdw/config.json is absent, init fills from the embedded DEFAULT_SCHEMA rather than that file; the spec's own notes prescribe DEFAULT_SCHEMA as the scaffold source. Unowned working-tree changes (.sdw/config.json, spec dirty state) were ignored.",
+          "diffBytes": 55733,
+          "diffTruncated": false
+        },
+        "feedback": "Conformance score is 10/10 (meets or exceeds required threshold 8/10). 12/12 acceptance criteria judged verified against the diff.",
+        "verdict": {
+          "score": 10,
+          "verdicts": [
+            {
+              "id": "AC1",
+              "verdict": "verified",
+              "evidence": "skills/sdw-config/scripts/sdw_config.cjs:1865-1882 (one error per key: role, model, source; valid=false and exit 1 via cmdCheck); verified by CLI probe: llmConfig.judge=bogus-model with --models exits 1 and prints role, model, and models.txt"
+            },
+            {
+              "id": "AC2",
+              "verdict": "verified",
+              "evidence": "skills/sdw-config/scripts/sdw_config.cjs:1728 (current values are dropped before catalog matching); CLI probe with all nine roles=current and no catalog exits 0 with no rejection"
+            },
+            {
+              "id": "AC3",
+              "verdict": "verified",
+              "evidence": "skills/sdw-config/scripts/sdw_config.cjs:1730-1737 (scoring.judgeModel and codeReview.model feed the same collectConfiguredModels/knownModels check); CLI probes for both keys exit 1 and name the key and value"
+            },
+            {
+              "id": "AC4",
+              "verdict": "verified",
+              "evidence": "skills/sdw-config/scripts/sdw_config.cjs:1683-1690 (--models reads and parses the file, returning before host resolution); CLI probe with PATH empty succeeds"
+            },
+            {
+              "id": "AC5",
+              "verdict": "verified",
+              "evidence": "skills/sdw-config/scripts/sdw_config.cjs:1691-1695 (availableModels becomes the catalog when --models is absent); CLI probe accepts a listed ID and rejects an unlisted one with PATH empty"
+            },
+            {
+              "id": "AC6",
+              "verdict": "verified",
+              "evidence": "skills/sdw-config/scripts/sdw_config.cjs:1849-1861 (no catalog pushes a warning and a passed/skipped check without touching valid); CLI probe exits 0 with 'catalog check skipped'"
+            },
+            {
+              "id": "AC7",
+              "verdict": "verified",
+              "evidence": "skills/sdw-config/SKILL.md:28-41 (catalog sources, --models, and the current default documented)"
+            },
+            {
+              "id": "AC8",
+              "verdict": "verified",
+              "evidence": "skills/sdw-rules/SKILL.md:39 (directive 10 routes llmConfig/model changes through sdw-config check before applying and names current as the valid default)"
+            },
+            {
+              "id": "AC9",
+              "verdict": "verified",
+              "evidence": "skills/sdw-config/scripts/sdw_config.cjs:1564-1569 (init fills from DEFAULT_SCHEMA, which init also writes as .sdw/config.schema.json); fresh init probe shows 73 schema-defaulted paths with 0 missing recursively"
+            },
+            {
+              "id": "AC10",
+              "verdict": "verified",
+              "evidence": "skills/sdw-config/scripts/sdw_config.cjs:1613-1665 (cmdSync fillDefaults add-only, writes only when added, reports keys); CLI probe adds absent llmConfig.orch/branching, preserves scoreMin=4, second run is a byte-identical no-op"
+            },
+            {
+              "id": "AC11",
+              "verdict": "verified",
+              "evidence": "skills/sdw-config/scripts/sdw_config.cjs:1828-1842 (config_defaults warning appended, valid untouched, no write); CLI probe exits 0, emits the warning, config stays byte-identical"
+            },
+            {
+              "id": "AC12",
+              "verdict": "verified",
+              "evidence": "skills/sdw-config/scripts/config_defaults.cjs:17-59 (collectDefaults walks schema properties recursively; fillDefaults derives values) used by init, sync, and check; no hand-maintained schema-default table remains"
+            }
+          ],
+          "qualitativeFindings": {
+            "quality": "Correct and well tested. Catalog order, exact matching, current bypass, legacy-key coverage, read-only check, and add-only sync all match the spec, and the 32 focused config tests plus the 10 sdw_config tests pass. Gaps outside the 12 ACs: availableModels is still absent from .sdw/config.schema.json and config_spec.md despite the spec's 'availableModels schema support' note; the embedded DEFAULT_SCHEMA has drifted from the committed .sdw/config.schema.json (retro.candidateMode/candidateModel/candidateEffort exist only in code); and buildCommand/testCommand defaults changed from 'npm run build'/'npm test' to null, an unrelated behavior change the spec does not call out.",
+            "simplicity": "YAGNI-clean: one 59-line helper, schema walking reused by init/sync/check, no new dependencies. The extra withoutSchemaDefaults step is justified to stop DEFAULT_CONFIG drift. Tests intentionally duplicate a small schema walker so assertions stay independent of the implementation under test.",
+            "performance": "Validation is O(configured keys); the host 'opencode models' command runs once with a 15s timeout and only when neither --models nor availableModels supplies a catalog. Minor inefficiency: resolveModelCatalog runs before collectConfiguredModels, so an all-current config (the scaffold default) still shells out to 'opencode models' and emits a skip warning when the host lacks it; collecting models first would avoid both."
+          },
+          "notes": "All 12 acceptance criteria verified against the actual files and deterministic commands: node scripts/validate_evals.cjs (exit 0), node scripts/verify_skills.cjs (exit 0), node --test tests/sdw_config_models.test.cjs tests/sdw_config_defaults.test.cjs tests/sdw_llm_config.test.cjs (32/32), and tests/sdw_config.test.cjs (10/10), plus independent CLI probes. Minor edge not scored: when .sdw/config.schema.json already exists with extra project-specific defaults and .sdw/config.json is absent, init fills from the embedded DEFAULT_SCHEMA rather than that file; the spec's own notes prescribe DEFAULT_SCHEMA as the scaffold source. Unowned working-tree changes (.sdw/config.json, spec dirty state) were ignored."
+        },
+        "judgeResolution": "submitted",
+        "judgePromptPath": ".sdw/state/00088-llm-model-canonical-validation/run-1796853002285-00088-llm-model-canonical-vali/step-5-judge.prompt.md",
+        "judgeVerdictPath": ".sdw/state/00088-llm-model-canonical-validation/run-1796853002285-00088-llm-model-canonical-vali/step-5-judge.verdict.json",
+        "judgeAcIds": [
+          "AC1",
+          "AC2",
+          "AC3",
+          "AC4",
+          "AC5",
+          "AC6",
+          "AC7",
+          "AC8",
+          "AC9",
+          "AC10",
+          "AC11",
+          "AC12"
+        ],
+        "judgedAt": "2026-12-09T22:23:54.822Z"
+      },
+      "artifact": ".sdw/state/00088-llm-model-canonical-validation/run-1796853002285-00088-llm-model-canonical-vali/00088-llm-model-canonical-validation-step-5.md"
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-09T22:23:54.991Z",
+      "completedAt": "2026-12-09T22:23:55.203Z",
+      "output": {
+        "deliveryCommit": "c485ff3468f3a4728844643526381d299aac440d",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": null,
+      "output": {
+        "passed": true,
+        "blockingCount": 0,
+        "findings": [
+          {
+            "id": "CR-201",
+            "defectClass": "config-defaults-multiple-sources",
+            "file": "skills/sdw-config/scripts/sdw_config.cjs",
+            "line": 1563,
+            "evidence": "The delivery declares .sdw/config.schema.json the single source of defaults (AC12, spec design note). In practice three copies still diverge. init writes the embedded DEFAULT_SCHEMA to the consumer schema and derives scaffold defaults by walking that same embedded copy, yet the embedded copy differs from both canonical files. Verified with a fresh init: the scaffolded .sdw/config.schema.json declares retro properties enabled/followUp/candidateMode/candidateModel/candidateEffort/transcripts, while .sdw/config.schema.json:124 and skills/sdw-config/references/config.schema.json:124 declare only enabled/followUp/transcripts under retro with additionalProperties:false; prePrDiscovery and useWorktrees descriptions also differ. Separately DEFAULT_CONFIG.retro.followUp is 'none' (line 448) while the schema default is 'queue', so the runtime fallback used by loadConfig disagrees with what init and sync write. Impact is self-consistency only: the check's validator does not enforce nested additionalProperties (validateConfigSchema({specsDir:'x',retro:{bogus:1}}) returns no errors), so no check currently fails.",
+            "suggestedFix": "-const DEFAULT_SCHEMA = { /* hand-maintained copy */ };\n+// load the packaged schema instead of keeping a second copy in code\n+const DEFAULT_SCHEMA = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'references', 'config.schema.json'), 'utf8'));\n...\n-  retro: { followUp: 'none', ... }\n+  retro: { followUp: 'queue', ... }  // match .sdw/config.schema.json default",
+            "otherLocations": [
+              ".sdw/config.schema.json:124",
+              "skills/sdw-config/references/config.schema.json:124",
+              "skills/sdw-config/scripts/sdw_config.cjs:448"
+            ],
+            "severity": "info"
+          },
+          {
+            "id": "CR-202",
+            "defectClass": "documentation-drift",
+            "file": "skills/sdw-config/references/config_spec.md",
+            "line": 412,
+            "evidence": "cmdCheck now returns a top-level warnings array (skills/sdw-config/scripts/sdw_config.cjs:2110) for the AC6 catalog skip and the AC11 absent-defaults notice, but the documented check --json schema still lists only valid, root, skillsRoot, skillsMode, checks, and errors. The same reference file is touched by this delivery and its new section 3.4 documents sync exit code as 1 only for missing or invalid JSON, while cmdSync now also exits 1 for a valid-JSON non-object config (guard at skills/sdw-config/scripts/sdw_config.cjs:1656). Verified: sync on a config containing [1,2,3] exits 1 with a 'must contain a JSON object' message.",
+            "suggestedFix": "-  - `--json`: Emits `{ \"valid\": boolean, \"root\": string, \"skillsRoot\": string, \"skillsMode\": string, \"checks\": [...], \"errors\": [...] }`.\n+  - `--json`: Emits `{ \"valid\": boolean, \"root\": string, \"skillsRoot\": string, \"skillsMode\": string, \"checks\": [...], \"warnings\": [...], \"errors\": [...] }`.\n...\n-- **Exit Code**: `0` on success; `1` when `config.json` or `config.schema.json` is missing or invalid JSON.\n+- **Exit Code**: `0` on success; `1` when `config.json` or `config.schema.json` is missing or invalid JSON, or when `config.json` is valid JSON but not an object.",
+            "otherLocations": [
+              "skills/sdw-config/references/config_spec.md:429",
+              "skills/sdw-config/scripts/sdw_config.cjs:2110"
+            ],
+            "severity": "info"
+          },
+          {
+            "id": "CR-203",
+            "defectClass": "missing-regression-tests",
+            "file": "skills/sdw-config/scripts/sdw_config.cjs",
+            "line": 1656,
+            "evidence": "Both round-1 blocking fixes add new failure branches with no automated coverage. The non-object sync guard (line 1656) and the unreadable explicit --models failure (readExplicitCatalog, line 1699) are verified only by the round-1 fixer's manual checks (step-7-fix-round-1.evidence.json tests list 'manual CR-001' and 'manual CR-002'); tests/sdw_config_defaults.test.cjs and tests/sdw_config_models.test.cjs do not exercise either branch. A later edit can silently reintroduce the data-loss path or the validation bypass while the 701-test suite stays green.",
+            "suggestedFix": "+test('AC10: sync refuses a non-object config and leaves it byte-identical', (t) => {\n+  const root = makeProject(t);\n+  const file = configPath(root);\n+  const before = '[\n 1,\n 2\n ]';\n+  fs.writeFileSync(file, before, 'utf8');\n+  const proc = run(root, 'sync');\n+  assert.equal(proc.status, 1);\n+  assert.equal(fs.readFileSync(file, 'utf8'), before);\n+});\n+\n+test('CR-002: an unreadable explicit --models file fails check', (t) => {\n+  const root = makeProject(t);\n+  writeConfig(root, { llmConfig: { test: 'current' } });\n+  const proc = runCheck(root, ['--models', path.join(root, 'missing.txt')]);\n+  assert.equal(proc.status, 1);\n+  assert.match(output(proc), /unreadable/);\n+});",
+            "otherLocations": [
+              "tests/sdw_config_defaults.test.cjs",
+              "tests/sdw_config_models.test.cjs",
+              "skills/sdw-config/scripts/sdw_config.cjs:1699"
+            ],
+            "severity": "info"
+          }
+        ],
+        "summary": "Round 2: all five round-1 findings are closed and verified against the committed branch. CR-001: cmdSync rejects null/array/string config with exit 1 and leaves the file byte-identical. CR-002: an unreadable explicit --models file now fails the llm_models_canonical check with exit 1, including when every role is current. CR-003: an all-current config with PATH='' exits 0, reports [PASS] llm_models_canonical (no non-current models), and emits no catalog-skip warning. CR-004: skills/sdw-config/references/config.schema.json is byte-identical to .sdw/config.schema.json. CR-005: README, FEATURES, SKILL.md invocation_names, and CLI help document sync and check --models. Verification: npm test 701/701, targeted sdw-config suites 27/27, sdw-rules doctor 0 violations, sdw-spec authoring validation PASS. Three informational findings only: divergent schema copies and a DEFAULT_CONFIG.retro.followUp value that disagrees with the schema default, config_spec.md drift for the new warnings field and sync exit code, and missing automated regression tests for the two round-1 fixes. No regressions or blockers found. Operator-owned observation, not a finding: the committed .sdw/config.json still lists model IDs missing from this host catalog, so check fails on it here; the operator's uncommitted all-current change resolves that and was excluded from this review.",
+        "codeReview": {
+          "mode": "subagent",
+          "round": 2,
+          "maxIterations": 5,
+          "status": "completed",
+          "rounds": [
+            {
+              "round": 1,
+              "report": {
+                "passed": false,
+                "blockingCount": 2,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "sync-clobbers-non-object-config",
+                    "file": "skills/sdw-config/scripts/sdw_config.cjs",
+                    "line": 1654,
+                    "evidence": "cmdSync parses .sdw/config.json and passes it straight to configDefaults.fillDefaults without checking that it is a JSON object. fillDefaults treats any non-object as an empty object and materializes every schema default, then cmdSync writes the file when added.length > 0. Verified: a config.json containing [1,2,3] was replaced with a default object, sync exited 0, and reported 71 added keys. This violates AC10's preserve-every-existing-value contract and the repository zero-work-loss rule.",
+                    "suggestedFix": "+  if (config === null || typeof config !== 'object' || Array.isArray(config)) {\n+    console.error(`[sdw-config sync] ${normalizePath(configFile)} must contain a JSON object.`);\n+    return 1;\n+  }\n+\n   const filled = configDefaults.fillDefaults(config, schema);",
+                    "otherLocations": [
+                      "skills/sdw-config/scripts/config_defaults.cjs:51"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-002",
+                    "defectClass": "explicit-models-file-unreadable-silently-skips",
+                    "file": "skills/sdw-config/scripts/sdw_config.cjs",
+                    "line": 1697,
+                    "evidence": "When --models is passed but its file cannot be read, resolveModelCatalog catches the error and returns null, which cmdCheck treats exactly like 'no catalog available'. Verified: check --models /nope/missing.txt exits 0, sets valid=true, and warns 'catalog check skipped: no model catalog (pass --models or set availableModels)' even though --models was supplied. An operator typo therefore bypasses canonical model validation while telling them to pass the option they already passed.",
+                    "suggestedFix": "     } catch (err) {\n-      return null;\n+      return { source: normalizePath(catalogFile), models: null, error: err.message };\n     }\n   }\n...\n// in cmdCheck: when catalog.error is set, push an error and set valid=false instead of the skip warning",
+                    "otherLocations": [
+                      "skills/sdw-config/scripts/sdw_config.cjs:1858"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-003",
+                    "defectClass": "unnecessary-catalog-resolution-for-current",
+                    "file": "skills/sdw-config/scripts/sdw_config.cjs",
+                    "line": 1856,
+                    "evidence": "cmdCheck resolves the catalog before it knows whether any configured value needs it. With the scaffold default (every llmConfig role is current) the command still shells out to 'opencode models'; on a host without that binary it emits 'catalog check skipped...' and suggests --models/availableModels even though AC2 requires current to be accepted without a catalog lookup. Verified: a fresh init project checked with PATH='' exits 0 and emits the skip warning.",
+                    "suggestedFix": "-    const catalog = resolveModelCatalog(options, parsedConfig);\n     const configuredModels = collectConfiguredModels(parsedConfig);\n+    if (configuredModels.length === 0) {\n+      checks.push({ id: 'llm_models_canonical', name: 'llm_models_canonical', target: 'no non-current models', passed: true, status: 'pass', source: null, roles: LLM_ROLES.length, errors: [] });\n+    } else {\n+      const catalog = resolveModelCatalog(options, parsedConfig);\n...\n+    }",
+                    "otherLocations": [],
+                    "severity": "info"
+                  },
+                  {
+                    "id": "CR-004",
+                    "defectClass": "stale-reference-schema-copy",
+                    "file": "skills/sdw-config/references/config.schema.json",
+                    "line": 110,
+                    "evidence": "The delivery updates .sdw/config.schema.json and the embedded DEFAULT_SCHEMA, but the packaged reference schema still declares verification.buildCommand='npm run build' and verification.testCommand='npm test' and has no availableModels property. The reference copy therefore contradicts the schema the skill now treats as the single source of defaults (AC12) and the new catalog key.",
+                    "suggestedFix": "-          \"default\": \"npm run build\",\n+          \"default\": null,\n...\n-          \"default\": \"npm test\",\n+          \"default\": null,\n...\n// and add the availableModels array property, or delete the duplicate reference schema",
+                    "otherLocations": [
+                      ".sdw/config.schema.json:372",
+                      "skills/sdw-config/scripts/sdw_config.cjs:740"
+                    ],
+                    "severity": "info"
+                  },
+                  {
+                    "id": "CR-005",
+                    "defectClass": "documentation-drift",
+                    "file": "README.md",
+                    "line": 173,
+                    "evidence": "The new user-facing sync subcommand and canonical model validation are absent from README's skill table and usage section, FEATURES section 4, and the sdw-config invocation_names frontmatter; the CLI help also omits --models. Project AGENTS.md section 7 requires README.md and FEATURES.md to stay in sync with feature changes, and the skill contract lists each subcommand in invocation_names.",
+                    "suggestedFix": "-| `sdw-config` | Initializes and verifies the `.sdw/` workspace (`init`, `check`, `parse`) |\n+| `sdw-config` | Initializes, syncs, and verifies the `.sdw/` workspace (`init`, `sync`, `check`, `parse`) |\n...\n// add sync usage, a FEATURES bullet, `sdw-config sync` in invocation_names, and --models to help Options",
+                    "otherLocations": [
+                      "README.md:292",
+                      "FEATURES.md:79",
+                      "skills/sdw-config/SKILL.md:4",
+                      "skills/sdw-config/scripts/sdw_config.cjs:2230"
+                    ],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "Delivery meets AC1-AC12 and the focused suites pass: npm test 701/701, sdw-rules doctor, and sdw-spec authoring validation. Two blocking warnings: sync can replace a non-object config.json with defaults (data loss), and an unreadable explicit --models file is downgraded to a misleading 'no catalog' skip (validation bypass). Three informational gaps: catalog resolution runs even when every role is current, the packaged reference schema is stale, and README/FEATURES/invocation docs omit sync and --models. Operator-owned note: the committed .sdw/config.json is unchanged by this delivery and its model IDs fail the new check on this host; the uncommitted operator change to current addresses that and is excluded per instructions."
+              },
+              "reportFile": ".sdw/state/00088-llm-model-canonical-validation/run-1796853002285-00088-llm-model-canonical-vali/step-7-review-round-1.report.json"
+            },
+            {
+              "round": 2,
+              "report": {
+                "passed": true,
+                "blockingCount": 0,
+                "findings": [
+                  {
+                    "id": "CR-201",
+                    "defectClass": "config-defaults-multiple-sources",
+                    "file": "skills/sdw-config/scripts/sdw_config.cjs",
+                    "line": 1563,
+                    "evidence": "The delivery declares .sdw/config.schema.json the single source of defaults (AC12, spec design note). In practice three copies still diverge. init writes the embedded DEFAULT_SCHEMA to the consumer schema and derives scaffold defaults by walking that same embedded copy, yet the embedded copy differs from both canonical files. Verified with a fresh init: the scaffolded .sdw/config.schema.json declares retro properties enabled/followUp/candidateMode/candidateModel/candidateEffort/transcripts, while .sdw/config.schema.json:124 and skills/sdw-config/references/config.schema.json:124 declare only enabled/followUp/transcripts under retro with additionalProperties:false; prePrDiscovery and useWorktrees descriptions also differ. Separately DEFAULT_CONFIG.retro.followUp is 'none' (line 448) while the schema default is 'queue', so the runtime fallback used by loadConfig disagrees with what init and sync write. Impact is self-consistency only: the check's validator does not enforce nested additionalProperties (validateConfigSchema({specsDir:'x',retro:{bogus:1}}) returns no errors), so no check currently fails.",
+                    "suggestedFix": "-const DEFAULT_SCHEMA = { /* hand-maintained copy */ };\n+// load the packaged schema instead of keeping a second copy in code\n+const DEFAULT_SCHEMA = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'references', 'config.schema.json'), 'utf8'));\n...\n-  retro: { followUp: 'none', ... }\n+  retro: { followUp: 'queue', ... }  // match .sdw/config.schema.json default",
+                    "otherLocations": [
+                      ".sdw/config.schema.json:124",
+                      "skills/sdw-config/references/config.schema.json:124",
+                      "skills/sdw-config/scripts/sdw_config.cjs:448"
+                    ],
+                    "severity": "info"
+                  },
+                  {
+                    "id": "CR-202",
+                    "defectClass": "documentation-drift",
+                    "file": "skills/sdw-config/references/config_spec.md",
+                    "line": 412,
+                    "evidence": "cmdCheck now returns a top-level warnings array (skills/sdw-config/scripts/sdw_config.cjs:2110) for the AC6 catalog skip and the AC11 absent-defaults notice, but the documented check --json schema still lists only valid, root, skillsRoot, skillsMode, checks, and errors. The same reference file is touched by this delivery and its new section 3.4 documents sync exit code as 1 only for missing or invalid JSON, while cmdSync now also exits 1 for a valid-JSON non-object config (guard at skills/sdw-config/scripts/sdw_config.cjs:1656). Verified: sync on a config containing [1,2,3] exits 1 with a 'must contain a JSON object' message.",
+                    "suggestedFix": "-  - `--json`: Emits `{ \"valid\": boolean, \"root\": string, \"skillsRoot\": string, \"skillsMode\": string, \"checks\": [...], \"errors\": [...] }`.\n+  - `--json`: Emits `{ \"valid\": boolean, \"root\": string, \"skillsRoot\": string, \"skillsMode\": string, \"checks\": [...], \"warnings\": [...], \"errors\": [...] }`.\n...\n-- **Exit Code**: `0` on success; `1` when `config.json` or `config.schema.json` is missing or invalid JSON.\n+- **Exit Code**: `0` on success; `1` when `config.json` or `config.schema.json` is missing or invalid JSON, or when `config.json` is valid JSON but not an object.",
+                    "otherLocations": [
+                      "skills/sdw-config/references/config_spec.md:429",
+                      "skills/sdw-config/scripts/sdw_config.cjs:2110"
+                    ],
+                    "severity": "info"
+                  },
+                  {
+                    "id": "CR-203",
+                    "defectClass": "missing-regression-tests",
+                    "file": "skills/sdw-config/scripts/sdw_config.cjs",
+                    "line": 1656,
+                    "evidence": "Both round-1 blocking fixes add new failure branches with no automated coverage. The non-object sync guard (line 1656) and the unreadable explicit --models failure (readExplicitCatalog, line 1699) are verified only by the round-1 fixer's manual checks (step-7-fix-round-1.evidence.json tests list 'manual CR-001' and 'manual CR-002'); tests/sdw_config_defaults.test.cjs and tests/sdw_config_models.test.cjs do not exercise either branch. A later edit can silently reintroduce the data-loss path or the validation bypass while the 701-test suite stays green.",
+                    "suggestedFix": "+test('AC10: sync refuses a non-object config and leaves it byte-identical', (t) => {\n+  const root = makeProject(t);\n+  const file = configPath(root);\n+  const before = '[\n 1,\n 2\n ]';\n+  fs.writeFileSync(file, before, 'utf8');\n+  const proc = run(root, 'sync');\n+  assert.equal(proc.status, 1);\n+  assert.equal(fs.readFileSync(file, 'utf8'), before);\n+});\n+\n+test('CR-002: an unreadable explicit --models file fails check', (t) => {\n+  const root = makeProject(t);\n+  writeConfig(root, { llmConfig: { test: 'current' } });\n+  const proc = runCheck(root, ['--models', path.join(root, 'missing.txt')]);\n+  assert.equal(proc.status, 1);\n+  assert.match(output(proc), /unreadable/);\n+});",
+                    "otherLocations": [
+                      "tests/sdw_config_defaults.test.cjs",
+                      "tests/sdw_config_models.test.cjs",
+                      "skills/sdw-config/scripts/sdw_config.cjs:1699"
+                    ],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "Round 2: all five round-1 findings are closed and verified against the committed branch. CR-001: cmdSync rejects null/array/string config with exit 1 and leaves the file byte-identical. CR-002: an unreadable explicit --models file now fails the llm_models_canonical check with exit 1, including when every role is current. CR-003: an all-current config with PATH='' exits 0, reports [PASS] llm_models_canonical (no non-current models), and emits no catalog-skip warning. CR-004: skills/sdw-config/references/config.schema.json is byte-identical to .sdw/config.schema.json. CR-005: README, FEATURES, SKILL.md invocation_names, and CLI help document sync and check --models. Verification: npm test 701/701, targeted sdw-config suites 27/27, sdw-rules doctor 0 violations, sdw-spec authoring validation PASS. Three informational findings only: divergent schema copies and a DEFAULT_CONFIG.retro.followUp value that disagrees with the schema default, config_spec.md drift for the new warnings field and sync exit code, and missing automated regression tests for the two round-1 fixes. No regressions or blockers found. Operator-owned observation, not a finding: the committed .sdw/config.json still lists model IDs missing from this host catalog, so check fails on it here; the operator's uncommitted all-current change resolves that and was excluded from this review."
+              },
+              "reportFile": ".sdw/state/00088-llm-model-canonical-validation/run-1796853002285-00088-llm-model-canonical-vali/step-7-review-round-2.report.json"
+            }
+          ],
+          "skillsRoot": "skills"
+        }
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-09T22:44:48.284Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00088-llm-model-canonical-validation): implement 00088-llm-model-canonical-validation",
+        "specSlug": "00088-llm-model-canonical-validation",
+        "head": "feature/00088-llm-model-canonical-validation",
+        "base": "master",
+        "baseCommit": "d68dd256eed87c5a37c1a2bfc1f6cdbe7197969b",
+        "deliveryCommit": "c485ff3468f3a4728844643526381d299aac440d",
+        "score": 10,
+        "completedAt": "2026-12-09T22:43:42.259Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "112",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/112",
+          "head": "feature/00088-llm-model-canonical-validation",
+          "base": "develop",
+          "reused": false,
+          "dryRun": false
+        },
+        "shipStatus": "delivered",
+        "pushedBranch": "feature/00088-llm-model-canonical-validation",
+        "branchingSync": {
+          "status": "skipped",
+          "reason": "pull request not observed as MERGED",
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-09T22:44:48.282Z"
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": true,
+          "rounds": 2,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 6512,
+            "polls": 2
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        }
+      },
+      "completedAt": "2026-12-09T22:44:48.299Z"
+    }
+  },
+  "errors": [],
+  "codeReviewSkillsRoot": "skills",
+  "pullRequest": {
+    "number": "112",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/112",
+    "head": "feature/00088-llm-model-canonical-validation",
+    "base": "develop",
+    "reused": false,
+    "dryRun": false
+  },
+  "shipStatus": "delivered",
+  "pushedBranch": "feature/00088-llm-model-canonical-validation",
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1796853002285-00088-llm-model-canonical-vali --root \"/home/jone/source/spec-driven-workflow\"",
+  "retro": {
+    "status": "passed",
+    "reportMd": ".sdw/state/00088-llm-model-canonical-validation/run-1796853002285-00088-llm-model-canonical-vali/run-1796853002285-00088-llm-model-canonical-vali.retro.md",
+    "reportJson": ".sdw/state/00088-llm-model-canonical-validation/run-1796853002285-00088-llm-model-canonical-vali/run-1796853002285-00088-llm-model-canonical-vali.retro.json",
+    "error": null,
+    "ranAt": "2026-12-09T22:44:49.124Z"
+  }
+}

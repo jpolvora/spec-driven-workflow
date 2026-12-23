@@ -1,0 +1,45 @@
+{
+  "taskId": "task-turbo",
+  "status": "success",
+  "acIds": ["AC1","AC2","AC3","AC4","AC5","AC6","AC7","AC8","AC9","AC10"],
+  "filesChanged": [
+    "skills/sdw-spec/scripts/spec_creator.cjs",
+    "skills/sdw-spec/scripts/validate_spec.cjs",
+    "skills/sdw-spec/references/spec_standard.md"
+  ],
+  "acEvidence": {
+    "AC1": "skills/sdw-spec/scripts/spec_creator.cjs::synthesizeCanonicalSpec",
+    "AC2": "skills/sdw-spec/scripts/spec_creator.cjs::assertAuthoringClean",
+    "AC3": "skills/sdw-spec/scripts/spec_creator.cjs::synthesizeCanonicalSpec",
+    "AC4": "skills/sdw-spec/scripts/spec_creator.cjs::synthesizeCanonicalSpec",
+    "AC5": "skills/sdw-spec/scripts/spec_creator.cjs::createRemoteIssue",
+    "AC6": "skills/sdw-spec/scripts/spec_creator.cjs::sketchItems",
+    "AC7": "skills/sdw-spec/scripts/spec_creator.cjs::createNewSpec",
+    "AC8": "skills/sdw-spec/scripts/validate_spec.cjs::conflictTokens",
+    "AC9": "skills/sdw-spec/scripts/validate_spec.cjs::areaConflictFindings",
+    "AC10": "package.json::npm test"
+  },
+  "exactFileWaivers": [],
+  "noChange": false,
+  "tests": [
+    {
+      "name": "focused spec suites",
+      "status": "passed",
+      "command": "node --test tests/sdw_spec_dual_layer_areas.test.cjs tests/sdw_spec_prepare_authoring_split.test.cjs tests/sdw_spec_import_no_duplicate_ac.test.cjs tests/sdw_00166_scaffold.test.cjs tests/sdw_00166_fix_round1.test.cjs tests/sdw_spec_dual_layer_workflows.test.cjs tests/sdw_scm_provider.test.cjs",
+      "result": "exit 0, 108 tests passed"
+    },
+    {
+      "name": "npm test",
+      "status": "passed",
+      "command": "npm test",
+      "result": "exit 0, 2459 passed, 1 skipped"
+    },
+    {
+      "name": "validate spec 00195",
+      "status": "passed",
+      "command": "node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring .sdw/specs/00195-fix-sdw-spec-generator-generated-specs-m.md",
+      "result": "exit 0, PASS 10 ACs"
+    }
+  ],
+  "summary": "Added assertAuthoringClean gate to both synthesizeCanonicalSpec paths, reworded scaffold out-of-scope lines, excluded generic tokens from conflictTokens, and updated spec_standard.md section 3."
+}

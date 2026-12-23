@@ -1,0 +1,29 @@
+{
+  "taskId": "task-2-test",
+  "status": "success",
+  "acIds": ["AC4", "AC5"],
+  "filesChanged": [
+    "tests/sdw_project_constitution_reconstructive_workflows.test.cjs"
+  ],
+  "tests": [
+    {
+      "name": "focused reconstructive workflows tests (TDD red)",
+      "status": "failed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --check tests/sdw_project_constitution_reconstructive_workflows.test.cjs && node --test tests/sdw_project_constitution_reconstructive_workflows.test.cjs",
+      "result": "exit 1: 9 tests, 2 pass, 7 fail; all 7 AC4/AC5 tests fail red because reconstructive sections, project-level architecture content, check missing/placeholder warnings, and binding-vs-replaceable stack distinction are not implemented yet; existing sdw-spec consumer scan and malformed --root rejection pass"
+    },
+    {
+      "name": "full test suite (expected red due to new failing regression tests)",
+      "status": "failed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; npm test",
+      "result": "exit 1: 1520 pass, 7 fail, 1 skipped (1528 tests); only the 7 new AC4/AC5 tests fail, no existing test regressed"
+    },
+    {
+      "name": "memo search for related traps",
+      "status": "passed",
+      "command": "memo search \"00134 constitution reconstructive sections architecture\"",
+      "result": "exit 0: No matching records found."
+    }
+  ],
+  "summary": "Added failing black-box workflow/integration tests for AC4-AC5 covering reconstructive sections (architecture/stack, business rules, features/behavior, data/state, interfaces, configuration, constraints, vocabulary) in split and inline area content plus project-level architecture content, check warnings for missing or placeholder-only sections, legacy constitution enrichment with agent prose preservation, binding-contract vs replaceable-stack architecture distinction, sdw-spec scan consumer integration, and malformed --root rejection."
+}

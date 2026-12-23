@@ -1,0 +1,56 @@
+{
+  "taskId": "task-2-test",
+  "status": "success",
+  "acIds": ["AC4", "AC5", "AC6"],
+  "filesChanged": [
+    "tests/sdw_run_implementation.test.cjs",
+    "tests/sdw_run_evidence_schema.test.cjs"
+  ],
+  "exactFileWaivers": [],
+  "noChange": false,
+  "tests": [
+    {
+      "name": "baseline focused suite (pre-edit TDD red)",
+      "status": "failed",
+      "command": "node --test tests/sdw_run_prompt_templates.test.cjs tests/sdw_run_evidence_schema.test.cjs tests/sdw_run_implementation.test.cjs",
+      "result": "exit 1; 63 tests, 62 pass, 1 fail: Spec 028 assertion at tests/sdw_run_implementation.test.cjs:155 required a runnable `task finish --run-id` in a subagent prompt; fixed by the mode-aware assertion update"
+    },
+    {
+      "name": "syntax check of both edited test files",
+      "status": "passed",
+      "command": "node --check tests/sdw_run_implementation.test.cjs && node --check tests/sdw_run_evidence_schema.test.cjs",
+      "result": "exit 0"
+    },
+    {
+      "name": "focused suite after edits (pre-reconciliation)",
+      "status": "passed",
+      "command": "node --test tests/sdw_run_prompt_templates.test.cjs tests/sdw_run_evidence_schema.test.cjs tests/sdw_run_implementation.test.cjs",
+      "result": "exit 0; 65 tests, 65 pass, 0 fail; golden prompt hash pins unchanged and passing"
+    },
+    {
+      "name": "full npm test suite on Node 22 (pre-reconciliation)",
+      "status": "failed",
+      "command": "npm test",
+      "result": "exit 1; 2429 tests, 2427 pass, 1 fail, 1 skipped: stale spec 00126 assertion in tests/sdw_step_artifacts.test.cjs expected a runnable command-mode finish command; resolved outside this fence by host commit f29f0c1"
+    },
+    {
+      "name": "isolated reproduction of the out-of-fence failure (pre-reconciliation)",
+      "status": "failed",
+      "command": "node --test --test-name-pattern='00126 US-185 AC4, AC6: end-to-end run keeps run state keys' tests/sdw_step_artifacts.test.cjs",
+      "result": "exit 1; 1 fail (`rendered finish command keeps the bare --task value for \"task-1\"`); deterministic, independent of this task's edits"
+    },
+    {
+      "name": "focused suites after host reconciliation",
+      "status": "passed",
+      "command": "node --test tests/sdw_step_artifacts.test.cjs tests/sdw_run_implementation.test.cjs tests/sdw_run_evidence_schema.test.cjs tests/sdw_run_prompt_templates.test.cjs",
+      "result": "exit 0; 79 tests, 79 pass, 0 fail, 0 skipped"
+    },
+    {
+      "name": "full npm test suite on Node 22 (final, post-reconciliation)",
+      "status": "passed",
+      "command": "npm test",
+      "result": "exit 0; 2429 tests, 2428 pass, 0 fail, 1 skipped, 0 cancelled, 0 todo"
+    }
+  ],
+  "summary": "Updated the stale Spec 028 subagent-prompt assertion to the mode-aware host-submission contract and added AC4 (host task finish accepts and checkpoints exactly once; second submission rejected) and AC5 (per-mode byte determinism, ownership wording confined to the submission tail, no-mode golden render unchanged) coverage in the two target test files. Golden hash pins needed no reconciliation. The AC6 blocker from the out-of-fence spec 00126 assertion was resolved by host reconciliation commit f29f0c1 (`test(00190-...): update command-mode prompt assertion to mode-aware submission contract`); the final npm test on Node 22 is fully green, so AC4, AC5, and AC6 are all satisfied."
+}

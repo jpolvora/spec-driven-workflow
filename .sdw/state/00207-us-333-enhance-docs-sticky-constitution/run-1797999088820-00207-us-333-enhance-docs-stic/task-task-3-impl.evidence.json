@@ -1,0 +1,30 @@
+{
+  "taskId": "task-3-impl",
+  "status": "success",
+  "acIds": ["AC7", "AC8"],
+  "filesChanged": [],
+  "exactFileWaivers": [
+    {
+      "path": "docs/index.html",
+      "reason": "Spec 00207 ordered step 3 explicitly says not to alter docs/index.html or other non-constitution pages, and the page already links to ./constitution.html; AC7/AC8 require only generator regeneration and site test coverage, both already satisfied."
+    }
+  ],
+  "writeSetDeclarations": [],
+  "noChange": true,
+  "noChangeReason": "AC7 (generator regeneration of docs/constitution.html with no new runtime dependencies) and AC8 (site test coverage for sticky constraints and go-to-top behavior) already pass against the landed producer and task-3-test assertions; no production edit is needed.",
+  "tests": [
+    {
+      "name": "scripts/build-site.cjs regeneration (AC7)",
+      "status": "passed",
+      "command": "node scripts/build-site.cjs",
+      "result": "exit 0; generated 15 skill cards across 6 groups, stamped version 0.16.10 in docs/index.html, generated docs/constitution.html from constitution sources; git status stayed clean"
+    },
+    {
+      "name": "00207 AC7/AC8 site regression tests (tests/sdw_site.test.cjs, tests/sdw_site_interactions.test.cjs)",
+      "status": "passed",
+      "command": "node --test tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs",
+      "result": "exit 0; 108 tests, 107 pass, 0 fail, 1 skipped (manual post-deploy AC14)"
+    }
+  ],
+  "summary": "No production change required: AC7 and AC8 are already satisfied by the landed generator and site test guards, and docs/index.html was left unchanged per spec step 3 (already links to ./constitution.html). Invariants considered: sole producer writeConstitutionPage() for docs/constitution.html, deterministic byte-for-byte repeated builds, shared style.css overflow-x/scroll-behavior cascade, and docs/index.html generated regions; sibling writers checked: scripts/build-site.cjs (only writer of docs/index.html and docs/constitution.html), sdw-ship-pr constitution regeneration hook, and site test consumers tests/sdw_site.test.cjs and tests/sdw_site_interactions.test.cjs; no inference/mapping logic changed, so no differential corpus diff applies."
+}

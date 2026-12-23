@@ -1,0 +1,28 @@
+{
+  "runId": "run-1797389518236-00172-scm-issue-create-two-lay",
+  "iteration": 8,
+  "modifiedFiles": [
+    "skills/sdw-router/scripts/sdw_router.cjs",
+    "skills/sdw-spec/scripts/spec_creator.cjs",
+    "skills/sdw-spec/scripts/validate_spec.cjs",
+    "tests/sdw_router_issue_default.test.cjs",
+    "tests/sdw_spec_dual_layer_workflows.test.cjs"
+  ],
+  "findingsFixed": [
+    "CR-001",
+    "CR-002",
+    "CR-003",
+    "CR-004",
+    "CR-005"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --check skills/sdw-router/scripts/sdw_router.cjs && node --check skills/sdw-spec/scripts/spec_creator.cjs && node --check skills/sdw-spec/scripts/validate_spec.cjs",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_router_issue_default.test.cjs tests/sdw_scm_provider.test.cjs tests/sdw_spec_dual_layer_areas.test.cjs tests/sdw_spec_dual_layer_workflows.test.cjs tests/sdw_spec_issue_roundtrip.test.cjs",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_router.test.cjs tests/sdw_router_issue_default.test.cjs tests/sdw_scm_check_fallback.test.cjs tests/sdw_scm_provider.test.cjs tests/sdw_spec.test.cjs tests/sdw_spec_bugfix_type_and_router_intent.test.cjs tests/sdw_spec_dual_layer_areas.test.cjs tests/sdw_spec_dual_layer_consumers.test.cjs tests/sdw_spec_dual_layer_reverse_scaffold.test.cjs tests/sdw_spec_dual_layer_workflows.test.cjs tests/sdw_spec_import_no_duplicate_ac.test.cjs tests/sdw_spec_index_report_companion.test.cjs tests/sdw_spec_issue_roundtrip.test.cjs tests/sdw_spec_prepare_authoring_split.test.cjs tests/sdw_spec_priority.test.cjs",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring .sdw/specs/00172-scm-issue-create-two-layer-active-routing-split-00160-a.md"
+    ]
+  },
+  "summary": "Fixed CR-001..CR-005 and re-audited neighboring writers/consumers: CR-001 isSpecAuthoringPrompt now accepts only clause-initial authoring imperatives (prefix/please/can-you aware, stopword-guarded, standalone clauses after punctuation/conjunction) and applyActiveScmAuthoringDefault plus its explicit/intent routePrompt callers were re-checked; shapes considered included incidental 'spec file has an issue', 'this issue with the spec file', interrogatives, explanatory prompts, imperative after comma/then/semicolon, title-only, directive-colon. CR-002 gerundToBaseVerb now derives only from the GERUND_BASE_OVERRIDES verb lexicon and deriveIntentActionPhrase/remoteIssueInputFromPrompt were re-checked; shapes considered included shipping/booking flow/training/billing/onboarding/ranking, for adding a login rate limit, and to-infinitive. CR-003/CR-004 spec_creator remote records are keyed by normalized provider+title+body hash, carry createdAt, expire after 30 days, write a pending record before provider.createWorkItem, recover unparsed creates/pending retries via provider.queryWorkItems exact-title match (body-preferred, provenAbsent only on definitive query result), finalize on recovery, delete pending on explicit provider throw, and surface outcome-unknown/retry-reconciles errors (router propagates that wording); readRecordedRemoteIssue/writeRecordedRemoteIssue/finalize/remove and createRemoteIssue plus router createScmIssueViaSpecCli consumer were re-checked; shapes considered included cross-provider identical title/body, expired record overwrite, unparsed id/url with query success/failure/no query support, and explicit provider failure. CR-005 dualLayerFindings now rejects duplicate pinned Area 1/Area 2 headings as area-malformed and assertValidDualLayerIssueBody/createRemoteIssue refuse before provider call; both Area 1 and Area 2 duplicate shapes were checked. Targeted suites: 105/105 pass on the five 00172 suites, 212/212 pass on the broader router/scm/spec suite set, 00172 authoring validation passes. Unowned tree changes (.sdw/config.json, providers/ado.cjs, tests/sdw_scm_provider.test.cjs) were left untouched per instructions; memo bootstrap was run."
+}

@@ -1,0 +1,863 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1797837551087-00195-fix-sdw-spec-generator-g",
+  "specSlug": "00195-fix-sdw-spec-generator-generated-specs-m",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00195-fix-sdw-spec-generator-generated-specs-m.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-21T07:19:12.780Z",
+  "updatedAt": "2026-12-21T07:41:50.147Z",
+  "baseCommit": "30de6ea35b75b481d734b6ad48318188b7658e76",
+  "refineMode": false,
+  "mode": "turbo",
+  "turboForced": false,
+  "turboAuto": true,
+  "turboFallback": null,
+  "verification": {
+    "testScope": "affected",
+    "affectedTestCommandPresent": true,
+    "fullTests": false
+  },
+  "dag": {
+    "maxUnits": 5,
+    "maxAcsPerUnit": 8,
+    "maxFilesPerUnit": 5
+  },
+  "deliveryCommitCreated": true,
+  "branch": "feature/00195-fix-sdw-spec-generator-generated-specs-m",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00195-fix-sdw-spec-generator-generated-specs-m",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "skipped",
+    "reason": "pull request not observed as MERGED",
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-21T07:37:59.950Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": {
+    "useWorktrees": false,
+    "useFeatureBranches": true,
+    "worktreesSource": "turbo-default",
+    "featureBranchSource": "config"
+  },
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "29e4c167e38d9ff2183fd5a75668d13d6bc2c560",
+  "reviewCommit": null,
+  "score": null,
+  "scoreIteration": 0,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-turbo",
+      "title": "Turbo: 00195-fix-sdw-spec-generator-generated-specs-m",
+      "description": "Implement the whole specification in one task (turbo short path: DAG decomposition skipped). Map every acceptance criterion in evidence acEvidence to an existing project-relative file.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3",
+        "AC4",
+        "AC5",
+        "AC6",
+        "AC7",
+        "AC8",
+        "AC9",
+        "AC10"
+      ],
+      "dependencies": [],
+      "status": "pending",
+      "level": 0,
+      "parallelizable": false,
+      "turbo": true,
+      "targetFiles": [],
+      "contextPrompt": "You are implementing the feature \"00195-fix-sdw-spec-generator-generated-specs-m\" in turbo mode. Satisfy every acceptance criterion:\n- AC1: When `sdw-spec new` or `sdw-spec import` prepares a specification, the system shall return a scaffold whose authoring-mode errors are limited to `area2-acceptance-criteria` and `acceptance-criteria` and whose warnings are limited to `invariants-scaffold` on tracker imports.\n- AC2: If `synthesizeCanonicalSpec()` produces any authoring-mode error or warning outside the named allowed set, then the system shall throw before returning the string, naming every offending code.\n- AC3: The system shall run the authoring-mode self-check on both the structured remote path and the sketch scaffold path before either string is returned.\n- AC4: When the structured remote path receives complete structured content with EARS acceptance criteria, the system shall emit a body with zero authoring-mode errors and warnings.\n- AC5: If the structured remote path lacks EARS acceptance criteria, then the system shall refuse with an error naming the missing-criteria code before any provider call.\n- AC6: The system shall preserve each source checklist item verbatim in the Acceptance sketch and shall not convert checklist text into an EARS criterion during generation.\n- AC7: When the self-check refuses, the system shall write no specification file, registry row, or remote issue and shall leave any existing file untouched.\n- AC8: When the area-conflict detector counts token overlap, the system shall not count the generic document tokens `file`, `spec`, `specification`, or `name` toward the three-token threshold.\n- AC9: If an Area 1 prohibition and an affirmative Area 2 step share at least three non-generic tokens, then the system shall report the `area-conflict` defect.\n- AC10: The system shall pass the full `npm test` suite on Node 22."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00195-fix-sdw-spec-generator-generated-specs-m/run-1797837551087-00195-fix-sdw-spec-generator-g",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-21T07:19:12.790Z",
+      "completedAt": "2026-12-21T07:19:12.796Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-21T07:19:12.804Z",
+      "completedAt": "2026-12-21T07:19:26.664Z",
+      "output": {
+        "hasGaps": true,
+        "gaps": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "options": [
+              "(Recommended) Persist to .sdw/state/{runId}.state.json",
+              "Store ephemeral state in memory without writing to disk",
+              "Persist state to repo root .state.json"
+            ],
+            "defaultChoice": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "gapsResolved": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "chosenOption": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "blueprint": {
+          "targetFiles": [
+            "skills/sdw-spec/scripts/spec_creator.cjs",
+            "skills/sdw-spec/scripts/validate_spec.cjs",
+            "skills/sdw-spec/references/spec_standard.md",
+            "tests/sdw_spec_dual_layer_areas.test.cjs",
+            "tests/sdw_spec_prepare_authoring_split.test.cjs",
+            "tests/sdw_spec_import_no_duplicate_ac.test.cjs",
+            "tests/sdw_00166_scaffold.test.cjs",
+            "tests/sdw_00166_fix_round1.test.cjs",
+            "tests/sdw_spec_dual_layer_workflows.test.cjs",
+            "tests/sdw_scm_provider.test.cjs",
+            "tests/sdw_00195_generator_authoring_clean.test.cjs"
+          ],
+          "architecturalApproach": "Make a generated specification correct at generation: both `synthesizeCanonicalSpec()` paths self-validate before returning, a refine-bound scaffold carries only the named pending-authoring findings, and a semantically consistent Area 1/Area 2 pair no longer trips `area-conflict`.",
+          "testPlan": "Structured input with non-EARS criteria: refuses naming `ac-ears`, and the provider is never called."
+        },
+        "advisory": {
+          "signals": [
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "general",
+              "path": ".sdw/specs/constitution/area-general.md",
+              "specSlug": "00040-sdw-branching-strategy",
+              "snippet": "Current state general collects cross-cutting execution controls that no single sdw- skill token owns: branching, specification metadata, test discipline, quality evaluation, harness dispatch, and model configuration. Branching is configuration-driven: presets and lanes model trunk-based, Git Flow, and environment-lane"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "general",
+              "path": ".sdw/specs/constitution/area-general.md",
+              "specSlug": "00040-sdw-branching-strategy",
+              "snippet": "Prefix Feature --- --- 00027 LLM-Judge Conformance Scoring 00040 SDW Branching Strategy — Configurable Presets, Branch Lanes, and Post-Merge Sync 00041 Versioned spec files for creation, editing, and drift repair 00042 Reduce repeated full test suite runs during task implementation 00063 Orchestrator checkpoint commits"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-run",
+              "path": ".sdw/specs/constitution/area-sdw-run.md",
+              "specSlug": "00001-sdw-implement-initial-version",
+              "snippet": "Current state sdw-run executes exactly one specification through an eight-step, state-backed pipeline, from ingestion and refinement through implementation, scoring, delivery, review, and pull-request shipping. Step 1 resolves the project root, creates isolated run state under .sdw/state/{runId}.state.json , activates"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-run",
+              "path": ".sdw/specs/constitution/area-sdw-run.md",
+              "specSlug": "00001-sdw-implement-initial-version",
+              "snippet": "Prefix Feature --- --- 00001 SDW Implement Orchestrator Skill 00004 Rename sdw-implement to sdw-orch (sdw-orchestrator) 00005 SDW Orchestrator Multi-Spec Batch Execution 00010 SDW Orchestrator Branch & Worktree Strategy — Configurable Feature Branches and Per-Task Worktrees 00013 SDW Orchestrator Refinement Step & Pre-"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-spec",
+              "path": ".sdw/specs/constitution/area-sdw-spec.md",
+              "specSlug": "00002-sdw-spec-management",
+              "snippet": "Current state sdw-spec owns the specification lifecycle: authoring, validation, registry synchronization, status transitions, import, archival, and drift repair. init bootstraps {specsDir}/index.specs.md ; list shows registered specifications with statuses and validation health; sync reconciles the registry against on-"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-spec",
+              "path": ".sdw/specs/constitution/area-sdw-spec.md",
+              "specSlug": "00002-sdw-spec-management",
+              "snippet": "Prefix Feature --- --- 00002 SDW Spec Management Skill 00038 SDW Spec Drift Repair 00077 Bugfix Specification Type and Router Intent Support 00082 sdw-spec: index.specs.md round-trip corrupts rows when a spec title contains a pipe (parse ignores escaped pipes) 00131 sdw-spec import: synthesized acceptance criteria are"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "scm",
+              "path": ".sdw/specs/constitution/area-scm.md",
+              "specSlug": "00011-github-actions-integration",
+              "snippet": "Current state scm is the explicit source-control surface: one configured provider drives GitHub or Azure DevOps operations, repository automation runs through GitHub Actions, and imported tracker items close through the delivering pull request. scmProvider in .sdw/config.json selects the active provider ( github or azu"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "scm",
+              "path": ".sdw/specs/constitution/area-scm.md",
+              "specSlug": "00011-github-actions-integration",
+              "snippet": "Prefix Feature --- --- 00011 GitHub Actions Integration — CI, Agentic Code Review, and Skills Distribution 00012 SCM Provider Selection — Explicit GitHub/Azure DevOps Routing with Safe Disable 00051 issue linkage: imported SCM issues close automatically when the implementing pull request references the source item id 0"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-ship-pr",
+              "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+              "specSlug": "00024-sdw-ship-pr",
+              "snippet": "Current state sdw-ship-pr owns the delivery tail: pre-PR verification gates, branch publishing, pull-request creation or reuse, check polling, review-thread convergence, and merge handoff. It runs standalone or as the sdw-run Step 8 delegate, carrying the active run id and specification slug into its gates and evidence"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-ship-pr",
+              "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+              "specSlug": "00024-sdw-ship-pr",
+              "snippet": "Prefix Feature --- --- 00024 SDW Ship PR Skill — Standalone Delivery, SCM Submission, and Review Convergence 00050 sdw-ship-pr native pre-PR enforcement: gate shipping on run-state evidence and discovered consumer prepare obligations 00059 SDW Review Thread Fidelity — Full Thread Content in list-threads and the Fixer I"
+            }
+          ]
+        }
+      },
+      "artifact": ".sdw/state/00195-fix-sdw-spec-generator-generated-specs-m/run-1797837551087-00195-fix-sdw-spec-generator-g/00195-fix-sdw-spec-generator-generated-specs-m-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "skipped",
+      "startedAt": null,
+      "completedAt": "2026-12-21T07:19:26.685Z",
+      "output": {
+        "reason": "turbo",
+        "mode": "turbo",
+        "acCount": 10,
+        "targetFileCount": 0,
+        "acLimit": 20,
+        "targetFileLimit": 12,
+        "targetFiles": [],
+        "guardrail": "pass",
+        "tasks": [
+          {
+            "id": "task-turbo",
+            "title": "Turbo: 00195-fix-sdw-spec-generator-generated-specs-m",
+            "description": "Implement the whole specification in one task (turbo short path: DAG decomposition skipped). Map every acceptance criterion in evidence acEvidence to an existing project-relative file.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5",
+              "AC6",
+              "AC7",
+              "AC8",
+              "AC9",
+              "AC10"
+            ],
+            "dependencies": [],
+            "status": "pending",
+            "level": 0,
+            "parallelizable": false,
+            "turbo": true,
+            "targetFiles": [],
+            "contextPrompt": "You are implementing the feature \"00195-fix-sdw-spec-generator-generated-specs-m\" in turbo mode. Satisfy every acceptance criterion:\n- AC1: When `sdw-spec new` or `sdw-spec import` prepares a specification, the system shall return a scaffold whose authoring-mode errors are limited to `area2-acceptance-criteria` and `acceptance-criteria` and whose warnings are limited to `invariants-scaffold` on tracker imports.\n- AC2: If `synthesizeCanonicalSpec()` produces any authoring-mode error or warning outside the named allowed set, then the system shall throw before returning the string, naming every offending code.\n- AC3: The system shall run the authoring-mode self-check on both the structured remote path and the sketch scaffold path before either string is returned.\n- AC4: When the structured remote path receives complete structured content with EARS acceptance criteria, the system shall emit a body with zero authoring-mode errors and warnings.\n- AC5: If the structured remote path lacks EARS acceptance criteria, then the system shall refuse with an error naming the missing-criteria code before any provider call.\n- AC6: The system shall preserve each source checklist item verbatim in the Acceptance sketch and shall not convert checklist text into an EARS criterion during generation.\n- AC7: When the self-check refuses, the system shall write no specification file, registry row, or remote issue and shall leave any existing file untouched.\n- AC8: When the area-conflict detector counts token overlap, the system shall not count the generic document tokens `file`, `spec`, `specification`, or `name` toward the three-token threshold.\n- AC9: If an Area 1 prohibition and an affirmative Area 2 step share at least three non-generic tokens, then the system shall report the `area-conflict` defect.\n- AC10: The system shall pass the full `npm test` suite on Node 22."
+          }
+        ],
+        "totalTasks": 1
+      },
+      "artifact": null,
+      "tasks": [
+        {
+          "id": "task-turbo",
+          "title": "Turbo: 00195-fix-sdw-spec-generator-generated-specs-m",
+          "description": "Implement the whole specification in one task (turbo short path: DAG decomposition skipped). Map every acceptance criterion in evidence acEvidence to an existing project-relative file.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5",
+            "AC6",
+            "AC7",
+            "AC8",
+            "AC9",
+            "AC10"
+          ],
+          "dependencies": [],
+          "status": "pending",
+          "level": 0,
+          "parallelizable": false,
+          "turbo": true,
+          "targetFiles": [],
+          "contextPrompt": "You are implementing the feature \"00195-fix-sdw-spec-generator-generated-specs-m\" in turbo mode. Satisfy every acceptance criterion:\n- AC1: When `sdw-spec new` or `sdw-spec import` prepares a specification, the system shall return a scaffold whose authoring-mode errors are limited to `area2-acceptance-criteria` and `acceptance-criteria` and whose warnings are limited to `invariants-scaffold` on tracker imports.\n- AC2: If `synthesizeCanonicalSpec()` produces any authoring-mode error or warning outside the named allowed set, then the system shall throw before returning the string, naming every offending code.\n- AC3: The system shall run the authoring-mode self-check on both the structured remote path and the sketch scaffold path before either string is returned.\n- AC4: When the structured remote path receives complete structured content with EARS acceptance criteria, the system shall emit a body with zero authoring-mode errors and warnings.\n- AC5: If the structured remote path lacks EARS acceptance criteria, then the system shall refuse with an error naming the missing-criteria code before any provider call.\n- AC6: The system shall preserve each source checklist item verbatim in the Acceptance sketch and shall not convert checklist text into an EARS criterion during generation.\n- AC7: When the self-check refuses, the system shall write no specification file, registry row, or remote issue and shall leave any existing file untouched.\n- AC8: When the area-conflict detector counts token overlap, the system shall not count the generic document tokens `file`, `spec`, `specification`, or `name` toward the three-token threshold.\n- AC9: If an Area 1 prohibition and an affirmative Area 2 step share at least three non-generic tokens, then the system shall report the `area-conflict` defect.\n- AC10: The system shall pass the full `npm test` suite on Node 22."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-21T07:24:32.809Z",
+      "output": {
+        "tasks": {
+          "task-turbo": {
+            "id": "task-turbo",
+            "title": "Turbo: 00195-fix-sdw-spec-generator-generated-specs-m",
+            "status": "completed",
+            "promptPath": ".sdw/state/00195-fix-sdw-spec-generator-generated-specs-m/run-1797837551087-00195-fix-sdw-spec-generator-g/task-task-turbo.prompt.md",
+            "evidencePath": ".sdw/state/00195-fix-sdw-spec-generator-generated-specs-m/run-1797837551087-00195-fix-sdw-spec-generator-g/task-task-turbo.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5",
+              "AC6",
+              "AC7",
+              "AC8",
+              "AC9",
+              "AC10"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-21T07:19:26.693Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/beam-contributor",
+            "effort": "high",
+            "requestedEffort": "high",
+            "effectiveEffort": "high",
+            "commitSha": "1c9c6e87446bc2dd499a0e1f62fab206f3aef390",
+            "checkpointTag": "sdw-checkpoint-run-1797837551087-00195-fix-sdw-spec-generator-g-task-turbo",
+            "filesChanged": [
+              "skills/sdw-spec/scripts/spec_creator.cjs",
+              "skills/sdw-spec/scripts/validate_spec.cjs",
+              "skills/sdw-spec/references/spec_standard.md"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5",
+              "AC6",
+              "AC7",
+              "AC8",
+              "AC9",
+              "AC10"
+            ],
+            "acEvidence": {
+              "AC1": "skills/sdw-spec/scripts/spec_creator.cjs::synthesizeCanonicalSpec",
+              "AC2": "skills/sdw-spec/scripts/spec_creator.cjs::assertAuthoringClean",
+              "AC3": "skills/sdw-spec/scripts/spec_creator.cjs::synthesizeCanonicalSpec",
+              "AC4": "skills/sdw-spec/scripts/spec_creator.cjs::synthesizeCanonicalSpec",
+              "AC5": "skills/sdw-spec/scripts/spec_creator.cjs::createRemoteIssue",
+              "AC6": "skills/sdw-spec/scripts/spec_creator.cjs::sketchItems",
+              "AC7": "skills/sdw-spec/scripts/spec_creator.cjs::createNewSpec",
+              "AC8": "skills/sdw-spec/scripts/validate_spec.cjs::conflictTokens",
+              "AC9": "skills/sdw-spec/scripts/validate_spec.cjs::areaConflictFindings",
+              "AC10": "package.json::npm test"
+            },
+            "summary": "Added assertAuthoringClean gate to both synthesizeCanonicalSpec paths, reworded scaffold out-of-scope lines, excluded generic tokens from conflictTokens, and updated spec_standard.md section 3.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-21T07:24:06.374Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 26120,
+            "scope": "affected",
+            "fallbackReason": null,
+            "selected": [
+              {
+                "file": "tests/sdw_00166_fix_round1.test.cjs",
+                "reason": "direct-import: skills/sdw-spec/scripts/spec_creator.cjs"
+              },
+              {
+                "file": "tests/sdw_00166_scaffold.test.cjs",
+                "reason": "direct-import: skills/sdw-spec/scripts/spec_creator.cjs"
+              },
+              {
+                "file": "tests/sdw_00166_validator.test.cjs",
+                "reason": "direct-import: skills/sdw-spec/scripts/validate_spec.cjs"
+              },
+              {
+                "file": "tests/sdw_fix_round1_cli_wiring.test.cjs",
+                "reason": "direct-import: skills/sdw-spec/scripts/spec_creator.cjs"
+              },
+              {
+                "file": "tests/sdw_fixer_reaudit_retro_hints.test.cjs",
+                "reason": "direct-import: skills/sdw-spec/scripts/spec_creator.cjs"
+              },
+              {
+                "file": "tests/sdw_invariants_brief_quality.test.cjs",
+                "reason": "direct-import: skills/sdw-spec/scripts/spec_creator.cjs"
+              },
+              {
+                "file": "tests/sdw_router_issue_default.test.cjs",
+                "reason": "direct-import: skills/sdw-spec/scripts/validate_spec.cjs"
+              },
+              {
+                "file": "tests/sdw_scm_provider.test.cjs",
+                "reason": "direct-import: skills/sdw-spec/scripts/spec_creator.cjs"
+              },
+              {
+                "file": "tests/sdw_spec_bugfix_type_and_router_intent.test.cjs",
+                "reason": "direct-import: skills/sdw-spec/scripts/validate_spec.cjs"
+              },
+              {
+                "file": "tests/sdw_spec_dual_layer_areas.test.cjs",
+                "reason": "direct-import: skills/sdw-spec/scripts/spec_creator.cjs"
+              },
+              {
+                "file": "tests/sdw_spec_dual_layer_reverse_scaffold.test.cjs",
+                "reason": "direct-import: skills/sdw-spec/scripts/spec_creator.cjs"
+              },
+              {
+                "file": "tests/sdw_spec_dual_layer_workflows.test.cjs",
+                "reason": "direct-import: skills/sdw-spec/scripts/spec_creator.cjs"
+              },
+              {
+                "file": "tests/sdw_spec_import_no_duplicate_ac.test.cjs",
+                "reason": "direct-import: skills/sdw-spec/scripts/spec_creator.cjs"
+              },
+              {
+                "file": "tests/sdw_spec_issue_roundtrip.test.cjs",
+                "reason": "direct-import: skills/sdw-spec/scripts/spec_creator.cjs"
+              },
+              {
+                "file": "tests/sdw_spec_prepare_authoring_split.test.cjs",
+                "reason": "direct-import: skills/sdw-spec/scripts/spec_creator.cjs"
+              },
+              {
+                "file": "tests/sdw_spec_priority.test.cjs",
+                "reason": "direct-import: skills/sdw-spec/scripts/validate_spec.cjs"
+              },
+              {
+                "file": "tests/sdw_spec.test.cjs",
+                "reason": "direct-import: skills/sdw-spec/scripts/spec_creator.cjs"
+              }
+            ],
+            "total": 164,
+            "selectorMs": 366,
+            "treeFingerprint": null,
+            "treeHash": "b8ff469b7229b3f67fa942a3d5d9f50d4173164a846b82e1a6f7203c79f5d5b0",
+            "head": "1c9c6e87446bc2dd499a0e1f62fab206f3aef390",
+            "recordedAt": "2026-12-21T07:24:32.798Z",
+            "gateRecordFile": ".sdw/state/00195-fix-sdw-spec-generator-generated-specs-m.gate-record.json"
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-turbo": {
+          "id": "task-turbo",
+          "title": "Turbo: 00195-fix-sdw-spec-generator-generated-specs-m",
+          "status": "completed",
+          "promptPath": ".sdw/state/00195-fix-sdw-spec-generator-generated-specs-m/run-1797837551087-00195-fix-sdw-spec-generator-g/task-task-turbo.prompt.md",
+          "evidencePath": ".sdw/state/00195-fix-sdw-spec-generator-generated-specs-m/run-1797837551087-00195-fix-sdw-spec-generator-g/task-task-turbo.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5",
+            "AC6",
+            "AC7",
+            "AC8",
+            "AC9",
+            "AC10"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-21T07:19:26.693Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/beam-contributor",
+          "effort": "high",
+          "requestedEffort": "high",
+          "effectiveEffort": "high",
+          "commitSha": "1c9c6e87446bc2dd499a0e1f62fab206f3aef390",
+          "checkpointTag": "sdw-checkpoint-run-1797837551087-00195-fix-sdw-spec-generator-g-task-turbo",
+          "filesChanged": [
+            "skills/sdw-spec/scripts/spec_creator.cjs",
+            "skills/sdw-spec/scripts/validate_spec.cjs",
+            "skills/sdw-spec/references/spec_standard.md"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5",
+            "AC6",
+            "AC7",
+            "AC8",
+            "AC9",
+            "AC10"
+          ],
+          "acEvidence": {
+            "AC1": "skills/sdw-spec/scripts/spec_creator.cjs::synthesizeCanonicalSpec",
+            "AC2": "skills/sdw-spec/scripts/spec_creator.cjs::assertAuthoringClean",
+            "AC3": "skills/sdw-spec/scripts/spec_creator.cjs::synthesizeCanonicalSpec",
+            "AC4": "skills/sdw-spec/scripts/spec_creator.cjs::synthesizeCanonicalSpec",
+            "AC5": "skills/sdw-spec/scripts/spec_creator.cjs::createRemoteIssue",
+            "AC6": "skills/sdw-spec/scripts/spec_creator.cjs::sketchItems",
+            "AC7": "skills/sdw-spec/scripts/spec_creator.cjs::createNewSpec",
+            "AC8": "skills/sdw-spec/scripts/validate_spec.cjs::conflictTokens",
+            "AC9": "skills/sdw-spec/scripts/validate_spec.cjs::areaConflictFindings",
+            "AC10": "package.json::npm test"
+          },
+          "summary": "Added assertAuthoringClean gate to both synthesizeCanonicalSpec paths, reworded scaffold out-of-scope lines, excluded generic tokens from conflictTokens, and updated spec_standard.md section 3.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-21T07:24:06.374Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 26120,
+          "scope": "affected",
+          "fallbackReason": null,
+          "selected": [
+            {
+              "file": "tests/sdw_00166_fix_round1.test.cjs",
+              "reason": "direct-import: skills/sdw-spec/scripts/spec_creator.cjs"
+            },
+            {
+              "file": "tests/sdw_00166_scaffold.test.cjs",
+              "reason": "direct-import: skills/sdw-spec/scripts/spec_creator.cjs"
+            },
+            {
+              "file": "tests/sdw_00166_validator.test.cjs",
+              "reason": "direct-import: skills/sdw-spec/scripts/validate_spec.cjs"
+            },
+            {
+              "file": "tests/sdw_fix_round1_cli_wiring.test.cjs",
+              "reason": "direct-import: skills/sdw-spec/scripts/spec_creator.cjs"
+            },
+            {
+              "file": "tests/sdw_fixer_reaudit_retro_hints.test.cjs",
+              "reason": "direct-import: skills/sdw-spec/scripts/spec_creator.cjs"
+            },
+            {
+              "file": "tests/sdw_invariants_brief_quality.test.cjs",
+              "reason": "direct-import: skills/sdw-spec/scripts/spec_creator.cjs"
+            },
+            {
+              "file": "tests/sdw_router_issue_default.test.cjs",
+              "reason": "direct-import: skills/sdw-spec/scripts/validate_spec.cjs"
+            },
+            {
+              "file": "tests/sdw_scm_provider.test.cjs",
+              "reason": "direct-import: skills/sdw-spec/scripts/spec_creator.cjs"
+            },
+            {
+              "file": "tests/sdw_spec_bugfix_type_and_router_intent.test.cjs",
+              "reason": "direct-import: skills/sdw-spec/scripts/validate_spec.cjs"
+            },
+            {
+              "file": "tests/sdw_spec_dual_layer_areas.test.cjs",
+              "reason": "direct-import: skills/sdw-spec/scripts/spec_creator.cjs"
+            },
+            {
+              "file": "tests/sdw_spec_dual_layer_reverse_scaffold.test.cjs",
+              "reason": "direct-import: skills/sdw-spec/scripts/spec_creator.cjs"
+            },
+            {
+              "file": "tests/sdw_spec_dual_layer_workflows.test.cjs",
+              "reason": "direct-import: skills/sdw-spec/scripts/spec_creator.cjs"
+            },
+            {
+              "file": "tests/sdw_spec_import_no_duplicate_ac.test.cjs",
+              "reason": "direct-import: skills/sdw-spec/scripts/spec_creator.cjs"
+            },
+            {
+              "file": "tests/sdw_spec_issue_roundtrip.test.cjs",
+              "reason": "direct-import: skills/sdw-spec/scripts/spec_creator.cjs"
+            },
+            {
+              "file": "tests/sdw_spec_prepare_authoring_split.test.cjs",
+              "reason": "direct-import: skills/sdw-spec/scripts/spec_creator.cjs"
+            },
+            {
+              "file": "tests/sdw_spec_priority.test.cjs",
+              "reason": "direct-import: skills/sdw-spec/scripts/validate_spec.cjs"
+            },
+            {
+              "file": "tests/sdw_spec.test.cjs",
+              "reason": "direct-import: skills/sdw-spec/scripts/spec_creator.cjs"
+            }
+          ],
+          "total": 164,
+          "selectorMs": 366,
+          "treeFingerprint": null,
+          "treeHash": "b8ff469b7229b3f67fa942a3d5d9f50d4173164a846b82e1a6f7203c79f5d5b0",
+          "head": "1c9c6e87446bc2dd499a0e1f62fab206f3aef390",
+          "recordedAt": "2026-12-21T07:24:32.798Z",
+          "gateRecordFile": ".sdw/state/00195-fix-sdw-spec-generator-generated-specs-m.gate-record.json"
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "activeTaskIds": [],
+        "sequence": 1,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [
+            ".sdw/specs/00115-us-156-claude-ship-patterns-analyze-and.md",
+            ".sdw/specs/index.specs.md",
+            ".sdw/specs/00194-us-315-sdw-run-dag-planner-task-write-s.md",
+            ".sdw/specs/00195-fix-sdw-spec-generator-generated-specs-m.md"
+          ],
+          "hashes": {
+            ".sdw/specs/00115-us-156-claude-ship-patterns-analyze-and.md": null,
+            ".sdw/specs/index.specs.md": "60b3c50b0dba517828d556c5ea1fba36ea1450bbc2865aa8bcef6ffd5402929c",
+            ".sdw/specs/00194-us-315-sdw-run-dag-planner-task-write-s.md": "bb61b06cf8011d68704449dcaae841b2bdf234f74195268fbe560275bcf08afc",
+            ".sdw/specs/00195-fix-sdw-spec-generator-generated-specs-m.md": "7fd5ac00fed87ee9775d5242208222e26f69880be70494510a19f0e3e5a3fda0"
+          },
+          "head": "30de6ea35b75b481d734b6ad48318188b7658e76"
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "skipped",
+      "startedAt": null,
+      "completedAt": "2026-12-21T07:24:35.766Z",
+      "output": {
+        "reason": "turbo",
+        "mode": "turbo"
+      },
+      "artifact": null
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-21T07:24:36.512Z",
+      "completedAt": "2026-12-21T07:24:36.833Z",
+      "output": {
+        "deliveryCommit": "29e4c167e38d9ff2183fd5a75668d13d6bc2c560",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "skipped",
+      "startedAt": null,
+      "completedAt": "2026-12-21T07:41:48.029Z",
+      "output": {
+        "reason": "turbo",
+        "mode": "turbo"
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-21T07:41:49.850Z",
+      "completedAt": "2026-12-21T07:41:49.865Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00195-fix-sdw-spec-generator-generated-specs-m): implement 00195-fix-sdw-spec-generator-generated-specs-m",
+        "specSlug": "00195-fix-sdw-spec-generator-generated-specs-m",
+        "head": "feature/00195-fix-sdw-spec-generator-generated-specs-m",
+        "base": "master",
+        "baseCommit": "30de6ea35b75b481d734b6ad48318188b7658e76",
+        "deliveryCommit": "29e4c167e38d9ff2183fd5a75668d13d6bc2c560",
+        "score": null,
+        "mode": "turbo",
+        "turboDisclosure": "Turbo delivery: judge scoring (Step 5) and local code review (Step 7) were skipped by explicit user choice; review is delegated to CI. A Step 8 loop converging with zero review threads is not a passed review.",
+        "completedAt": "2026-12-21T07:41:48.037Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "316",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/316",
+          "head": "feature/00195-fix-sdw-spec-generator-generated-specs-m",
+          "base": "develop",
+          "title": "feat(00195-fix-sdw-spec-generator-generated-specs-m): deliver fix(sdw-spec generator): generated specs must be right at ",
+          "reused": true,
+          "dryRun": false,
+          "merged": true,
+          "state": "MERGED",
+          "mergedAt": "2026-12-21T07:41:43Z"
+        },
+        "shipStatus": "delivered",
+        "merge": {
+          "requested": true,
+          "attempted": false,
+          "ok": null,
+          "reason": "delivery did not reach merge step"
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": false,
+          "rounds": 0,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": null,
+          "issuesFixed": []
+        }
+      }
+    }
+  },
+  "errors": [],
+  "enableParallelDAG": true,
+  "parallelDag": {
+    "enabled": true,
+    "execMode": "sequential",
+    "fallbackReason": "turbo"
+  },
+  "worktreeDecision": {
+    "effective": false,
+    "source": "parallel-dag",
+    "fallbackReason": "turbo"
+  },
+  "step2": {
+    "advisory": {
+      "signals": [
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "general",
+          "path": ".sdw/specs/constitution/area-general.md",
+          "specSlug": "00040-sdw-branching-strategy",
+          "snippet": "Current state general collects cross-cutting execution controls that no single sdw- skill token owns: branching, specification metadata, test discipline, quality evaluation, harness dispatch, and model configuration. Branching is configuration-driven: presets and lanes model trunk-based, Git Flow, and environment-lane"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "general",
+          "path": ".sdw/specs/constitution/area-general.md",
+          "specSlug": "00040-sdw-branching-strategy",
+          "snippet": "Prefix Feature --- --- 00027 LLM-Judge Conformance Scoring 00040 SDW Branching Strategy — Configurable Presets, Branch Lanes, and Post-Merge Sync 00041 Versioned spec files for creation, editing, and drift repair 00042 Reduce repeated full test suite runs during task implementation 00063 Orchestrator checkpoint commits"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-run",
+          "path": ".sdw/specs/constitution/area-sdw-run.md",
+          "specSlug": "00001-sdw-implement-initial-version",
+          "snippet": "Current state sdw-run executes exactly one specification through an eight-step, state-backed pipeline, from ingestion and refinement through implementation, scoring, delivery, review, and pull-request shipping. Step 1 resolves the project root, creates isolated run state under .sdw/state/{runId}.state.json , activates"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-run",
+          "path": ".sdw/specs/constitution/area-sdw-run.md",
+          "specSlug": "00001-sdw-implement-initial-version",
+          "snippet": "Prefix Feature --- --- 00001 SDW Implement Orchestrator Skill 00004 Rename sdw-implement to sdw-orch (sdw-orchestrator) 00005 SDW Orchestrator Multi-Spec Batch Execution 00010 SDW Orchestrator Branch & Worktree Strategy — Configurable Feature Branches and Per-Task Worktrees 00013 SDW Orchestrator Refinement Step & Pre-"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-spec",
+          "path": ".sdw/specs/constitution/area-sdw-spec.md",
+          "specSlug": "00002-sdw-spec-management",
+          "snippet": "Current state sdw-spec owns the specification lifecycle: authoring, validation, registry synchronization, status transitions, import, archival, and drift repair. init bootstraps {specsDir}/index.specs.md ; list shows registered specifications with statuses and validation health; sync reconciles the registry against on-"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-spec",
+          "path": ".sdw/specs/constitution/area-sdw-spec.md",
+          "specSlug": "00002-sdw-spec-management",
+          "snippet": "Prefix Feature --- --- 00002 SDW Spec Management Skill 00038 SDW Spec Drift Repair 00077 Bugfix Specification Type and Router Intent Support 00082 sdw-spec: index.specs.md round-trip corrupts rows when a spec title contains a pipe (parse ignores escaped pipes) 00131 sdw-spec import: synthesized acceptance criteria are"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "scm",
+          "path": ".sdw/specs/constitution/area-scm.md",
+          "specSlug": "00011-github-actions-integration",
+          "snippet": "Current state scm is the explicit source-control surface: one configured provider drives GitHub or Azure DevOps operations, repository automation runs through GitHub Actions, and imported tracker items close through the delivering pull request. scmProvider in .sdw/config.json selects the active provider ( github or azu"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "scm",
+          "path": ".sdw/specs/constitution/area-scm.md",
+          "specSlug": "00011-github-actions-integration",
+          "snippet": "Prefix Feature --- --- 00011 GitHub Actions Integration — CI, Agentic Code Review, and Skills Distribution 00012 SCM Provider Selection — Explicit GitHub/Azure DevOps Routing with Safe Disable 00051 issue linkage: imported SCM issues close automatically when the implementing pull request references the source item id 0"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-ship-pr",
+          "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+          "specSlug": "00024-sdw-ship-pr",
+          "snippet": "Current state sdw-ship-pr owns the delivery tail: pre-PR verification gates, branch publishing, pull-request creation or reuse, check polling, review-thread convergence, and merge handoff. It runs standalone or as the sdw-run Step 8 delegate, carrying the active run id and specification slug into its gates and evidence"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-ship-pr",
+          "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+          "specSlug": "00024-sdw-ship-pr",
+          "snippet": "Prefix Feature --- --- 00024 SDW Ship PR Skill — Standalone Delivery, SCM Submission, and Review Convergence 00050 sdw-ship-pr native pre-PR enforcement: gate shipping on run-state evidence and discovered consumer prepare obligations 00059 SDW Review Thread Fidelity — Full Thread Content in list-threads and the Fixer I"
+        }
+      ]
+    }
+  },
+  "pullRequest": {
+    "number": "316",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/316",
+    "head": "feature/00195-fix-sdw-spec-generator-generated-specs-m",
+    "base": "develop",
+    "title": "feat(00195-fix-sdw-spec-generator-generated-specs-m): deliver fix(sdw-spec generator): generated specs must be right at ",
+    "reused": true,
+    "dryRun": false,
+    "merged": true,
+    "state": "MERGED",
+    "mergedAt": "2026-12-21T07:41:43Z"
+  },
+  "shipStatus": "delivered",
+  "merge": {
+    "requested": true,
+    "attempted": false,
+    "ok": null,
+    "reason": "delivery did not reach merge step"
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": false,
+    "rounds": 0,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": null,
+    "issuesFixed": []
+  },
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1797837551087-00195-fix-sdw-spec-generator-g --root \"/home/jone/source/spec-driven-workflow\"",
+  "retro": {
+    "status": "passed",
+    "reportMd": ".sdw/state/00195-fix-sdw-spec-generator-generated-specs-m/run-1797837551087-00195-fix-sdw-spec-generator-g/run-1797837551087-00195-fix-sdw-spec-generator-g.retro.md",
+    "reportJson": ".sdw/state/00195-fix-sdw-spec-generator-generated-specs-m/run-1797837551087-00195-fix-sdw-spec-generator-g/run-1797837551087-00195-fix-sdw-spec-generator-g.retro.json",
+    "error": null,
+    "ranAt": "2026-12-21T07:41:49.881Z"
+  }
+}

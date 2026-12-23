@@ -1,0 +1,1365 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1797163531117-00106-us-142-raise-default-con",
+  "specSlug": "00106-us-142-raise-default-conformance-gate-s",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00106-us-142-raise-default-conformance-gate-s.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-13T12:05:31.900Z",
+  "updatedAt": "2026-12-13T12:44:26.811Z",
+  "baseCommit": "d3d0c29fa84ba8bde12a096fef3a38759c3c5c44",
+  "refineMode": false,
+  "deliveryCommitCreated": true,
+  "branch": "feature/00106-us-142-raise-default-conformance-gate-s",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00106-us-142-raise-default-conformance-gate-s",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "synced",
+    "reason": null,
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-13T12:46:55.950Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": null,
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "3b988b52c4532bab3aa3102465fa4c74126627a8",
+  "reviewCommit": "4157842f663fa7038ac7243bee252052af013efa",
+  "score": 10,
+  "scoreIteration": 2,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-1-test",
+      "role": "test_author",
+      "title": "00106-us-142-raise-default-conformance-gate-s — Test Authoring (Core Logic & Foundation)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_config.test.cjs",
+        "tests/sdw_config_models.test.cjs",
+        "tests/sdw_spec.test.cjs",
+        "tests/sdw_sandbox.test.cjs",
+        "tests/sdw_doctor.test.cjs",
+        "tests/sdw_site.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Raise default conformance gate scoreMin from 8 to 9 (config schema/defaults, code fallbacks, README, website, docs).",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are authoring tests for Task 1 of \"00106-us-142-raise-default-conformance-gate-s\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall default `scoreMin` to `9` in new and generated configurations, including sdw-config init/seed/sync defaults, schema defaults, and doctor defaults.\n- AC2: The system shall resolve absent `scoreMin` fallbacks to `9` in sdw-run settings and scoring, the sandbox threshold, and the sdw-ship-pr run-state gate.\n- AC3: The system shall preserve and enforce an explicitly configured `scoreMin` value (including `8`, `4`, or `7`) as-is, keep validation as integer 0-10, and never overwrite an explicit non-default value on sync; existing consumer configs that set `8` explicitly are not force-migrated.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Raise default conformance gate scoreMin from 8 to 9 (config schema/defaults, code fallbacks, README, website, docs).\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+    },
+    {
+      "id": "task-1-impl",
+      "role": "implementation",
+      "title": "00106-us-142-raise-default-conformance-gate-s — Core Logic & Foundation",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        ".sdw/config.json",
+        ".sdw/config.schema.json",
+        "skills/sdw-config/scripts/sdw_config.cjs",
+        "skills/sdw-config/references/config.schema.json",
+        "skills/sdw-config/references/config_spec.md",
+        "skills/sdw-run/scripts/sdw_run.cjs",
+        "skills/sdw-run/scripts/sandbox.cjs",
+        "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+        "skills/sdw-doctor/scripts/sdw_doctor.cjs",
+        "skills/sdw-run/SKILL.md",
+        "skills/sdw-run/references/orchestrator_protocol.md",
+        "skills/sdw-ship-pr/SKILL.md",
+        "skills/sdw-ship-pr/references/ship_protocol.md",
+        "docs/index.html",
+        "scripts/build-site.cjs",
+        "docs/llms.txt"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Raise default conformance gate scoreMin from 8 to 9 (config schema/defaults, code fallbacks, README, website, docs).",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are implementing Task 1 for \"00106-us-142-raise-default-conformance-gate-s\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: The system shall default `scoreMin` to `9` in new and generated configurations, including sdw-config init/seed/sync defaults, schema defaults, and doctor defaults.\n- AC2: The system shall resolve absent `scoreMin` fallbacks to `9` in sdw-run settings and scoring, the sandbox threshold, and the sdw-ship-pr run-state gate.\n- AC3: The system shall preserve and enforce an explicitly configured `scoreMin` value (including `8`, `4`, or `7`) as-is, keep validation as integer 0-10, and never overwrite an explicit non-default value on sync; existing consumer configs that set `8` explicitly are not force-migrated.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Raise default conformance gate scoreMin from 8 to 9 (config schema/defaults, code fallbacks, README, website, docs).\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+    },
+    {
+      "id": "task-2-test",
+      "role": "test_author",
+      "title": "00106-us-142-raise-default-conformance-gate-s — Test Authoring (Workflows & Integration)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC4",
+        "AC5",
+        "AC6"
+      ],
+      "level": 1,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_config.test.cjs",
+        "tests/sdw_config_models.test.cjs",
+        "tests/sdw_spec.test.cjs",
+        "tests/sdw_sandbox.test.cjs",
+        "tests/sdw_doctor.test.cjs",
+        "tests/sdw_site.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Raise default conformance gate scoreMin from 8 to 9 (config schema/defaults, code fallbacks, README, website, docs).",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are authoring tests for Task 2 of \"00106-us-142-raise-default-conformance-gate-s\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC4: The system shall set `\"scoreMin\": 9` in this repository's `.sdw/config.json`.\n- AC5: The system shall state the `9`/`9/10` default consistently in README, GLOSSARY, FEATURES, WS-SKILLS, skill docs and protocols, docs/llms.txt, and docs/index.html including the regenerated skills-data island, leaving no current-default 8 claims outside historical spec records.\n- AC6: The system shall pass the full test suite (`npm test` on Node 22), with updated tests asserting the new `scoreMin` default.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Raise default conformance gate scoreMin from 8 to 9 (config schema/defaults, code fallbacks, README, website, docs).\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+    },
+    {
+      "id": "task-2-impl",
+      "role": "implementation",
+      "title": "00106-us-142-raise-default-conformance-gate-s — Workflows & Integration",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC4",
+        "AC5",
+        "AC6"
+      ],
+      "level": 1,
+      "parallelizable": false,
+      "dependencies": [
+        "task-2-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        ".sdw/config.json",
+        ".sdw/config.schema.json",
+        "skills/sdw-config/scripts/sdw_config.cjs",
+        "skills/sdw-config/references/config.schema.json",
+        "skills/sdw-config/references/config_spec.md",
+        "skills/sdw-run/scripts/sdw_run.cjs",
+        "skills/sdw-run/scripts/sandbox.cjs",
+        "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+        "skills/sdw-doctor/scripts/sdw_doctor.cjs",
+        "skills/sdw-run/SKILL.md",
+        "skills/sdw-run/references/orchestrator_protocol.md",
+        "skills/sdw-ship-pr/SKILL.md",
+        "skills/sdw-ship-pr/references/ship_protocol.md",
+        "docs/index.html",
+        "scripts/build-site.cjs",
+        "docs/llms.txt"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Raise default conformance gate scoreMin from 8 to 9 (config schema/defaults, code fallbacks, README, website, docs).",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are implementing Task 2 for \"00106-us-142-raise-default-conformance-gate-s\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC4: The system shall set `\"scoreMin\": 9` in this repository's `.sdw/config.json`.\n- AC5: The system shall state the `9`/`9/10` default consistently in README, GLOSSARY, FEATURES, WS-SKILLS, skill docs and protocols, docs/llms.txt, and docs/index.html including the regenerated skills-data island, leaving no current-default 8 claims outside historical spec records.\n- AC6: The system shall pass the full test suite (`npm test` on Node 22), with updated tests asserting the new `scoreMin` default.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Raise default conformance gate scoreMin from 8 to 9 (config schema/defaults, code fallbacks, README, website, docs).\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00106-us-142-raise-default-conformance-gate-s/run-1797163531117-00106-us-142-raise-default-con",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-13T12:05:31.903Z",
+      "completedAt": "2026-12-13T12:05:31.906Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-13T12:05:31.907Z",
+      "completedAt": "2026-12-13T12:05:31.915Z",
+      "output": {
+        "hasGaps": true,
+        "gaps": [
+          {
+            "dimension": "concurrency_and_ordering",
+            "question": "How should task execution ordering be scheduled?",
+            "options": [
+              "(Recommended) Execute sequentially by default, parallelizing only independent DAG tasks",
+              "Execute all tasks sequentially without parallelization",
+              "Execute all tasks concurrently with independent workers"
+            ],
+            "defaultChoice": "(Recommended) Execute sequentially by default, parallelizing only independent DAG tasks"
+          },
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "options": [
+              "(Recommended) Persist to .sdw/state/{runId}.state.json",
+              "Store ephemeral state in memory without writing to disk",
+              "Persist state to repo root .state.json"
+            ],
+            "defaultChoice": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "gapsResolved": [
+          {
+            "dimension": "concurrency_and_ordering",
+            "question": "How should task execution ordering be scheduled?",
+            "chosenOption": "(Recommended) Execute sequentially by default, parallelizing only independent DAG tasks"
+          },
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "chosenOption": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "blueprint": {
+          "targetFiles": [
+            ".sdw/config.json",
+            ".sdw/config.schema.json",
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            "skills/sdw-config/references/config.schema.json",
+            "skills/sdw-config/references/config_spec.md",
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-run/scripts/sandbox.cjs",
+            "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+            "skills/sdw-doctor/scripts/sdw_doctor.cjs",
+            "skills/sdw-run/SKILL.md",
+            "skills/sdw-run/references/orchestrator_protocol.md",
+            "skills/sdw-ship-pr/SKILL.md",
+            "skills/sdw-ship-pr/references/ship_protocol.md",
+            "docs/index.html",
+            "scripts/build-site.cjs",
+            "docs/llms.txt",
+            "tests/sdw_config.test.cjs",
+            "tests/sdw_config_models.test.cjs",
+            "tests/sdw_spec.test.cjs",
+            "tests/sdw_sandbox.test.cjs",
+            "tests/sdw_doctor.test.cjs",
+            "tests/sdw_site.test.cjs"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Raise default conformance gate scoreMin from 8 to 9 (config schema/defaults, code fallbacks, README, website, docs).",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        }
+      },
+      "artifact": ".sdw/state/00106-us-142-raise-default-conformance-gate-s/run-1797163531117-00106-us-142-raise-default-con/00106-us-142-raise-default-conformance-gate-s-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "completed",
+      "startedAt": "2026-12-13T12:05:31.917Z",
+      "completedAt": "2026-12-13T12:05:31.933Z",
+      "output": {
+        "complexity": {
+          "acCount": 6,
+          "touchpoints": [
+            "cli",
+            "state",
+            "vcs",
+            "pr",
+            "ui"
+          ],
+          "level": "standard",
+          "isComplex": false
+        },
+        "execMode": "sequential",
+        "taskCount": 2,
+        "totalTasks": 4,
+        "levels": [
+          [
+            "task-1-test",
+            "task-1-impl"
+          ],
+          [
+            "task-2-test",
+            "task-2-impl"
+          ]
+        ],
+        "fileDisjointness": {
+          "disjoint": false,
+          "disjointPairs": [],
+          "overlappingPairs": [
+            [
+              "task-1-impl",
+              "task-2-impl"
+            ]
+          ]
+        },
+        "taskFileDisjointness": {
+          "disjoint": false,
+          "disjointPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ],
+            [
+              "task-1-test",
+              "task-2-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-2-test"
+            ],
+            [
+              "task-2-test",
+              "task-2-impl"
+            ]
+          ],
+          "overlappingPairs": [
+            [
+              "task-1-test",
+              "task-2-test"
+            ],
+            [
+              "task-1-impl",
+              "task-2-impl"
+            ]
+          ]
+        },
+        "tasks": [
+          {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00106-us-142-raise-default-conformance-gate-s — Test Authoring (Core Logic & Foundation)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_config.test.cjs",
+              "tests/sdw_config_models.test.cjs",
+              "tests/sdw_spec.test.cjs",
+              "tests/sdw_sandbox.test.cjs",
+              "tests/sdw_doctor.test.cjs",
+              "tests/sdw_site.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Raise default conformance gate scoreMin from 8 to 9 (config schema/defaults, code fallbacks, README, website, docs).",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are authoring tests for Task 1 of \"00106-us-142-raise-default-conformance-gate-s\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall default `scoreMin` to `9` in new and generated configurations, including sdw-config init/seed/sync defaults, schema defaults, and doctor defaults.\n- AC2: The system shall resolve absent `scoreMin` fallbacks to `9` in sdw-run settings and scoring, the sandbox threshold, and the sdw-ship-pr run-state gate.\n- AC3: The system shall preserve and enforce an explicitly configured `scoreMin` value (including `8`, `4`, or `7`) as-is, keep validation as integer 0-10, and never overwrite an explicit non-default value on sync; existing consumer configs that set `8` explicitly are not force-migrated.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Raise default conformance gate scoreMin from 8 to 9 (config schema/defaults, code fallbacks, README, website, docs).\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+          },
+          {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00106-us-142-raise-default-conformance-gate-s — Core Logic & Foundation",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              ".sdw/config.json",
+              ".sdw/config.schema.json",
+              "skills/sdw-config/scripts/sdw_config.cjs",
+              "skills/sdw-config/references/config.schema.json",
+              "skills/sdw-config/references/config_spec.md",
+              "skills/sdw-run/scripts/sdw_run.cjs",
+              "skills/sdw-run/scripts/sandbox.cjs",
+              "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+              "skills/sdw-doctor/scripts/sdw_doctor.cjs",
+              "skills/sdw-run/SKILL.md",
+              "skills/sdw-run/references/orchestrator_protocol.md",
+              "skills/sdw-ship-pr/SKILL.md",
+              "skills/sdw-ship-pr/references/ship_protocol.md",
+              "docs/index.html",
+              "scripts/build-site.cjs",
+              "docs/llms.txt"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Raise default conformance gate scoreMin from 8 to 9 (config schema/defaults, code fallbacks, README, website, docs).",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are implementing Task 1 for \"00106-us-142-raise-default-conformance-gate-s\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: The system shall default `scoreMin` to `9` in new and generated configurations, including sdw-config init/seed/sync defaults, schema defaults, and doctor defaults.\n- AC2: The system shall resolve absent `scoreMin` fallbacks to `9` in sdw-run settings and scoring, the sandbox threshold, and the sdw-ship-pr run-state gate.\n- AC3: The system shall preserve and enforce an explicitly configured `scoreMin` value (including `8`, `4`, or `7`) as-is, keep validation as integer 0-10, and never overwrite an explicit non-default value on sync; existing consumer configs that set `8` explicitly are not force-migrated.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Raise default conformance gate scoreMin from 8 to 9 (config schema/defaults, code fallbacks, README, website, docs).\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+          },
+          {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00106-us-142-raise-default-conformance-gate-s — Test Authoring (Workflows & Integration)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "level": 1,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_config.test.cjs",
+              "tests/sdw_config_models.test.cjs",
+              "tests/sdw_spec.test.cjs",
+              "tests/sdw_sandbox.test.cjs",
+              "tests/sdw_doctor.test.cjs",
+              "tests/sdw_site.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Raise default conformance gate scoreMin from 8 to 9 (config schema/defaults, code fallbacks, README, website, docs).",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are authoring tests for Task 2 of \"00106-us-142-raise-default-conformance-gate-s\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC4: The system shall set `\"scoreMin\": 9` in this repository's `.sdw/config.json`.\n- AC5: The system shall state the `9`/`9/10` default consistently in README, GLOSSARY, FEATURES, WS-SKILLS, skill docs and protocols, docs/llms.txt, and docs/index.html including the regenerated skills-data island, leaving no current-default 8 claims outside historical spec records.\n- AC6: The system shall pass the full test suite (`npm test` on Node 22), with updated tests asserting the new `scoreMin` default.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Raise default conformance gate scoreMin from 8 to 9 (config schema/defaults, code fallbacks, README, website, docs).\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+          },
+          {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00106-us-142-raise-default-conformance-gate-s — Workflows & Integration",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "level": 1,
+            "parallelizable": false,
+            "dependencies": [
+              "task-2-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              ".sdw/config.json",
+              ".sdw/config.schema.json",
+              "skills/sdw-config/scripts/sdw_config.cjs",
+              "skills/sdw-config/references/config.schema.json",
+              "skills/sdw-config/references/config_spec.md",
+              "skills/sdw-run/scripts/sdw_run.cjs",
+              "skills/sdw-run/scripts/sandbox.cjs",
+              "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+              "skills/sdw-doctor/scripts/sdw_doctor.cjs",
+              "skills/sdw-run/SKILL.md",
+              "skills/sdw-run/references/orchestrator_protocol.md",
+              "skills/sdw-ship-pr/SKILL.md",
+              "skills/sdw-ship-pr/references/ship_protocol.md",
+              "docs/index.html",
+              "scripts/build-site.cjs",
+              "docs/llms.txt"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Raise default conformance gate scoreMin from 8 to 9 (config schema/defaults, code fallbacks, README, website, docs).",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are implementing Task 2 for \"00106-us-142-raise-default-conformance-gate-s\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC4: The system shall set `\"scoreMin\": 9` in this repository's `.sdw/config.json`.\n- AC5: The system shall state the `9`/`9/10` default consistently in README, GLOSSARY, FEATURES, WS-SKILLS, skill docs and protocols, docs/llms.txt, and docs/index.html including the regenerated skills-data island, leaving no current-default 8 claims outside historical spec records.\n- AC6: The system shall pass the full test suite (`npm test` on Node 22), with updated tests asserting the new `scoreMin` default.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Raise default conformance gate scoreMin from 8 to 9 (config schema/defaults, code fallbacks, README, website, docs).\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+          }
+        ]
+      },
+      "artifact": ".sdw/state/00106-us-142-raise-default-conformance-gate-s/run-1797163531117-00106-us-142-raise-default-con/00106-us-142-raise-default-conformance-gate-s-step-3.md",
+      "tasks": [
+        {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00106-us-142-raise-default-conformance-gate-s — Test Authoring (Core Logic & Foundation)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_config.test.cjs",
+            "tests/sdw_config_models.test.cjs",
+            "tests/sdw_spec.test.cjs",
+            "tests/sdw_sandbox.test.cjs",
+            "tests/sdw_doctor.test.cjs",
+            "tests/sdw_site.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Raise default conformance gate scoreMin from 8 to 9 (config schema/defaults, code fallbacks, README, website, docs).",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are authoring tests for Task 1 of \"00106-us-142-raise-default-conformance-gate-s\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall default `scoreMin` to `9` in new and generated configurations, including sdw-config init/seed/sync defaults, schema defaults, and doctor defaults.\n- AC2: The system shall resolve absent `scoreMin` fallbacks to `9` in sdw-run settings and scoring, the sandbox threshold, and the sdw-ship-pr run-state gate.\n- AC3: The system shall preserve and enforce an explicitly configured `scoreMin` value (including `8`, `4`, or `7`) as-is, keep validation as integer 0-10, and never overwrite an explicit non-default value on sync; existing consumer configs that set `8` explicitly are not force-migrated.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Raise default conformance gate scoreMin from 8 to 9 (config schema/defaults, code fallbacks, README, website, docs).\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        },
+        {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00106-us-142-raise-default-conformance-gate-s — Core Logic & Foundation",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            ".sdw/config.json",
+            ".sdw/config.schema.json",
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            "skills/sdw-config/references/config.schema.json",
+            "skills/sdw-config/references/config_spec.md",
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-run/scripts/sandbox.cjs",
+            "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+            "skills/sdw-doctor/scripts/sdw_doctor.cjs",
+            "skills/sdw-run/SKILL.md",
+            "skills/sdw-run/references/orchestrator_protocol.md",
+            "skills/sdw-ship-pr/SKILL.md",
+            "skills/sdw-ship-pr/references/ship_protocol.md",
+            "docs/index.html",
+            "scripts/build-site.cjs",
+            "docs/llms.txt"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Raise default conformance gate scoreMin from 8 to 9 (config schema/defaults, code fallbacks, README, website, docs).",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are implementing Task 1 for \"00106-us-142-raise-default-conformance-gate-s\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: The system shall default `scoreMin` to `9` in new and generated configurations, including sdw-config init/seed/sync defaults, schema defaults, and doctor defaults.\n- AC2: The system shall resolve absent `scoreMin` fallbacks to `9` in sdw-run settings and scoring, the sandbox threshold, and the sdw-ship-pr run-state gate.\n- AC3: The system shall preserve and enforce an explicitly configured `scoreMin` value (including `8`, `4`, or `7`) as-is, keep validation as integer 0-10, and never overwrite an explicit non-default value on sync; existing consumer configs that set `8` explicitly are not force-migrated.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Raise default conformance gate scoreMin from 8 to 9 (config schema/defaults, code fallbacks, README, website, docs).\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        },
+        {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00106-us-142-raise-default-conformance-gate-s — Test Authoring (Workflows & Integration)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "level": 1,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_config.test.cjs",
+            "tests/sdw_config_models.test.cjs",
+            "tests/sdw_spec.test.cjs",
+            "tests/sdw_sandbox.test.cjs",
+            "tests/sdw_doctor.test.cjs",
+            "tests/sdw_site.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Raise default conformance gate scoreMin from 8 to 9 (config schema/defaults, code fallbacks, README, website, docs).",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are authoring tests for Task 2 of \"00106-us-142-raise-default-conformance-gate-s\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC4: The system shall set `\"scoreMin\": 9` in this repository's `.sdw/config.json`.\n- AC5: The system shall state the `9`/`9/10` default consistently in README, GLOSSARY, FEATURES, WS-SKILLS, skill docs and protocols, docs/llms.txt, and docs/index.html including the regenerated skills-data island, leaving no current-default 8 claims outside historical spec records.\n- AC6: The system shall pass the full test suite (`npm test` on Node 22), with updated tests asserting the new `scoreMin` default.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Raise default conformance gate scoreMin from 8 to 9 (config schema/defaults, code fallbacks, README, website, docs).\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        },
+        {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00106-us-142-raise-default-conformance-gate-s — Workflows & Integration",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "level": 1,
+          "parallelizable": false,
+          "dependencies": [
+            "task-2-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            ".sdw/config.json",
+            ".sdw/config.schema.json",
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            "skills/sdw-config/references/config.schema.json",
+            "skills/sdw-config/references/config_spec.md",
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-run/scripts/sandbox.cjs",
+            "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+            "skills/sdw-doctor/scripts/sdw_doctor.cjs",
+            "skills/sdw-run/SKILL.md",
+            "skills/sdw-run/references/orchestrator_protocol.md",
+            "skills/sdw-ship-pr/SKILL.md",
+            "skills/sdw-ship-pr/references/ship_protocol.md",
+            "docs/index.html",
+            "scripts/build-site.cjs",
+            "docs/llms.txt"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Raise default conformance gate scoreMin from 8 to 9 (config schema/defaults, code fallbacks, README, website, docs).",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are implementing Task 2 for \"00106-us-142-raise-default-conformance-gate-s\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC4: The system shall set `\"scoreMin\": 9` in this repository's `.sdw/config.json`.\n- AC5: The system shall state the `9`/`9/10` default consistently in README, GLOSSARY, FEATURES, WS-SKILLS, skill docs and protocols, docs/llms.txt, and docs/index.html including the regenerated skills-data island, leaving no current-default 8 claims outside historical spec records.\n- AC6: The system shall pass the full test suite (`npm test` on Node 22), with updated tests asserting the new `scoreMin` default.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Raise default conformance gate scoreMin from 8 to 9 (config schema/defaults, code fallbacks, README, website, docs).\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-13T12:20:46.906Z",
+      "output": {
+        "tasks": {
+          "task-1-test": {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00106-us-142-raise-default-conformance-gate-s — Test Authoring (Core Logic & Foundation)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00106-us-142-raise-default-conformance-gate-s/run-1797163531117-00106-us-142-raise-default-con/task-task-1-test.prompt.md",
+            "evidencePath": ".sdw/state/00106-us-142-raise-default-conformance-gate-s/run-1797163531117-00106-us-142-raise-default-con/task-task-1-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-13T12:05:31.939Z",
+            "harnessAdapter": "opencode",
+            "model": "current",
+            "effort": "low",
+            "commitSha": "3c6ef2af8f03f2a00209d5d4ba113c5ce1ff42db",
+            "checkpointTag": "sdw-checkpoint-run-1797163531117-00106-us-142-raise-default-con-task-1-test",
+            "filesChanged": [
+              "tests/sdw_config.test.cjs",
+              "tests/sdw_sandbox.test.cjs",
+              "tests/sdw_ship_pr.test.cjs",
+              "tests/sdw_doctor.test.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "summary": "Authored red tests for AC1-AC3: exact scoreMin 9 defaults for sdw-config init/seed/schema/loadConfig/sync and doctor fixture, exact absent-fallback 9 for sdw-run dry-run settings/loadProjectConfig, sandbox promote threshold, and the sdw-ship-pr run-state gate (added in tests/sdw_ship_pr.test.cjs, the gate's home under the tests/** fence), plus AC3 guards preserving explicit 8/4/7 with integer 0-10 validation and no sync force-migration of legacy explicit 8. sdw_config_models/sdw_spec explicit-8 fixtures left as AC3 guards and sdw_site left to the AC5 owner; production code untouched.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-13T12:09:22.622Z"
+          },
+          "task-1-impl": {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00106-us-142-raise-default-conformance-gate-s — Core Logic & Foundation",
+            "status": "completed",
+            "promptPath": ".sdw/state/00106-us-142-raise-default-conformance-gate-s/run-1797163531117-00106-us-142-raise-default-con/task-task-1-impl.prompt.md",
+            "evidencePath": ".sdw/state/00106-us-142-raise-default-conformance-gate-s/run-1797163531117-00106-us-142-raise-default-con/task-task-1-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "sequence": 2,
+            "dispatchedAt": "2026-12-13T12:09:22.751Z",
+            "harnessAdapter": "opencode",
+            "model": "current",
+            "effort": "high",
+            "commitSha": "62131da973709f995b969c6c660be80a01bb378c",
+            "checkpointTag": "sdw-checkpoint-run-1797163531117-00106-us-142-raise-default-con-task-1-impl",
+            "filesChanged": [
+              ".sdw/config.schema.json",
+              "skills/sdw-config/references/config.schema.json",
+              "skills/sdw-config/references/config_spec.md",
+              "skills/sdw-config/scripts/sdw_config.cjs",
+              "skills/sdw-doctor/scripts/sdw_doctor.cjs",
+              "skills/sdw-run/scripts/sandbox.cjs",
+              "skills/sdw-run/scripts/sdw_run.cjs",
+              "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "summary": "Raised every code/schema scoreMin default from 8 to 9 (15 declarations across 8 files): sdw-config DEFAULT_CONFIG and DEFAULT_SCHEMA (driving init scaffold, loadConfig merge, and schema-driven sync fill), both on-disk config.schema.json defaults, config_spec.md schema fragment/table/baseline, sdw-run loadProjectConfig default, dry-run settings, effective-min, score-submit minScore, and --min-score help text, sandbox promote threshold fallback, sdw-ship-pr run-state gate fallback, and the sdw-doctor smoke fixture (its judge scores 10, so raising the fixture to 9 is safe). Explicit values are untouched: validation stays integer 0-10 and absent-vs-explicit resolution at every site (`!== undefined` checks, spread-over-default in loadProjectConfig/loadConfig, `Number.isFinite` in the ship gate, `firstFiniteNumber(state.scoreThreshold, config.scoreMin, 9)` in sandbox, schema fillDefaults preserving present values incl. falsy 0) preserves 0/4/7/8 as-is, and sync never overwrites an explicit 8. Invariant sweep: grepped `scoreMin` and `default 8`/`8/10` across skills/, scripts/, .sdw/, and tests/ for all producers/consumers and sibling writers of config files (sdw-config init/sync are the only config writers; no other scoreMin writers exist in scripts/); deliberately left `.sdw/config.json` explicit 8 (AC4 owner; leaving it also proves non-force-migration), SKILL.md/ship_protocol/docs default mentions (AC5 owner; the site island embeds only SKILL.md, so touching them here would stale the island and break the site test), and historical spec records untouched. Differential check: full suite over all in-repo fixtures shows 0 failures (1214 pass, 1 pre-existing skip); the 15 changed default declarations produced no fixture expectation diffs beyond the 00106 red tests now green.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-13T12:13:13.931Z"
+          },
+          "task-2-test": {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00106-us-142-raise-default-conformance-gate-s — Test Authoring (Workflows & Integration)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00106-us-142-raise-default-conformance-gate-s/run-1797163531117-00106-us-142-raise-default-con/task-task-2-test.prompt.md",
+            "evidencePath": ".sdw/state/00106-us-142-raise-default-conformance-gate-s/run-1797163531117-00106-us-142-raise-default-con/task-task-2-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "sequence": 3,
+            "dispatchedAt": "2026-12-13T12:13:14.057Z",
+            "harnessAdapter": "opencode",
+            "model": "current",
+            "effort": "low",
+            "commitSha": "f1009e4e7be3ff2eec62f3d16ce90cf1c66ec6ca",
+            "checkpointTag": "sdw-checkpoint-run-1797163531117-00106-us-142-raise-default-con-task-2-test",
+            "filesChanged": [
+              "tests/sdw_config.test.cjs",
+              "tests/sdw_site.test.cjs"
+            ],
+            "acIds": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "summary": "Authored red tests for AC4-AC6: AC4 asserts this repository's .sdw/config.json sets scoreMin to exactly 9 and that named consumers (sdw-config loadConfig, sdw-run loadProjectConfig) resolve it to exactly 9; AC5 sweeps README, GLOSSARY, FEATURES, WS-SKILLS.MD, skills/sdw-run SKILL.md and orchestrator_protocol.md, skills/sdw-ship-pr SKILL.md and ship_protocol.md (incl. \"scoreMin\": 9 example payload), docs/llms.txt, and docs/index.html including the regenerated skills-data island, forbidding every current-default 8 claim (8/10, default 8, \"scoreMin\": 8, scoreMin 8) outside historical .sdw/specs/ records with positive exact-9 assertions per surface (FEATURES keeps its generic scoreMin prose per spec Notes, sweep forbids 8); AC6 updated the sdw_site hero/metrics/steps 8/10 assertions to 9/10 so the suite asserts the new default throughout. sdw_config_models/sdw_spec/sdw_sandbox/sdw_doctor explicit-8 fixtures left unchanged as arbitrary explicit values per spec inventory. Production code untouched; all 3 full-suite failures are the expected TDD red set for the AC4/AC5 implementation tasks.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-13T12:16:41.127Z"
+          },
+          "task-2-impl": {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00106-us-142-raise-default-conformance-gate-s — Workflows & Integration",
+            "status": "completed",
+            "promptPath": ".sdw/state/00106-us-142-raise-default-conformance-gate-s/run-1797163531117-00106-us-142-raise-default-con/task-task-2-impl.prompt.md",
+            "evidencePath": ".sdw/state/00106-us-142-raise-default-conformance-gate-s/run-1797163531117-00106-us-142-raise-default-con/task-task-2-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "dependencies": [
+              "task-2-test"
+            ],
+            "sequence": 4,
+            "dispatchedAt": "2026-12-13T12:16:41.260Z",
+            "harnessAdapter": "opencode",
+            "model": "current",
+            "effort": "high",
+            "commitSha": "8ec796b759d1cb65bf9b2bba4328400977e36c7c",
+            "checkpointTag": "sdw-checkpoint-run-1797163531117-00106-us-142-raise-default-con-task-2-impl",
+            "filesChanged": [
+              ".sdw/config.json",
+              "GLOSSARY.md",
+              "README.md",
+              "WS-SKILLS.MD",
+              "docs/index.html",
+              "docs/llms.txt",
+              "skills/sdw-run/SKILL.md",
+              "skills/sdw-run/references/orchestrator_protocol.md",
+              "skills/sdw-ship-pr/SKILL.md",
+              "skills/sdw-ship-pr/references/ship_protocol.md"
+            ],
+            "acIds": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "summary": "Set .sdw/config.json scoreMin to 9 and raised every current-default 8/10 claim to 9/10 (or default 9) in README, GLOSSARY, WS-SKILLS.MD, docs/llms.txt, docs/index.html static copy, sdw-run/sdw-ship-pr SKILL and protocol docs (including ship_protocol example payload and evidence string), then regenerated the docs/index.html skills-data island via build-site; FEATURES.md left unchanged per spec Notes (generic below-scoreMin prose, no numeric default). Invariants considered: scoreMin producers/consumers across config schema/template defaults, sdw-config seeded defaults, and code fallbacks in sdw-run/sandbox/sdw-ship-pr/sdw-doctor (task-1 already 9, verified by grep, explicit values preserved); sibling writers checked: sdw-config init/seed/sync (does not overwrite explicit non-default), sdw_doctor default fixture, and scripts/build-site.cjs as sole writer of the generated island/catalog (freshness test passes); historical .sdw/specs/ and explicit-value test fixtures intentionally excluded. Differential check not applicable (no inference/mapping/parsing/classification logic changed); repo-wide stale-pattern sweep (8/10, default-8, \"scoreMin\": 8, scoreMin 8) outside historical specs/tests/state went from 23 flagged lines across the 10 surfaces to 0.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-13T12:19:29.038Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 77858
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-1-test": {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00106-us-142-raise-default-conformance-gate-s — Test Authoring (Core Logic & Foundation)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00106-us-142-raise-default-conformance-gate-s/run-1797163531117-00106-us-142-raise-default-con/task-task-1-test.prompt.md",
+          "evidencePath": ".sdw/state/00106-us-142-raise-default-conformance-gate-s/run-1797163531117-00106-us-142-raise-default-con/task-task-1-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-13T12:05:31.939Z",
+          "harnessAdapter": "opencode",
+          "model": "current",
+          "effort": "low",
+          "commitSha": "3c6ef2af8f03f2a00209d5d4ba113c5ce1ff42db",
+          "checkpointTag": "sdw-checkpoint-run-1797163531117-00106-us-142-raise-default-con-task-1-test",
+          "filesChanged": [
+            "tests/sdw_config.test.cjs",
+            "tests/sdw_sandbox.test.cjs",
+            "tests/sdw_ship_pr.test.cjs",
+            "tests/sdw_doctor.test.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "summary": "Authored red tests for AC1-AC3: exact scoreMin 9 defaults for sdw-config init/seed/schema/loadConfig/sync and doctor fixture, exact absent-fallback 9 for sdw-run dry-run settings/loadProjectConfig, sandbox promote threshold, and the sdw-ship-pr run-state gate (added in tests/sdw_ship_pr.test.cjs, the gate's home under the tests/** fence), plus AC3 guards preserving explicit 8/4/7 with integer 0-10 validation and no sync force-migration of legacy explicit 8. sdw_config_models/sdw_spec explicit-8 fixtures left as AC3 guards and sdw_site left to the AC5 owner; production code untouched.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-13T12:09:22.622Z"
+        },
+        "task-1-impl": {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00106-us-142-raise-default-conformance-gate-s — Core Logic & Foundation",
+          "status": "completed",
+          "promptPath": ".sdw/state/00106-us-142-raise-default-conformance-gate-s/run-1797163531117-00106-us-142-raise-default-con/task-task-1-impl.prompt.md",
+          "evidencePath": ".sdw/state/00106-us-142-raise-default-conformance-gate-s/run-1797163531117-00106-us-142-raise-default-con/task-task-1-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "sequence": 2,
+          "dispatchedAt": "2026-12-13T12:09:22.751Z",
+          "harnessAdapter": "opencode",
+          "model": "current",
+          "effort": "high",
+          "commitSha": "62131da973709f995b969c6c660be80a01bb378c",
+          "checkpointTag": "sdw-checkpoint-run-1797163531117-00106-us-142-raise-default-con-task-1-impl",
+          "filesChanged": [
+            ".sdw/config.schema.json",
+            "skills/sdw-config/references/config.schema.json",
+            "skills/sdw-config/references/config_spec.md",
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            "skills/sdw-doctor/scripts/sdw_doctor.cjs",
+            "skills/sdw-run/scripts/sandbox.cjs",
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "summary": "Raised every code/schema scoreMin default from 8 to 9 (15 declarations across 8 files): sdw-config DEFAULT_CONFIG and DEFAULT_SCHEMA (driving init scaffold, loadConfig merge, and schema-driven sync fill), both on-disk config.schema.json defaults, config_spec.md schema fragment/table/baseline, sdw-run loadProjectConfig default, dry-run settings, effective-min, score-submit minScore, and --min-score help text, sandbox promote threshold fallback, sdw-ship-pr run-state gate fallback, and the sdw-doctor smoke fixture (its judge scores 10, so raising the fixture to 9 is safe). Explicit values are untouched: validation stays integer 0-10 and absent-vs-explicit resolution at every site (`!== undefined` checks, spread-over-default in loadProjectConfig/loadConfig, `Number.isFinite` in the ship gate, `firstFiniteNumber(state.scoreThreshold, config.scoreMin, 9)` in sandbox, schema fillDefaults preserving present values incl. falsy 0) preserves 0/4/7/8 as-is, and sync never overwrites an explicit 8. Invariant sweep: grepped `scoreMin` and `default 8`/`8/10` across skills/, scripts/, .sdw/, and tests/ for all producers/consumers and sibling writers of config files (sdw-config init/sync are the only config writers; no other scoreMin writers exist in scripts/); deliberately left `.sdw/config.json` explicit 8 (AC4 owner; leaving it also proves non-force-migration), SKILL.md/ship_protocol/docs default mentions (AC5 owner; the site island embeds only SKILL.md, so touching them here would stale the island and break the site test), and historical spec records untouched. Differential check: full suite over all in-repo fixtures shows 0 failures (1214 pass, 1 pre-existing skip); the 15 changed default declarations produced no fixture expectation diffs beyond the 00106 red tests now green.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-13T12:13:13.931Z"
+        },
+        "task-2-test": {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00106-us-142-raise-default-conformance-gate-s — Test Authoring (Workflows & Integration)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00106-us-142-raise-default-conformance-gate-s/run-1797163531117-00106-us-142-raise-default-con/task-task-2-test.prompt.md",
+          "evidencePath": ".sdw/state/00106-us-142-raise-default-conformance-gate-s/run-1797163531117-00106-us-142-raise-default-con/task-task-2-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "sequence": 3,
+          "dispatchedAt": "2026-12-13T12:13:14.057Z",
+          "harnessAdapter": "opencode",
+          "model": "current",
+          "effort": "low",
+          "commitSha": "f1009e4e7be3ff2eec62f3d16ce90cf1c66ec6ca",
+          "checkpointTag": "sdw-checkpoint-run-1797163531117-00106-us-142-raise-default-con-task-2-test",
+          "filesChanged": [
+            "tests/sdw_config.test.cjs",
+            "tests/sdw_site.test.cjs"
+          ],
+          "acIds": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "summary": "Authored red tests for AC4-AC6: AC4 asserts this repository's .sdw/config.json sets scoreMin to exactly 9 and that named consumers (sdw-config loadConfig, sdw-run loadProjectConfig) resolve it to exactly 9; AC5 sweeps README, GLOSSARY, FEATURES, WS-SKILLS.MD, skills/sdw-run SKILL.md and orchestrator_protocol.md, skills/sdw-ship-pr SKILL.md and ship_protocol.md (incl. \"scoreMin\": 9 example payload), docs/llms.txt, and docs/index.html including the regenerated skills-data island, forbidding every current-default 8 claim (8/10, default 8, \"scoreMin\": 8, scoreMin 8) outside historical .sdw/specs/ records with positive exact-9 assertions per surface (FEATURES keeps its generic scoreMin prose per spec Notes, sweep forbids 8); AC6 updated the sdw_site hero/metrics/steps 8/10 assertions to 9/10 so the suite asserts the new default throughout. sdw_config_models/sdw_spec/sdw_sandbox/sdw_doctor explicit-8 fixtures left unchanged as arbitrary explicit values per spec inventory. Production code untouched; all 3 full-suite failures are the expected TDD red set for the AC4/AC5 implementation tasks.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-13T12:16:41.127Z"
+        },
+        "task-2-impl": {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00106-us-142-raise-default-conformance-gate-s — Workflows & Integration",
+          "status": "completed",
+          "promptPath": ".sdw/state/00106-us-142-raise-default-conformance-gate-s/run-1797163531117-00106-us-142-raise-default-con/task-task-2-impl.prompt.md",
+          "evidencePath": ".sdw/state/00106-us-142-raise-default-conformance-gate-s/run-1797163531117-00106-us-142-raise-default-con/task-task-2-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "dependencies": [
+            "task-2-test"
+          ],
+          "sequence": 4,
+          "dispatchedAt": "2026-12-13T12:16:41.260Z",
+          "harnessAdapter": "opencode",
+          "model": "current",
+          "effort": "high",
+          "commitSha": "8ec796b759d1cb65bf9b2bba4328400977e36c7c",
+          "checkpointTag": "sdw-checkpoint-run-1797163531117-00106-us-142-raise-default-con-task-2-impl",
+          "filesChanged": [
+            ".sdw/config.json",
+            "GLOSSARY.md",
+            "README.md",
+            "WS-SKILLS.MD",
+            "docs/index.html",
+            "docs/llms.txt",
+            "skills/sdw-run/SKILL.md",
+            "skills/sdw-run/references/orchestrator_protocol.md",
+            "skills/sdw-ship-pr/SKILL.md",
+            "skills/sdw-ship-pr/references/ship_protocol.md"
+          ],
+          "acIds": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "summary": "Set .sdw/config.json scoreMin to 9 and raised every current-default 8/10 claim to 9/10 (or default 9) in README, GLOSSARY, WS-SKILLS.MD, docs/llms.txt, docs/index.html static copy, sdw-run/sdw-ship-pr SKILL and protocol docs (including ship_protocol example payload and evidence string), then regenerated the docs/index.html skills-data island via build-site; FEATURES.md left unchanged per spec Notes (generic below-scoreMin prose, no numeric default). Invariants considered: scoreMin producers/consumers across config schema/template defaults, sdw-config seeded defaults, and code fallbacks in sdw-run/sandbox/sdw-ship-pr/sdw-doctor (task-1 already 9, verified by grep, explicit values preserved); sibling writers checked: sdw-config init/seed/sync (does not overwrite explicit non-default), sdw_doctor default fixture, and scripts/build-site.cjs as sole writer of the generated island/catalog (freshness test passes); historical .sdw/specs/ and explicit-value test fixtures intentionally excluded. Differential check not applicable (no inference/mapping/parsing/classification logic changed); repo-wide stale-pattern sweep (8/10, default-8, \"scoreMin\": 8, scoreMin 8) outside historical specs/tests/state went from 23 flagged lines across the 10 surfaces to 0.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-13T12:19:29.038Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 77858
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "sequence": 4,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [],
+          "hashes": {}
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "completed",
+      "startedAt": "2026-12-13T12:20:47.091Z",
+      "completedAt": "2026-12-13T12:28:44.699Z",
+      "output": {
+        "score": 10,
+        "passed": true,
+        "minScore": 9,
+        "totalAcs": 6,
+        "verifiedCount": 6,
+        "failingCount": 0,
+        "verifiedAcs": [
+          {
+            "id": "AC1",
+            "text": "The system shall default `scoreMin` to `9` in new and generated configurations, including sdw-config init/seed/sync defaults, schema defaults, and doctor defaults.",
+            "evidence": "skills/sdw-config/scripts/sdw_config.cjs:382 (seed), :515 (schema fragment default 9); skills/sdw-config/references/config.schema.json:47 (default 9); skills/sdw-config/references/config_spec.md:292 (table 9) and :355 (example 9); skills/sdw-doctor/scripts/sdw_doctor.cjs:531 (default 9); .sdw/config.schema.json default 9 in visible diff"
+          },
+          {
+            "id": "AC2",
+            "text": "The system shall resolve absent `scoreMin` fallbacks to `9` in sdw-run settings and scoring, the sandbox threshold, and the sdw-ship-pr run-state gate.",
+            "evidence": "skills/sdw-run/scripts/sdw_run.cjs:1024 (also :876, :1147, :4475 fall back to 9); skills/sdw-run/scripts/sandbox.cjs:1045 firstFiniteNumber(state.scoreThreshold, config.scoreMin, 9); skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:693 (absent scoreMin resolves to 9); skills/sdw-ship-pr/SKILL.md:67 and references/ship_protocol.md:29 state default 9"
+          },
+          {
+            "id": "AC3",
+            "text": "The system shall preserve and enforce an explicitly configured `scoreMin` value (including `8`, `4`, or `7`) as-is, keep validation as integer 0-10, and never overwrite an explicit non-default value on sync; existing consumer configs that set `8` explicitly are not force-migrated.",
+            "evidence": "skills/sdw-config/scripts/sdw_config.cjs:1138 (integer 0-10 validation intact); fallbacks use !== undefined / Number(config.scoreMin) so explicit 8/4/7 preserved; tests/sdw_config.test.cjs:479 (sync adds absent 9, never overwrites explicit 8 or 4); tests/sdw_ship_pr.test.cjs:1694 and tests/sdw_sandbox.test.cjs:323 (explicit 8 preserved); no migration of consumer configs in diff"
+          },
+          {
+            "id": "AC4",
+            "text": "The system shall set `\"scoreMin\": 9` in this repository's `.sdw/config.json`.",
+            "evidence": ".sdw/config.json:5 (visible diff hunk 8 to 9)"
+          },
+          {
+            "id": "AC5",
+            "text": "The system shall state the `9`/`9/10` default consistently in README, GLOSSARY, FEATURES, WS-SKILLS, skill docs and protocols, docs/llms.txt, and docs/index.html including the regenerated skills-data island, leaving no current-default 8 claims outside historical spec records.",
+            "evidence": "Visible diff: GLOSSARY.md, README.md (2 spots), WS-SKILLS.MD, docs/index.html meta/OG/Twitter/JSON-LD/hero/metric/step/FAQ plus regenerated skills-data island all 8 to 9; working tree: orchestrator_protocol.md:73 (default 9/10), ship SKILL/protocol default 9, docs/llms.txt:12 (9/10), config_spec.md:292/:355; tests/sdw_site.test.cjs 00106 AC5 sweep passes (250/250 with sibling files); only remaining 8-claims are historical .sdw/specs records (explicitly excluded) and explicit-value test fixtures"
+          },
+          {
+            "id": "AC6",
+            "text": "The system shall pass the full test suite (`npm test` on Node 22), with updated tests asserting the new `scoreMin` default.",
+            "evidence": "node --test on sdw_config/sdw_doctor/sdw_sandbox/sdw_ship_pr/sdw_site/sdw_config_models: 250 pass, 0 fail (includes 00106 AC1/AC2/AC3/AC5 regression tests); full npm test on container Node 26 (repo pins Node 22): 3 failures confined to untouched, scoreMin-free areas, unrelated to this diff"
+          }
+        ],
+        "failingAcs": [],
+        "touchedFiles": [
+          ".sdw/config.json",
+          ".sdw/config.schema.json",
+          "GLOSSARY.md",
+          "README.md",
+          "WS-SKILLS.MD",
+          "docs/index.html",
+          "docs/llms.txt",
+          "skills/sdw-config/references/config.schema.json",
+          "skills/sdw-config/references/config_spec.md",
+          "skills/sdw-config/scripts/sdw_config.cjs",
+          "skills/sdw-doctor/scripts/sdw_doctor.cjs",
+          "skills/sdw-run/SKILL.md",
+          "skills/sdw-run/references/orchestrator_protocol.md",
+          "skills/sdw-run/scripts/sandbox.cjs",
+          "skills/sdw-run/scripts/sdw_run.cjs",
+          "skills/sdw-ship-pr/SKILL.md",
+          "skills/sdw-ship-pr/references/ship_protocol.md",
+          "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+          "tests/sdw_config.test.cjs",
+          "tests/sdw_doctor.test.cjs",
+          "tests/sdw_sandbox.test.cjs",
+          "tests/sdw_ship_pr.test.cjs",
+          "tests/sdw_site.test.cjs"
+        ],
+        "evidenceLinks": {},
+        "judge": {
+          "mode": "submitted",
+          "criticity": "strict",
+          "model": "opencode-go/muse-spark-1.3-contributor",
+          "provider": null,
+          "effort": "high",
+          "apiEndpoint": null,
+          "reportedScore": 10,
+          "scoreMismatch": false,
+          "notes": "Diff header: 23 files, 139666 bytes, TRUNCATED at 120000 bytes; judged visible hunks plus read-only working-tree corroboration of truncated regions. Full npm test run under this container's Node 26 (repo pins Node 22): 3 failures, all in files and code paths untouched by this diff with zero scoreMin involvement (fault-injection runner-classification x2 on a synthetic lib.js fixture, retro zstd frame decoding x1); all 250 tests in the six 00106-related files pass.",
+          "diffBytes": 139666,
+          "diffTruncated": true
+        },
+        "feedback": "Conformance score is 10/10 (meets or exceeds required threshold 9/10). 6/6 acceptance criteria judged verified against the diff.",
+        "verdict": {
+          "score": 10,
+          "verdicts": [
+            {
+              "id": "AC1",
+              "verdict": "verified",
+              "evidence": "skills/sdw-config/scripts/sdw_config.cjs:382 (seed), :515 (schema fragment default 9); skills/sdw-config/references/config.schema.json:47 (default 9); skills/sdw-config/references/config_spec.md:292 (table 9) and :355 (example 9); skills/sdw-doctor/scripts/sdw_doctor.cjs:531 (default 9); .sdw/config.schema.json default 9 in visible diff"
+            },
+            {
+              "id": "AC2",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sdw_run.cjs:1024 (also :876, :1147, :4475 fall back to 9); skills/sdw-run/scripts/sandbox.cjs:1045 firstFiniteNumber(state.scoreThreshold, config.scoreMin, 9); skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:693 (absent scoreMin resolves to 9); skills/sdw-ship-pr/SKILL.md:67 and references/ship_protocol.md:29 state default 9"
+            },
+            {
+              "id": "AC3",
+              "verdict": "verified",
+              "evidence": "skills/sdw-config/scripts/sdw_config.cjs:1138 (integer 0-10 validation intact); fallbacks use !== undefined / Number(config.scoreMin) so explicit 8/4/7 preserved; tests/sdw_config.test.cjs:479 (sync adds absent 9, never overwrites explicit 8 or 4); tests/sdw_ship_pr.test.cjs:1694 and tests/sdw_sandbox.test.cjs:323 (explicit 8 preserved); no migration of consumer configs in diff"
+            },
+            {
+              "id": "AC4",
+              "verdict": "verified",
+              "evidence": ".sdw/config.json:5 (visible diff hunk 8 to 9)"
+            },
+            {
+              "id": "AC5",
+              "verdict": "verified",
+              "evidence": "Visible diff: GLOSSARY.md, README.md (2 spots), WS-SKILLS.MD, docs/index.html meta/OG/Twitter/JSON-LD/hero/metric/step/FAQ plus regenerated skills-data island all 8 to 9; working tree: orchestrator_protocol.md:73 (default 9/10), ship SKILL/protocol default 9, docs/llms.txt:12 (9/10), config_spec.md:292/:355; tests/sdw_site.test.cjs 00106 AC5 sweep passes (250/250 with sibling files); only remaining 8-claims are historical .sdw/specs records (explicitly excluded) and explicit-value test fixtures"
+            },
+            {
+              "id": "AC6",
+              "verdict": "verified",
+              "evidence": "node --test on sdw_config/sdw_doctor/sdw_sandbox/sdw_ship_pr/sdw_site/sdw_config_models: 250 pass, 0 fail (includes 00106 AC1/AC2/AC3/AC5 regression tests); full npm test on container Node 26 (repo pins Node 22): 3 failures confined to untouched, scoreMin-free areas, unrelated to this diff"
+            }
+          ],
+          "qualitativeFindings": {
+            "performance": "No new computation: literal default-value changes and doc text swaps only; fallback expressions unchanged in shape.",
+            "quality": "Surgical, coherent default lift across seeds, schemas, fallbacks, docs, and tests; explicit-value preservation covered by dedicated regression tests; no unrelated refactors in visible hunks.",
+            "simplicity": "YAGNI-compliant: minimal literal changes, no new abstractions or modules."
+          },
+          "notes": "Diff header: 23 files, 139666 bytes, TRUNCATED at 120000 bytes; judged visible hunks plus read-only working-tree corroboration of truncated regions. Full npm test run under this container's Node 26 (repo pins Node 22): 3 failures, all in files and code paths untouched by this diff with zero scoreMin involvement (fault-injection runner-classification x2 on a synthetic lib.js fixture, retro zstd frame decoding x1); all 250 tests in the six 00106-related files pass."
+        },
+        "judgeResolution": "submitted",
+        "judgePromptPath": ".sdw/state/00106-us-142-raise-default-conformance-gate-s/run-1797163531117-00106-us-142-raise-default-con/step-5-judge.prompt.md",
+        "judgeVerdictPath": ".sdw/state/00106-us-142-raise-default-conformance-gate-s/run-1797163531117-00106-us-142-raise-default-con/step-5-judge.verdict.json",
+        "judgeAcIds": [
+          "AC1",
+          "AC2",
+          "AC3",
+          "AC4",
+          "AC5",
+          "AC6"
+        ],
+        "judgedAt": "2026-12-13T12:28:44.697Z"
+      },
+      "artifact": ".sdw/state/00106-us-142-raise-default-conformance-gate-s/run-1797163531117-00106-us-142-raise-default-con/00106-us-142-raise-default-conformance-gate-s-step-5.md"
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-13T12:28:44.988Z",
+      "completedAt": "2026-12-13T12:28:45.153Z",
+      "output": {
+        "deliveryCommit": "3b988b52c4532bab3aa3102465fa4c74126627a8",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": null,
+      "output": {
+        "passed": true,
+        "blockingCount": 0,
+        "findings": [],
+        "summary": "Round 2 clean. The round-1 blocking finding CR-001 is fixed: absent minScore now resolves to 9 in skills/sdw-run/scripts/score_evaluator.cjs:486 (applyVerdict) and skills/sdw-run/scripts/artifact_writer.cjs:218 (Step 5 'Required Score'), each covered by a regression test that also proves an explicit 8 is preserved (tests/sdw_run_scoring.test.cjs, tests/sdw_step_artifacts.test.cjs). The info finding CR-002 is fixed by replacing the source-text grep in tests/sdw_doctor.test.cjs with a behavioral test that runs the smoke workspace, reads the emitted .sdw/config.json, asserts scoreMin 9, and cleans up the temp project outside the repo root. Default migration is coherent across all 29 touched files: repo .sdw/config.json = 9 (AC4), both config schemas and the DEFAULT_CONFIG/DEFAULT_SCHEMA seeds = 9 (AC1), doctor smoke fixture = 9 (AC1), and the fallbacks in sdw_run settings/dry-run/score-submit, sandbox promote threshold, sdw-ship-pr run-state gate, and score artifact rendering = 9 (AC2). Explicit values stay first-class: 0/4/7/8/10 validate, loadConfig and cmdSync preserve an explicit 8 on repeated syncs, and only an absent key is seeded with 9 (AC3, tests/sdw_config.test.cjs). AC5 surfaces are consistent: README, GLOSSARY, WS-SKILLS, docs/llms.txt, sdw-run sdw-ship-pr SKILL.md and protocols, and docs/index.html including the regenerated skills-data island (the AC8/AC9 freshness test pins the committed page to a fresh build-site run; the 00106 AC5 sweep finds no 8/10 or 'default 8' claim outside historical .sdw/specs records). FEATURES.md keeps only the generic scoreMin mechanism prose, which the spec Notes allow. Verification on pinned Node v22.23.5: focused suites (sdw_config, sdw_doctor, sdw_run_scoring, sdw_step_artifacts, sdw_sandbox, sdw_ship_pr) 221 pass / 0 fail; tests/sdw_site.test.cjs 31 pass / 0 fail; full npm test 1219 tests, 1218 pass, 1 skipped, 0 fail (AC6). Scope stayed surgical: no gate mechanics, scoring formula, or validation range changed, and no test assertions were loosened to force a pass.",
+        "codeReview": {
+          "mode": "subagent",
+          "round": 2,
+          "maxIterations": 5,
+          "status": "completed",
+          "rounds": [
+            {
+              "round": 1,
+              "report": {
+                "passed": false,
+                "blockingCount": 1,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "stale-default-fallback",
+                    "file": "skills/sdw-run/scripts/score_evaluator.cjs",
+                    "line": 486,
+                    "evidence": "AC2 requires absent `scoreMin` fallbacks in sdw-run settings and scoring to resolve to 9, but the scoring helper still falls back to 8: `const minScore = options && options.minScore !== undefined ? options.minScore : 8;` in `applyVerdict`. The same stale default survives in the Step 5 artifact renderer: `skills/sdw-run/scripts/artifact_writer.cjs:218` writes `Required Score: ${report.minScore !== undefined ? report.minScore : 8}/10`. Both current production call sites (`sdw_run.cjs:2279`, `sdw_run.cjs:4478`, `sandbox.cjs:843`) pass an explicit minScore, so the gate decision is correct today, but any caller that omits it (module consumer, future path, or a report object missing minScore) silently enforces the old 8/10 default and can print a wrong required score. The spec inventory omitted these two files, yet AC2's wording (\"sdw-run settings and scoring\") covers them.",
+                    "suggestedFix": "-  const minScore = options && options.minScore !== undefined ? options.minScore : 8;\n+  const minScore = options && options.minScore !== undefined ? options.minScore : 9;\n\n-    md += `- **Required Score:** ${report.minScore !== undefined ? report.minScore : 8}/10\\n`;\n+    md += `- **Required Score:** ${report.minScore !== undefined ? report.minScore : 9}/10\\n`;",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/artifact_writer.cjs:218"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-002",
+                    "defectClass": "brittle-test-assertion",
+                    "file": "tests/sdw_doctor.test.cjs",
+                    "line": 208,
+                    "evidence": "The new AC1 doctor test greps `skills/sdw-doctor/scripts/sdw_doctor.cjs` source text (`/scoreMin:\\s*9\\b/`, plus a negative 8 regex) instead of exercising the smoke-test config resolution. It passes if the literal appears anywhere in the file, including dead or duplicated fixtures, and breaks on harmless formatting changes. Non-blocking because AC1 is also covered behaviorally by the sdw-config default tests.",
+                    "suggestedFix": "-  const source = fs.readFileSync(path.join(__dirname, '..', 'skills', 'sdw-doctor', 'scripts', 'sdw_doctor.cjs'), 'utf8');\n-  assert.match(source, /scoreMin:\\s*9\\b/);\n+  // exercise runSmokeTest/seed fixture and assert the emitted config's scoreMin\n+  assert.equal(loadSmokeConfig().scoreMin, 9);",
+                    "otherLocations": [],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "Default-value migration is coherent and verified: schemas, seed/default config, sdw-run/sandbox/sdw-ship-pr fallbacks, repo config, README/GLOSSARY/WS-SKILLS/docs (regenerated island) all state 9, explicit values are preserved on load and sync, and the full suite passes on Node 22 (1216 pass, 1 skipped). One blocking gap remains against AC2: two scoring-helper defaults in `score_evaluator.cjs` and `artifact_writer.cjs` still fall back to 8. Latent today because every call site passes minScore, but it is exactly the class of stale default this spec removes. Plus one non-blocking source-regex test nit."
+              },
+              "reportFile": ".sdw/state/00106-us-142-raise-default-conformance-gate-s/run-1797163531117-00106-us-142-raise-default-con/step-7-review-round-1.report.json"
+            },
+            {
+              "round": 2,
+              "report": {
+                "passed": true,
+                "blockingCount": 0,
+                "findings": [],
+                "summary": "Round 2 clean. The round-1 blocking finding CR-001 is fixed: absent minScore now resolves to 9 in skills/sdw-run/scripts/score_evaluator.cjs:486 (applyVerdict) and skills/sdw-run/scripts/artifact_writer.cjs:218 (Step 5 'Required Score'), each covered by a regression test that also proves an explicit 8 is preserved (tests/sdw_run_scoring.test.cjs, tests/sdw_step_artifacts.test.cjs). The info finding CR-002 is fixed by replacing the source-text grep in tests/sdw_doctor.test.cjs with a behavioral test that runs the smoke workspace, reads the emitted .sdw/config.json, asserts scoreMin 9, and cleans up the temp project outside the repo root. Default migration is coherent across all 29 touched files: repo .sdw/config.json = 9 (AC4), both config schemas and the DEFAULT_CONFIG/DEFAULT_SCHEMA seeds = 9 (AC1), doctor smoke fixture = 9 (AC1), and the fallbacks in sdw_run settings/dry-run/score-submit, sandbox promote threshold, sdw-ship-pr run-state gate, and score artifact rendering = 9 (AC2). Explicit values stay first-class: 0/4/7/8/10 validate, loadConfig and cmdSync preserve an explicit 8 on repeated syncs, and only an absent key is seeded with 9 (AC3, tests/sdw_config.test.cjs). AC5 surfaces are consistent: README, GLOSSARY, WS-SKILLS, docs/llms.txt, sdw-run sdw-ship-pr SKILL.md and protocols, and docs/index.html including the regenerated skills-data island (the AC8/AC9 freshness test pins the committed page to a fresh build-site run; the 00106 AC5 sweep finds no 8/10 or 'default 8' claim outside historical .sdw/specs records). FEATURES.md keeps only the generic scoreMin mechanism prose, which the spec Notes allow. Verification on pinned Node v22.23.5: focused suites (sdw_config, sdw_doctor, sdw_run_scoring, sdw_step_artifacts, sdw_sandbox, sdw_ship_pr) 221 pass / 0 fail; tests/sdw_site.test.cjs 31 pass / 0 fail; full npm test 1219 tests, 1218 pass, 1 skipped, 0 fail (AC6). Scope stayed surgical: no gate mechanics, scoring formula, or validation range changed, and no test assertions were loosened to force a pass."
+              },
+              "reportFile": ".sdw/state/00106-us-142-raise-default-conformance-gate-s/run-1797163531117-00106-us-142-raise-default-con/step-7-review-round-2.report.json"
+            }
+          ],
+          "skillsRoot": "skills"
+        }
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-13T12:46:59.135Z",
+      "completedAt": "2026-12-13T12:46:59.135Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00106-us-142-raise-default-conformance-gate-s): implement 00106-us-142-raise-default-conformance-gate-s",
+        "specSlug": "00106-us-142-raise-default-conformance-gate-s",
+        "head": "feature/00106-us-142-raise-default-conformance-gate-s",
+        "base": "master",
+        "baseCommit": "d3d0c29fa84ba8bde12a096fef3a38759c3c5c44",
+        "deliveryCommit": "3b988b52c4532bab3aa3102465fa4c74126627a8",
+        "score": 10,
+        "completedAt": "2026-12-13T12:42:10.403Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "169",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/169",
+          "head": "feature/00106-us-142-raise-default-conformance-gate-s",
+          "base": "develop",
+          "reused": true,
+          "dryRun": false
+        },
+        "shipStatus": "delivered",
+        "pushedBranch": "feature/00106-us-142-raise-default-conformance-gate-s",
+        "branchingSync": {
+          "status": "synced",
+          "reason": null,
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-13T12:46:55.950Z"
+        },
+        "merge": {
+          "requested": true,
+          "attempted": true,
+          "ok": true,
+          "reason": null,
+          "settled": true,
+          "result": {
+            "merged": true,
+            "dryRun": false,
+            "prNumber": 169,
+            "method": "merge",
+            "auto": true
+          },
+          "status": "merged",
+          "durationMs": 4609
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": true,
+          "rounds": 1,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 626,
+            "polls": 1
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        },
+        "nonBlocking": false,
+        "adaptedActivePr": false,
+        "issueClosure": {
+          "status": "closed",
+          "issueId": "142",
+          "provider": "github",
+          "prNumber": 169,
+          "reason": null
+        }
+      }
+    }
+  },
+  "errors": [],
+  "harnessReload": {
+    "previousSlug": "00114-us-154-website-dedicated-page-rendering",
+    "changedFiles": [
+      "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs"
+    ],
+    "atHead": "d3d0c29fa84ba8bde12a096fef3a38759c3c5c44"
+  },
+  "codeReviewSkillsRoot": "skills",
+  "pullRequest": {
+    "number": "169",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/169",
+    "head": "feature/00106-us-142-raise-default-conformance-gate-s",
+    "base": "develop",
+    "reused": true,
+    "dryRun": false
+  },
+  "shipStatus": "delivered",
+  "merge": {
+    "requested": true,
+    "attempted": false,
+    "ok": null,
+    "reason": "review did not converge"
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": false,
+    "rounds": 3,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": {
+      "detected": true,
+      "waitedMs": 6198,
+      "polls": 2
+    },
+    "issuesFixed": [],
+    "preemptions": 0,
+    "supersededChecks": []
+  },
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1797163531117-00106-us-142-raise-default-con --root \"/home/jone/source/spec-driven-workflow\"",
+  "retro": {
+    "status": "completed",
+    "reportJson": ".sdw/state/00106-us-142-raise-default-conformance-gate-s/run-1797163531117-00106-us-142-raise-default-con/run-1797163531117-00106-us-142-raise-default-con.retro.json",
+    "reportMd": ".sdw/state/00106-us-142-raise-default-conformance-gate-s/run-1797163531117-00106-us-142-raise-default-con/run-1797163531117-00106-us-142-raise-default-con.retro.md"
+  }
+}

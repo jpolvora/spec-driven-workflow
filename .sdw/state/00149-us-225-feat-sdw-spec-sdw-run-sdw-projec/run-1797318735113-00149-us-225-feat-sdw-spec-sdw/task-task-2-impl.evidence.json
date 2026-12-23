@@ -1,0 +1,53 @@
+{
+  "taskId": "task-2-impl",
+  "status": "success",
+  "acIds": [
+    "AC5",
+    "AC6",
+    "AC7"
+  ],
+  "filesChanged": [
+    "skills/sdw-spec/scripts/validate_spec.cjs",
+    "skills/sdw-spec/scripts/spec_creator.cjs",
+    "skills/sdw-spec/scripts/sdw_spec.cjs"
+  ],
+  "tests": [
+    {
+      "name": "focused dual-layer workflows TDD red (before fix)",
+      "status": "failed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_spec_dual_layer_workflows.test.cjs",
+      "result": "exit 1: 8 pass, 4 fail (AC6 malformed markers x2, AC7 toDualLayer x1, AC7 area2 x1) as expected before implementation"
+    },
+    {
+      "name": "focused dual-layer workflows after fix",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --check skills/sdw-spec/scripts/spec_creator.cjs && node --check skills/sdw-spec/scripts/sdw_spec.cjs && node --test tests/sdw_spec_dual_layer_workflows.test.cjs",
+      "result": "exit 0: 12 pass, 0 fail"
+    },
+    {
+      "name": "manual contract checks (migration validates authoring, area1 symmetry, force in-place, area2-on-legacy throws with no write, near-miss variants, CLI flag)",
+      "status": "passed",
+      "command": "node /tmp/opencode/check00149.cjs",
+      "result": "exit 0: ALL MANUAL CHECKS PASS, migration authoring ok=true format=dual-layer; first attempt failed only on a scratch-script assertion ignoring index.specs.md, fixed and rerun green"
+    },
+    {
+      "name": "corpus differential over repo specs (137 files, authoring+compat, before vs after)",
+      "status": "passed",
+      "command": "node -e corpus validate script writing /tmp/opencode/00149-corpus-before.json then /tmp/opencode/00149-corpus-after.json and comparing",
+      "result": "exit 0: 137 files, diff count 0 (all single-layer before and after)"
+    },
+    {
+      "name": "related suites dual-layer areas + sdw-spec",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_spec_dual_layer_areas.test.cjs tests/sdw_spec.test.cjs",
+      "result": "exit 0: 32 pass, 0 fail"
+    },
+    {
+      "name": "full suite (once, before reporting)",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; npm test",
+      "result": "exit 0: 1638 tests, 1637 pass, 0 fail, 1 skipped"
+    }
+  ],
+  "summary": "AC6: validate_spec.cjs nearMissAreaMarker() detects heading lines attempting the pinned area headings with any deviation (ASCII hyphen/en dash/colon/missing separator/case/trailing text) and dualLayerFindings returns format dual-layer with code area-malformed, failing closed in every mode instead of a silent legacy read; requiring the pinned trailing phrases keeps unrelated legacy headings (## Part 1: <task>) single-layer. AC7: spec_creator.createSpecRevision honors {toDualLayer:true} (legacy sections preserved verbatim under a synthesized Area 1/Area 2 scaffold as a new vNN revision, original untouched, idempotent on dual-layer content), {area2} drifted-area-only rewrite (prefix through the Area 2 heading preserved byte-for-byte so Area 1 is identical), and symmetric {area1}; invalid area options throw before any file is written or registered; force+options rewrites in place per the existing force contract; sdw_spec.cjs update gains --to-dual-layer (cmdUpdate already forwards options) with area bodies carried by the library/refine flow. Contract choices: tests were NOT modified (prompt scope fence forbids it); the proposed library contract in the tests was implemented exactly, and the migrated revision also passes authoring validation (stronger than the format-only assertion). Invariants considered and sibling writers checked: grep over skills/, tests/, .sdw/specs/ for AREA1_HEADING/AREA2_HEADING/dualLayerFindings/createSpecRevision producers (synthesizeCanonicalSpec, createNewSpec, importRemoteSpec, spec_index registerSpec/versionedFilename/findSpecGroupFiles, sdw_spec cmdUpdate forwarder) and consumers (validate()/validateFile, sdw-spec validate cmdValidate, spec_standard.md pins); legacy-data handling (exact-heading detection unchanged for well-formed dual specs, no-marker specs validate exactly as before); ordering keys (area order is format-detection key, vNN next-revision naming reused unchanged); failure-after-completion (validator stays read-only, area transforms computed fully before writeFileSync so a throw leaves original and registry untouched); multi-attempt (migration no-ops when a pinned heading already present; repeated validations deterministic per task tests). Differential/corpus check: all 137 .sdw/specs/*.md files validated in authoring and compat modes before and after the change, diff count 0. memo was present and `memo bootstrap` ran at session start (dual-layer-spec-legacy-compat decision applied); no memo skip."
+}

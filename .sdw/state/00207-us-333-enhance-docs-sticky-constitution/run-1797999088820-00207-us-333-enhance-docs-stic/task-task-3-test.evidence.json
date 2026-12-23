@@ -1,0 +1,43 @@
+{
+  "taskId": "task-3-test",
+  "status": "success",
+  "acIds": ["AC7", "AC8"],
+  "filesChanged": ["tests/sdw_site.test.cjs", "tests/sdw_site_interactions.test.cjs"],
+  "exactFileWaivers": [],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "noChangeReason": "",
+  "tests": [
+    {
+      "name": "00207 AC7/AC8 new tests in tests/sdw_site.test.cjs and tests/sdw_site_interactions.test.cjs",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT; node --test --test-name-pattern='00207 AC7|00207 AC8' tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs",
+      "result": "exit 0; 3 tests passed, 0 failed (AC7 regeneration/no-new-runtime-dependencies in sdw_site.test.cjs, AC8 suite-coverage guard in sdw_site.test.cjs, AC8 coverage/consumer-surface guard in sdw_site_interactions.test.cjs), run under nvm node v22.23.5"
+    },
+    {
+      "name": "all 00207 tests in tests/sdw_site.test.cjs and tests/sdw_site_interactions.test.cjs (untouched AC1-AC6 regression)",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT; node --test --test-name-pattern='00207' tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs",
+      "result": "exit 0; 14 tests passed, 0 failed (00207 AC1-AC8 across both declared files)"
+    },
+    {
+      "name": "full tests/sdw_site_interactions.test.cjs (declared regression file run itself)",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT; node --test tests/sdw_site_interactions.test.cjs",
+      "result": "exit 0; 29 passed, 0 failed, 1 skipped (pre-existing manual AC14 post-deploy skip)"
+    },
+    {
+      "name": "untouched 00198 AC1 / 00114 AC5 / 00114 AC3 samples in tests/sdw_site.test.cjs",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT; node --test --test-name-pattern='00198 AC1|00114 AC5|00114 AC3' tests/sdw_site.test.cjs",
+      "result": "exit 0; 3 tests passed, confirming existing assertions were not weakened or broken"
+    },
+    {
+      "name": "syntax check of both modified test files",
+      "status": "passed",
+      "command": "node --check tests/sdw_site.test.cjs && node --check tests/sdw_site_interactions.test.cjs",
+      "result": "exit 0; CHECK-OK under nvm node v22.23.5"
+    }
+  ],
+  "summary": "Added 00207 AC7 tests in tests/sdw_site.test.cjs (generator regenerates docs/constitution.html byte-for-byte from current constitution sources across repeated builds, a source-only mutation token propagates on regeneration, and package.json runtime dependency maps stay exactly {} with a stdlib-only generator and no external script/stylesheet/@import assets) and AC8 coverage guards in both declared files pinning the sticky constraints plus go-to-top presence, fixed bottom-right positioning, exact Back to top label with #top href, and top-navigation facets. Both AC7 and AC8 pass against the already-landed producer; the AC8 guards turn red if the named AC1-AC4 coverage is removed. No production code was modified."
+}

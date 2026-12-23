@@ -1,0 +1,368 @@
+{
+  "runId": "run-1797413382374-00174-us-263-feat-sdw-run-give",
+  "specSlug": "00174-us-263-feat-sdw-run-give-every-dispatch",
+  "status": "completed",
+  "statePath": ".sdw/state/run-1797413382374-00174-us-263-feat-sdw-run-give.state.json",
+  "artifactsDir": ".sdw/state/00174-us-263-feat-sdw-run-give-every-dispatch/run-1797413382374-00174-us-263-feat-sdw-run-give",
+  "generatedAt": "2026-12-16T11:30:38.113Z",
+  "transcriptMode": "host",
+  "inputs": [
+    ".sdw/state/00174-us-263-feat-sdw-run-give-every-dispatch/run-1797413382374-00174-us-263-feat-sdw-run-give/00174-us-263-feat-sdw-run-give-every-dispatch-step-2.md",
+    ".sdw/state/00174-us-263-feat-sdw-run-give-every-dispatch/run-1797413382374-00174-us-263-feat-sdw-run-give/00174-us-263-feat-sdw-run-give-every-dispatch-step-3.md",
+    ".sdw/state/00174-us-263-feat-sdw-run-give-every-dispatch/run-1797413382374-00174-us-263-feat-sdw-run-give/00174-us-263-feat-sdw-run-give-every-dispatch-step-5.md",
+    ".sdw/state/00174-us-263-feat-sdw-run-give-every-dispatch/run-1797413382374-00174-us-263-feat-sdw-run-give/task-task-1-test.prompt.md",
+    ".sdw/state/00174-us-263-feat-sdw-run-give-every-dispatch/run-1797413382374-00174-us-263-feat-sdw-run-give/task-task-1-test.evidence.json",
+    ".sdw/state/00174-us-263-feat-sdw-run-give-every-dispatch/run-1797413382374-00174-us-263-feat-sdw-run-give/task-task-1-impl.prompt.md",
+    ".sdw/state/00174-us-263-feat-sdw-run-give-every-dispatch/run-1797413382374-00174-us-263-feat-sdw-run-give/task-task-1-impl.evidence.json",
+    ".sdw/state/00174-us-263-feat-sdw-run-give-every-dispatch/run-1797413382374-00174-us-263-feat-sdw-run-give/task-task-2-test.prompt.md",
+    ".sdw/state/00174-us-263-feat-sdw-run-give-every-dispatch/run-1797413382374-00174-us-263-feat-sdw-run-give/task-task-2-test.evidence.json",
+    ".sdw/state/00174-us-263-feat-sdw-run-give-every-dispatch/run-1797413382374-00174-us-263-feat-sdw-run-give/task-task-2-impl.prompt.md",
+    ".sdw/state/00174-us-263-feat-sdw-run-give-every-dispatch/run-1797413382374-00174-us-263-feat-sdw-run-give/task-task-2-impl.evidence.json",
+    ".sdw/state/00174-us-263-feat-sdw-run-give-every-dispatch/run-1797413382374-00174-us-263-feat-sdw-run-give/step-5-judge.prompt.md",
+    ".sdw/state/00174-us-263-feat-sdw-run-give-every-dispatch/run-1797413382374-00174-us-263-feat-sdw-run-give/step-5-judge.verdict.json"
+  ],
+  "transcripts": [],
+  "excludedInputs": [],
+  "artifacts": [
+    {
+      "path": ".sdw/state/00174-us-263-feat-sdw-run-give-every-dispatch/run-1797413382374-00174-us-263-feat-sdw-run-give/00174-us-263-feat-sdw-run-give-every-dispatch-step-2.md",
+      "expectedBy": "steps.2.artifact",
+      "exists": true,
+      "bytes": 12455,
+      "lines": 164
+    },
+    {
+      "path": ".sdw/state/00174-us-263-feat-sdw-run-give-every-dispatch/run-1797413382374-00174-us-263-feat-sdw-run-give/00174-us-263-feat-sdw-run-give-every-dispatch-step-3.md",
+      "expectedBy": "steps.3.artifact",
+      "exists": true,
+      "bytes": 7571,
+      "lines": 86
+    },
+    {
+      "path": ".sdw/state/00174-us-263-feat-sdw-run-give-every-dispatch/run-1797413382374-00174-us-263-feat-sdw-run-give/00174-us-263-feat-sdw-run-give-every-dispatch-step-5.md",
+      "expectedBy": "steps.5.artifact",
+      "exists": true,
+      "bytes": 3181,
+      "lines": 60
+    },
+    {
+      "path": ".sdw/state/00174-us-263-feat-sdw-run-give-every-dispatch/run-1797413382374-00174-us-263-feat-sdw-run-give/task-task-1-test.prompt.md",
+      "expectedBy": "steps.4.tasks.task-1-test.promptPath",
+      "exists": true,
+      "bytes": 12430,
+      "lines": 130
+    },
+    {
+      "path": ".sdw/state/00174-us-263-feat-sdw-run-give-every-dispatch/run-1797413382374-00174-us-263-feat-sdw-run-give/task-task-1-test.evidence.json",
+      "expectedBy": "steps.4.tasks.task-1-test.evidencePath",
+      "exists": true,
+      "bytes": 5255,
+      "lines": 77
+    },
+    {
+      "path": ".sdw/state/00174-us-263-feat-sdw-run-give-every-dispatch/run-1797413382374-00174-us-263-feat-sdw-run-give/task-task-1-impl.prompt.md",
+      "expectedBy": "steps.4.tasks.task-1-impl.promptPath",
+      "exists": true,
+      "bytes": 14064,
+      "lines": 143
+    },
+    {
+      "path": ".sdw/state/00174-us-263-feat-sdw-run-give-every-dispatch/run-1797413382374-00174-us-263-feat-sdw-run-give/task-task-1-impl.evidence.json",
+      "expectedBy": "steps.4.tasks.task-1-impl.evidencePath",
+      "exists": true,
+      "bytes": 4129,
+      "lines": 63
+    },
+    {
+      "path": ".sdw/state/00174-us-263-feat-sdw-run-give-every-dispatch/run-1797413382374-00174-us-263-feat-sdw-run-give/task-task-2-test.prompt.md",
+      "expectedBy": "steps.4.tasks.task-2-test.promptPath",
+      "exists": true,
+      "bytes": 13476,
+      "lines": 134
+    },
+    {
+      "path": ".sdw/state/00174-us-263-feat-sdw-run-give-every-dispatch/run-1797413382374-00174-us-263-feat-sdw-run-give/task-task-2-test.evidence.json",
+      "expectedBy": "steps.4.tasks.task-2-test.evidencePath",
+      "exists": true,
+      "bytes": 1624,
+      "lines": 28
+    },
+    {
+      "path": ".sdw/state/00174-us-263-feat-sdw-run-give-every-dispatch/run-1797413382374-00174-us-263-feat-sdw-run-give/task-task-2-impl.prompt.md",
+      "expectedBy": "steps.4.tasks.task-2-impl.promptPath",
+      "exists": true,
+      "bytes": 13574,
+      "lines": 143
+    },
+    {
+      "path": ".sdw/state/00174-us-263-feat-sdw-run-give-every-dispatch/run-1797413382374-00174-us-263-feat-sdw-run-give/task-task-2-impl.evidence.json",
+      "expectedBy": "steps.4.tasks.task-2-impl.evidencePath",
+      "exists": true,
+      "bytes": 2149,
+      "lines": 18
+    },
+    {
+      "path": ".sdw/state/00174-us-263-feat-sdw-run-give-every-dispatch/run-1797413382374-00174-us-263-feat-sdw-run-give/step-5-judge.prompt.md",
+      "expectedBy": "steps.5.output.judgePromptPath",
+      "exists": true,
+      "bytes": 125500,
+      "lines": 526
+    },
+    {
+      "path": ".sdw/state/00174-us-263-feat-sdw-run-give-every-dispatch/run-1797413382374-00174-us-263-feat-sdw-run-give/step-5-judge.verdict.json",
+      "expectedBy": "steps.5.output.judgeVerdictPath",
+      "exists": true,
+      "bytes": 7866,
+      "lines": 42
+    }
+  ],
+  "inspection": {
+    "artifacts": [
+      {
+        "path": ".sdw/state/00174-us-263-feat-sdw-run-give-every-dispatch/run-1797413382374-00174-us-263-feat-sdw-run-give/00174-us-263-feat-sdw-run-give-every-dispatch-step-2.md",
+        "expectedBy": "steps.2.artifact",
+        "exists": true,
+        "bytes": 12455,
+        "lines": 164
+      },
+      {
+        "path": ".sdw/state/00174-us-263-feat-sdw-run-give-every-dispatch/run-1797413382374-00174-us-263-feat-sdw-run-give/00174-us-263-feat-sdw-run-give-every-dispatch-step-3.md",
+        "expectedBy": "steps.3.artifact",
+        "exists": true,
+        "bytes": 7571,
+        "lines": 86
+      },
+      {
+        "path": ".sdw/state/00174-us-263-feat-sdw-run-give-every-dispatch/run-1797413382374-00174-us-263-feat-sdw-run-give/00174-us-263-feat-sdw-run-give-every-dispatch-step-5.md",
+        "expectedBy": "steps.5.artifact",
+        "exists": true,
+        "bytes": 3181,
+        "lines": 60
+      },
+      {
+        "path": ".sdw/state/00174-us-263-feat-sdw-run-give-every-dispatch/run-1797413382374-00174-us-263-feat-sdw-run-give/task-task-1-test.prompt.md",
+        "expectedBy": "steps.4.tasks.task-1-test.promptPath",
+        "exists": true,
+        "bytes": 12430,
+        "lines": 130
+      },
+      {
+        "path": ".sdw/state/00174-us-263-feat-sdw-run-give-every-dispatch/run-1797413382374-00174-us-263-feat-sdw-run-give/task-task-1-test.evidence.json",
+        "expectedBy": "steps.4.tasks.task-1-test.evidencePath",
+        "exists": true,
+        "bytes": 5255,
+        "lines": 77
+      },
+      {
+        "path": ".sdw/state/00174-us-263-feat-sdw-run-give-every-dispatch/run-1797413382374-00174-us-263-feat-sdw-run-give/task-task-1-impl.prompt.md",
+        "expectedBy": "steps.4.tasks.task-1-impl.promptPath",
+        "exists": true,
+        "bytes": 14064,
+        "lines": 143
+      },
+      {
+        "path": ".sdw/state/00174-us-263-feat-sdw-run-give-every-dispatch/run-1797413382374-00174-us-263-feat-sdw-run-give/task-task-1-impl.evidence.json",
+        "expectedBy": "steps.4.tasks.task-1-impl.evidencePath",
+        "exists": true,
+        "bytes": 4129,
+        "lines": 63
+      },
+      {
+        "path": ".sdw/state/00174-us-263-feat-sdw-run-give-every-dispatch/run-1797413382374-00174-us-263-feat-sdw-run-give/task-task-2-test.prompt.md",
+        "expectedBy": "steps.4.tasks.task-2-test.promptPath",
+        "exists": true,
+        "bytes": 13476,
+        "lines": 134
+      },
+      {
+        "path": ".sdw/state/00174-us-263-feat-sdw-run-give-every-dispatch/run-1797413382374-00174-us-263-feat-sdw-run-give/task-task-2-test.evidence.json",
+        "expectedBy": "steps.4.tasks.task-2-test.evidencePath",
+        "exists": true,
+        "bytes": 1624,
+        "lines": 28
+      },
+      {
+        "path": ".sdw/state/00174-us-263-feat-sdw-run-give-every-dispatch/run-1797413382374-00174-us-263-feat-sdw-run-give/task-task-2-impl.prompt.md",
+        "expectedBy": "steps.4.tasks.task-2-impl.promptPath",
+        "exists": true,
+        "bytes": 13574,
+        "lines": 143
+      },
+      {
+        "path": ".sdw/state/00174-us-263-feat-sdw-run-give-every-dispatch/run-1797413382374-00174-us-263-feat-sdw-run-give/task-task-2-impl.evidence.json",
+        "expectedBy": "steps.4.tasks.task-2-impl.evidencePath",
+        "exists": true,
+        "bytes": 2149,
+        "lines": 18
+      },
+      {
+        "path": ".sdw/state/00174-us-263-feat-sdw-run-give-every-dispatch/run-1797413382374-00174-us-263-feat-sdw-run-give/step-5-judge.prompt.md",
+        "expectedBy": "steps.5.output.judgePromptPath",
+        "exists": true,
+        "bytes": 125500,
+        "lines": 526
+      },
+      {
+        "path": ".sdw/state/00174-us-263-feat-sdw-run-give-every-dispatch/run-1797413382374-00174-us-263-feat-sdw-run-give/step-5-judge.verdict.json",
+        "expectedBy": "steps.5.output.judgeVerdictPath",
+        "exists": true,
+        "bytes": 7866,
+        "lines": 42
+      }
+    ],
+    "missingArtifacts": [],
+    "excludedInputs": [],
+    "inputs": [
+      ".sdw/state/00174-us-263-feat-sdw-run-give-every-dispatch/run-1797413382374-00174-us-263-feat-sdw-run-give/00174-us-263-feat-sdw-run-give-every-dispatch-step-2.md",
+      ".sdw/state/00174-us-263-feat-sdw-run-give-every-dispatch/run-1797413382374-00174-us-263-feat-sdw-run-give/00174-us-263-feat-sdw-run-give-every-dispatch-step-3.md",
+      ".sdw/state/00174-us-263-feat-sdw-run-give-every-dispatch/run-1797413382374-00174-us-263-feat-sdw-run-give/00174-us-263-feat-sdw-run-give-every-dispatch-step-5.md",
+      ".sdw/state/00174-us-263-feat-sdw-run-give-every-dispatch/run-1797413382374-00174-us-263-feat-sdw-run-give/task-task-1-test.prompt.md",
+      ".sdw/state/00174-us-263-feat-sdw-run-give-every-dispatch/run-1797413382374-00174-us-263-feat-sdw-run-give/task-task-1-test.evidence.json",
+      ".sdw/state/00174-us-263-feat-sdw-run-give-every-dispatch/run-1797413382374-00174-us-263-feat-sdw-run-give/task-task-1-impl.prompt.md",
+      ".sdw/state/00174-us-263-feat-sdw-run-give-every-dispatch/run-1797413382374-00174-us-263-feat-sdw-run-give/task-task-1-impl.evidence.json",
+      ".sdw/state/00174-us-263-feat-sdw-run-give-every-dispatch/run-1797413382374-00174-us-263-feat-sdw-run-give/task-task-2-test.prompt.md",
+      ".sdw/state/00174-us-263-feat-sdw-run-give-every-dispatch/run-1797413382374-00174-us-263-feat-sdw-run-give/task-task-2-test.evidence.json",
+      ".sdw/state/00174-us-263-feat-sdw-run-give-every-dispatch/run-1797413382374-00174-us-263-feat-sdw-run-give/task-task-2-impl.prompt.md",
+      ".sdw/state/00174-us-263-feat-sdw-run-give-every-dispatch/run-1797413382374-00174-us-263-feat-sdw-run-give/task-task-2-impl.evidence.json",
+      ".sdw/state/00174-us-263-feat-sdw-run-give-every-dispatch/run-1797413382374-00174-us-263-feat-sdw-run-give/step-5-judge.prompt.md",
+      ".sdw/state/00174-us-263-feat-sdw-run-give-every-dispatch/run-1797413382374-00174-us-263-feat-sdw-run-give/step-5-judge.verdict.json"
+    ]
+  },
+  "signals": {
+    "runId": "run-1797413382374-00174-us-263-feat-sdw-run-give",
+    "timestamps": {
+      "createdAt": "2026-12-16T09:29:43.317Z",
+      "updatedAt": "2026-12-16T11:30:37.931Z",
+      "durationMs": 7254614,
+      "steps": [
+        {
+          "step": 1,
+          "name": "derivation",
+          "status": "skipped",
+          "startedAt": "2026-12-16T09:29:43.324Z",
+          "completedAt": "2026-12-16T09:29:43.328Z"
+        },
+        {
+          "step": 2,
+          "name": "refinement",
+          "status": "completed",
+          "startedAt": "2026-12-16T09:29:43.332Z",
+          "completedAt": "2026-12-16T09:29:43.344Z"
+        },
+        {
+          "step": 3,
+          "name": "dag_generation",
+          "status": "completed",
+          "startedAt": "2026-12-16T09:29:43.346Z",
+          "completedAt": "2026-12-16T09:29:43.365Z"
+        },
+        {
+          "step": 4,
+          "name": "implementation",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": "2026-12-16T09:46:21.095Z"
+        },
+        {
+          "step": 5,
+          "name": "scoring",
+          "status": "completed",
+          "startedAt": "2026-12-16T09:46:21.305Z",
+          "completedAt": "2026-12-16T10:25:01.846Z"
+        },
+        {
+          "step": 6,
+          "name": "delivery_commit",
+          "status": "completed",
+          "startedAt": "2026-12-16T10:25:02.305Z",
+          "completedAt": "2026-12-16T10:25:02.653Z"
+        },
+        {
+          "step": 7,
+          "name": "code_review",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": null
+        },
+        {
+          "step": 8,
+          "name": "pr_preparation",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": "2026-12-16T11:30:37.916Z"
+        }
+      ]
+    },
+    "retries": {
+      "scoreIterations": 2,
+      "reviewIterations": 0,
+      "reviewRounds": 2,
+      "dispatchAbandonments": 0,
+      "total": 4
+    },
+    "abandonedDispatches": [],
+    "scoreIterations": {
+      "score": 10,
+      "minScore": 9,
+      "passed": true,
+      "judgeScore": 10,
+      "iteration": 2,
+      "ref": "#steps.5.output"
+    },
+    "gateRepairs": [],
+    "reviewFindings": {
+      "total": 0,
+      "open": 0,
+      "bySeverity": {},
+      "blockingCount": 0,
+      "findings": []
+    },
+    "unresolvedThreads": {
+      "available": true,
+      "active": 0,
+      "resolved": 0,
+      "pending": []
+    },
+    "missingArtifacts": [],
+    "leftover_run": [],
+    "repeated_run_invocation": [],
+    "transcript_unreadable": []
+  },
+  "candidates": [],
+  "candidateContract": {
+    "fields": [
+      "id",
+      "title",
+      "severity",
+      "category",
+      "evidence",
+      "proposedChange"
+    ],
+    "severity": [
+      "critical",
+      "high",
+      "medium",
+      "low"
+    ],
+    "category": [
+      "memory",
+      "harness-directive",
+      "reviewer-standard",
+      "automated-check",
+      "navigation-pointer",
+      "no-op-deletion"
+    ],
+    "targetScope": [
+      "upstream",
+      "consumer"
+    ]
+  },
+  "candidateMode": null,
+  "suggestedSpecifications": [],
+  "upstreamIssues": [],
+  "warnings": [],
+  "outputs": {
+    "markdown": ".sdw/state/00174-us-263-feat-sdw-run-give-every-dispatch/run-1797413382374-00174-us-263-feat-sdw-run-give/run-1797413382374-00174-us-263-feat-sdw-run-give.retro.md",
+    "json": ".sdw/state/00174-us-263-feat-sdw-run-give-every-dispatch/run-1797413382374-00174-us-263-feat-sdw-run-give/run-1797413382374-00174-us-263-feat-sdw-run-give.retro.json"
+  }
+}

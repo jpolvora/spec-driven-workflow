@@ -1,0 +1,115 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3"],
+  "filesChanged": [
+    ".sdw/config.json",
+    ".sdw/config.schema.json",
+    "skills/sdw-config/references/config.schema.json",
+    "skills/sdw-config/references/config_spec.md",
+    "skills/sdw-config/scripts/sdw_config.cjs",
+    "skills/sdw-run/scripts/sandbox.cjs",
+    "skills/sdw-run/scripts/sdw_run.cjs",
+    "skills/sdw-run/scripts/test_selection.cjs",
+    "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs"
+  ],
+  "tests": [
+    {
+      "name": "selector focused tests before gate wiring",
+      "status": "passed",
+      "command": "node --test --test-name-pattern=\"selector\" tests/sdw_refinement_gates.test.cjs",
+      "result": "exit 0: 5 tests, 5 pass, 0 fail"
+    },
+    {
+      "name": "focused 00152 tests before ship-pr and sandbox wiring (iteration)",
+      "status": "failed",
+      "command": "node --test --test-name-pattern=\"00152\" tests/sdw_refinement_gates.test.cjs tests/sdw_enable_testing_features.test.cjs",
+      "result": "exit 1: 12 tests, 9 pass, 3 fail (ship-pr review-fix not yet wired; Step 4 gate then used default transitive depth)"
+    },
+    {
+      "name": "focused 00152 tests final",
+      "status": "passed",
+      "command": "node --test --test-name-pattern=\"00152\" tests/sdw_refinement_gates.test.cjs tests/sdw_enable_testing_features.test.cjs",
+      "result": "exit 0: 12 tests, 12 pass, 0 fail"
+    },
+    {
+      "name": "syntax checks for touched scripts",
+      "status": "passed",
+      "command": "node --check skills/sdw-run/scripts/sdw_run.cjs && node --check skills/sdw-config/scripts/sdw_config.cjs && node --check skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs && node --check skills/sdw-run/scripts/sandbox.cjs && node --check skills/sdw-run/scripts/test_selection.cjs",
+      "result": "exit 0: all files parse"
+    },
+    {
+      "name": "repo template config check",
+      "status": "passed",
+      "command": "node skills/sdw-config/scripts/sdw_config.cjs check",
+      "result": "exit 0: PASS (config_schema_validation passes with verification.testScope=affected and affectedTestCommand=node --test {files})"
+    },
+    {
+      "name": "config validation probes for new keys",
+      "status": "passed",
+      "command": "node -e \"validateConfigSchema probes: testScope turbo, affectedTestCommand 42, testScope full without affectedTestCommand\"",
+      "result": "exit 0: turbo invalid naming verification.testScope with allowed values affected/full; non-string affectedTestCommand invalid naming verification.affectedTestCommand; full scope without affectedTestCommand produces no affectedTestCommand error"
+    },
+    {
+      "name": "schema copies parity probe",
+      "status": "passed",
+      "command": "node -e \"deepStrictEqual(.sdw/config.schema.json, skills/sdw-config/references/config.schema.json) and compare verification/runAllTests properties to DEFAULT_SCHEMA\"",
+      "result": "exit 0: both JSON copies identical; testScope, affectedTestCommand, and runAllTests properties equal between DEFAULT_SCHEMA and the JSON copies (pre-existing unrelated DEFAULT_SCHEMA/file divergences in other properties untouched)"
+    },
+    {
+      "name": "sdw-config test files",
+      "status": "passed",
+      "command": "node --test tests/sdw_config.test.cjs tests/sdw_config_defaults.test.cjs tests/sdw_config_models.test.cjs",
+      "result": "exit 0: 32 tests, 32 pass, 0 fail"
+    },
+    {
+      "name": "refinement gates and enable-testing-features full files",
+      "status": "passed",
+      "command": "node --test tests/sdw_refinement_gates.test.cjs tests/sdw_enable_testing_features.test.cjs",
+      "result": "exit 0: 35 tests, 35 pass, 0 fail"
+    },
+    {
+      "name": "sandbox test files",
+      "status": "passed",
+      "command": "node --test tests/sdw_sandbox.test.cjs tests/sdw_run_dispatch_sandbox_root.test.cjs",
+      "result": "exit 0: 118 tests, 118 pass, 0 fail"
+    },
+    {
+      "name": "ship-pr test files",
+      "status": "passed",
+      "command": "node --test tests/sdw_ship_pr.test.cjs tests/sdw_ship_pr_convergence_checks.test.cjs tests/sdw_ship_pr_wait_progress.test.cjs tests/sdw_ship_pr_merge_settle.test.cjs",
+      "result": "exit 0: 127 tests, 127 pass, 0 fail"
+    },
+    {
+      "name": "node version gate tests",
+      "status": "passed",
+      "command": "node --test tests/sdw_node_version_check.test.cjs",
+      "result": "exit 0: 9 tests, 9 pass, 0 fail"
+    },
+    {
+      "name": "sdw-rules doctor",
+      "status": "passed",
+      "command": "node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "exit 0: 15 skills verified with 0 violations"
+    },
+    {
+      "name": "selector differential corpus over repo root",
+      "status": "passed",
+      "command": "node -e \"selectAffectedTests default vs maxImportDepth 1 for changed sets [sdw_run.cjs], [sdw_config.cjs], [package.json], [], [.sdw/config.json] at repo root\"",
+      "result": "exit 0: total discovered=115; sdw_run.cjs shared-delta both depths diff=0 (fan-in cap, 0 selected); sdw_config.cjs default affected 86 selected vs depth1 affected 27 selected diff=59; package.json and .sdw/config.json shared-delta both diff=0; empty changed affected 0 selected both diff=0"
+    },
+    {
+      "name": "memo bootstrap",
+      "status": "passed",
+      "command": "memo bootstrap",
+      "result": "exit 0: bootstrap brief returned (includes decision affected-tests-enchances-runalltests)"
+    },
+    {
+      "name": "full suite",
+      "status": "passed",
+      "command": "npm test",
+      "result": "exit 0: 1734 tests, 1733 pass, 0 fail, 1 skipped (baseline was 1722 pass/11 fail/1 skipped; the 11 former TDD-red tests now pass, no regressions)"
+    }
+  ],
+  "summary": "Created skills/sdw-run/scripts/test_selection.cjs (deterministic selector: test discovery via implementation.testPatterns, changed-test-file and basename mapping, regex import-graph reverse closure with depth/fan-in caps, shared-infrastructure set, never throws; returns selected/total/mode/fallbackReason with exact reasons shared-delta, empty-selection, selection-too-broad, selector-error) and wired it into Step 4 runVerificationGates (per-attempt reselection over accumulating delta, gates.test manifest scope/fallbackReason/selected/total/durationMs/selectorMs, no-affected-command and full-mode fallbacks), ship-pr review-fix verification at both executor sites, and sandbox evaluatePromotedResult gates (merged delta vs prePromoteTip, optional ctx full-tests override); producers pass maxImportDepth 1 for direct during-run coverage while the selector default retains transitive closure. Added verification.testScope (default affected, absent resolves affected) and verification.affectedTestCommand (default null) to DEFAULT_CONFIG, DEFAULT_SCHEMA, both config.schema.json copies, config_spec.md, .sdw/config.json template (node --test {files}), and the loadProjectConfig fallback, with config validation rejecting invalid testScope, non-string non-null affectedTestCommand, and runAllTests=true with testing features on and affected scope but no affectedTestCommand naming verification.affectedTestCommand. Invariants considered: runAllTests remains the only gate on/off switch (reqTests resolution untouched); enableTestingFeatures=false still skips before any selection; invalid scope fails closed to full at gates and is rejected by config check; selector names empty-selection only when production files changed and nothing covers them while an empty changed set yields affected with zero selected; manifest fields are additive (status/exitCode/durationMs/error preserved) and gate inputs are not mutated. Sibling writers checked by grep: runVerificationGates call sites (command mode, task finish, resume) all delegate to the single producer; ship-pr sites are the failing-checks and review-thread executor verifications (threadFixer caller-owned path unchanged); sandbox runPromoteGates covers every evaluation attempt; all runAllTests readers audited including Step 8 internal branch and ship board gate, which were intentionally left untouched for AC4 (task-2), and the verification validation block necessarily also covers the AC5 invalid-type rules while AC5 assertions remain task-2 scope. Differential corpus over the repo root (115 discovered tests): default-depth vs depth-1 selection diff was 59 files for skills/sdw-config/scripts/sdw_config.cjs (86 vs 27 selected) and 0 for sdw_run.cjs (shared-delta fan-in cap both), package.json, .sdw/config.json, and the empty changed set."
+}

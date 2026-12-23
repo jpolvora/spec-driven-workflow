@@ -1,0 +1,20 @@
+{
+  "runId": "run-1797373223403-00167-us-247-fix-sdw-run-sdw-r",
+  "iteration": 2,
+  "modifiedFiles": [
+    "FEATURES.md"
+  ],
+  "findingsFixed": [
+    "CR-001"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "grep -n \"Deterministic Compliance Doctor\" FEATURES.md",
+      "node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "node --test tests/sdw_rules.test.cjs",
+      "node --test tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs"
+    ]
+  },
+  "summary": "Updated the FEATURES.md sdw-rules doctor entry to mention product-skill purity scanning (rejecting AGENTS.md, README.md, GLOSSARY.md, and FEATURES.md tokens in skills/*/SKILL.md); re-checked neighboring producers/consumers sdw-rules doctor in skills/sdw-rules/scripts/sdw_rules.cjs and purity assertions in tests/sdw_rules.test.cjs, and considered same-class stale-description shapes in README.md:249 and tests/sdw_rules.test.cjs:247 (left untouched per scope fence) plus docs site feature-card traceability (site tests pass); .sdw/config.json excluded as unowned."
+}

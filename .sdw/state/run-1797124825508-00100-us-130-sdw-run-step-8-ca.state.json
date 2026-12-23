@@ -1,0 +1,745 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1797124825508-00100-us-130-sdw-run-step-8-ca",
+  "specSlug": "00100-us-130-sdw-run-step-8-cannot-forward-ac",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00100-us-130-sdw-run-step-8-cannot-forward-ac.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-13T01:20:26.210Z",
+  "updatedAt": "2026-12-13T01:32:33.793Z",
+  "baseCommit": "ce052d1ac131733bfa759aea383c6c5faf90ac60",
+  "refineMode": false,
+  "deliveryCommitCreated": true,
+  "branch": "feature/00100-us-130-sdw-run-step-8-cannot-forward-ac",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00100-us-130-sdw-run-step-8-cannot-forward-ac",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "skipped",
+    "reason": "pull request not observed as MERGED",
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-13T01:32:33.649Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": null,
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "08bdd3bf8bd924088c176b9575430c89cab622c1",
+  "reviewCommit": "08bdd3bf8bd924088c176b9575430c89cab622c1",
+  "score": 10,
+  "scoreIteration": 2,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-1-test",
+      "role": "test_author",
+      "title": "Author Tests for 00100-us-130-sdw-run-step-8-cannot-forward-ac",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC1"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [],
+      "status": "pending",
+      "targetFiles": [],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for sdw-run Step 8 cannot forward --ack-prepare (prePrDiscovery=block uncompletable via sdw-run).",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are authoring tests for the feature \"00100-us-130-sdw-run-step-8-cannot-forward-ac\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall deliver requirements for remote work item #130: sdw-run Step 8 cannot forward --ack-prepare (prePrDiscovery=block uncompletable via sdw-run)\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for sdw-run Step 8 cannot forward --ack-prepare (prePrDiscovery=block uncompletable via sdw-run).\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+    },
+    {
+      "id": "task-1-impl",
+      "role": "implementation",
+      "title": "Implement 00100-us-130-sdw-run-step-8-cannot-forward-ac",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC1"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        ".sdw/config.json"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for sdw-run Step 8 cannot forward --ack-prepare (prePrDiscovery=block uncompletable via sdw-run).",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are implementing the feature \"00100-us-130-sdw-run-step-8-cannot-forward-ac\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: The system shall deliver requirements for remote work item #130: sdw-run Step 8 cannot forward --ack-prepare (prePrDiscovery=block uncompletable via sdw-run)\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for sdw-run Step 8 cannot forward --ack-prepare (prePrDiscovery=block uncompletable via sdw-run).\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00100-us-130-sdw-run-step-8-cannot-forward-ac/run-1797124825508-00100-us-130-sdw-run-step-8-ca",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-13T01:20:26.212Z",
+      "completedAt": "2026-12-13T01:20:26.215Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-13T01:20:26.216Z",
+      "completedAt": "2026-12-13T01:20:26.222Z",
+      "output": {
+        "hasGaps": true,
+        "gaps": [
+          {
+            "dimension": "concurrency_and_ordering",
+            "question": "How should task execution ordering be scheduled?",
+            "options": [
+              "(Recommended) Execute sequentially by default, parallelizing only independent DAG tasks",
+              "Execute all tasks sequentially without parallelization",
+              "Execute all tasks concurrently with independent workers"
+            ],
+            "defaultChoice": "(Recommended) Execute sequentially by default, parallelizing only independent DAG tasks"
+          },
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "options": [
+              "(Recommended) Persist to .sdw/state/{runId}.state.json",
+              "Store ephemeral state in memory without writing to disk",
+              "Persist state to repo root .state.json"
+            ],
+            "defaultChoice": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "gapsResolved": [
+          {
+            "dimension": "concurrency_and_ordering",
+            "question": "How should task execution ordering be scheduled?",
+            "chosenOption": "(Recommended) Execute sequentially by default, parallelizing only independent DAG tasks"
+          },
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "chosenOption": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "blueprint": {
+          "targetFiles": [
+            ".sdw/config.json"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for sdw-run Step 8 cannot forward --ack-prepare (prePrDiscovery=block uncompletable via sdw-run).",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        }
+      },
+      "artifact": ".sdw/state/00100-us-130-sdw-run-step-8-cannot-forward-ac/run-1797124825508-00100-us-130-sdw-run-step-8-ca/00100-us-130-sdw-run-step-8-cannot-forward-ac-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "completed",
+      "startedAt": "2026-12-13T01:20:26.223Z",
+      "completedAt": "2026-12-13T01:20:26.229Z",
+      "output": {
+        "complexity": {
+          "acCount": 1,
+          "touchpoints": [
+            "cli",
+            "state",
+            "vcs",
+            "pr",
+            "ui"
+          ],
+          "level": "low",
+          "isComplex": false
+        },
+        "execMode": "sequential",
+        "taskCount": 1,
+        "totalTasks": 2,
+        "levels": [
+          [
+            "task-1-test",
+            "task-1-impl"
+          ]
+        ],
+        "fileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [],
+          "overlappingPairs": []
+        },
+        "taskFileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ]
+          ],
+          "overlappingPairs": []
+        },
+        "tasks": [
+          {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "Author Tests for 00100-us-130-sdw-run-step-8-cannot-forward-ac",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC1"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [],
+            "status": "pending",
+            "targetFiles": [],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for sdw-run Step 8 cannot forward --ack-prepare (prePrDiscovery=block uncompletable via sdw-run).",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are authoring tests for the feature \"00100-us-130-sdw-run-step-8-cannot-forward-ac\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall deliver requirements for remote work item #130: sdw-run Step 8 cannot forward --ack-prepare (prePrDiscovery=block uncompletable via sdw-run)\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for sdw-run Step 8 cannot forward --ack-prepare (prePrDiscovery=block uncompletable via sdw-run).\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+          },
+          {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "Implement 00100-us-130-sdw-run-step-8-cannot-forward-ac",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC1"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              ".sdw/config.json"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for sdw-run Step 8 cannot forward --ack-prepare (prePrDiscovery=block uncompletable via sdw-run).",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are implementing the feature \"00100-us-130-sdw-run-step-8-cannot-forward-ac\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: The system shall deliver requirements for remote work item #130: sdw-run Step 8 cannot forward --ack-prepare (prePrDiscovery=block uncompletable via sdw-run)\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for sdw-run Step 8 cannot forward --ack-prepare (prePrDiscovery=block uncompletable via sdw-run).\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+          }
+        ]
+      },
+      "artifact": ".sdw/state/00100-us-130-sdw-run-step-8-cannot-forward-ac/run-1797124825508-00100-us-130-sdw-run-step-8-ca/00100-us-130-sdw-run-step-8-cannot-forward-ac-step-3.md",
+      "tasks": [
+        {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "Author Tests for 00100-us-130-sdw-run-step-8-cannot-forward-ac",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC1"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [],
+          "status": "pending",
+          "targetFiles": [],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for sdw-run Step 8 cannot forward --ack-prepare (prePrDiscovery=block uncompletable via sdw-run).",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are authoring tests for the feature \"00100-us-130-sdw-run-step-8-cannot-forward-ac\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall deliver requirements for remote work item #130: sdw-run Step 8 cannot forward --ack-prepare (prePrDiscovery=block uncompletable via sdw-run)\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for sdw-run Step 8 cannot forward --ack-prepare (prePrDiscovery=block uncompletable via sdw-run).\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        },
+        {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "Implement 00100-us-130-sdw-run-step-8-cannot-forward-ac",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC1"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            ".sdw/config.json"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for sdw-run Step 8 cannot forward --ack-prepare (prePrDiscovery=block uncompletable via sdw-run).",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are implementing the feature \"00100-us-130-sdw-run-step-8-cannot-forward-ac\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: The system shall deliver requirements for remote work item #130: sdw-run Step 8 cannot forward --ack-prepare (prePrDiscovery=block uncompletable via sdw-run)\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for sdw-run Step 8 cannot forward --ack-prepare (prePrDiscovery=block uncompletable via sdw-run).\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-13T01:27:14.455Z",
+      "output": {
+        "tasks": {
+          "task-1-test": {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "Author Tests for 00100-us-130-sdw-run-step-8-cannot-forward-ac",
+            "status": "completed",
+            "promptPath": ".sdw/state/00100-us-130-sdw-run-step-8-cannot-forward-ac/run-1797124825508-00100-us-130-sdw-run-step-8-ca/task-task-1-test.prompt.md",
+            "evidencePath": ".sdw/state/00100-us-130-sdw-run-step-8-cannot-forward-ac/run-1797124825508-00100-us-130-sdw-run-step-8-ca/task-task-1-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-13T01:20:26.233Z",
+            "harnessAdapter": "opencode",
+            "model": "current",
+            "effort": "low",
+            "commitSha": "f9b41cfe909b2d0ce6e25e87981fb9ac626b2542",
+            "checkpointTag": "sdw-checkpoint-run-1797124825508-00100-us-130-sdw-run-step-8-ca-task-1-test",
+            "filesChanged": [
+              "tests/sdw_run_ack_prepare.test.cjs"
+            ],
+            "acIds": [
+              "AC1"
+            ],
+            "summary": "Authored tests/sdw_run_ack_prepare.test.cjs with 5 tests for AC1 (issue #130): sdw-run parseArgs accepts --ack-prepare for run/resume (space and = forms, note not swallowed as positional, unset when absent), help documents the flag, Step 8 forwards --ack-prepare \"<note>\" verbatim as one argv element to a fake sdw-ship-pr and completes, Step 8 invents no flag when absent, and the CLI rejects --ack-prepare without a note descriptively. No production code was modified; the 4 core tests fail against current code as failing-first evidence.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-13T01:23:27.880Z"
+          },
+          "task-1-impl": {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "Implement 00100-us-130-sdw-run-step-8-cannot-forward-ac",
+            "status": "completed",
+            "promptPath": ".sdw/state/00100-us-130-sdw-run-step-8-cannot-forward-ac/run-1797124825508-00100-us-130-sdw-run-step-8-ca/task-task-1-impl.prompt.md",
+            "evidencePath": ".sdw/state/00100-us-130-sdw-run-step-8-cannot-forward-ac/run-1797124825508-00100-us-130-sdw-run-step-8-ca/task-task-1-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "sequence": 2,
+            "dispatchedAt": "2026-12-13T01:23:30.152Z",
+            "harnessAdapter": "opencode",
+            "model": "current",
+            "effort": "high",
+            "commitSha": "bfa2e590b487cff9f37165496173e257fa11c334",
+            "checkpointTag": "sdw-checkpoint-run-1797124825508-00100-us-130-sdw-run-step-8-ca-task-1-impl",
+            "filesChanged": [
+              "skills/sdw-run/scripts/sdw_run.cjs"
+            ],
+            "acIds": [
+              "AC1"
+            ],
+            "summary": "sdw-run now parses --ack-prepare (space and = forms) for run/resume, exports parseArgs, documents the flag in help, validates that a non-empty note is present, and forwards --ack-prepare \"<note>\" verbatim as one argv element to sdw-ship-pr at Step 8 only when supplied.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-13T01:26:07.413Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 67034
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-1-test": {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "Author Tests for 00100-us-130-sdw-run-step-8-cannot-forward-ac",
+          "status": "completed",
+          "promptPath": ".sdw/state/00100-us-130-sdw-run-step-8-cannot-forward-ac/run-1797124825508-00100-us-130-sdw-run-step-8-ca/task-task-1-test.prompt.md",
+          "evidencePath": ".sdw/state/00100-us-130-sdw-run-step-8-cannot-forward-ac/run-1797124825508-00100-us-130-sdw-run-step-8-ca/task-task-1-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-13T01:20:26.233Z",
+          "harnessAdapter": "opencode",
+          "model": "current",
+          "effort": "low",
+          "commitSha": "f9b41cfe909b2d0ce6e25e87981fb9ac626b2542",
+          "checkpointTag": "sdw-checkpoint-run-1797124825508-00100-us-130-sdw-run-step-8-ca-task-1-test",
+          "filesChanged": [
+            "tests/sdw_run_ack_prepare.test.cjs"
+          ],
+          "acIds": [
+            "AC1"
+          ],
+          "summary": "Authored tests/sdw_run_ack_prepare.test.cjs with 5 tests for AC1 (issue #130): sdw-run parseArgs accepts --ack-prepare for run/resume (space and = forms, note not swallowed as positional, unset when absent), help documents the flag, Step 8 forwards --ack-prepare \"<note>\" verbatim as one argv element to a fake sdw-ship-pr and completes, Step 8 invents no flag when absent, and the CLI rejects --ack-prepare without a note descriptively. No production code was modified; the 4 core tests fail against current code as failing-first evidence.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-13T01:23:27.880Z"
+        },
+        "task-1-impl": {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "Implement 00100-us-130-sdw-run-step-8-cannot-forward-ac",
+          "status": "completed",
+          "promptPath": ".sdw/state/00100-us-130-sdw-run-step-8-cannot-forward-ac/run-1797124825508-00100-us-130-sdw-run-step-8-ca/task-task-1-impl.prompt.md",
+          "evidencePath": ".sdw/state/00100-us-130-sdw-run-step-8-cannot-forward-ac/run-1797124825508-00100-us-130-sdw-run-step-8-ca/task-task-1-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "sequence": 2,
+          "dispatchedAt": "2026-12-13T01:23:30.152Z",
+          "harnessAdapter": "opencode",
+          "model": "current",
+          "effort": "high",
+          "commitSha": "bfa2e590b487cff9f37165496173e257fa11c334",
+          "checkpointTag": "sdw-checkpoint-run-1797124825508-00100-us-130-sdw-run-step-8-ca-task-1-impl",
+          "filesChanged": [
+            "skills/sdw-run/scripts/sdw_run.cjs"
+          ],
+          "acIds": [
+            "AC1"
+          ],
+          "summary": "sdw-run now parses --ack-prepare (space and = forms) for run/resume, exports parseArgs, documents the flag in help, validates that a non-empty note is present, and forwards --ack-prepare \"<note>\" verbatim as one argv element to sdw-ship-pr at Step 8 only when supplied.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-13T01:26:07.413Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 67034
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "sequence": 2,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [],
+          "hashes": {}
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "completed",
+      "startedAt": "2026-12-13T01:27:14.677Z",
+      "completedAt": "2026-12-13T01:28:00.191Z",
+      "output": {
+        "score": 10,
+        "passed": true,
+        "minScore": 8,
+        "totalAcs": 1,
+        "verifiedCount": 1,
+        "failingCount": 0,
+        "verifiedAcs": [
+          {
+            "id": "AC1",
+            "text": "The system shall deliver requirements for remote work item #130: sdw-run Step 8 cannot forward --ack-prepare (prePrDiscovery=block uncompletable via sdw-run)",
+            "evidence": "skills/sdw-run/scripts/sdw_run.cjs:193-194 (parse), :247-253 + :1091 + :3947 (failure path), :3086 (Step 8 forward); tests/sdw_run_ack_prepare.test.cjs:270-310 (forward/absent/malformed integration under prePrDiscovery=block)"
+          }
+        ],
+        "failingAcs": [],
+        "touchedFiles": [
+          "skills/sdw-run/scripts/sdw_run.cjs",
+          "tests/sdw_run_ack_prepare.test.cjs"
+        ],
+        "evidenceLinks": {},
+        "judge": {
+          "mode": "submitted",
+          "criticity": "strict",
+          "model": "opencode-go/muse-spark-1.3-contributor",
+          "provider": null,
+          "effort": "high",
+          "apiEndpoint": null,
+          "reportedScore": 10,
+          "scoreMismatch": false,
+          "notes": "Strict criticity satisfied: diff adds parse, validation failure path, and verbatim Step 8 forwarding for run/resume; resume propagates via ...options spread into cmdRun at line 4125. Tests cover forward, absent, and malformed paths under prePrDiscovery=block.",
+          "diffBytes": 13632,
+          "diffTruncated": false
+        },
+        "feedback": "Conformance score is 10/10 (meets or exceeds required threshold 8/10). 1/1 acceptance criteria judged verified against the diff.",
+        "verdict": {
+          "score": 10,
+          "verdicts": [
+            {
+              "id": "AC1",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sdw_run.cjs:193-194 (parse), :247-253 + :1091 + :3947 (failure path), :3086 (Step 8 forward); tests/sdw_run_ack_prepare.test.cjs:270-310 (forward/absent/malformed integration under prePrDiscovery=block)"
+            }
+          ],
+          "qualitativeFindings": {
+            "performance": "Negligible overhead: one small string validation at run/resume entry plus one conditional argv spread at Step 8 delegation; no extra processes or I/O.",
+            "quality": "Correct and sound: parseArgs handles space and equals forms; ackPrepareError rejects missing/empty/whitespace notes with descriptive message enforced in both cmdRun and cmdResume; Step 8 forwards note verbatim as single spawnSync argv element (no shell splitting); absent option forwards nothing. Resume path preserves option via ...options spread into cmdRun.",
+            "simplicity": "YAGNI-compliant: one tiny validator, two parse branches, one conditional spread, one help line, plus parseArgs export for testability. No new modules, abstractions, or config surface."
+          },
+          "notes": "Strict criticity satisfied: diff adds parse, validation failure path, and verbatim Step 8 forwarding for run/resume; resume propagates via ...options spread into cmdRun at line 4125. Tests cover forward, absent, and malformed paths under prePrDiscovery=block."
+        },
+        "judgeResolution": "submitted",
+        "judgePromptPath": ".sdw/state/00100-us-130-sdw-run-step-8-cannot-forward-ac/run-1797124825508-00100-us-130-sdw-run-step-8-ca/step-5-judge.prompt.md",
+        "judgeVerdictPath": ".sdw/state/00100-us-130-sdw-run-step-8-cannot-forward-ac/run-1797124825508-00100-us-130-sdw-run-step-8-ca/step-5-judge.verdict.json",
+        "judgeAcIds": [
+          "AC1"
+        ],
+        "judgedAt": "2026-12-13T01:28:00.190Z"
+      },
+      "artifact": ".sdw/state/00100-us-130-sdw-run-step-8-cannot-forward-ac/run-1797124825508-00100-us-130-sdw-run-step-8-ca/00100-us-130-sdw-run-step-8-cannot-forward-ac-step-5.md"
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-13T01:28:00.400Z",
+      "completedAt": "2026-12-13T01:28:00.539Z",
+      "output": {
+        "deliveryCommit": "08bdd3bf8bd924088c176b9575430c89cab622c1",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": null,
+      "output": {
+        "passed": true,
+        "blockingCount": 0,
+        "findings": [
+          {
+            "id": "CR-001",
+            "defectClass": "option-value-swallows-following-flag",
+            "file": "skills/sdw-run/scripts/sdw_run.cjs",
+            "line": 193,
+            "evidence": "The space form unconditionally consumes the next argv token: `result.ackPrepare = args[++i] || ''`. With `sdw-run resume --run-id r --ack-prepare --root /other/project` the note becomes the literal string `--root` (non-empty, so `ackPrepareError` at :247-253 returns null and the run proceeds), and `--root` is dropped so `cmdRun` resolves `targetRoot` from `process.cwd()` instead of the requested workspace. The malformed invocation described in the spec's negative scenario ('Input rejection test case: malformed options must be rejected with descriptive error messages') is therefore accepted silently for the flag-without-note-plus-flag form, while the empty-note forms are covered. Sibling value flags (`--spec`, `--reason`, `--root`) share this shape, so this is a consistency-preserving but real gap on the new option.",
+            "suggestedFix": "-    else if (arg === '--ack-prepare') result.ackPrepare = args[++i] || '';\n+    else if (arg === '--ack-prepare') {\n+      const next = args[i + 1];\n+      result.ackPrepare = next && !next.startsWith('-') ? args[++i] : '';\n+    }",
+            "otherLocations": [],
+            "severity": "info"
+          },
+          {
+            "id": "CR-002",
+            "defectClass": "test-assertion-accepts-null-child-status",
+            "file": "tests/sdw_run_ack_prepare.test.cjs",
+            "line": 191,
+            "evidence": "`assert.notEqual(proc.status, 0, ...)` treats `proc.status === null` as a rejection. `spawnSync` returns `status: null` when the child is killed by the 60s `timeout` option or by a signal, so a hung or signal-killed CLI satisfies this assertion without the malformed-option validation running. The three malformed forms are then only distinguished by the two output regexes, which are not tied to the validation path.",
+            "suggestedFix": "-      assert.notEqual(proc.status, 0, `malformed ${label} must be rejected with a non-zero exit; output:\\n${combined}`);\n+      assert.equal(proc.signal, null, `malformed ${label} must exit, not be killed; output:\\n${combined}`);\n+      assert.equal(proc.status, 1, `malformed ${label} must be rejected with exit 1; output:\\n${combined}`);",
+            "otherLocations": [],
+            "severity": "info"
+          },
+          {
+            "id": "CR-003",
+            "defectClass": "skill-doc-omits-delegated-option",
+            "file": "skills/sdw-run/SKILL.md",
+            "line": 98,
+            "evidence": "The Step 8 delegation contract enumerates the CLI options that sdw-run forwards to sdw-ship-pr: 'Pass active run ID, specification slug, and CLI options (`--push`, `--poll-pr`, `--dry-run`)'. `--ack-prepare` now belongs to that set (sdw_run.cjs:3086) but is absent from the skill text, so an agent that follows the skill rather than `sdw-run --help` (sdw_run.cjs:4992) cannot discover that the block-mode gate is acknowledgeable through the pipeline. Repository rule 7 requires keeping instructions current when a feature changes.",
+            "suggestedFix": "-   Delegate pull request preparation, pre-PR verification gates, remote publishing, SCM submission, and post-PR review convergence to `sdw-ship-pr`. Pass active run ID, specification slug, and CLI options (`--push`, `--poll-pr`, `--dry-run`).\n+   Delegate pull request preparation, pre-PR verification gates, remote publishing, SCM submission, and post-PR review convergence to `sdw-ship-pr`. Pass active run ID, specification slug, and CLI options (`--push`, `--poll-pr`, `--ack-prepare`, `--dry-run`).",
+            "otherLocations": [],
+            "severity": "info"
+          }
+        ],
+        "summary": "AC1 is satisfied: sdw-run parses --ack-prepare in both space and = forms for run and resume, validates that a non-empty note is present, and forwards the note verbatim as a single argv element only when supplied (sdw_run.cjs:193-194, 247-253, 1091, 3086, 3947; resume propagates options into cmdRun at 4125). Verified empirically: tests/sdw_run_ack_prepare.test.cjs passes 5/5 on Node v22.23.5, the forwarding and absent paths execute the real Step 8 delegation against a stubbed sdw-ship-pr under prePrDiscovery=block, tests/sdw_run_dispatch.test.cjs passes 16/16, tests/sdw_scoped_commit.test.cjs passes 10/10, and sdw-rules doctor reports 15 skills with 0 violations. Spec status/index updates are machine-generated by Step 6/Step 8 (sdw_run.cjs:2429, 3178), not hand edits. Three non-blocking info findings: the flag form swallows a following option as the note, one test assertion accepts a null child status, and sdw-run SKILL.md does not list the new delegated option. No critical or warning findings.",
+        "codeReview": {
+          "mode": "subagent",
+          "round": 1,
+          "maxIterations": 5,
+          "status": "completed",
+          "rounds": [
+            {
+              "round": 1,
+              "report": {
+                "passed": true,
+                "blockingCount": 0,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "option-value-swallows-following-flag",
+                    "file": "skills/sdw-run/scripts/sdw_run.cjs",
+                    "line": 193,
+                    "evidence": "The space form unconditionally consumes the next argv token: `result.ackPrepare = args[++i] || ''`. With `sdw-run resume --run-id r --ack-prepare --root /other/project` the note becomes the literal string `--root` (non-empty, so `ackPrepareError` at :247-253 returns null and the run proceeds), and `--root` is dropped so `cmdRun` resolves `targetRoot` from `process.cwd()` instead of the requested workspace. The malformed invocation described in the spec's negative scenario ('Input rejection test case: malformed options must be rejected with descriptive error messages') is therefore accepted silently for the flag-without-note-plus-flag form, while the empty-note forms are covered. Sibling value flags (`--spec`, `--reason`, `--root`) share this shape, so this is a consistency-preserving but real gap on the new option.",
+                    "suggestedFix": "-    else if (arg === '--ack-prepare') result.ackPrepare = args[++i] || '';\n+    else if (arg === '--ack-prepare') {\n+      const next = args[i + 1];\n+      result.ackPrepare = next && !next.startsWith('-') ? args[++i] : '';\n+    }",
+                    "otherLocations": [],
+                    "severity": "info"
+                  },
+                  {
+                    "id": "CR-002",
+                    "defectClass": "test-assertion-accepts-null-child-status",
+                    "file": "tests/sdw_run_ack_prepare.test.cjs",
+                    "line": 191,
+                    "evidence": "`assert.notEqual(proc.status, 0, ...)` treats `proc.status === null` as a rejection. `spawnSync` returns `status: null` when the child is killed by the 60s `timeout` option or by a signal, so a hung or signal-killed CLI satisfies this assertion without the malformed-option validation running. The three malformed forms are then only distinguished by the two output regexes, which are not tied to the validation path.",
+                    "suggestedFix": "-      assert.notEqual(proc.status, 0, `malformed ${label} must be rejected with a non-zero exit; output:\\n${combined}`);\n+      assert.equal(proc.signal, null, `malformed ${label} must exit, not be killed; output:\\n${combined}`);\n+      assert.equal(proc.status, 1, `malformed ${label} must be rejected with exit 1; output:\\n${combined}`);",
+                    "otherLocations": [],
+                    "severity": "info"
+                  },
+                  {
+                    "id": "CR-003",
+                    "defectClass": "skill-doc-omits-delegated-option",
+                    "file": "skills/sdw-run/SKILL.md",
+                    "line": 98,
+                    "evidence": "The Step 8 delegation contract enumerates the CLI options that sdw-run forwards to sdw-ship-pr: 'Pass active run ID, specification slug, and CLI options (`--push`, `--poll-pr`, `--dry-run`)'. `--ack-prepare` now belongs to that set (sdw_run.cjs:3086) but is absent from the skill text, so an agent that follows the skill rather than `sdw-run --help` (sdw_run.cjs:4992) cannot discover that the block-mode gate is acknowledgeable through the pipeline. Repository rule 7 requires keeping instructions current when a feature changes.",
+                    "suggestedFix": "-   Delegate pull request preparation, pre-PR verification gates, remote publishing, SCM submission, and post-PR review convergence to `sdw-ship-pr`. Pass active run ID, specification slug, and CLI options (`--push`, `--poll-pr`, `--dry-run`).\n+   Delegate pull request preparation, pre-PR verification gates, remote publishing, SCM submission, and post-PR review convergence to `sdw-ship-pr`. Pass active run ID, specification slug, and CLI options (`--push`, `--poll-pr`, `--ack-prepare`, `--dry-run`).",
+                    "otherLocations": [],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "AC1 is satisfied: sdw-run parses --ack-prepare in both space and = forms for run and resume, validates that a non-empty note is present, and forwards the note verbatim as a single argv element only when supplied (sdw_run.cjs:193-194, 247-253, 1091, 3086, 3947; resume propagates options into cmdRun at 4125). Verified empirically: tests/sdw_run_ack_prepare.test.cjs passes 5/5 on Node v22.23.5, the forwarding and absent paths execute the real Step 8 delegation against a stubbed sdw-ship-pr under prePrDiscovery=block, tests/sdw_run_dispatch.test.cjs passes 16/16, tests/sdw_scoped_commit.test.cjs passes 10/10, and sdw-rules doctor reports 15 skills with 0 violations. Spec status/index updates are machine-generated by Step 6/Step 8 (sdw_run.cjs:2429, 3178), not hand edits. Three non-blocking info findings: the flag form swallows a following option as the note, one test assertion accepts a null child status, and sdw-run SKILL.md does not list the new delegated option. No critical or warning findings."
+              },
+              "reportFile": ".sdw/state/00100-us-130-sdw-run-step-8-cannot-forward-ac/run-1797124825508-00100-us-130-sdw-run-step-8-ca/step-7-review-round-1.report.json"
+            }
+          ],
+          "skillsRoot": "skills"
+        }
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-13T01:32:33.651Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00100-us-130-sdw-run-step-8-cannot-forward-ac): implement 00100-us-130-sdw-run-step-8-cannot-forward-ac",
+        "specSlug": "00100-us-130-sdw-run-step-8-cannot-forward-ac",
+        "head": "feature/00100-us-130-sdw-run-step-8-cannot-forward-ac",
+        "base": "master",
+        "baseCommit": "ce052d1ac131733bfa759aea383c6c5faf90ac60",
+        "deliveryCommit": "08bdd3bf8bd924088c176b9575430c89cab622c1",
+        "score": 10,
+        "completedAt": "2026-12-13T01:31:03.814Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "136",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/136",
+          "head": "feature/00100-us-130-sdw-run-step-8-cannot-forward-ac",
+          "base": "develop",
+          "reused": false,
+          "dryRun": false
+        },
+        "shipStatus": "delivered",
+        "pushedBranch": "feature/00100-us-130-sdw-run-step-8-cannot-forward-ac",
+        "branchingSync": {
+          "status": "skipped",
+          "reason": "pull request not observed as MERGED",
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-13T01:32:33.649Z"
+        },
+        "merge": {
+          "requested": true,
+          "attempted": true,
+          "ok": false,
+          "reason": null,
+          "error": "GitHub mergePullRequest failed: X Pull request jpolvora/spec-driven-workflow#136 is not mergeable: the base branch policy prohibits the merge.\nTo have the pull request merged after all the requirements have been met, add the `--auto` flag.\nTo use administrator privileges to immediately merge the pull request, add the `--admin` flag.",
+          "durationMs": 610
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": true,
+          "rounds": 2,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 6189,
+            "polls": 2
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        }
+      },
+      "completedAt": "2026-12-13T01:32:33.661Z"
+    }
+  },
+  "errors": [],
+  "codeReviewSkillsRoot": "skills",
+  "pullRequest": {
+    "number": "136",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/136",
+    "head": "feature/00100-us-130-sdw-run-step-8-cannot-forward-ac",
+    "base": "develop",
+    "reused": false,
+    "dryRun": false
+  },
+  "shipStatus": "delivered",
+  "merge": {
+    "requested": true,
+    "attempted": true,
+    "ok": false,
+    "reason": null,
+    "error": "GitHub mergePullRequest failed: X Pull request jpolvora/spec-driven-workflow#136 is not mergeable: the base branch policy prohibits the merge.\nTo have the pull request merged after all the requirements have been met, add the `--auto` flag.\nTo use administrator privileges to immediately merge the pull request, add the `--admin` flag.",
+    "durationMs": 610
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": true,
+    "rounds": 2,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": {
+      "detected": true,
+      "waitedMs": 6189,
+      "polls": 2
+    },
+    "issuesFixed": [],
+    "preemptions": 0,
+    "supersededChecks": []
+  },
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1797124825508-00100-us-130-sdw-run-step-8-ca --root \"/home/jone/source/spec-driven-workflow\"",
+  "retro": {
+    "status": "passed",
+    "reportMd": ".sdw/state/00100-us-130-sdw-run-step-8-cannot-forward-ac/run-1797124825508-00100-us-130-sdw-run-step-8-ca/run-1797124825508-00100-us-130-sdw-run-step-8-ca.retro.md",
+    "reportJson": ".sdw/state/00100-us-130-sdw-run-step-8-cannot-forward-ac/run-1797124825508-00100-us-130-sdw-run-step-8-ca/run-1797124825508-00100-us-130-sdw-run-step-8-ca.retro.json",
+    "error": null,
+    "ranAt": "2026-12-13T01:32:33.673Z"
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "passed": false,
+  "blockingCount": 2,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "false-positive-fault-detection",
+      "file": "skills/sdw-run/scripts/fault_injection.cjs",
+      "line": 164,
+      "evidence": "The isolation copy drops `node_modules` (line 164: `if (parts.includes('.git') || parts.includes('node_modules')) return false;`), so any consumer test that loads an installed dependency fails to load in the copy. The detection rule at line 275 then treats the file-level `not ok <file>` line produced by that load failure as a 'named test failure' and reports `detected: true`. Reproduced with a fixture root containing `node_modules/tinydep`, `lib.js`, and an `unused.js` fault that no test references: the CLI reported `detected: undetected-unused (unused.js) restored=true`, `summary: detected=1 undetected=0 invalid=0`, exit 0, and `--json` gave `{status:'detected', detected:true, exitCode:1, failingTests:['tests/lib.test.cjs']}`. The gate therefore passes a fault it cannot prove, which is the exact false negative the feature exists to prevent (orchestrator_protocol.md:214 states detection requires a named test failure; a module-load error is not one). The exclusion is undocumented in the CLI help and in the protocol.",
+      "suggestedFix": "-    let detected = exitCode !== null && exitCode !== 0 && failingTests.length > 0;\n+    // A module-resolution failure names the test file, not a test: it proves the\n+    // isolated copy is incomplete, never that the fault was detected.\n+    const moduleLoadFailure = /Cannot find module|ERR_MODULE_NOT_FOUND|MODULE_NOT_FOUND/.test(output);\n+    let detected = !moduleLoadFailure && exitCode !== null && exitCode !== 0 && failingTests.length > 0;",
+      "otherLocations": [
+        "skills/sdw-run/references/orchestrator_protocol.md:214",
+        "skills/sdw-run/scripts/fault_injection.cjs:275"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "documented-cli-anchor-not-implemented",
+      "file": "skills/sdw-run/SKILL.md",
+      "line": 37,
+      "evidence": "The new bullet is placed under the `## Subcommands` section, where every other entry is a `sdw_run.cjs` subcommand (`run`, `resume`, `status`, `task next`, `score submit`, `dag preview`, ...). `node skills/sdw-run/scripts/sdw_run.cjs fault-injection` prints `Unknown subcommand: \"fault-injection\". Run with --help for usage.` and exits 1, so the documented anchor cannot be executed as documented. The same text is embedded verbatim in the regenerated `docs/index.html` island, so the broken contract is published.",
+      "suggestedFix": "- `fault-injection [--root <dir>] [--faults <catalog.json>] [--json] [--timeout-ms <ms>]`: Standalone fault-injection gate ...\n+ Move this bullet out of `## Subcommands` into a short `## Standalone Tools` section, or add a `fault-injection` dispatch in `sdw_run.cjs` that forwards to `skills/sdw-run/scripts/fault_injection.cjs`.",
+      "otherLocations": [
+        "docs/index.html:727",
+        "skills/sdw-run/references/orchestrator_protocol.md:212"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-003",
+      "defectClass": "self-nested-suite-execution",
+      "file": "tests/sdw_fault_injection_governance.test.cjs",
+      "line": 64,
+      "evidence": "The AC7 case spawns the whole `npm test` suite from inside `npm test`. The measured full run took 101,994 ms for 1,098 tests; the nested invocation roughly doubles gate wall time, and the nested run repeats the dogfood fault-injection case (`tests/sdw_fault_injection_workflows.test.cjs:272`), which copies the repo four times and runs four nested suites of its own. The recursion is only prevented by a self-skip env guard, so the guard is load-bearing for CI stability.",
+      "suggestedFix": "-  const proc = spawnSync(npmBin, ['test'], { ... });\n-  assert.equal(proc.status, 0, `nested npm test failed; tail:\\n${output.slice(-3000)}`);\n+  // The gate already runs the suite; assert the wiring instead of re-running it.\n+  assert.equal(pkg.scripts.test, 'node --test tests/*.test.cjs');\n+  const proc = spawnSync(process.execPath, ['skills/sdw-rules/scripts/sdw_rules.cjs', 'doctor'], { ... });",
+      "otherLocations": [
+        "tests/sdw_fault_injection_workflows.test.cjs:272"
+      ],
+      "severity": "info"
+    },
+    {
+      "id": "CR-004",
+      "defectClass": "literal-replacement-semantics",
+      "file": "skills/sdw-run/scripts/fault_injection.cjs",
+      "line": 253,
+      "evidence": "`content.replace(fault.anchor, fault.replacement)` interprets `$$`, `$&`, `` $` `` and `$'` inside the replacement string, so a catalog replacement that legitimately contains `$` (for example a template or a `$$` token) mutates text other than the intended anchor and silently changes what the fault proves. Relatedly, `countOccurrences` (line 84) advances by `needle.length`, so an anchor that occurs in overlapping positions (for example `aa` in `aaa`) is counted once and accepted as 'exactly 1' although the mutation is ambiguous.",
+      "suggestedFix": "-    const mutated = content.replace(fault.anchor, fault.replacement);\n+    const mutated = content.replace(fault.anchor, () => fault.replacement);\n...\n-    count += 1;\n-    idx = haystack.indexOf(needle, idx + needle.length);\n+    count += 1;\n+    idx = haystack.indexOf(needle, idx + 1);",
+      "otherLocations": [
+        "skills/sdw-run/scripts/fault_injection.cjs:84"
+      ],
+      "severity": "info"
+    },
+    {
+      "id": "CR-005",
+      "defectClass": "schema-assertion-aliasing",
+      "file": "tests/sdw_fault_injection.test.cjs",
+      "line": 128,
+      "evidence": "`faultEntries` accepts any of `faults`, `results`, `perFault`, `entries`, `faultResults`, and `summaryCounts` accepts any of five shapes, so a regression that renames the documented `faults`/`summary` keys (or reorders the summary) still passes the AC2 case. AC2 pins an exact per-fault schema, so the assertion should read `report.faults` and `report.summary` directly instead of probing aliases.",
+      "suggestedFix": "-  for (const key of ['faults', 'results', 'perFault', 'entries', 'faultResults']) {\n-    if (Array.isArray(report[key])) return report[key];\n-  }\n-  assert.fail(`--json report carries a per-fault array (faults/results): ...`);\n+  assert.ok(Array.isArray(report.faults), '--json report carries a faults array');\n+  return report.faults;",
+      "otherLocations": [
+        "tests/sdw_fault_injection_workflows.test.cjs:116",
+        "tests/sdw_fault_injection.test.cjs:136"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Blocked on 2 warnings. Verified empirically under Node 22.23.5: `node skills/sdw-rules/scripts/sdw_rules.cjs doctor` exits 0 (15 skills, 0 violations); `npm test` exits 0 (1097 pass, 1 skipped of 1098); the dogfood catalog run exits 0 with all 4 faults `detected`, `restored: true`, non-zero exit codes and named failures (invert-score-gate 4, disable-aws-secret-pattern 3, accept-out-of-range-scoreMin 2, disable-doctor-line-budget 1), and leaves `git status` clean. All four catalog anchors occur exactly once. The three new test files pass focused (9, 6, 6 cases). Isolation (tmp copy, SHA-256 pre/post, dirty-file fixture), exit codes 0/1/2, fail-closed invalid/ambiguous anchors, AC5 unverified requirement naming, AC8 artifact sync, and AC9 non-revival wiring all check out. CR-001 blocks because the newly added isolation copy silently turns any missing dependency into a false `detected` verdict; CR-002 blocks because the owning skill documents a `sdw-run fault-injection` subcommand that exits 1. AC9's PR-body requirement (explicit non-revival list) cannot be verified from the repository; the spec, FEATURES.md, SKILL.md and orchestrator_protocol.md all carry the list."
+}

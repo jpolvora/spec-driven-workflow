@@ -1,0 +1,41 @@
+{
+  "score": 10,
+  "verdicts": [
+    {
+      "id": "AC1",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/implementation_runner.cjs:352-368 (subagent mode renders 'The parent submits `task finish` from the evidence file path after the worker reports; do not run it yourself.' and a Finish Command section with no runnable command); skills/sdw-run/scripts/sdw_run.cjs:4911 passes dispatchMode: 'subagent'; tests/sdw_run_implementation.test.cjs:960-989 assert the absence of a runnable finish command and the parent/host submitter wording"
+    },
+    {
+      "id": "AC2",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/implementation_runner.cjs:354-358,367-368 name the CLI as owner ('The CLI accepts the evidence file and submits the task after the subprocess exits; do not run `task finish` from the subprocess.'); skills/sdw-run/scripts/sdw_run.cjs:2759 passes dispatchMode: 'command'; the audit of the command path (skills/sdw-run/scripts/sdw_run.cjs:2789-2912) shows the CLI validates the evidence file, corroborates changes, integrates the worktree and checkpoints after executeTaskCommand returns, so subprocess submission is not load-bearing; tests/sdw_run_implementation.test.cjs:991 pins the command-mode contract"
+    },
+    {
+      "id": "AC3",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/implementation_runner.cjs:350-361 keeps the Report Contract and the terminal submission section on one owner per mode: subagent -> parent/host ('Reply to the parent agent', 'parent submits `task finish`'), command -> CLI ('Reply to the CLI', 'CLI accepts the evidence file and submits'); tests/sdw_run_implementation.test.cjs:1007-1036 assert the shared submitter and next action in both modes"
+    },
+    {
+      "id": "AC4",
+      "verdict": "verified",
+      "evidence": "tests/sdw_run_implementation.test.cjs:1044 exercises a subagent-dispatched task: the first host cmdTaskFinish is accepted, completes the task and creates one checkpoint tag, a second submission is rejected and leaves the checkpoint tag and completedAt unchanged; skills/sdw-run/scripts/sdw_run.cjs:5216 cmdTaskFinish is untouched by the diff (host flow unchanged); the test passes in the targeted run"
+    },
+    {
+      "id": "AC5",
+      "verdict": "verified",
+      "evidence": "tests/sdw_run_evidence_schema.test.cjs:295 asserts two renders per mode are byte-identical, modes differ, the shared brief is stable, and the no-mode golden render keeps the legacy section; no prompt-hash pins were changed in the diff (tests/sdw_run_prompt_templates.test.cjs untouched and 31/31 passing)"
+    },
+    {
+      "id": "AC6",
+      "verdict": "verified",
+      "evidence": ".sdw/state/00190-us-301-fix-sdw-run-generated-task-promp.gate-record.json records gate 'test' passed at head 036ed844e9b11cfed562dd123b246f51238a9ab2 on the identical tree; the judge envelope declares this Step 4 record reusable, so the full suite was not rerun"
+    }
+  ],
+  "qualitativeFindings": {
+    "quality": "The mode branch is localized in renderTaskPrompt and both call sites pass the mode explicitly (implementation_runner.cjs:349-374, sdw_run.cjs:2759,4911); the finish/checkpoint path is untouched and the new AC4 test proves single acceptance with a rejected retry. Minor weaknesses: the ownership sentence is duplicated between the Report Contract tail and the Finish Command section; the command-mode Report Contract is rewritten with string .replace on template prose (implementation_runner.cjs:355-357), which would silently no-op if the template wording changes (a template parameter would be safer); and the '## Finish Command' heading is retained even where no command is addressed to the reader, though no runnable command is emitted.",
+    "simplicity": "YAGNI-compliant: one explicit option threaded through two call sites, no new abstraction, no compatibility shim; the legacy no-mode branch preserves existing golden renders byte-for-byte.",
+    "performance": "No runtime cost: pure string rendering, no extra process or I/O; the targeted suites completed in 4.6 s on Node 22."
+  },
+  "notes": "AC6 judged from the reusable Step 4 gate record (status passed, head 036ed84, clean tree); the full npm test suite was not rerun per the judge envelope. Targeted suites (tests/sdw_run_implementation.test.cjs, tests/sdw_run_evidence_schema.test.cjs, tests/sdw_run_prompt_templates.test.cjs) were run on Node 22 with NODE_TEST_CONTEXT unset: 65/65 pass. Command-mode ownership was audited in sdw_run.cjs: the CLI corroborates the evidence file and integrates the worktree after executeTaskCommand returns, so the CLI is the owning submitter and the prompt wording matches the contract."
+}

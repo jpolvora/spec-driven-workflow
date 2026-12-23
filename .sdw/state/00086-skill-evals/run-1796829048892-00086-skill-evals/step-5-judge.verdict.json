@@ -1,0 +1,76 @@
+{
+  "score": 10,
+  "verdicts": [
+    {
+      "id": "AC1",
+      "verdict": "verified",
+      "evidence": "skills/sdw-batch/evals/evals.json:1 (and the other 13 product skills); scripts/validate_evals.cjs:126-130; live run reported 14 eval files across 14 skills"
+    },
+    {
+      "id": "AC2",
+      "verdict": "verified",
+      "evidence": "scripts/validate_evals.cjs:45-61 enforces exact file keys, string skill_name equal to the folder, and a non-empty evals array; all 14 live files declare only skill_name and evals"
+    },
+    {
+      "id": "AC3",
+      "verdict": "verified",
+      "evidence": "scripts/validate_evals.cjs:74-84 rejects unknown case keys and requires id, prompt, expected_output, assertions; live files parse with exactly those four keys"
+    },
+    {
+      "id": "AC4",
+      "verdict": "verified",
+      "evidence": "scripts/validate_evals.cjs:63-65 rejects fewer than 2 cases; every live file has 2 cases"
+    },
+    {
+      "id": "AC5",
+      "verdict": "verified",
+      "evidence": "scripts/validate_evals.cjs:86-97 rejects fewer than 3 assertions and empty/blank assertions; every live case has 4 non-empty assertions"
+    },
+    {
+      "id": "AC6",
+      "verdict": "verified",
+      "evidence": "scripts/validate_evals.cjs:98-114 enforces integer ids >= 1, uniqueness, and consecutive values from 1; live files use ids 1,2"
+    },
+    {
+      "id": "AC7",
+      "verdict": "verified",
+      "evidence": "scripts/validate_evals.cjs:181 prints 'Validated 14 eval files across 14 skills'; executed command exited 0"
+    },
+    {
+      "id": "AC8",
+      "verdict": "verified",
+      "evidence": "scripts/validate_evals.cjs:129-139,183-186; independent fixtures produced exit 1 with 'skills/alpha/evals/evals.json: file: missing eval file', ': json: <parse/EACCES>', and ': evals[0]: notes: unknown key'"
+    },
+    {
+      "id": "AC9",
+      "verdict": "verified",
+      "evidence": "scripts/verify_skills.cjs:239-247 runs validateEvals in verify mode and folds errors into result.ok; 'node scripts/verify_skills.cjs verify' exited 1 on a missing-eval fixture and exited 0 with eval counts on the live tree"
+    },
+    {
+      "id": "AC10",
+      "verdict": "verified",
+      "evidence": "scripts/validate_evals.cjs:178-180 emits JSON with ok, files, skills, errors; executed --json returned ok=true, files=14, skills=14, errors=[]"
+    },
+    {
+      "id": "AC11",
+      "verdict": "verified",
+      "evidence": "All skills/*/evals/evals.json prompts, expected_output values, and assertions scanned clean for absolute POSIX/Windows paths, home paths, model/harness names, and dotted version numbers; examples use <projectRoot>/<slug> placeholders"
+    },
+    {
+      "id": "AC12",
+      "verdict": "verified",
+      "evidence": "skills/sdw-doctor/references/evals.md:5-35 documents location, contract, hand-authoring, and no-generator rules; skills/sdw-doctor/SKILL.md:88 links references/evals.md"
+    },
+    {
+      "id": "AC13",
+      "verdict": "verified",
+      "evidence": "scripts/ and bin/ contain no eval generator; skills/*/scripts contains none; package.json scripts are test/review only; scripts/validate_evals.cjs:196-199 exports only validateEvals and findProjectRoot; tests/sdw_evals.test.cjs:1407-1441 asserts the prohibition"
+    }
+  ],
+  "qualitativeFindings": {
+    "quality": "The validator is explicit, zero-dependency, fail-closed, and reports every offending file/field in one pass. The 35 eval tests and the full 656-test suite pass. One integration weakness: eval validation is wired in main() behind the optional 'verify' subcommand (scripts/verify_skills.cjs:239-247) instead of inside the exported verifySkills(), while ci.yml:50 and release.yml:59 invoke plain 'node scripts/verify_skills.cjs'. The packaging CLI therefore passes a tree with a missing eval file; CI still catches repo eval drift through tests/sdw_evals.test.cjs, but verifySkills() consumers do not get the gate. Spec Notes line 85 asked for the check inside verifySkills.",
+    "simplicity": "No generator, JSON Schema engine, or new dependency was added; the contract lives in ~199 explicit lines plus data-only evals. Minor duplication: findProjectRoot exists in both scripts/validate_evals.cjs and scripts/verify_skills.cjs even though verify_skills already exports one.",
+    "performance": "One directory walk and one JSON parse per skill; negligible and linear. No repeated scans or redundant reads in the validator."
+  },
+  "notes": "All 13 ACs verified by executing commands and inspecting files on branch feature/00086-skill-evals, not by trusting commits. AC9 is judged on its literal trigger ('verify'), which fails packaging on eval violations; the plain-invocation packaging gap is reported above for follow-up. The judged diff also contains an uncommitted .sdw/config.json llmConfig change (git status shows it modified, outside the four 00086 task commits) that is unrelated to this specification's scope."
+}

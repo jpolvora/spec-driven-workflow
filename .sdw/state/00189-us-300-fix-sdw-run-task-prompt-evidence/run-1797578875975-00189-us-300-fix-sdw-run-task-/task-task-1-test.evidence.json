@@ -1,0 +1,42 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3"],
+  "filesChanged": [
+    "tests/sdw_run_evidence_schema.test.cjs",
+    "tests/sdw_run_implementation.test.cjs"
+  ],
+  "exactFileWaivers": [
+    {
+      "path": "tests/sdw_00166_reverse_specs.test.cjs",
+      "reason": "This file is in the task write set but holds the pre-existing spec 00166 AC22/AC23 reverse-specs output-shape and staging tests, which are unrelated to AC1 (prompt evidence schema documents exactFileWaivers), AC2 (waiver accepted at task finish), and AC3 (unaddressed exact-file rejection). The assigned tests live in tests/sdw_run_evidence_schema.test.cjs and tests/sdw_run_implementation.test.cjs, so this file was intentionally left unchanged and not token-edited."
+    }
+  ],
+  "tests": [
+    {
+      "name": "syntax check: both touched test files",
+      "status": "passed",
+      "command": "node --check tests/sdw_run_evidence_schema.test.cjs && node --check tests/sdw_run_implementation.test.cjs",
+      "result": "exit 0: no syntax errors; Node v22.23.5 via nvm use 22 (default v26 was not used), NODE_TEST_CONTEXT unset"
+    },
+    {
+      "name": "00189 AC1: rendered prompt Evidence Schema documents exactFileWaivers",
+      "status": "failed",
+      "command": "node --test tests/sdw_run_evidence_schema.test.cjs",
+      "result": "exit 1 (TDD red): 7 tests, 4 pass, 3 fail. The 3 new 00189 AC1 tests fail because the rendered test-author and implementation prompts omit exactFileWaivers entirely (no field, no {path, reason} entry, no guidance on unchanged exact paths, non-empty reason, or token edits). The 4 pre-existing tests pass unchanged."
+    },
+    {
+      "name": "00189 AC2/AC3: documented-shape waiver at task finish and unaddressed-exact rejection",
+      "status": "failed",
+      "command": "node --test tests/sdw_run_implementation.test.cjs",
+      "result": "exit 1 (TDD red): 14 tests, 13 pass, 1 fail. The only failure is the new 00189 AC2 test: the worker prompt does not teach the exactFileWaivers array entry shape, so the fixture stops before submission. Both new 00189 AC3 guards pass (unaddressed in-set exact file and whitespace-only reason are each rejected by name, task stays dispatched; empty-reason/no-waiver/valid-waiver sequence converges). All 11 pre-existing tests pass unchanged."
+    },
+    {
+      "name": "memo query (worker environment determinism)",
+      "status": "passed",
+      "command": "command -v memo && memo search \"task prompt evidence schema exactFileWaivers\"",
+      "result": "memo is present on PATH; search returned 'No matching records found.' No skip needed."
+    }
+  ],
+  "summary": "Authored six failing-first contract tests: three AC1 tests in tests/sdw_run_evidence_schema.test.cjs pin that every generated test-author and implementation prompt documents exactFileWaivers with the canonical {path, reason} array entry and non-empty-reason/unchanged-path/no-token-edit guidance; one AC2 end-to-end test and two AC3 guards in tests/sdw_run_implementation.test.cjs pin that a prompt-documented waiver is accepted at task finish with no host amendment while an unaddressed or empty-reason exact path is still rejected by name. AC1/AC2 are red by design; AC3 guards pin retained protection; all existing assertions and production code are untouched."
+}

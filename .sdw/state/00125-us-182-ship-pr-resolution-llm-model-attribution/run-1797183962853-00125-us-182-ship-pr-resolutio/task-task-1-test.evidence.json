@@ -1,0 +1,42 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3", "AC4"],
+  "filesChanged": [
+    "tests/sdw_ship_pr.test.cjs",
+    "tests/sdw_scm_provider.test.cjs"
+  ],
+  "tests": [
+    {
+      "name": "syntax check of authored test files",
+      "status": "passed",
+      "command": "node --check tests/sdw_ship_pr.test.cjs && node --check tests/sdw_scm_provider.test.cjs",
+      "result": "exit 0; both files parse cleanly"
+    },
+    {
+      "name": "baseline: existing convergence fixture still green before new tests",
+      "status": "passed",
+      "command": "node --test --test-name-pattern \"AC16, AC17\" tests/sdw_ship_pr.test.cjs",
+      "result": "exit 0; 1 test run, 1 pass (existing convergence fixture reachable)"
+    },
+    {
+      "name": "TDD red: focused 00125 run (first invocation, exit code masked by pipe)",
+      "status": "failed",
+      "command": "node --test --test-name-pattern \"00125\" tests/sdw_ship_pr.test.cjs tests/sdw_scm_provider.test.cjs | tail",
+      "result": "9 tests: 3 pass, 6 fail (intended reds); node exit code masked by pipe in this invocation, exit 1 verified in the repeated run below"
+    },
+    {
+      "name": "TDD red: focused 00125 run (measured)",
+      "status": "failed",
+      "command": "node --test --test-name-pattern \"00125\" tests/sdw_ship_pr.test.cjs tests/sdw_scm_provider.test.cjs",
+      "result": "exit 1; 9 tests: 3 pass, 6 fail. All 6 failures are the intended TDD reds failing on attribution assertions: AC1 x2 (parseArgs drops --model, actual undefined), AC2 convergence (posted footer lacks config ship role value, sentinel posted), AC3 x2 (exact 'unknown - maybe current (detected in config.json)' footer absent, sentinel posted), AC2/AC4 static pin (no resolveLlmConfig, 'sdw-ship-pr' model sentinel present). 3 AC4 regression pins green (no provider prefix/vendor probe, github deepseek-chat rendering, provider verbatim rendering for both shapes)."
+    },
+    {
+      "name": "full suite before reporting",
+      "status": "failed",
+      "command": "node --test tests/*.test.cjs",
+      "result": "exit 1; 1368 tests: 1361 pass, 6 fail, 1 skipped. The 6 failures are exactly the intended 00125 TDD reds listed above; the 1 skip is a pre-existing manual post-deploy test unrelated to this task. No other failures."
+    }
+  ],
+  "summary": "Authored 9 tests across tests/sdw_ship_pr.test.cjs (8: AC1 parseArgs+cmdResolveThread verbatim for github and ado with a multi-attempt failure-after-success sequence, AC2 convergence via config ship role, AC3 exact unknown fallback for convergence and resolve-thread, AC2/AC4 source pins, AC4 github deepseek-chat regression) and tests/sdw_scm_provider.test.cjs (1: named-consumer verbatim rendering for both providers including the exact unknown fallback), without touching production code. TDD red confirmed: 6 of the 9 fail on the missing attribution behavior (sentinel still in sdw_ship_pr.cjs, no --model parsing, no resolveLlmConfig), 3 AC4 regression pins pass; full suite shows only these 6 intended reds."
+}

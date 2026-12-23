@@ -1,0 +1,71 @@
+{
+  "score": 10,
+  "verdicts": [
+    {
+      "id": "AC1",
+      "verdict": "verified",
+      "evidence": "skills/sdw-config/scripts/sdw_config.cjs:1218 allowedAdapters includes 'dsh'; .sdw/config.schema.json:506 lists \"dsh\"; skills/sdw-config/references/config.schema.json:506 lists \"dsh\"; skills/sdw-config/scripts/sdw_config.cjs:1977 check calls validateConfigSchema"
+    },
+    {
+      "id": "AC2",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:39-41 returns 'dsh' when DSH_USER_AGENT_SUFFIX is a string starting with 'dsh-profile/'; skills/sdw-run/scripts/harness_adapters.cjs:121-123 auto routes through detectHarness"
+    },
+    {
+      "id": "AC3",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:38-41 env-only prefix check with no ~/.dsh filesystem probe (only antigravity fs probe at lines 27-36); tests/sdw_harness_adapters.test.cjs:478-492 fake ~/.dsh home and non-prefixed/non-string markers yield generic"
+    },
+    {
+      "id": "AC4",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:131-133 shared promptText is the prompt-file instruction when promptFile is set else promptContent; skills/sdw-run/scripts/harness_adapters.cjs:169-177 dsh cli envelope command starts 'dsh headless ' and embeds that text"
+    },
+    {
+      "id": "AC5",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:170-176 dsh command is only 'dsh headless \"<prompt>\"' with no model flag insertion, while envelope returns resolved model and effort"
+    },
+    {
+      "id": "AC6",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:23-58 antigravity first, then dsh, then claude-code:44, opencode:49, cursor:54, generic fallthrough:58 preserving existing relative precedence; skills/sdw-run/scripts/harness_adapters.cjs:125-128 unrecognized adapter warns and falls back to generic"
+    },
+    {
+      "id": "AC7",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:245 dsh joins generic/claude-code/opencode/cursor in the readline confirmation group, same modality as generic"
+    },
+    {
+      "id": "AC8",
+      "verdict": "verified",
+      "evidence": "skills/sdw-config/scripts/sdw_config.cjs:462-463 DEFAULT_CONFIG harness.adapter is 'auto'; skills/sdw-config/scripts/sdw_config.cjs:1638-1640 load merges DEFAULT_CONFIG.harness when harness is absent; scaffolded DEFAULT_CONFIG validates (probe and tests/sdw_harness_adapters.test.cjs:655-658)"
+    },
+    {
+      "id": "AC9",
+      "verdict": "verified",
+      "evidence": "FEATURES.md:19 enumerates dsh, names DSH_USER_AGENT_SUFFIX detection and 'dsh headless' dispatch, plus refreshed shapes 'opencode run --variant', 'claude -p', 'agent -p --trust --force', 'agy -p --effort'"
+    },
+    {
+      "id": "AC10",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:138-139 modelFlagValue null for 'current', effortFlagValue only for VALID_EFFORTS low|medium|high; skills/sdw-run/scripts/harness_adapters.cjs:143-145 antigravity 'agy -p' with conditional --model/--effort; skills/sdw-run/scripts/harness_adapters.cjs:156-159 opencode 'opencode run' with conditional -m/--variant; tests/sdw_llm_config_production_wiring.test.cjs:270-281 antigravity convergence"
+    },
+    {
+      "id": "AC11",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:180-182 claude-code cli 'claude -p' with conditional --model; skills/sdw-run/scripts/harness_adapters.cjs:192-195 cursor cli 'agent -p --trust --force' with conditional --model; skills/sdw-run/scripts/harness_adapters.cjs:138 modelFlagValue null when resolved model is 'current'"
+    },
+    {
+      "id": "AC12",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/harness_adapters.cjs:130-135 shared promptText from promptFile instruction and escapedPromptText replaces double quotes with \\\"; all cli branches embed escapedPromptText at lines 143, 158, 170, 181, 193 instead of the bare promptFile path"
+    }
+  ],
+  "qualitativeFindings": {
+    "quality": "Centralized promptText/escapedPromptText/modelFlagValue/effortFlagValue in formatDispatch removes per-branch duplication and the stale invoke_subagent/claude-agent/cursor-prose shapes; resolveRoleName removal aligns with the retired antigravity envelope. Residual, outside AC9's stated FEATURES/config-reference scope (spec line 61 'No other docs change'): skills/sdw-run/references/orchestrator_protocol.md:305-315 still documents old invoke_subagent/claude shapes and omits dsh. Shell escaping covers embedded double quotes per AC12 but not $, backtick, or backslash inside double quotes.",
+    "simplicity": "YAGNI compliant: one env check inserted after antigravity, no dsh profile config key, no dsh model flag, shared flag computation instead of per-adapter duplication, dead resolveRoleName removed.",
+    "performance": "No measurable overhead: one string prefix check, one regex replace per dispatch, no filesystem probe added for dsh, no new dependencies or I/O."
+  },
+  "notes": "All 12 verified against end-state files, not the capped inlined diff alone. Commands (Node v22.23.5): node --test tests/sdw_harness_adapters.test.cjs tests/sdw_llm_config_production_wiring.test.cjs => 34 pass, 0 fail; node skills/sdw-config/scripts/sdw_config.cjs check => PASS exit 0; inline read-only probes confirmed validateConfigSchema({adapter:'dsh'}) valid, DEFAULT_CONFIG adapter 'auto' valid, current/absent model omission for opencode/antigravity/claude-code/cursor, auto->dsh dispatch, and dsh/generic confirmation both readline; the two schema copies are byte-identical."
+}

@@ -1,0 +1,67 @@
+{
+  "status": "success",
+  "runId": "run-1797042852592-00095-fix-sdw-batch-to-await-p",
+  "slug": "00095-fix-sdw-batch-to-await-pull-request-conv",
+  "round": 2,
+  "verification": {
+    "passed": true,
+    "result": "awaiting_merge suite 21/21 pass (2 new regression tests); all sdw_batch + sdw_run suites 157/157 pass; full npm test 905 tests: 904 pass, 0 fail, 1 skipped; sdw-rules doctor exit 0; git diff touches only the 4 permitted target files"
+  },
+  "modifiedFiles": [
+    "skills/sdw-batch/references/batch_protocol.md",
+    "skills/sdw-batch/scripts/batch_queue.cjs",
+    "skills/sdw-run/scripts/sdw_run.cjs",
+    "tests/sdw_batch_awaiting_merge.test.cjs"
+  ],
+  "filesChanged": [
+    "skills/sdw-batch/references/batch_protocol.md",
+    "skills/sdw-batch/scripts/batch_queue.cjs",
+    "skills/sdw-run/scripts/sdw_run.cjs",
+    "tests/sdw_batch_awaiting_merge.test.cjs"
+  ],
+  "findingsAddressed": [
+    {
+      "id": "CR-001",
+      "severity": "warning",
+      "remediation": "PR observation hoisted out of the resolveAutoMerge guard in the exit-0 completion path of runBatch: every completing item now observes its pull request (injected observePullRequest seam first, then the SCM query when the recorded pull request carries no state/merged, keeping the recorded-state fast path) and records prNumber/prState/prMerged on the item; when no observation is available, the fallback records MERGED when finalState.merge.ok === true, otherwise OPEN. Pause/sync decisions stay inside the autoMerge guard. batch_protocol.md now promises recording the pull request number and observed state with autoMerge disabled, including the live-observation and fallback rule. Regression test added with the exact sdw-ship-pr PR shape {number,url,head,base,reused,dryRun}, autoMerge:false and a stubbed gh reporting MERGED: item completes with prState MERGED and prMerged true (the absent-merge OPEN fallback would have recorded OPEN)."
+    },
+    {
+      "id": "CR-002",
+      "severity": "info",
+      "remediation": "syncWorkBranchAfterMerge no longer runs git checkout: a dirty tree (git status --porcelain) blocks the sync with 'working tree is dirty; refusing to switch branches' before any branch movement (mirroring sdw-ship-pr), a clean tree with the work branch already checked out fast-forwards in place via merge --ff-only, and any other clean case fast-forwards by ref only via update-ref, never touching the checkout. Regression test: on feature/x with an unstaged edit identical on both lanes, sync returns failed naming the dirty tree, the checked-out branch and work-branch tip are unchanged, and the unowned edit stays put. The AC3 git fixture now gitignores its .stub-bin/.sdw/state test artifacts so the dirty-tree gate sees the real tree."
+    },
+    {
+      "id": "CR-003",
+      "severity": "info",
+      "remediation": "Removed the dead in-memory state.merge assignment in the sdw-run Step 8 block (updateStepState reloads run state from disk and discards it; only prPayload.merge survives and is re-applied at top level after updateStepState). Comment updated to state merge is recorded in prPayload and re-applied below."
+    }
+  ],
+  "tests": [
+    {
+      "name": "syntax check and sdw_batch_awaiting_merge suite",
+      "status": "passed",
+      "command": "export PATH=$HOME/.nvm/versions/node/v22.23.5/bin:$PATH; node --check skills/sdw-batch/scripts/batch_queue.cjs && node --check skills/sdw-run/scripts/sdw_run.cjs && node --check tests/sdw_batch_awaiting_merge.test.cjs && node --test tests/sdw_batch_awaiting_merge.test.cjs",
+      "result": "21 pass, 0 fail (19 prior + CR-001 ship-pr-shape AC5 test + CR-002 dirty-tree sync test)"
+    },
+    {
+      "name": "all sdw_batch and sdw_run suites",
+      "status": "passed",
+      "command": "export PATH=$HOME/.nvm/versions/node/v22.23.5/bin:$PATH; node --test tests/sdw_batch*.test.cjs tests/sdw_run*.test.cjs",
+      "result": "157 pass, 0 fail"
+    },
+    {
+      "name": "sdw-rules doctor",
+      "status": "passed",
+      "command": "export PATH=$HOME/.nvm/versions/node/v22.23.5/bin:$PATH; node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "exit 0: 15 skills verified with 0 violations"
+    },
+    {
+      "name": "full test suite",
+      "status": "passed",
+      "command": "export PATH=$HOME/.nvm/versions/node/v22.23.5/bin:$PATH; npm test",
+      "result": "905 tests: 904 pass, 0 fail, 1 skipped"
+    }
+  ],
+  "summary": "Round-2 findings remediated: completing batch items always record their pull request number and observed state (live SCM/seam observation for the stateless sdw-ship-pr shape, recorded merge outcome as fallback) regardless of autoMerge; post-merge work-branch sync refuses a dirty tree and never switches branches (ref-only fast-forward off-lane, in-place fast-forward on-lane); the dead Step 8 state.merge assignment in sdw-run is removed. Two regression tests pin the stateless-PR recording and the dirty-tree refusal.",
+  "blockers": []
+}

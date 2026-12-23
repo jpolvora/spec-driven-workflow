@@ -1,0 +1,27 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3", "AC4", "AC5", "AC6"],
+  "filesChanged": ["skills/sdw-config/scripts/sdw_config.cjs"],
+  "tests": [
+    {
+      "name": "syntax check",
+      "command": "node --check skills/sdw-config/scripts/sdw_config.cjs",
+      "status": "passed",
+      "detail": "Production CLI parses under Node 22."
+    },
+    {
+      "name": "focused canonical-model tests",
+      "command": "node --test tests/sdw_config_models.test.cjs",
+      "status": "passed",
+      "detail": "10 tests, 10 passed, 0 failed after the orchestrator-authorized test retarget of the tier-alias case."
+    },
+    {
+      "name": "full suite",
+      "command": "npm test",
+      "status": "passed",
+      "detail": "694 tests, 694 passed, 0 failed, 0 skipped."
+    }
+  ],
+  "summary": "sdw-config check validates canonical model IDs for llmConfig.<role>, scoring.judgeModel, and codeReview.model against the --models file, config.availableModels, or the opencode host catalog, and never resolves harness.subagent.defaultModel, which stays a shape-checked tier alias. The llm_models_canonical check keeps id/status/source/roles/errors and the no-catalog skip warning preserves exit 0. The corrected spec (AC3 covers ID-valued legacy keys only) and an orchestrator-authorized test retarget aligned the last stale assertion; the focused file and the full suite are green."
+}

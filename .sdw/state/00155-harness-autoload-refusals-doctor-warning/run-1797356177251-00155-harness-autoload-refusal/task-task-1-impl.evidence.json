@@ -1,0 +1,70 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": [
+    "AC1",
+    "AC2",
+    "AC3"
+  ],
+  "filesChanged": [
+    "skills/sdw-config/scripts/sdw_config.cjs",
+    "skills/sdw-router/references/consumer_agents_setup.md"
+  ],
+  "tests": [
+    {
+      "name": "00155 focused TDD red (before changes)",
+      "status": "failed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test --test-name-pattern='00155' tests/sdw_config.test.cjs",
+      "result": "exit non-zero: 3 pass, 7 fail, 0 skipped (TDD red before changes)"
+    },
+    {
+      "name": "00155 AC1 focused TDD red (before changes)",
+      "status": "failed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test --test-name-pattern='00155 AC1:' tests/sdw_config.test.cjs",
+      "result": "exit non-zero: 1 pass, 2 fail (semantic refusal and unknown-flag refusal red; escape/absolute already green)"
+    },
+    {
+      "name": "syntax check sdw_config.cjs",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --check skills/sdw-config/scripts/sdw_config.cjs",
+      "result": "exit 0"
+    },
+    {
+      "name": "00155 focused AC1-AC3 (after changes)",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test --test-name-pattern='00155' tests/sdw_config.test.cjs",
+      "result": "exit 0: 10 pass, 0 fail, 0 skipped"
+    },
+    {
+      "name": "full sdw_config.test.cjs (00156/00157 classification differential)",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_config.test.cjs",
+      "result": "exit 0: 76 pass, 0 fail, 0 skipped"
+    },
+    {
+      "name": "sibling suites hybrid/defaults/router",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_hybrid_mode.test.cjs tests/sdw_config_defaults.test.cjs tests/sdw_router.test.cjs",
+      "result": "exit 0: 29 pass, 0 fail, 0 skipped"
+    },
+    {
+      "name": "consumer guide relative links resolve",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node -e \"const fs=require('fs'),p=require('path');const g='skills/sdw-router/references/consumer_agents_setup.md';const t=fs.readFileSync(g,'utf8');const links=[...t.matchAll(/\\]\\((\\.\\.\\/[^)]+)\\)/g)].map(m=>m[1]);console.log(links.map(h=>h+':'+fs.existsSync(p.resolve(p.dirname(g),h))).join(' '))\"",
+      "result": "exit 0: ../../sdw-config/templates/autoload-block.md:true ../../sdw-router/SKILL.md:true; guide contains autoload-block.md, no sdw-autoload:start marker, retains {skillsRoot}"
+    },
+    {
+      "name": "memo bootstrap",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; timeout 30 memo bootstrap",
+      "result": "bootstrap brief returned (output tailed; truncated-context warning only)"
+    },
+    {
+      "name": "full test suite",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; npm test",
+      "result": "exit 0: 1843 tests, 1842 pass, 0 fail, 1 skipped (baseline was 1835 pass, 7 fail, 1 skipped)"
+    }
+  ],
+  "summary": "AC1: cmdAutoloadApply now refuses semantic-only targets via the existing scanAutoloadCandidate (paired-marker precedence preserved for marker updates/idempotence), refuses unknown CLI flags collected by parseArgs (echoing the flag), and refuses unresolved skills roots (resolveSkillsRoot null or exists:false, fail-closed); every refusal prints 'refused:' naming file and cause, exits 1, and writes nothing, with the pre-existing outside-root/symlink containment check still running first. AC2: cmdCheck adds the warning-only 'autoload-not-configured: sdw-config autoload-plan (optional)' via the existing candidateReferencesRouter scan (same helper as the cmdInit hint), leaving valid, errors, checks, and exit code unchanged in pass and fail cases and staying silent upstream where semantic references exist. AC3: consumer_agents_setup.md links to the single canonical store skills/sdw-config/templates/autoload-block.md and to sdw-router/SKILL.md, dropping the copy-paste autoload block and duplicated routing-protocol summary while preserving the topology section ({skillsRoot}, Hybrid Mode) consumed by sdw_hybrid_mode tests. Invariants considered: paired-marker replacement and byte-identical rerun, lone-marker fallthrough to none, clean-file insert and missing-file creation, symlink/dangling containment precedence over semantic scan, failure-after-success byte identity, read-only untouched inputs, check exit/findings stability, and upstream silence. Sibling writers/consumers checked: cmdAutoloadPlan (read-only, untouched), cmdInit hint via candidateReferencesRouter, renderAutoloadSnippet single store, all 00157 cmdAutoloadApply CLI callers (local-skills fixtures), sdw_config_defaults check-warning consumer, and sdw_router/sdw_hybrid_mode guide consumers. Differential count: 00155 focused flipped 7 tests from fail to pass and 0 from pass to fail (3 pass/7 fail before, 10 pass/0 fail after); tests/sdw_config.test.cjs 76/76 and full suite 1842 pass/0 fail/1 skipped."
+}

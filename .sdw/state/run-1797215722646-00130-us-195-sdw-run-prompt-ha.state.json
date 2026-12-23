@@ -1,0 +1,794 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1797215722646-00130-us-195-sdw-run-prompt-ha",
+  "specSlug": "00130-us-195-sdw-run-prompt-hash-pins-embed-c",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00130-us-195-sdw-run-prompt-hash-pins-embed-c.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-14T02:35:23.376Z",
+  "updatedAt": "2026-12-14T03:55:14.693Z",
+  "baseCommit": "2c2741d878304569f1da52b2289020f60ee7bdbb",
+  "refineMode": false,
+  "deliveryCommitCreated": true,
+  "branch": "feature/00130-us-195-sdw-run-prompt-hash-pins-embed-c",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00130-us-195-sdw-run-prompt-hash-pins-embed-c",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "synced",
+    "reason": null,
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-14T03:55:11.488Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": null,
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "a3bc775ba718f60eb6146cadfd3b870913be8fe1",
+  "reviewCommit": "679fc43c4882cb223588fc20d9397dea97c1c973",
+  "score": 10,
+  "scoreIteration": 2,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-1-test",
+      "role": "test_author",
+      "title": "Author Tests for 00130-us-195-sdw-run-prompt-hash-pins-embed-c",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_run_prompt_templates.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for sdw-run prompt hash pins embed checkout-absolute paths and fail on other machines.",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are authoring tests for the feature \"00130-us-195-sdw-run-prompt-hash-pins-embed-c\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When prompt hash pins are computed in tests, the system shall normalize checkout-absolute paths, including the rendered finish-command script path, before hashing.\n- AC2: When the same fixture renders from two different checkout roots, the system shall produce identical normalized hashes for implementation, judge, reviewer, and fixer prompts.\n- AC3: The system shall audit existing prompt hash and golden pins for absolute-path embedding and shall normalize every pin found to the same convention.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for sdw-run prompt hash pins embed checkout-absolute paths and fail on other machines.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+    },
+    {
+      "id": "task-1-impl",
+      "role": "implementation",
+      "title": "Implement 00130-us-195-sdw-run-prompt-hash-pins-embed-c",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-run/scripts/implementation_runner.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for sdw-run prompt hash pins embed checkout-absolute paths and fail on other machines.",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are implementing the feature \"00130-us-195-sdw-run-prompt-hash-pins-embed-c\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: When prompt hash pins are computed in tests, the system shall normalize checkout-absolute paths, including the rendered finish-command script path, before hashing.\n- AC2: When the same fixture renders from two different checkout roots, the system shall produce identical normalized hashes for implementation, judge, reviewer, and fixer prompts.\n- AC3: The system shall audit existing prompt hash and golden pins for absolute-path embedding and shall normalize every pin found to the same convention.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for sdw-run prompt hash pins embed checkout-absolute paths and fail on other machines.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00130-us-195-sdw-run-prompt-hash-pins-embed-c/run-1797215722646-00130-us-195-sdw-run-prompt-ha",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-14T02:35:23.379Z",
+      "completedAt": "2026-12-14T02:35:23.381Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-14T02:35:23.383Z",
+      "completedAt": "2026-12-14T02:35:23.388Z",
+      "output": {
+        "hasGaps": true,
+        "gaps": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "options": [
+              "(Recommended) Persist to .sdw/state/{runId}.state.json",
+              "Store ephemeral state in memory without writing to disk",
+              "Persist state to repo root .state.json"
+            ],
+            "defaultChoice": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "gapsResolved": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "chosenOption": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "blueprint": {
+          "targetFiles": [
+            "skills/sdw-run/scripts/implementation_runner.cjs",
+            "tests/sdw_run_prompt_templates.test.cjs"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for sdw-run prompt hash pins embed checkout-absolute paths and fail on other machines.",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        }
+      },
+      "artifact": ".sdw/state/00130-us-195-sdw-run-prompt-hash-pins-embed-c/run-1797215722646-00130-us-195-sdw-run-prompt-ha/00130-us-195-sdw-run-prompt-hash-pins-embed-c-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "completed",
+      "startedAt": "2026-12-14T02:35:23.389Z",
+      "completedAt": "2026-12-14T02:35:23.396Z",
+      "output": {
+        "complexity": {
+          "acCount": 3,
+          "touchpoints": [
+            "cli",
+            "state",
+            "vcs",
+            "pr",
+            "ui"
+          ],
+          "level": "low",
+          "isComplex": false
+        },
+        "execMode": "sequential",
+        "taskCount": 1,
+        "totalTasks": 2,
+        "levels": [
+          [
+            "task-1-test",
+            "task-1-impl"
+          ]
+        ],
+        "fileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [],
+          "overlappingPairs": []
+        },
+        "taskFileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ]
+          ],
+          "overlappingPairs": []
+        },
+        "tasks": [
+          {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "Author Tests for 00130-us-195-sdw-run-prompt-hash-pins-embed-c",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_run_prompt_templates.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for sdw-run prompt hash pins embed checkout-absolute paths and fail on other machines.",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are authoring tests for the feature \"00130-us-195-sdw-run-prompt-hash-pins-embed-c\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When prompt hash pins are computed in tests, the system shall normalize checkout-absolute paths, including the rendered finish-command script path, before hashing.\n- AC2: When the same fixture renders from two different checkout roots, the system shall produce identical normalized hashes for implementation, judge, reviewer, and fixer prompts.\n- AC3: The system shall audit existing prompt hash and golden pins for absolute-path embedding and shall normalize every pin found to the same convention.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for sdw-run prompt hash pins embed checkout-absolute paths and fail on other machines.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+          },
+          {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "Implement 00130-us-195-sdw-run-prompt-hash-pins-embed-c",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-run/scripts/implementation_runner.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for sdw-run prompt hash pins embed checkout-absolute paths and fail on other machines.",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are implementing the feature \"00130-us-195-sdw-run-prompt-hash-pins-embed-c\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: When prompt hash pins are computed in tests, the system shall normalize checkout-absolute paths, including the rendered finish-command script path, before hashing.\n- AC2: When the same fixture renders from two different checkout roots, the system shall produce identical normalized hashes for implementation, judge, reviewer, and fixer prompts.\n- AC3: The system shall audit existing prompt hash and golden pins for absolute-path embedding and shall normalize every pin found to the same convention.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for sdw-run prompt hash pins embed checkout-absolute paths and fail on other machines.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+          }
+        ]
+      },
+      "artifact": ".sdw/state/00130-us-195-sdw-run-prompt-hash-pins-embed-c/run-1797215722646-00130-us-195-sdw-run-prompt-ha/00130-us-195-sdw-run-prompt-hash-pins-embed-c-step-3.md",
+      "tasks": [
+        {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "Author Tests for 00130-us-195-sdw-run-prompt-hash-pins-embed-c",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_run_prompt_templates.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for sdw-run prompt hash pins embed checkout-absolute paths and fail on other machines.",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are authoring tests for the feature \"00130-us-195-sdw-run-prompt-hash-pins-embed-c\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When prompt hash pins are computed in tests, the system shall normalize checkout-absolute paths, including the rendered finish-command script path, before hashing.\n- AC2: When the same fixture renders from two different checkout roots, the system shall produce identical normalized hashes for implementation, judge, reviewer, and fixer prompts.\n- AC3: The system shall audit existing prompt hash and golden pins for absolute-path embedding and shall normalize every pin found to the same convention.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for sdw-run prompt hash pins embed checkout-absolute paths and fail on other machines.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        },
+        {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "Implement 00130-us-195-sdw-run-prompt-hash-pins-embed-c",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-run/scripts/implementation_runner.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for sdw-run prompt hash pins embed checkout-absolute paths and fail on other machines.",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are implementing the feature \"00130-us-195-sdw-run-prompt-hash-pins-embed-c\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: When prompt hash pins are computed in tests, the system shall normalize checkout-absolute paths, including the rendered finish-command script path, before hashing.\n- AC2: When the same fixture renders from two different checkout roots, the system shall produce identical normalized hashes for implementation, judge, reviewer, and fixer prompts.\n- AC3: The system shall audit existing prompt hash and golden pins for absolute-path embedding and shall normalize every pin found to the same convention.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for sdw-run prompt hash pins embed checkout-absolute paths and fail on other machines.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-14T03:10:01.210Z",
+      "output": {
+        "tasks": {
+          "task-1-test": {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "Author Tests for 00130-us-195-sdw-run-prompt-hash-pins-embed-c",
+            "status": "completed",
+            "promptPath": ".sdw/state/00130-us-195-sdw-run-prompt-hash-pins-embed-c/run-1797215722646-00130-us-195-sdw-run-prompt-ha/task-task-1-test.prompt.md",
+            "evidencePath": ".sdw/state/00130-us-195-sdw-run-prompt-hash-pins-embed-c/run-1797215722646-00130-us-195-sdw-run-prompt-ha/task-task-1-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-14T02:35:23.401Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/mimo-v2.6-flash",
+            "effort": "default",
+            "commitSha": "4419b921b9abf8147f8da3c864cbb941d70c69e9",
+            "checkpointTag": "sdw-checkpoint-run-1797215722646-00130-us-195-sdw-run-prompt-ha-task-1-test",
+            "filesChanged": [
+              "tests/sdw_run_prompt_templates.test.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "summary": "Authored 4 new tests in tests/sdw_run_prompt_templates.test.cjs asserting AC1-AC3 (finish-command path normalized before hashing with the exact canonical form and golden pin, identical normalized hashes for implementation/judge/reviewer/fixer prompts across two simulated checkout roots, a syntactic audit that every prompt hash pin hashes through implementation_runner.normalizePromptPaths, and input rejection with descriptive errors) and migrated all 4 existing golden pins to that shared convention. Tests are intentionally red until task-1-impl exports normalizePromptPaths; a /tmp reference-implementation preflight proves they go green without any further test edits.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-14T03:03:38.307Z"
+          },
+          "task-1-impl": {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "Implement 00130-us-195-sdw-run-prompt-hash-pins-embed-c",
+            "status": "completed",
+            "promptPath": ".sdw/state/00130-us-195-sdw-run-prompt-hash-pins-embed-c/run-1797215722646-00130-us-195-sdw-run-prompt-ha/task-task-1-impl.prompt.md",
+            "evidencePath": ".sdw/state/00130-us-195-sdw-run-prompt-hash-pins-embed-c/run-1797215722646-00130-us-195-sdw-run-prompt-ha/task-task-1-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "sequence": 2,
+            "dispatchedAt": "2026-12-14T03:03:59.081Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/muse-ember-1.1-free",
+            "effort": "xhigh",
+            "commitSha": "f355151abbb2c81cbff7c0d5a3060a17ce58e926",
+            "checkpointTag": "sdw-checkpoint-run-1797215722646-00130-us-195-sdw-run-prompt-ha-task-1-impl",
+            "filesChanged": [
+              "skills/sdw-run/scripts/implementation_runner.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "summary": "Added normalizePromptPaths(text, checkoutRoot?) to skills/sdw-run/scripts/implementation_runner.cjs: rejects non-string text (string error) and non-string checkoutRoot (checkout error), strips `<checkoutRoot>/` (explicit root or the module-derived repository root) so the finish-command script path and absolute skillsRoot normalize before hashing, and exports it as the shared pin convention. Invariants considered: producer embeddings of checkout-absolute paths (renderTaskPrompt finish-command path; buildSupplementaryJudgePrompt/buildReviewerPrompt/buildFixerPrompt absolute skillsRoot), all sha256 prompt-pin consumers found by grep (only tests/sdw_run_prompt_templates.test.cjs), and sibling writers of prompt/state files (none changed; additive export, no persisted format or production caller altered, so no differential corpus diff applies, diff count 0).",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-14T03:07:44.980Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 136222
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-1-test": {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "Author Tests for 00130-us-195-sdw-run-prompt-hash-pins-embed-c",
+          "status": "completed",
+          "promptPath": ".sdw/state/00130-us-195-sdw-run-prompt-hash-pins-embed-c/run-1797215722646-00130-us-195-sdw-run-prompt-ha/task-task-1-test.prompt.md",
+          "evidencePath": ".sdw/state/00130-us-195-sdw-run-prompt-hash-pins-embed-c/run-1797215722646-00130-us-195-sdw-run-prompt-ha/task-task-1-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-14T02:35:23.401Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/mimo-v2.6-flash",
+          "effort": "default",
+          "commitSha": "4419b921b9abf8147f8da3c864cbb941d70c69e9",
+          "checkpointTag": "sdw-checkpoint-run-1797215722646-00130-us-195-sdw-run-prompt-ha-task-1-test",
+          "filesChanged": [
+            "tests/sdw_run_prompt_templates.test.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "summary": "Authored 4 new tests in tests/sdw_run_prompt_templates.test.cjs asserting AC1-AC3 (finish-command path normalized before hashing with the exact canonical form and golden pin, identical normalized hashes for implementation/judge/reviewer/fixer prompts across two simulated checkout roots, a syntactic audit that every prompt hash pin hashes through implementation_runner.normalizePromptPaths, and input rejection with descriptive errors) and migrated all 4 existing golden pins to that shared convention. Tests are intentionally red until task-1-impl exports normalizePromptPaths; a /tmp reference-implementation preflight proves they go green without any further test edits.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-14T03:03:38.307Z"
+        },
+        "task-1-impl": {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "Implement 00130-us-195-sdw-run-prompt-hash-pins-embed-c",
+          "status": "completed",
+          "promptPath": ".sdw/state/00130-us-195-sdw-run-prompt-hash-pins-embed-c/run-1797215722646-00130-us-195-sdw-run-prompt-ha/task-task-1-impl.prompt.md",
+          "evidencePath": ".sdw/state/00130-us-195-sdw-run-prompt-hash-pins-embed-c/run-1797215722646-00130-us-195-sdw-run-prompt-ha/task-task-1-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "sequence": 2,
+          "dispatchedAt": "2026-12-14T03:03:59.081Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/muse-ember-1.1-free",
+          "effort": "xhigh",
+          "commitSha": "f355151abbb2c81cbff7c0d5a3060a17ce58e926",
+          "checkpointTag": "sdw-checkpoint-run-1797215722646-00130-us-195-sdw-run-prompt-ha-task-1-impl",
+          "filesChanged": [
+            "skills/sdw-run/scripts/implementation_runner.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "summary": "Added normalizePromptPaths(text, checkoutRoot?) to skills/sdw-run/scripts/implementation_runner.cjs: rejects non-string text (string error) and non-string checkoutRoot (checkout error), strips `<checkoutRoot>/` (explicit root or the module-derived repository root) so the finish-command script path and absolute skillsRoot normalize before hashing, and exports it as the shared pin convention. Invariants considered: producer embeddings of checkout-absolute paths (renderTaskPrompt finish-command path; buildSupplementaryJudgePrompt/buildReviewerPrompt/buildFixerPrompt absolute skillsRoot), all sha256 prompt-pin consumers found by grep (only tests/sdw_run_prompt_templates.test.cjs), and sibling writers of prompt/state files (none changed; additive export, no persisted format or production caller altered, so no differential corpus diff applies, diff count 0).",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-14T03:07:44.980Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 136222
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "sequence": 2,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [],
+          "hashes": {},
+          "head": "4419b921b9abf8147f8da3c864cbb941d70c69e9"
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "completed",
+      "startedAt": "2026-12-14T03:10:14.203Z",
+      "completedAt": "2026-12-14T03:12:59.333Z",
+      "output": {
+        "score": 10,
+        "passed": true,
+        "minScore": 9,
+        "totalAcs": 3,
+        "verifiedCount": 3,
+        "failingCount": 0,
+        "verifiedAcs": [
+          {
+            "id": "AC1",
+            "text": "When prompt hash pins are computed in tests, the system shall normalize checkout-absolute paths, including the rendered finish-command script path, before hashing.",
+            "evidence": "skills/sdw-run/scripts/implementation_runner.cjs:21-41,731-735; tests/sdw_run_prompt_templates.test.cjs:61-108,160-181,296-305. The shared normalizer strips normalized checkout-root prefixes, defaults to the renderer's repository root, is exported, rejects malformed inputs, and all four prompt pins hash through it. The implementation-pin test confirms the absolute finish-command script path becomes the relative skills/sdw-run/scripts/sdw_run.cjs path before hashing."
+          },
+          {
+            "id": "AC2",
+            "text": "When the same fixture renders from two different checkout roots, the system shall produce identical normalized hashes for implementation, judge, reviewer, and fixer prompts.",
+            "evidence": "tests/sdw_run_prompt_templates.test.cjs:184-270. The test renders the same fixture against checkout-a and checkout-b, verifies judge/reviewer/fixer raw prompts actually differ, normalizes each prompt with its corresponding checkout root, and asserts identical hashes for implementation, judge, reviewer, and fixer. Independently ran this test file from two archived f355151 checkouts with different root path lengths; both passed."
+          },
+          {
+            "id": "AC3",
+            "text": "The system shall audit existing prompt hash and golden pins for absolute-path embedding and shall normalize every pin found to the same convention.",
+            "evidence": "tests/sdw_run_prompt_templates.test.cjs:70,81,93,108,272-294. The audit scans suite files containing the four prompt producers and rejects direct SHA-256 pins without normalizePromptPaths. All four existing implementation, judge, reviewer, and fixer pins now use the same normalizer; the audit passes."
+          }
+        ],
+        "failingAcs": [],
+        "touchedFiles": [
+          "skills/sdw-run/scripts/implementation_runner.cjs",
+          "tests/sdw_run_prompt_templates.test.cjs"
+        ],
+        "evidenceLinks": {},
+        "judge": {
+          "mode": "submitted",
+          "criticity": "strict",
+          "model": "opencode-go/step-5",
+          "provider": null,
+          "effort": "max",
+          "apiEndpoint": null,
+          "reportedScore": 10,
+          "scoreMismatch": false,
+          "notes": "Verified against commits 4419b92 and f355151 and the complete two-file diff from 2c2741d. Node v22.23.5 was selected via .nvmrc with NODE_TEST_CONTEXT unset. The prompt-template test file passes 11/11 locally and from two separate archived checkout roots. The full npm test run was terminated by the 120-second command timeout after 1242 passing subtests with no observed failure; it did not complete. Non-blocking limitation: the AC3 audit intentionally recognizes the current direct sha256(...) literal-pin style rather than arbitrary future hash idioms.",
+          "diffBytes": 16736,
+          "diffTruncated": false
+        },
+        "feedback": "Conformance score is 10/10 (meets or exceeds required threshold 9/10). 3/3 acceptance criteria judged verified against the diff.",
+        "verdict": {
+          "score": 10,
+          "verdicts": [
+            {
+              "id": "AC1",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/implementation_runner.cjs:21-41,731-735; tests/sdw_run_prompt_templates.test.cjs:61-108,160-181,296-305. The shared normalizer strips normalized checkout-root prefixes, defaults to the renderer's repository root, is exported, rejects malformed inputs, and all four prompt pins hash through it. The implementation-pin test confirms the absolute finish-command script path becomes the relative skills/sdw-run/scripts/sdw_run.cjs path before hashing."
+            },
+            {
+              "id": "AC2",
+              "verdict": "verified",
+              "evidence": "tests/sdw_run_prompt_templates.test.cjs:184-270. The test renders the same fixture against checkout-a and checkout-b, verifies judge/reviewer/fixer raw prompts actually differ, normalizes each prompt with its corresponding checkout root, and asserts identical hashes for implementation, judge, reviewer, and fixer. Independently ran this test file from two archived f355151 checkouts with different root path lengths; both passed."
+            },
+            {
+              "id": "AC3",
+              "verdict": "verified",
+              "evidence": "tests/sdw_run_prompt_templates.test.cjs:70,81,93,108,272-294. The audit scans suite files containing the four prompt producers and rejects direct SHA-256 pins without normalizePromptPaths. All four existing implementation, judge, reviewer, and fixer pins now use the same normalizer; the audit passes."
+            }
+          ],
+          "qualitativeFindings": {
+            "quality": "Correct and consistent with the existing CommonJS/Node-standard-library style. The helper centralizes the convention, preserves prompt content outside checkout-root prefixes, handles slash normalization and trailing separators, and has descriptive failure paths. Targeted tests and the rules doctor pass.",
+            "simplicity": "Minimal implementation: one exported helper plus focused tests. The optional checkoutRoot directly supports the required two-root fixture. No unrelated refactoring or new configuration.",
+            "performance": "Efficient for test prompts: at most two linear split/join passes and a small root set. The audit scans test sources once. No material overhead."
+          },
+          "notes": "Verified against commits 4419b92 and f355151 and the complete two-file diff from 2c2741d. Node v22.23.5 was selected via .nvmrc with NODE_TEST_CONTEXT unset. The prompt-template test file passes 11/11 locally and from two separate archived checkout roots. The full npm test run was terminated by the 120-second command timeout after 1242 passing subtests with no observed failure; it did not complete. Non-blocking limitation: the AC3 audit intentionally recognizes the current direct sha256(...) literal-pin style rather than arbitrary future hash idioms."
+        },
+        "judgeResolution": "submitted",
+        "judgePromptPath": ".sdw/state/00130-us-195-sdw-run-prompt-hash-pins-embed-c/run-1797215722646-00130-us-195-sdw-run-prompt-ha/step-5-judge.prompt.md",
+        "judgeVerdictPath": ".sdw/state/00130-us-195-sdw-run-prompt-hash-pins-embed-c/run-1797215722646-00130-us-195-sdw-run-prompt-ha/step-5-judge.verdict.json",
+        "judgeAcIds": [
+          "AC1",
+          "AC2",
+          "AC3"
+        ],
+        "judgedAt": "2026-12-14T03:12:59.332Z"
+      },
+      "artifact": ".sdw/state/00130-us-195-sdw-run-prompt-hash-pins-embed-c/run-1797215722646-00130-us-195-sdw-run-prompt-ha/00130-us-195-sdw-run-prompt-hash-pins-embed-c-step-5.md"
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-14T03:12:59.581Z",
+      "completedAt": "2026-12-14T03:12:59.722Z",
+      "output": {
+        "deliveryCommit": "a3bc775ba718f60eb6146cadfd3b870913be8fe1",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": null,
+      "output": {
+        "passed": true,
+        "blockingCount": 0,
+        "findings": [],
+        "summary": "Round 2 PASS. All three round-1 findings verified fixed: CR-001 bare checkout roots now normalize to a stable <checkoutRoot> token with longest-root-first ordering (implementation_runner.cjs:44-55) plus absolutePaths/bare/nested regression tests; CR-002 null checkoutRoot explicitly rejected with a descriptive error (line 28) plus input-rejection test; CR-003 AC3 audit regex accepts single- and double-quoted pins (PROMPT_PIN_PATTERN) plus quote-parity test. Independent re-evaluation of the updated diff found no new defects: every embedded absolute path (workingDirDisplay, evidenceDisplay, finish-command script path and --root flag, skillsRoot) passes through normalizePath to forward slashes before embedding, so forward-slash root matching is complete on all platforms; explicit and default roots are separator/trailing-slash normalized. Scope is surgical (runner + prompt-template tests + two spec status flips), stdlib-only, no speculative abstraction. Focused suite 14/14 green; the AC3 audit test itself scans the whole suite for unaudited pins.",
+        "codeReview": {
+          "mode": "subagent",
+          "round": 2,
+          "maxIterations": 5,
+          "status": "completed",
+          "rounds": [
+            {
+              "round": 1,
+              "report": {
+                "passed": false,
+                "blockingCount": 1,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "checkout-absolute-path-survives-normalization",
+                    "file": "skills/sdw-run/scripts/implementation_runner.cjs",
+                    "line": 39,
+                    "evidence": "normalizePromptPaths strips only `${root}/` (trailing slash). In absolutePaths mode the same file embeds bare roots with no trailing slash: `--root \"<root>\"` (line 281) and workingDirDisplay = normalizePath(root) (line 87). These survive normalization, so an absolutePaths-mode prompt hash would still be machine-dependent. No current pin hashes such a prompt, so the gap is latent, not failing.",
+                    "suggestedFix": "for (const root of [...roots].sort((a, b) => b.length - a.length)) {\n  normalizedText = normalizedText.split(`${root}/`).join('');\n}\nfor (const root of [...roots].sort((a, b) => b.length - a.length)) {\n  normalizedText = normalizedText.split(root).join('<checkoutRoot>');\n}\n// then recompute the four golden pins over the new normalization",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/implementation_runner.cjs:87",
+                      "skills/sdw-run/scripts/implementation_runner.cjs:281"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-002",
+                    "defectClass": "null-checkoutRoot-silently-accepted",
+                    "file": "skills/sdw-run/scripts/implementation_runner.cjs",
+                    "line": 25,
+                    "evidence": "Guard is `checkoutRoot !== undefined && typeof checkoutRoot !== 'string'`; normalizePromptPaths(text, null) passes the guard and addRoot silently ignores null, so null is treated as absent instead of rejected like 42 is.",
+                    "suggestedFix": "- if (checkoutRoot !== undefined && typeof checkoutRoot !== 'string') {\n+ if (checkoutRoot != null && typeof checkoutRoot !== 'string') {",
+                    "otherLocations": [],
+                    "severity": "info"
+                  },
+                  {
+                    "id": "CR-003",
+                    "defectClass": "audit-regex-quote-style-evasion",
+                    "file": "tests/sdw_run_prompt_templates.test.cjs",
+                    "line": 278,
+                    "evidence": "pinPattern matches only single-quoted 64-hex literals ('([0-9a-f]{64})'). A future pin written with double quotes would evade the AC3 audit while passing it vacuously.",
+                    "suggestedFix": "- /assert\\.(?:equal|strictEqual|deepStrictEqual)\\(\\s*sha256\\((.*?)\\)\\s*,\\s*'([0-9a-f]{64})'\\s*\\)/g;\n+ /assert\\.(?:equal|strictEqual|deepStrictEqual)\\(\\s*sha256\\((.*?)\\)\\s*,\\s*['\"]([0-9a-f]{64})['\"]\\s*\\)/g;",
+                    "otherLocations": [],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "Spec 00130 delivery is sound for its stated matrix: shared normalizePromptPaths convention, all 5 suite pins hash through it, two-roots parity test passes, focused file 11/11 green. One blocking warning: bare checkout roots (absolutePaths --root flag, workingDirDisplay) survive the trailing-slash-only strip, leaving a latent machine-dependent hash in the exact defect class under fix. Two non-blocking infos: null checkoutRoot silently accepted; AC3 audit regex evadable via double-quoted pins."
+              },
+              "reportFile": ".sdw/state/00130-us-195-sdw-run-prompt-hash-pins-embed-c/run-1797215722646-00130-us-195-sdw-run-prompt-ha/step-7-review-round-1.report.json"
+            },
+            {
+              "round": 2,
+              "report": {
+                "passed": true,
+                "blockingCount": 0,
+                "findings": [],
+                "summary": "Round 2 PASS. All three round-1 findings verified fixed: CR-001 bare checkout roots now normalize to a stable <checkoutRoot> token with longest-root-first ordering (implementation_runner.cjs:44-55) plus absolutePaths/bare/nested regression tests; CR-002 null checkoutRoot explicitly rejected with a descriptive error (line 28) plus input-rejection test; CR-003 AC3 audit regex accepts single- and double-quoted pins (PROMPT_PIN_PATTERN) plus quote-parity test. Independent re-evaluation of the updated diff found no new defects: every embedded absolute path (workingDirDisplay, evidenceDisplay, finish-command script path and --root flag, skillsRoot) passes through normalizePath to forward slashes before embedding, so forward-slash root matching is complete on all platforms; explicit and default roots are separator/trailing-slash normalized. Scope is surgical (runner + prompt-template tests + two spec status flips), stdlib-only, no speculative abstraction. Focused suite 14/14 green; the AC3 audit test itself scans the whole suite for unaudited pins."
+              },
+              "reportFile": ".sdw/state/00130-us-195-sdw-run-prompt-hash-pins-embed-c/run-1797215722646-00130-us-195-sdw-run-prompt-ha/step-7-review-round-2.report.json"
+            }
+          ],
+          "skillsRoot": "skills"
+        }
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-14T03:55:14.534Z",
+      "completedAt": "2026-12-14T03:55:14.588Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00130-us-195-sdw-run-prompt-hash-pins-embed-c): implement 00130-us-195-sdw-run-prompt-hash-pins-embed-c",
+        "specSlug": "00130-us-195-sdw-run-prompt-hash-pins-embed-c",
+        "head": "feature/00130-us-195-sdw-run-prompt-hash-pins-embed-c",
+        "base": "master",
+        "baseCommit": "2c2741d878304569f1da52b2289020f60ee7bdbb",
+        "deliveryCommit": "a3bc775ba718f60eb6146cadfd3b870913be8fe1",
+        "score": 10,
+        "completedAt": "2026-12-14T03:52:17.529Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "199",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/199",
+          "head": "feature/00130-us-195-sdw-run-prompt-hash-pins-embed-c",
+          "base": "develop",
+          "reused": true,
+          "dryRun": false
+        },
+        "shipStatus": "delivered",
+        "pushedBranch": "feature/00130-us-195-sdw-run-prompt-hash-pins-embed-c",
+        "branchingSync": {
+          "status": "synced",
+          "reason": null,
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-14T03:55:11.488Z"
+        },
+        "merge": {
+          "requested": true,
+          "attempted": true,
+          "ok": true,
+          "reason": null,
+          "settled": true,
+          "result": {
+            "merged": true,
+            "dryRun": false,
+            "prNumber": 199,
+            "method": "merge",
+            "auto": true
+          },
+          "status": "merged",
+          "durationMs": 4155
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": true,
+          "rounds": 1,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 637,
+            "polls": 1
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        }
+      }
+    }
+  },
+  "errors": [],
+  "harnessReload": {
+    "previousSlug": "00129-us-193-sdw-retro-session-transcript-fin",
+    "changedFiles": [
+      "skills/sdw-retro/references/session_discovery.md",
+      "skills/sdw-retro/scripts/find_session_transcript.cjs"
+    ],
+    "atHead": "2c2741d878304569f1da52b2289020f60ee7bdbb"
+  },
+  "codeReviewSkillsRoot": "skills",
+  "pullRequest": {
+    "number": "199",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/199",
+    "head": "feature/00130-us-195-sdw-run-prompt-hash-pins-embed-c",
+    "base": "develop",
+    "reused": true,
+    "dryRun": false
+  },
+  "shipStatus": "delivered",
+  "merge": {
+    "requested": true,
+    "attempted": true,
+    "ok": true,
+    "reason": null,
+    "settled": true,
+    "result": {
+      "merged": true,
+      "dryRun": false,
+      "prNumber": 199,
+      "method": "merge",
+      "auto": true
+    },
+    "status": "merged",
+    "durationMs": 4155
+  },
+  "retro": {
+    "status": "passed",
+    "reportMd": ".sdw/state/00130-us-195-sdw-run-prompt-hash-pins-embed-c/run-1797215722646-00130-us-195-sdw-run-prompt-ha/run-1797215722646-00130-us-195-sdw-run-prompt-ha.retro.md",
+    "reportJson": ".sdw/state/00130-us-195-sdw-run-prompt-hash-pins-embed-c/run-1797215722646-00130-us-195-sdw-run-prompt-ha/run-1797215722646-00130-us-195-sdw-run-prompt-ha.retro.json",
+    "error": null,
+    "ranAt": "2026-12-14T03:55:14.597Z"
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": true,
+    "rounds": 1,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": {
+      "detected": true,
+      "waitedMs": 637,
+      "polls": 1
+    },
+    "issuesFixed": [],
+    "preemptions": 0,
+    "supersededChecks": []
+  },
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1797215722646-00130-us-195-sdw-run-prompt-ha --root \"/home/jone/source/spec-driven-workflow\""
+}

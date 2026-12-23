@@ -1,0 +1,705 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1797175981344-00121-us-172-retro-retro-103-u",
+  "specSlug": "00121-us-172-retro-retro-103-update-pr-descri",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00121-us-172-retro-retro-103-update-pr-descri.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-13T15:33:02.134Z",
+  "updatedAt": "2026-12-13T16:16:16.127Z",
+  "baseCommit": "dc2f2fbc9e3713b087c944c38cd2609d77f2c098",
+  "refineMode": false,
+  "deliveryCommitCreated": true,
+  "branch": "feature/00121-us-172-retro-retro-103-update-pr-descri",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00121-us-172-retro-retro-103-update-pr-descri",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "blocked",
+    "reason": "working tree is dirty",
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-13T16:16:13.442Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": null,
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "f1f182aa7193c9090e0dcc8228e1479bf2c906d8",
+  "reviewCommit": "5f5a53025e773eb674f09ce16da820e3db0027bb",
+  "score": 10,
+  "scoreIteration": 2,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-1-test",
+      "role": "test_author",
+      "title": "Author Tests for 00121-us-172-retro-retro-103-update-pr-descri",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC1"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [],
+      "status": "pending",
+      "targetFiles": [],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "contextPrompt": "You are authoring tests for the feature \"00121-us-172-retro-retro-103-update-pr-descri\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall deliver requirements for remote work item #172: Retro RETRO-103: update PR descriptions via REST pulls endpoint (GraphQL Projects deprecation)"
+    },
+    {
+      "id": "task-1-impl",
+      "role": "implementation",
+      "title": "Implement 00121-us-172-retro-retro-103-update-pr-descri",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC1"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-test"
+      ],
+      "status": "pending",
+      "targetFiles": [],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "contextPrompt": "You are implementing the feature \"00121-us-172-retro-retro-103-update-pr-descri\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: The system shall deliver requirements for remote work item #172: Retro RETRO-103: update PR descriptions via REST pulls endpoint (GraphQL Projects deprecation)"
+    }
+  ],
+  "artifactsDir": ".sdw/state/00121-us-172-retro-retro-103-update-pr-descri/run-1797175981344-00121-us-172-retro-retro-103-u",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-13T15:33:02.137Z",
+      "completedAt": "2026-12-13T15:33:02.140Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-13T15:33:02.141Z",
+      "completedAt": "2026-12-13T15:33:02.148Z",
+      "output": {
+        "hasGaps": false,
+        "gaps": [],
+        "gapsResolved": [],
+        "blueprint": {
+          "targetFiles": [],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Retro RETRO-103: update PR descriptions via REST pulls endpoint (GraphQL Projects deprecation).",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        }
+      },
+      "artifact": ".sdw/state/00121-us-172-retro-retro-103-update-pr-descri/run-1797175981344-00121-us-172-retro-retro-103-u/00121-us-172-retro-retro-103-update-pr-descri-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "completed",
+      "startedAt": "2026-12-13T15:33:02.150Z",
+      "completedAt": "2026-12-13T15:33:02.158Z",
+      "output": {
+        "complexity": {
+          "acCount": 1,
+          "touchpoints": [
+            "cli",
+            "state",
+            "vcs",
+            "pr",
+            "ui"
+          ],
+          "level": "low",
+          "isComplex": false
+        },
+        "execMode": "sequential",
+        "taskCount": 1,
+        "totalTasks": 2,
+        "levels": [
+          [
+            "task-1-test",
+            "task-1-impl"
+          ]
+        ],
+        "fileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [],
+          "overlappingPairs": []
+        },
+        "taskFileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ]
+          ],
+          "overlappingPairs": []
+        },
+        "tasks": [
+          {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "Author Tests for 00121-us-172-retro-retro-103-update-pr-descri",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC1"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [],
+            "status": "pending",
+            "targetFiles": [],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "contextPrompt": "You are authoring tests for the feature \"00121-us-172-retro-retro-103-update-pr-descri\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall deliver requirements for remote work item #172: Retro RETRO-103: update PR descriptions via REST pulls endpoint (GraphQL Projects deprecation)"
+          },
+          {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "Implement 00121-us-172-retro-retro-103-update-pr-descri",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC1"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-test"
+            ],
+            "status": "pending",
+            "targetFiles": [],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "contextPrompt": "You are implementing the feature \"00121-us-172-retro-retro-103-update-pr-descri\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: The system shall deliver requirements for remote work item #172: Retro RETRO-103: update PR descriptions via REST pulls endpoint (GraphQL Projects deprecation)"
+          }
+        ]
+      },
+      "artifact": ".sdw/state/00121-us-172-retro-retro-103-update-pr-descri/run-1797175981344-00121-us-172-retro-retro-103-u/00121-us-172-retro-retro-103-update-pr-descri-step-3.md",
+      "tasks": [
+        {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "Author Tests for 00121-us-172-retro-retro-103-update-pr-descri",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC1"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [],
+          "status": "pending",
+          "targetFiles": [],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "contextPrompt": "You are authoring tests for the feature \"00121-us-172-retro-retro-103-update-pr-descri\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall deliver requirements for remote work item #172: Retro RETRO-103: update PR descriptions via REST pulls endpoint (GraphQL Projects deprecation)"
+        },
+        {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "Implement 00121-us-172-retro-retro-103-update-pr-descri",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC1"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-test"
+          ],
+          "status": "pending",
+          "targetFiles": [],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "contextPrompt": "You are implementing the feature \"00121-us-172-retro-retro-103-update-pr-descri\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: The system shall deliver requirements for remote work item #172: Retro RETRO-103: update PR descriptions via REST pulls endpoint (GraphQL Projects deprecation)"
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-13T15:48:11.809Z",
+      "output": {
+        "tasks": {
+          "task-1-test": {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "Author Tests for 00121-us-172-retro-retro-103-update-pr-descri",
+            "status": "completed",
+            "promptPath": ".sdw/state/00121-us-172-retro-retro-103-update-pr-descri/run-1797175981344-00121-us-172-retro-retro-103-u/task-task-1-test.prompt.md",
+            "evidencePath": ".sdw/state/00121-us-172-retro-retro-103-update-pr-descri/run-1797175981344-00121-us-172-retro-retro-103-u/task-task-1-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-13T15:33:02.163Z",
+            "harnessAdapter": "opencode",
+            "model": "current",
+            "effort": "low",
+            "commitSha": "b970e7fbec205b9fc3554d9ce67ecc8ac4ff04ac",
+            "checkpointTag": "sdw-checkpoint-run-1797175981344-00121-us-172-retro-retro-103-u-task-1-test",
+            "filesChanged": [
+              "tests/sdw_github_pr_update_rest.test.cjs",
+              "tests/sdw_ship_pr.test.cjs"
+            ],
+            "acIds": [
+              "AC1"
+            ],
+            "summary": "Authored failing fake-executor tests for AC1: GitHub updatePullRequest must amend bodies via REST PATCH repos/{owner}/{repo}/pulls/{n} with a JSON payload (never gh pr edit), covering append/replace/title-only exact payloads, repeated-append idempotence, special-character round-trip, empty legacy body, genuine REST failure, failure-after-success, missing-prNumber rejection, and dry-run. Updated the four ship-pr reused-PR fakes (named consumer) to capture the REST payload body instead of gh pr edit --body-file.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-13T15:36:33.867Z"
+          },
+          "task-1-impl": {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "Implement 00121-us-172-retro-retro-103-update-pr-descri",
+            "status": "completed",
+            "promptPath": ".sdw/state/00121-us-172-retro-retro-103-update-pr-descri/run-1797175981344-00121-us-172-retro-retro-103-u/task-task-1-impl.prompt.md",
+            "evidencePath": ".sdw/state/00121-us-172-retro-retro-103-update-pr-descri/run-1797175981344-00121-us-172-retro-retro-103-u/task-task-1-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "sequence": 2,
+            "dispatchedAt": "2026-12-13T15:36:34.005Z",
+            "harnessAdapter": "opencode",
+            "model": "current",
+            "effort": "high",
+            "commitSha": "499a67aee617605fcd1ca3615fd8324c27444c4b",
+            "checkpointTag": "sdw-checkpoint-run-1797175981344-00121-us-172-retro-retro-103-u-task-1-impl",
+            "filesChanged": [
+              "skills/sdw-spec/scripts/providers/github.cjs"
+            ],
+            "acIds": [
+              "AC1"
+            ],
+            "summary": "GitHub updatePullRequest now PATCHes repos/:owner/:repo/pulls/{n} via gh api -X PATCH --input <JSON payload file> carrying the exact title/body (append/idempotence logic unchanged), never gh pr edit; isPullRequestMerged now observes merged state via REST GET pulls first (merged===true) with the previous gh pr view state read as fallback when REST yields no usable JSON. Invariants considered: prNumber-required check precedes dryRun and all CLI calls; append idempotence via includes(trimmed amendment), empty/unreadable legacy body sends given body verbatim, and failure-after-success surfaces the wrapped GitHub SCM Provider error with no gh pr edit fallback; no ordering keys apply (no timestamp/sequence selection). Sibling writers checked: grep showed github.cjs updatePullRequest was the sole gh pr edit writer; ADO/base provider implementations untouched; consumer sdw-ship-pr reused-PR amend flow (append and replace-with-closing-keyword modes) verified by tests. Differential diff count n/a because no inference, mapping, parsing, or classification logic changed. memo search for updatePullRequest REST returned no matching records.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-13T15:46:47.029Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 84771
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-1-test": {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "Author Tests for 00121-us-172-retro-retro-103-update-pr-descri",
+          "status": "completed",
+          "promptPath": ".sdw/state/00121-us-172-retro-retro-103-update-pr-descri/run-1797175981344-00121-us-172-retro-retro-103-u/task-task-1-test.prompt.md",
+          "evidencePath": ".sdw/state/00121-us-172-retro-retro-103-update-pr-descri/run-1797175981344-00121-us-172-retro-retro-103-u/task-task-1-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-13T15:33:02.163Z",
+          "harnessAdapter": "opencode",
+          "model": "current",
+          "effort": "low",
+          "commitSha": "b970e7fbec205b9fc3554d9ce67ecc8ac4ff04ac",
+          "checkpointTag": "sdw-checkpoint-run-1797175981344-00121-us-172-retro-retro-103-u-task-1-test",
+          "filesChanged": [
+            "tests/sdw_github_pr_update_rest.test.cjs",
+            "tests/sdw_ship_pr.test.cjs"
+          ],
+          "acIds": [
+            "AC1"
+          ],
+          "summary": "Authored failing fake-executor tests for AC1: GitHub updatePullRequest must amend bodies via REST PATCH repos/{owner}/{repo}/pulls/{n} with a JSON payload (never gh pr edit), covering append/replace/title-only exact payloads, repeated-append idempotence, special-character round-trip, empty legacy body, genuine REST failure, failure-after-success, missing-prNumber rejection, and dry-run. Updated the four ship-pr reused-PR fakes (named consumer) to capture the REST payload body instead of gh pr edit --body-file.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-13T15:36:33.867Z"
+        },
+        "task-1-impl": {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "Implement 00121-us-172-retro-retro-103-update-pr-descri",
+          "status": "completed",
+          "promptPath": ".sdw/state/00121-us-172-retro-retro-103-update-pr-descri/run-1797175981344-00121-us-172-retro-retro-103-u/task-task-1-impl.prompt.md",
+          "evidencePath": ".sdw/state/00121-us-172-retro-retro-103-update-pr-descri/run-1797175981344-00121-us-172-retro-retro-103-u/task-task-1-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "sequence": 2,
+          "dispatchedAt": "2026-12-13T15:36:34.005Z",
+          "harnessAdapter": "opencode",
+          "model": "current",
+          "effort": "high",
+          "commitSha": "499a67aee617605fcd1ca3615fd8324c27444c4b",
+          "checkpointTag": "sdw-checkpoint-run-1797175981344-00121-us-172-retro-retro-103-u-task-1-impl",
+          "filesChanged": [
+            "skills/sdw-spec/scripts/providers/github.cjs"
+          ],
+          "acIds": [
+            "AC1"
+          ],
+          "summary": "GitHub updatePullRequest now PATCHes repos/:owner/:repo/pulls/{n} via gh api -X PATCH --input <JSON payload file> carrying the exact title/body (append/idempotence logic unchanged), never gh pr edit; isPullRequestMerged now observes merged state via REST GET pulls first (merged===true) with the previous gh pr view state read as fallback when REST yields no usable JSON. Invariants considered: prNumber-required check precedes dryRun and all CLI calls; append idempotence via includes(trimmed amendment), empty/unreadable legacy body sends given body verbatim, and failure-after-success surfaces the wrapped GitHub SCM Provider error with no gh pr edit fallback; no ordering keys apply (no timestamp/sequence selection). Sibling writers checked: grep showed github.cjs updatePullRequest was the sole gh pr edit writer; ADO/base provider implementations untouched; consumer sdw-ship-pr reused-PR amend flow (append and replace-with-closing-keyword modes) verified by tests. Differential diff count n/a because no inference, mapping, parsing, or classification logic changed. memo search for updatePullRequest REST returned no matching records.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-13T15:46:47.029Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 84771
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "sequence": 2,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [],
+          "hashes": {}
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "completed",
+      "startedAt": "2026-12-13T15:52:41.096Z",
+      "completedAt": "2026-12-13T15:54:03.955Z",
+      "output": {
+        "score": 10,
+        "passed": true,
+        "minScore": 9,
+        "totalAcs": 1,
+        "verifiedCount": 1,
+        "failingCount": 0,
+        "verifiedAcs": [
+          {
+            "id": "AC1",
+            "text": "The system shall deliver requirements for remote work item #172: Retro RETRO-103: update PR descriptions via REST pulls endpoint (GraphQL Projects deprecation)",
+            "evidence": "skills/sdw-spec/scripts/providers/github.cjs:247"
+          }
+        ],
+        "failingAcs": [],
+        "touchedFiles": [
+          "skills/sdw-spec/scripts/providers/github.cjs",
+          "tests/sdw_github_pr_update_rest.test.cjs",
+          "tests/sdw_ship_pr.test.cjs"
+        ],
+        "evidenceLinks": {},
+        "judge": {
+          "mode": "submitted",
+          "criticity": "strict",
+          "model": "opencode-go/muse-spark-1.3-contributor",
+          "provider": null,
+          "effort": "high",
+          "apiEndpoint": null,
+          "reportedScore": 10,
+          "scoreMismatch": false,
+          "notes": "Empirically verified on Node v22.23.5: tests/sdw_github_pr_update_rest.test.cjs 10/10 pass; tests/sdw_ship_pr.test.cjs 80/80 pass. Failure path (REST 422 surfaces as provider error, no gh pr edit fallback) covered by tests.",
+          "diffBytes": 18882,
+          "diffTruncated": false
+        },
+        "feedback": "Conformance score is 10/10 (meets or exceeds required threshold 9/10). 1/1 acceptance criteria judged verified against the diff.",
+        "verdict": {
+          "score": 10,
+          "verdicts": [
+            {
+              "id": "AC1",
+              "verdict": "verified",
+              "evidence": "skills/sdw-spec/scripts/providers/github.cjs:247"
+            }
+          ],
+          "qualitativeFindings": {
+            "performance": "Efficient: single REST PATCH per update, temp JSON file cleaned in finally; no added overhead.",
+            "quality": "Sound: JSON payload carries exact title/body (byte-for-byte, incl. quotes/backticks/unicode), idempotent append, dry-run issues no CLI calls, REST failure surfaces with Validation Failed message and never falls back to gh pr edit. isPullRequestMerged REST-first addition is small, same GraphQL-avoidance theme with safe fallback.",
+            "simplicity": "YAGNI-compliant: minimal in-place change (payload object + --input JSON file + REST PATCH), no new abstractions or config; test fakes are focused regression coverage, not machinery."
+          },
+          "notes": "Empirically verified on Node v22.23.5: tests/sdw_github_pr_update_rest.test.cjs 10/10 pass; tests/sdw_ship_pr.test.cjs 80/80 pass. Failure path (REST 422 surfaces as provider error, no gh pr edit fallback) covered by tests."
+        },
+        "judgeResolution": "submitted",
+        "judgePromptPath": ".sdw/state/00121-us-172-retro-retro-103-update-pr-descri/run-1797175981344-00121-us-172-retro-retro-103-u/step-5-judge.prompt.md",
+        "judgeVerdictPath": ".sdw/state/00121-us-172-retro-retro-103-update-pr-descri/run-1797175981344-00121-us-172-retro-retro-103-u/step-5-judge.verdict.json",
+        "judgeAcIds": [
+          "AC1"
+        ],
+        "judgedAt": "2026-12-13T15:54:03.954Z"
+      },
+      "artifact": ".sdw/state/00121-us-172-retro-retro-103-update-pr-descri/run-1797175981344-00121-us-172-retro-retro-103-u/00121-us-172-retro-retro-103-update-pr-descri-step-5.md"
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-13T15:54:04.259Z",
+      "completedAt": "2026-12-13T15:54:04.423Z",
+      "output": {
+        "deliveryCommit": "f1f182aa7193c9090e0dcc8228e1479bf2c906d8",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": null,
+      "output": {
+        "passed": true,
+        "blockingCount": 0,
+        "findings": [],
+        "summary": "Round 2 review of spec 00121 (issue #172, RETRO-103): clean approval. CR-001 from round 1 is fixed. GitHubProvider.updatePullRequest (skills/sdw-spec/scripts/providers/github.cjs:206-262) now writes body/title through `gh api repos/:owner/:repo/pulls/<n> -X PATCH --input <json>`, builds the payload from JSON.stringify (no shell escaping of title/body), keeps the append/idempotency read, the dry-run early return, the empty-payload no-op, the `prNumber is required` guard, and the temp-file unlink in finally. Verified empirically that gh 2.46 resolves the `:owner`/`:repo` placeholders in `gh api` endpoints (fillPlaceholders regex covers `:(owner|repo|branch)`), that `--input` sends `Content-Type: application/json`, and that the REST PATCH is the correct non-GraphQL path. Verified the round-1 fix removed the swallowed REST probe from isPullRequestMerged (github.cjs:417-425), which is out of scope for this spec and keeps its original `gh pr view --json state --jq .state` read; the new CR-001 regression tests pin that read and assert no `gh api` probe. Diff is surgical (5 files: provider, 1 new test file, 2 targeted fake-executor updates in tests/sdw_ship_pr.test.cjs, spec status + index row). No new dependencies (only existing fs/path/os), no absolute OS paths, no stale `gh pr edit` references outside intentional negative assertions/comments, docs site unaffected. Verification under repo-pinned Node 22.23.5: focused run `node --test tests/sdw_github_pr_update_rest.test.cjs tests/sdw_ship_pr.test.cjs` = 93/93 pass; full `npm test` = 1303 pass, 0 fail, 1 skipped. memo search for related provider/updatePullRequest records returned no matches. No blocking or informational findings.",
+        "codeReview": {
+          "mode": "subagent",
+          "round": 2,
+          "maxIterations": 5,
+          "status": "completed",
+          "rounds": [
+            {
+              "round": 1,
+              "report": {
+                "passed": false,
+                "blockingCount": 1,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "unrequested-behavior-change-untested",
+                    "file": "skills/sdw-spec/scripts/providers/github.cjs",
+                    "line": 419,
+                    "evidence": "The diff also rewrote isPullRequestMerged() to read `gh api repos/:owner/:repo/pulls/<n>` and return `data.merged === true`, falling back to `gh pr view --json state`. Spec 00121 scopes the change to PR-body writes ('switch GitHub updatePullRequest body writes ... keep title/other fields behavior unchanged'), and the Retro defect is specific to the `repository.pullRequest.projectCards` field in the updatePullRequest GraphQL mutation; the read query behind `gh pr view --json state` is unaffected and works today. So this is an unrequested behavior change on the merge-observation gate that the orchestrator relies on ('an accepted merge command is not proof of a merge'), it ships with no test in the new spec-00121 suite (no provider-level test covers either the REST branch or the fallback), and its failures are swallowed by two bare `catch {}` blocks, so a wrong answer is indistinguishable from a genuine error. Behavior appears semantically equivalent (verified: `gh api repos/:owner/:repo/pulls/161 --jq .merged` returns `true` for a merged PR), which is why this is a scope/coverage defect rather than a correctness one.",
+                    "suggestedFix": "-    // REST first (same GraphQL-avoidance as updatePullRequest); fall back to\n-    // the pr view state read when REST yields no usable JSON answer.\n-    try {\n-      const out = String(this.executor(`gh api repos/:owner/:repo/pulls/${prIdentifier}`) || '').trim();\n-      if (out) {\n-        try {\n-          const data = JSON.parse(out);\n-          if (data && typeof data === 'object') {\n-            return data.merged === true;\n-          }\n-        } catch (parseErr) {}\n-      }\n-    } catch (e) {}\n     try {\n       const state = String(this.executor(`gh pr view ${prIdentifier} --json state --jq .state`) || '').trim();",
+                    "otherLocations": [],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-002",
+                    "defectClass": "test-double-overbroad-matcher",
+                    "file": "tests/sdw_ship_pr.test.cjs",
+                    "line": 810,
+                    "evidence": "The reused-PR fakes were widened from `if (cmd.includes('gh pr view 77 --json body'))` to `if (cmd.includes('gh pr view 77'))`. The fake now answers any `gh pr view <n>` call with a body-only object (`{ body: 'Initial PR Body' }`), so an accidental selector change (e.g. `--json state` for merge observation) or an extra read would be served plausible JSON and stay green. The same widening exists for the other three reused-PR fakes (PR 88, PR 91).",
+                    "suggestedFix": "-    if (cmd.includes('gh pr view 77')) {\n+    if (cmd.includes('gh pr view 77 --json body')) {",
+                    "otherLocations": [
+                      "tests/sdw_ship_pr.test.cjs:2057",
+                      "tests/sdw_ship_pr.test.cjs:2169",
+                      "tests/sdw_ship_pr.test.cjs:2700"
+                    ],
+                    "severity": "info"
+                  },
+                  {
+                    "id": "CR-003",
+                    "defectClass": "speculative-test-scaffolding",
+                    "file": "tests/sdw_github_pr_update_rest.test.cjs",
+                    "line": 23,
+                    "evidence": "readPatchPayload() carries a fallback branch that parses inline `-f/--field/--raw-field body=... title=...` payloads. Production always writes the payload to a `--input` JSON file and never emits field flags, so this branch is unreachable in every test in the file (YAGNI in test code; it also silently yields `{}` for an unrecognized command shape instead of failing).",
+                    "suggestedFix": "-  // Fallback shape: inline -f/--field body=... (single-line values only).\n-  const payload = {};\n-  for (const m of cmd.matchAll(/(?:-f|--field|--raw-field)\\s+\"?(body|title)=([^\"\\s]+)\"?/g)) {\n-    payload[m[1]] = m[2];\n-  }\n-  return payload;\n+  assert.fail(`expected a gh api --input JSON payload, got: ${cmd}`);",
+                    "otherLocations": [],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "Core change is sound: updatePullRequest now PATCHes repos/:owner/:repo/pulls/<n> with a JSON --input payload, dry-run still short-circuits before any CLI call, prNumber validation stays ahead of the executor, temp-file cleanup is preserved in finally, and error wrapping still surfaces genuine REST failures. `:owner/:repo` placeholders are supported by the pinned gh 2.46 (verified read-only) and match the other gh api calls in the same provider. The new spec-00121 suite covers append/replace/title-only payloads, repeated-append idempotence, special characters, empty legacy body, loud failure, failure-after-success, missing prNumber, and dry-run; tests/sdw_github_pr_update_rest.test.cjs (10 tests), tests/sdw_ship_pr.test.cjs (80 tests), the full suite (1300 pass, 1 skip) and `validate_spec.cjs --mode=authoring` all pass on Node 22. One blocking finding: the same commit also rewrote isPullRequestMerged() to a REST-first read that the specification did not request, is not covered by any test, and hides errors behind bare catches; two informational test-hygiene findings follow. Only the reviewer report file was written."
+              },
+              "reportFile": ".sdw/state/00121-us-172-retro-retro-103-update-pr-descri/run-1797175981344-00121-us-172-retro-retro-103-u/step-7-review-round-1.report.json"
+            },
+            {
+              "round": 2,
+              "report": {
+                "passed": true,
+                "blockingCount": 0,
+                "findings": [],
+                "summary": "Round 2 review of spec 00121 (issue #172, RETRO-103): clean approval. CR-001 from round 1 is fixed. GitHubProvider.updatePullRequest (skills/sdw-spec/scripts/providers/github.cjs:206-262) now writes body/title through `gh api repos/:owner/:repo/pulls/<n> -X PATCH --input <json>`, builds the payload from JSON.stringify (no shell escaping of title/body), keeps the append/idempotency read, the dry-run early return, the empty-payload no-op, the `prNumber is required` guard, and the temp-file unlink in finally. Verified empirically that gh 2.46 resolves the `:owner`/`:repo` placeholders in `gh api` endpoints (fillPlaceholders regex covers `:(owner|repo|branch)`), that `--input` sends `Content-Type: application/json`, and that the REST PATCH is the correct non-GraphQL path. Verified the round-1 fix removed the swallowed REST probe from isPullRequestMerged (github.cjs:417-425), which is out of scope for this spec and keeps its original `gh pr view --json state --jq .state` read; the new CR-001 regression tests pin that read and assert no `gh api` probe. Diff is surgical (5 files: provider, 1 new test file, 2 targeted fake-executor updates in tests/sdw_ship_pr.test.cjs, spec status + index row). No new dependencies (only existing fs/path/os), no absolute OS paths, no stale `gh pr edit` references outside intentional negative assertions/comments, docs site unaffected. Verification under repo-pinned Node 22.23.5: focused run `node --test tests/sdw_github_pr_update_rest.test.cjs tests/sdw_ship_pr.test.cjs` = 93/93 pass; full `npm test` = 1303 pass, 0 fail, 1 skipped. memo search for related provider/updatePullRequest records returned no matches. No blocking or informational findings."
+              },
+              "reportFile": ".sdw/state/00121-us-172-retro-retro-103-update-pr-descri/run-1797175981344-00121-us-172-retro-retro-103-u/step-7-review-round-2.report.json"
+            }
+          ],
+          "skillsRoot": "skills"
+        }
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-13T16:16:15.910Z",
+      "completedAt": "2026-12-13T16:16:15.980Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00121-us-172-retro-retro-103-update-pr-descri): implement 00121-us-172-retro-retro-103-update-pr-descri",
+        "specSlug": "00121-us-172-retro-retro-103-update-pr-descri",
+        "head": "feature/00121-us-172-retro-retro-103-update-pr-descri",
+        "base": "master",
+        "baseCommit": "dc2f2fbc9e3713b087c944c38cd2609d77f2c098",
+        "deliveryCommit": "f1f182aa7193c9090e0dcc8228e1479bf2c906d8",
+        "score": 10,
+        "completedAt": "2026-12-13T16:14:05.103Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "180",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/180",
+          "head": "feature/00121-us-172-retro-retro-103-update-pr-descri",
+          "base": "develop",
+          "reused": true,
+          "dryRun": false
+        },
+        "shipStatus": "delivered",
+        "pushedBranch": "feature/00121-us-172-retro-retro-103-update-pr-descri",
+        "branchingSync": {
+          "status": "blocked",
+          "reason": "working tree is dirty",
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-13T16:16:13.442Z"
+        },
+        "merge": {
+          "requested": true,
+          "attempted": true,
+          "ok": true,
+          "reason": null,
+          "settled": true,
+          "result": {
+            "merged": true,
+            "dryRun": false,
+            "prNumber": 180,
+            "method": "merge",
+            "auto": true
+          },
+          "status": "merged",
+          "durationMs": 5274
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": true,
+          "rounds": 1,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 684,
+            "polls": 1
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        }
+      }
+    }
+  },
+  "errors": [],
+  "harnessReload": {
+    "previousSlug": "00119-us-170-retro-retro-101-formalize-split",
+    "changedFiles": [
+      "skills/sdw-run/references/orchestrator_protocol.md",
+      "skills/sdw-run/scripts/sandbox.cjs",
+      "skills/sdw-run/scripts/score_evaluator.cjs",
+      "skills/sdw-run/scripts/sdw_run.cjs"
+    ],
+    "atHead": "dc2f2fbc9e3713b087c944c38cd2609d77f2c098"
+  },
+  "codeReviewSkillsRoot": "skills",
+  "pullRequest": {
+    "number": "180",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/180",
+    "head": "feature/00121-us-172-retro-retro-103-update-pr-descri",
+    "base": "develop",
+    "reused": true,
+    "dryRun": false
+  },
+  "shipStatus": "delivered",
+  "merge": {
+    "requested": true,
+    "attempted": true,
+    "ok": true,
+    "reason": null,
+    "settled": true,
+    "result": {
+      "merged": true,
+      "dryRun": false,
+      "prNumber": 180,
+      "method": "merge",
+      "auto": true
+    },
+    "status": "merged",
+    "durationMs": 5274
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": true,
+    "rounds": 1,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": {
+      "detected": true,
+      "waitedMs": 684,
+      "polls": 1
+    },
+    "issuesFixed": [],
+    "preemptions": 0,
+    "supersededChecks": []
+  },
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1797175981344-00121-us-172-retro-retro-103-u --root \"/home/jone/source/spec-driven-workflow\"",
+  "retro": {
+    "status": "passed",
+    "reportMd": ".sdw/state/00121-us-172-retro-retro-103-update-pr-descri/run-1797175981344-00121-us-172-retro-retro-103-u/run-1797175981344-00121-us-172-retro-retro-103-u.retro.md",
+    "reportJson": ".sdw/state/00121-us-172-retro-retro-103-update-pr-descri/run-1797175981344-00121-us-172-retro-retro-103-u/run-1797175981344-00121-us-172-retro-retro-103-u.retro.json",
+    "error": null,
+    "ranAt": "2026-12-13T16:16:15.989Z"
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "taskId": "task-2-impl",
+  "status": "success",
+  "acIds": ["AC3", "AC4"],
+  "filesChanged": [
+    "skills/sdw-memory/scripts/sdw_memory.cjs",
+    "skills/sdw-memory/scripts/backends/traps.cjs",
+    "skills/sdw-memory/references/memory_protocol.md"
+  ],
+  "tests": [
+    {
+      "name": "syntax check of edited scripts (Node 22)",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --check skills/sdw-memory/scripts/sdw_memory.cjs && node --check skills/sdw-memory/scripts/backends/traps.cjs",
+      "result": "exit 0; both files parse cleanly on Node v22.23.5"
+    },
+    {
+      "name": "focused sdw-memory suite including the 11 AC3/AC4 forget tests",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_memory.test.cjs",
+      "result": "exit 0; 24 tests, 24 pass, 0 fail, 0 skipped"
+    },
+    {
+      "name": "full test suite regression run",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; npm test",
+      "result": "exit 0; 1683 tests, 1682 pass, 0 fail, 1 skipped (baseline 1671 pass / 11 fail / 1 skipped; the 11 forget reds are resolved with no regressions)"
+    }
+  ],
+  "summary": "Added forgetMemory(root, slug, {backend}) plus the `forget` CLI subcommand to sdw-memory: explicit backend validation pins the exact error `unknown backend \"<name>\" (expected auto|ws-memo|traps|files|all)` (exit 1); auto/all fan out to ws-memo, traps, and files; traps rows are removed in place by TrapsBackend.forget (header and sibling lines preserved, legacy hand-written rows included); files stanza lines naming the slug are removed from the FilesBackend candidate set (MEMORY.md, .sdw/MEMORY.md, memory/*.md, .sdw/memory/*.md, traps table excluded); ws-memo records are soft-archived via `memo forget --kind trap --slug <slug> --cwd <root> --json` through runMemo, never purge. Report is {slug, forgotten:[{backend,slug}], skipped:[{backend,reason}]}; disabled/unavailable backends and absent records record skipped (reason `no record found for slug \"<slug>\"` or backend-disabled/unavailable) and exit 0, satisfying AC4 fail-open semantics. Contract documented in memory_protocol.md sections 2 and 5. Invariants considered: producer TrapsBackend.record and sibling writer consolidateMemory are the only other traps.md writers (checked by grep over skills/; sdw-rules log-trap only reads the path and writes through recordMemory); consumers queryTraps (sdw-run Step 8 hook), queryMemory/consultMemory, and the test readTrapRows helper all read the live table, so removal makes retired traps disappear with no index to update; FilesBackend.query owns the memory-file candidate list and forget mirrors it exactly, excluding traps.md; vault execution stays inside wsmemo.cjs runMemo and consolidate's never-auto-delete note remains accurate because forget is the explicit retirement path; memory.backends config keys (wsMemo/traps/files) gate every candidate and constitution/history are never forget targets. Differential check: not applicable, no inference/mapping/parsing/classification logic changed (query/record/classify paths untouched); differential diff count n/a, regression proven by the full-suite run instead."
+}

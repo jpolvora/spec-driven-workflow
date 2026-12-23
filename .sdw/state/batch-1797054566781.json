@@ -1,0 +1,39 @@
+{
+  "batchId": "batch-1797054566781",
+  "createdAt": "2026-12-12T05:49:26.781Z",
+  "updatedAt": "2026-12-12T07:20:10.736Z",
+  "status": "completed",
+  "policy": {
+    "continueOnError": false,
+    "syncIndex": true,
+    "autoMerge": true
+  },
+  "total": 2,
+  "currentIndex": 1,
+  "queue": [
+    {
+      "index": 0,
+      "spec": ".sdw/specs/00097-us-47-00030-sdw-complexity-gated-dag-pl.md",
+      "slug": "00097-us-47-00030-sdw-complexity-gated-dag-pl",
+      "status": "already_implemented",
+      "skipReason": "already implemented (index.specs.md status: completed)",
+      "runId": "run-1797054566805-00097-us-47-00030-sdw-complexi",
+      "deliveryCommit": null,
+      "branch": "feature/00097-us-47-00030-sdw-complexity-gated-dag-pl",
+      "durationMs": 746,
+      "error": null
+    },
+    {
+      "index": 1,
+      "spec": ".sdw/specs/00098-us-48-brainstorm-multi-agent-parallel-f.md",
+      "slug": "00098-us-48-brainstorm-multi-agent-parallel-f",
+      "status": "already_implemented",
+      "skipReason": "already implemented (index.specs.md status: completed)",
+      "runId": "run-1797058330556-00098-us-48-brainstorm-multi-a",
+      "deliveryCommit": null,
+      "branch": "feature/00098-us-48-brainstorm-multi-agent-parallel-f",
+      "durationMs": 1243,
+      "error": null
+    }
+  ]
+}

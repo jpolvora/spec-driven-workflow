@@ -1,0 +1,32 @@
+{
+  "passed": true,
+  "blockingCount": 0,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "dead-test-assertion",
+      "file": "tests/sdw_host_agents_website_sync.test.cjs",
+      "line": 89,
+      "evidence": "The 'section-local pin' test claims to prove that a website mention outside sections 7/8 does not satisfy the rule, but it never builds or mutates any text. Lines 84-85 already assert that both sections contain 'node scripts/build-site.cjs'; the following `!(A && !B)` conditions (lines 89-96) are tautologies given those prior asserts and can never fail independently, so they add no coverage and the stated negative property is untested.",
+      "suggestedFix": "-  assert.ok(!(s7.includes('docs/index.html') && !s7.includes(EXACT_REGEN_COMMAND)), ...)\n+  // Exercise the parsed fixture path instead of the real file:\n+  const fixture = '## 7. Development Lifecycle Sync\\n- see docs/index.html\\n\\n## 8. PR Checklist\\n';\n+  assert.ok(!section(fixture, 7, 'fixture').includes(EXACT_REGEN_COMMAND));",
+      "otherLocations": [
+        "tests/sdw_host_agents_website_sync.test.cjs:84",
+        "tests/sdw_host_agents_website_sync.test.cjs:93"
+      ],
+      "severity": "info"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "spec-coverage-gap",
+      "file": ".sdw/specs/00110-us-148-retro-retro-004-host-agents-md-a.md",
+      "line": 25,
+      "evidence": "The spec's 'Proposed change (spec route)' names two deliverables: the AGENTS.md section 7/8 edits and 'a grep-based completeness check that no \"default\"-style claims in docs/index.html source drift from config defaults'. The delivery implements the AGENTS.md rule and a section-local test, but no check compares docs/index.html claims against `.sdw/config.json` defaults, and no note states the check was deferred to the #142 inventory overlap the same sentence mentions.",
+      "suggestedFix": "+ **Deferred:** the docs-default vs config-default inventory check is owned by #142 (see Description); this item delivers only the §7/§8 host rule.",
+      "otherLocations": [
+        ".sdw/specs/00110-us-148-retro-retro-004-host-agents-md-a.md:23"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Delivery matches the spec's Expected clause: AGENTS.md §7 gains the website/docs sync + island regeneration bullet, §8 gains the same step before merge, product skills are untouched, and the spec/registry statuses move together (implemented/completed, consistent with sibling specs). Verified empirically under Node 22: new test 5/5 pass, validate_spec --mode=authoring PASS, sdw-rules doctor 0 violations, site tests 28 pass + 1 skip, and regenerating docs/index.html in a temp copy produces zero diff (island is fresh). Full suite: 1174 tests, 1173 pass, 1 skip, 0 fail. Two non-blocking info findings: a tautological assertion block in the new test that does not exercise its stated negative property, and an unrecorded deferral of the spec's docs-default vs config-default grep check (the spec itself assigns that inventory to #142). No surgical-scope, correctness, or performance defects found."
+}

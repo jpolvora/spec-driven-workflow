@@ -1,0 +1,21 @@
+{
+  "runId": "run-1797389518236-00172-scm-issue-create-two-lay",
+  "iteration": 4,
+  "modifiedFiles": [
+    "skills/sdw-router/scripts/sdw_router.cjs",
+    "tests/sdw_router_issue_default.test.cjs"
+  ],
+  "findingsFixed": [
+    "CR-R4-001",
+    "CR-R4-002"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\" && unset NODE_TEST_CONTEXT && node --check skills/sdw-router/scripts/sdw_router.cjs",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\" && unset NODE_TEST_CONTEXT && node --test tests/sdw_router_issue_default.test.cjs (12/12 pass)",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\" && unset NODE_TEST_CONTEXT && node --test tests/sdw_router_issue_default.test.cjs tests/sdw_spec_dual_layer_areas.test.cjs tests/sdw_spec_dual_layer_workflows.test.cjs tests/sdw_spec_issue_roundtrip.test.cjs tests/sdw_scm_provider.test.cjs tests/sdw_spec_bugfix_type_and_router_intent.test.cjs tests/sdw_router.test.cjs (106/106 pass)"
+    ]
+  },
+  "summary": "Fixed CR-R4-001 by normalizing existential there (be -> have), pronoun, determiner, and quantifier subjects in ensureEarsSubject to grammatical The system shall criteria, and CR-R4-002 by extending AUTHORING_PREFIX_RE to strip bounded title text between the spec/issue noun and the colon/semicolon/dash separator while preserving directive-only refusal; post-fix re-audit re-checked both toEarsCriterion response and bare-modal call sites plus remoteIssueInputFromPrompt, isAuthoringDirectiveOnly, stripAuthoringDirective, and createScmIssueViaSpecCli consumers; shapes considered included there/both/nothing/everything/these/those/each/someone/all/any/none/no/every/some/neither/either, negation forms, pronoun and noun-subject regressions, directive-colon, colon-title, dash-title, semicolon-title, please/can-you prefixes, and title-only refusal."
+}

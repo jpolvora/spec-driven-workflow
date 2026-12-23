@@ -1,0 +1,31 @@
+{
+  "spec": "00147-v02-us-222-feat-check-analyze-and-adapt-pro",
+  "runId": "run-1797990800592-00147-v02-us-222-feat-check-an",
+  "round": 1,
+  "reviewer": "fresh_context_subagent",
+  "head": "72fb0d7",
+  "base": "develop",
+  "summary": "Reviewed the full branch diff (50 files). The functional change widens the supported Node range from >=22.20.0 <23 to >=22.20.0. One blocking compatibility defect found: probeOutOfFenceTests spawns `node --test` and parses TAP `not ok` lines, but Node 26's default reporter no longer emits TAP, so failedTestNames returns no names on Node 26. Other touched code and docs are consistent; no defects found in the model-profile swap.",
+  "verification": {
+    "node22_full_suite": "pass (2627 pass, 1 intentional skip, 0 fail)",
+    "node26_full_suite": "1 failure: tests/sdw_run_implementation.test.cjs '00192 CR-002: indented nested TAP failure names are recorded in the warning' (failedTestNames regex finds no `not ok` line under Node 26 default reporter)"
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "high",
+      "blocking": true,
+      "defect_class": "version-dependent reporter output / TAP parsing",
+      "location": "skills/sdw-run/scripts/sdw_run.cjs: failedTestNames() regex `/^\\s*not ok \\d+\\s+-\\s+(.+)$/gm` and probeOutOfFenceTests spawnSync args `process.execPath, ['--test', path.resolve(root, file)]`",
+      "evidence": "On Node 22 the default reporter emits TAP (`not ok 1 - inner nested failure name`), so the regex captures the name. On Node 26 the default reporter emits spec-style output (`✖ inner nested failure name`) with no `not ok` line, so failedTestNames returns [] and the CR-002 test asserts entry.failures.some(f => f.includes('inner nested failure name')) fails. Confirmed by running `node --test a.test.cjs` on both majors; `--test-reporter=tap` restores TAP on Node 26.",
+      "minimal_fix_direction": "Force TAP output in probeOutOfFenceTests by adding `--test-reporter=tap` (and, if needed, `--test-reporter-destination=stdout`) to the spawnSync argument list, so failedTestNames parses consistently on Node 22/24/26. Alternatively parse both TAP and spec reporters, but forcing TAP is the smaller, version-agnostic change."
+    }
+  ],
+  "counts": {
+    "critical": 0,
+    "high": 1,
+    "medium": 0,
+    "low": 0
+  },
+  "blocking": true
+}

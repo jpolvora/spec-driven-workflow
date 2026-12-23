@@ -1,0 +1,31 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": [
+    "AC1"
+  ],
+  "filesChanged": [
+    "tests/sdw_fixer_brief_evidence_schema.test.cjs"
+  ],
+  "tests": [
+    {
+      "name": "Syntax check for new test file",
+      "status": "passed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; node --check tests/sdw_fixer_brief_evidence_schema.test.cjs",
+      "result": "Exit 0 (CHECK_OK), Node v22.23.5"
+    },
+    {
+      "name": "Focused 00103 fixer brief evidence schema suite (TDD red)",
+      "status": "failed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; node --test tests/sdw_fixer_brief_evidence_schema.test.cjs",
+      "result": "Exit 1: 3 tests, 0 pass, 3 fail, 0 skipped. Each failure is the intended AC1 assert: buildFixerPrompt brief lacks verification {passed: true} plus commands[], lacks modifiedFiles/findingsFixed, and has no embedded example satisfying the fix-finish gate shape (current text is only 'changed files, verification results, and remediation summary')."
+    },
+    {
+      "name": "Full test suite",
+      "status": "failed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; npm test",
+      "result": "Exit 1: 957 tests, 953 pass, 3 fail, 1 skipped. The 3 failures are exactly the 3 new TDD-red AC1 tests in tests/sdw_fixer_brief_evidence_schema.test.cjs; all other tests pass."
+    }
+  ],
+  "summary": "Authored 3 failing tests in tests/sdw_fixer_brief_evidence_schema.test.cjs strictly asserting AC1: the fixer brief (buildFixerPrompt) must embed verification {passed: true, commands[]}, must name modifiedFiles and findingsFixed, and its embedded fix-evidence example (or prose schema) must satisfy the review fix-finish gate shape (verification.passed === true, verification.commands array, modifiedFiles array). No production code modified."
+}

@@ -1,0 +1,6 @@
+{
+  "passed": true,
+  "blockingCount": 0,
+  "findings": [],
+  "summary": "CR-001 resolved: WsMemoBackend.query filters status archived (case-insensitive) before the limit slice. Independent probes: archived omission across 5 query surfaces (direct backend, consultMemory, queryMemory vault, queryTraps, auto fan-out) with 3 status casing variants (archived/ARCHIVED/Archived) plus active and status-less hits; all archived omitted, active and status-less retained; limit=1 freed the archived slot for an active hit. Validator scoping 15 cases (3 sources x 5 statuses) with 0 mismatches. Targeted memory/spec/ship-pr tests 150 pass; full suite 1694 tests (1693 pass, 0 fail, 1 skipped); sdw-rules doctor pass (15 skills, 0 violations). Forget fan-out, Step8 fail-open 6 paths, and AC7 evidence gating re-checked with no regressions."
+}

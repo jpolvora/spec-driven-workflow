@@ -1,0 +1,156 @@
+{
+  "batchId": "ship-pr-fix-1797010771395",
+  "status": "no-op",
+  "fixed": [],
+  "skipped": [
+    {
+      "file": "skills/sdw-project/scripts/sdw_project.cjs",
+      "reason": "non-trivial: requires agent reasoning"
+    },
+    {
+      "file": "skills/sdw-project/scripts/sdw_project.cjs",
+      "reason": "non-trivial: requires agent reasoning"
+    },
+    {
+      "file": "skills/sdw-config/scripts/sdw_config.cjs",
+      "reason": "non-trivial: requires agent reasoning"
+    }
+  ],
+  "wouldFix": [],
+  "covered": [],
+  "comments": [],
+  "amendments": [
+    {
+      "at": "2026-12-11T17:39:31.609Z",
+      "file": "skills/sdw-project/scripts/sdw_project.cjs",
+      "line": 130,
+      "rule": "review_thread_feedback",
+      "from": "fix",
+      "to": "skipped",
+      "reason": "non-trivial: requires agent reasoning",
+      "evidence": "scope-gate"
+    },
+    {
+      "at": "2026-12-11T17:39:31.714Z",
+      "file": "skills/sdw-project/scripts/sdw_project.cjs",
+      "line": 442,
+      "rule": "review_thread_feedback",
+      "from": "fix",
+      "to": "skipped",
+      "reason": "non-trivial: requires agent reasoning",
+      "evidence": "scope-gate"
+    },
+    {
+      "at": "2026-12-11T17:39:31.785Z",
+      "file": "skills/sdw-config/scripts/sdw_config.cjs",
+      "line": 1089,
+      "rule": "review_thread_feedback",
+      "from": "fix",
+      "to": "skipped",
+      "reason": "non-trivial: requires agent reasoning",
+      "evidence": "scope-gate"
+    }
+  ],
+  "learned": [],
+  "verification": {
+    "exitCode": null,
+    "status": "skipped",
+    "reason": "no --verify command given"
+  },
+  "reportPath": "/tmp/sdw-fixer-JQ7Z3n/result.json",
+  "details": [
+    {
+      "file": "skills/sdw-project/scripts/sdw_project.cjs",
+      "line": 130,
+      "rule": "review_thread_feedback",
+      "score": 50,
+      "sourcesConsulted": [
+        "code-grep:1 hits/273 files",
+        "memory-traps:1 hints",
+        "memory-files:consult-skipped",
+        "spec-memo:consult-skipped",
+        "pr-context:consult-skipped"
+      ],
+      "siblingHits": [
+        {
+          "file": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+          "line": 281,
+          "snippet": "rule: 'review_thread_feedback',"
+        }
+      ],
+      "memoryHints": [
+        {
+          "slug": "ship-pr-needs-gh-json-checks",
+          "title": "sdw-ship-pr review polling needs gh >= 2.60",
+          "action": "Upgrade gh to >= 2.60 before --poll-pr; 2.46 aborts convergence with 'unknown flag: --json'"
+        }
+      ],
+      "memoryFileHints": [],
+      "specMemoHints": [],
+      "outcome": "skipped",
+      "skipReason": "non-trivial: requires agent reasoning"
+    },
+    {
+      "file": "skills/sdw-project/scripts/sdw_project.cjs",
+      "line": 442,
+      "rule": "review_thread_feedback",
+      "score": 50,
+      "sourcesConsulted": [
+        "code-grep:1 hits/273 files",
+        "memory-traps:1 hints",
+        "memory-files:consult-skipped",
+        "spec-memo:consult-skipped",
+        "pr-context:consult-skipped"
+      ],
+      "siblingHits": [
+        {
+          "file": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+          "line": 281,
+          "snippet": "rule: 'review_thread_feedback',"
+        }
+      ],
+      "memoryHints": [
+        {
+          "slug": "ship-pr-needs-gh-json-checks",
+          "title": "sdw-ship-pr review polling needs gh >= 2.60",
+          "action": "Upgrade gh to >= 2.60 before --poll-pr; 2.46 aborts convergence with 'unknown flag: --json'"
+        }
+      ],
+      "memoryFileHints": [],
+      "specMemoHints": [],
+      "outcome": "skipped",
+      "skipReason": "non-trivial: requires agent reasoning"
+    },
+    {
+      "file": "skills/sdw-config/scripts/sdw_config.cjs",
+      "line": 1089,
+      "rule": "review_thread_feedback",
+      "score": 50,
+      "sourcesConsulted": [
+        "code-grep:1 hits/273 files",
+        "memory-traps:1 hints",
+        "memory-files:consult-skipped",
+        "spec-memo:consult-skipped",
+        "pr-context:consult-skipped"
+      ],
+      "siblingHits": [
+        {
+          "file": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+          "line": 281,
+          "snippet": "rule: 'review_thread_feedback',"
+        }
+      ],
+      "memoryHints": [
+        {
+          "slug": "ship-pr-needs-gh-json-checks",
+          "title": "sdw-ship-pr review polling needs gh >= 2.60",
+          "action": "Upgrade gh to >= 2.60 before --poll-pr; 2.46 aborts convergence with 'unknown flag: --json'"
+        }
+      ],
+      "memoryFileHints": [],
+      "specMemoHints": [],
+      "outcome": "skipped",
+      "skipReason": "non-trivial: requires agent reasoning"
+    }
+  ]
+}

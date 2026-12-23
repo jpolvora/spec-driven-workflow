@@ -1,0 +1,21 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": ["AC1"],
+  "filesChanged": ["tests/sdw_host_agents_website_sync.test.cjs"],
+  "tests": [
+    {
+      "name": "Focused new test file (TDD red)",
+      "status": "failed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; unset NODE_TEST_CONTEXT; node --test tests/sdw_host_agents_website_sync.test.cjs",
+      "result": "exit 1; 5 tests: 1 pass (section 7 regression guard), 4 fail as intended because AGENTS.md sections 7 and 8 do not yet name docs/index.html, the exact command node scripts/build-site.cjs, island regeneration, or site tests"
+    },
+    {
+      "name": "Full suite once before reporting",
+      "status": "failed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; unset NODE_TEST_CONTEXT; npm test",
+      "result": "exit 1; 1174 tests: 1169 pass, 4 fail (the 4 intended red tests in tests/sdw_host_agents_website_sync.test.cjs), 1 skipped"
+    }
+  ],
+  "summary": "Authored red tests pinning AC1 host-only rule: AGENTS.md section 7 and section 8 must each name docs/index.html, the exact command node scripts/build-site.cjs, island regeneration, and running the site tests; section 7 keeps its existing README/FEATURES/GLOSSARY/directory-structure mandates. No production files modified; memo CLI was absent from PATH so no vault search was performed."
+}

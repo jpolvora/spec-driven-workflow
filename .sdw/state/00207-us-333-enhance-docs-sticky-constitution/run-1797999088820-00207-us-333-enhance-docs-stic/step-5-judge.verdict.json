@@ -1,0 +1,51 @@
+{
+  "score": 10,
+  "verdicts": [
+    {
+      "id": "AC1",
+      "verdict": "verified",
+      "evidence": "docs/constitution.html:9-11,14 sets `html, body { overflow-x: clip; }` (later inline rule overriding style.css `overflow-x: hidden`) and keeps `.constitution-sidebar { position: sticky; top: 1rem; align-self: start; }`; scripts/build-site.cjs:384-385 emits the same rules; targeted site tests 00207 AC1 pass."
+    },
+    {
+      "id": "AC2",
+      "verdict": "verified",
+      "evidence": "docs/constitution.html:11 and scripts/build-site.cjs:385 set `.constitution-sidebar { max-height: calc(100vh - 2rem); overflow-y: auto; }`; docs/constitution.html:19 restores static/visible layout under 768px; tests 00207 AC2 pass."
+    },
+    {
+      "id": "AC3",
+      "verdict": "verified",
+      "evidence": "docs/constitution.html:14,409 and scripts/build-site.cjs:388,409 render `<a class=\"back-to-top\" href=\"#top\" aria-label=\"Back to top\">&uarr;</a>` fixed at bottom:1rem;right:1rem with border-radius:9999px; docs/constitution.html:10 reserves `padding-right: calc(2.75rem + 2rem)` gutter; tests 00207 AC3 pass."
+    },
+    {
+      "id": "AC4",
+      "verdict": "verified",
+      "evidence": "docs/constitution.html:409 targets `#top` for top navigation; docs/assets/css/style.css:137 `scroll-behavior: smooth` and 1466-1469 `@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }`; tests 00207 AC4 pass."
+    },
+    {
+      "id": "AC5",
+      "verdict": "verified",
+      "evidence": "Always-visible choice documented in docs/assets/css/style.css:4-6 (`Constitution page back-to-top control: always visible (no scroll threshold)`); docs/constitution.html:409 is only the single control; tests 00207 AC5 pass."
+    },
+    {
+      "id": "AC6",
+      "verdict": "verified",
+      "evidence": "tests/sdw_site.test.cjs:2660-2717 covers left-menu anchor resolution, relative `./index.html` back link, and byte-for-byte generator freshness; tests/sdw_site_interactions.test.cjs:719 keeps consumer link/back link/anchors; targeted run passed 37/37 including 00114/00198 suites."
+    },
+    {
+      "id": "AC7",
+      "verdict": "verified",
+      "evidence": "scripts/build-site.cjs:353-417 (writeConstitutionPage) regenerates docs/constitution.html from .sdw/specs/constitution.md and area files; scripts/build-site.cjs:388-409 emits the CSS/control; no package.json or dependency files in diff; tests 00207 AC7 pass."
+    },
+    {
+      "id": "AC8",
+      "verdict": "verified",
+      "evidence": "tests/sdw_site.test.cjs:2122-2815 includes 00207 AC1-AC8 tests covering sticky constraints, go-to-top presence/positioning/label, and top navigation; tests/sdw_site_interactions.test.cjs:719-800 adds interaction coverage; targeted run passed."
+    }
+  ],
+  "qualitativeFindings": {
+    "quality": "Implementation is correct and consistent: generator and committed page match, sticky-safe overflow-x:clip avoids breaking position:sticky, viewport-clamped sidebar scrolls internally, and the anchor control has accessible label, arrow, rounded fixed styling, and reduced-motion fallback via shared stylesheet. Targeted site tests (37/37) pass.",
+    "simplicity": "Minimal, YAGNI-compliant changes: inline CSS and template additions in writeConstitutionPage, no JS scroll handlers or extra abstractions, always-visible choice avoids threshold logic and is documented. Diff includes unrelated config/profile changes from other commits in range, but no overengineering in the feature itself.",
+    "performance": "No runtime overhead beyond native CSS sticky/fixed and pure anchor navigation; no scripts added, no external assets, no new dependencies."
+  },
+  "notes": "Supplied prompt diff was truncated at 120000 bytes; verdicts cite concrete touched files in the workspace/diff and targeted test verification for truncated portions. Step 4 gate reuse unavailable (fingerprint-mismatch); ran targeted 00207/00114/00198 site tests on Node v22.23.5 with NODE_TEST_CONTEXT unset: 37 passed, 0 failed."
+}

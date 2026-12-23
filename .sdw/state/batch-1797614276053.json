@@ -1,0 +1,245 @@
+{
+  "batchId": "batch-1797614276053",
+  "createdAt": "2026-12-18T17:17:56.053Z",
+  "startedAt": "2026-12-18T17:17:56.053Z",
+  "endedAt": "2026-12-18T19:12:14.855Z",
+  "updatedAt": "2026-12-18T19:12:14.855Z",
+  "status": "completed",
+  "policy": {
+    "continueOnError": false,
+    "syncIndex": true,
+    "autoMerge": true,
+    "turboBatch": "off",
+    "turboBatchPresent": true,
+    "turboCli": false,
+    "acLimit": 20,
+    "targetFileLimit": 12
+  },
+  "total": 2,
+  "currentIndex": 1,
+  "queue": [
+    {
+      "index": 0,
+      "spec": ".sdw/specs/00191-us-307-fix-sdw-run-command-mode-prompt.md",
+      "slug": "00191-us-307-fix-sdw-run-command-mode-prompt",
+      "status": "completed",
+      "skipReason": null,
+      "runId": "run-1797614276089-00191-us-307-fix-sdw-run-comma",
+      "deliveryCommit": "a3186e41ae4ac24d52cde3eddc38327bb02284af",
+      "branch": "feature/00191-us-307-fix-sdw-run-command-mode-prompt",
+      "durationMs": 20427,
+      "startedAt": "2026-12-18T17:17:56.088Z",
+      "endedAt": "2026-12-18T17:50:47.561Z",
+      "error": null,
+      "modeDecision": {
+        "mode": "full",
+        "basis": "config-off",
+        "forced": false,
+        "acCount": 4,
+        "targetFileCount": 0,
+        "acLimit": 20,
+        "targetFileLimit": 12
+      },
+      "harnessDigest": "2fd0bbbe9a3b554cfdab5d7208863d5919fc6337462cd9f00009164e25504fac",
+      "harnessHead": "5ba1f7e7e16f91ecd2b05dee4cfcf6a2f872547e",
+      "pullRequest": {
+        "number": 309,
+        "url": "https://github.com/jpolvora/spec-driven-workflow/pull/309",
+        "head": "feature/00191-us-307-fix-sdw-run-command-mode-prompt",
+        "base": "develop",
+        "reused": false,
+        "dryRun": false,
+        "state": "MERGED",
+        "merged": true,
+        "mergedAt": "2026-12-18T17:50:34Z"
+      },
+      "prNumber": 309,
+      "pullRequestNumber": 309,
+      "merge": {
+        "requested": true,
+        "attempted": true,
+        "ok": true,
+        "reason": null,
+        "settled": true,
+        "result": {
+          "merged": true,
+          "dryRun": false,
+          "prNumber": 309,
+          "method": "merge",
+          "auto": true
+        },
+        "status": "merged",
+        "durationMs": 7172,
+        "branchCleanup": {
+          "enabled": true,
+          "remoteDeleted": true,
+          "localDeleted": false,
+          "skippedReason": "local branch deletion failed: Command failed: git branch -D feature/00191-us-307-fix-sdw-run-command-mode-prompt\nerror: branch 'feature/00191-us-307-fix-sdw-run-command-mode-prompt' not found\n"
+        }
+      },
+      "reviewConvergence": {
+        "enabled": true,
+        "converged": true,
+        "rounds": 2,
+        "resolvedThreads": 0,
+        "activeThreads": 0,
+        "pendingThreads": [],
+        "failingChecks": [],
+        "checksStart": {
+          "detected": true,
+          "waitedMs": 6144,
+          "polls": 2
+        },
+        "issuesFixed": [],
+        "preemptions": 0,
+        "supersededChecks": []
+      },
+      "branchingSync": {
+        "status": "synced",
+        "reason": null,
+        "integrationBranch": "develop",
+        "workBranch": "develop",
+        "at": "2026-12-18T17:50:38.164Z"
+      },
+      "prState": "MERGED",
+      "pullRequestState": "MERGED",
+      "observedPrState": "MERGED",
+      "merged": true,
+      "prMerged": true,
+      "retroFollowUp": {
+        "status": "skipped"
+      },
+      "workBranchSync": {
+        "status": "synced",
+        "workBranch": "develop",
+        "integrationBranch": "develop",
+        "sha": "b6b4b58d7bd6ce949b0c309b14e31c5d0037e634",
+        "target": "b6b4b58d7bd6ce949b0c309b14e31c5d0037e634"
+      },
+      "syncedWorkBranchTip": "b6b4b58d7bd6ce949b0c309b14e31c5d0037e634",
+      "issueClosure": {
+        "status": "already_closed",
+        "issueId": "307",
+        "provider": "github",
+        "prNumber": 309,
+        "reason": null
+      },
+      "blockingReason": null
+    },
+    {
+      "index": 1,
+      "spec": ".sdw/specs/00192-us-308-fix-sdw-run-stale-prompt-contrac.md",
+      "slug": "00192-us-308-fix-sdw-run-stale-prompt-contrac",
+      "status": "completed",
+      "skipReason": null,
+      "runId": "run-1797616247916-00192-us-308-fix-sdw-run-stale",
+      "deliveryCommit": "386d360f832b367f3da472ca0cef09d9763b42df",
+      "branch": "feature/00192-us-308-fix-sdw-run-stale-prompt-contrac",
+      "durationMs": 25060,
+      "startedAt": "2026-12-18T17:50:47.915Z",
+      "endedAt": "2026-12-18T19:12:14.543Z",
+      "error": null,
+      "modeDecision": {
+        "mode": "full",
+        "basis": "config-off",
+        "forced": false,
+        "acCount": 5,
+        "targetFileCount": 0,
+        "acLimit": 20,
+        "targetFileLimit": 12
+      },
+      "harnessDigest": "8391d34bdd6345e50841f55c0cc5ba6a30434145dcb5474320c72f772231eb20",
+      "harnessHead": "b6b4b58d7bd6ce949b0c309b14e31c5d0037e634",
+      "harnessReload": {
+        "previousSlug": "00191-us-307-fix-sdw-run-command-mode-prompt",
+        "changedFiles": [
+          "skills/sdw-run/scripts/implementation_runner.cjs"
+        ],
+        "atHead": "b6b4b58d7bd6ce949b0c309b14e31c5d0037e634"
+      },
+      "pullRequest": {
+        "number": 310,
+        "url": "https://github.com/jpolvora/spec-driven-workflow/pull/310",
+        "head": "feature/00192-us-308-fix-sdw-run-stale-prompt-contrac",
+        "base": "develop",
+        "reused": true,
+        "dryRun": false,
+        "state": "MERGED",
+        "merged": true,
+        "mergedAt": "2026-12-18T19:12:02Z"
+      },
+      "prNumber": 310,
+      "pullRequestNumber": 310,
+      "merge": {
+        "requested": true,
+        "attempted": true,
+        "ok": true,
+        "reason": null,
+        "settled": true,
+        "result": {
+          "merged": true,
+          "dryRun": false,
+          "prNumber": 310,
+          "method": "merge",
+          "auto": true
+        },
+        "status": "merged",
+        "durationMs": 6807,
+        "branchCleanup": {
+          "enabled": true,
+          "remoteDeleted": true,
+          "localDeleted": false,
+          "skippedReason": "local branch deletion failed: Command failed: git branch -D feature/00192-us-308-fix-sdw-run-stale-prompt-contrac\nerror: branch 'feature/00192-us-308-fix-sdw-run-stale-prompt-contrac' not found\n"
+        }
+      },
+      "reviewConvergence": {
+        "enabled": true,
+        "converged": true,
+        "rounds": 1,
+        "resolvedThreads": 0,
+        "activeThreads": 0,
+        "pendingThreads": [],
+        "failingChecks": [],
+        "checksStart": {
+          "detected": true,
+          "waitedMs": 665,
+          "polls": 1
+        },
+        "issuesFixed": [],
+        "preemptions": 0,
+        "supersededChecks": []
+      },
+      "branchingSync": {
+        "status": "synced",
+        "reason": null,
+        "integrationBranch": "develop",
+        "workBranch": "develop",
+        "at": "2026-12-18T19:12:05.359Z"
+      },
+      "prState": "MERGED",
+      "pullRequestState": "MERGED",
+      "observedPrState": "MERGED",
+      "merged": true,
+      "prMerged": true,
+      "retroFollowUp": {
+        "status": "skipped"
+      },
+      "workBranchSync": {
+        "status": "synced",
+        "workBranch": "develop",
+        "integrationBranch": "develop",
+        "sha": "d14c056a0287122992b2e88e77845e922a53d91d",
+        "target": "d14c056a0287122992b2e88e77845e922a53d91d"
+      },
+      "syncedWorkBranchTip": "d14c056a0287122992b2e88e77845e922a53d91d",
+      "issueClosure": {
+        "status": "already_closed",
+        "issueId": "308",
+        "provider": "github",
+        "prNumber": 310,
+        "reason": null
+      },
+      "blockingReason": null
+    }
+  ]
+}

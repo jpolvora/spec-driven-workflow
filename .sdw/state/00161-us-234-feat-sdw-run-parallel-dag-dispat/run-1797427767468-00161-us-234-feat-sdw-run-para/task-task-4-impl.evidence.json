@@ -1,0 +1,75 @@
+{
+  "taskId": "task-4-impl",
+  "status": "success",
+  "acIds": ["AC10", "AC11", "AC12"],
+  "filesChanged": [
+    ".sdw/config.json",
+    ".sdw/config.schema.json",
+    "skills/sdw-config/references/config.schema.json",
+    "skills/sdw-config/references/config_spec.md",
+    "skills/sdw-config/scripts/sdw_config.cjs",
+    "skills/sdw-run/scripts/artifact_writer.cjs",
+    "skills/sdw-run/scripts/dag_planner.cjs",
+    "skills/sdw-run/scripts/sdw_run.cjs"
+  ],
+  "tests": [
+    {
+      "name": "00161 AC10-AC12 new tests (pre-implementation TDD red baseline)",
+      "status": "failed",
+      "command": "node --test tests/sdw_00161_parallel_dag_min_acs_config.test.cjs tests/sdw_00161_parallel_dag_small_work.test.cjs tests/sdw_00161_parallel_dag_fallback_surfaces.test.cjs",
+      "result": "exit 1: 13 tests, 1 pass, 12 fail (intended red baseline before implementation)"
+    },
+    {
+      "name": "00161 AC10-AC12 new tests (final)",
+      "status": "passed",
+      "command": "node --test tests/sdw_00161_parallel_dag_min_acs_config.test.cjs tests/sdw_00161_parallel_dag_small_work.test.cjs tests/sdw_00161_parallel_dag_fallback_surfaces.test.cjs",
+      "result": "exit 0: 13 tests, 13 pass, 0 fail"
+    },
+    {
+      "name": "00161 all parallel DAG tests (existing + new)",
+      "status": "passed",
+      "command": "node --test tests/sdw_00161_parallel_dag_*.test.cjs",
+      "result": "exit 0: 38 tests, 38 pass, 0 fail"
+    },
+    {
+      "name": "Config defaults and config tests",
+      "status": "passed",
+      "command": "node --test tests/sdw_config_defaults.test.cjs tests/sdw_config.test.cjs",
+      "result": "exit 0: 106 tests, 106 pass, 0 fail"
+    },
+    {
+      "name": "Focused sdw-run regression tests",
+      "status": "passed",
+      "command": "node --test tests/sdw_run.test.cjs tests/sdw_run_dispatch.test.cjs tests/sdw_run_status_reconcile.test.cjs tests/sdw_dag_workflows.test.cjs tests/sdw_step_artifacts.test.cjs tests/sdw_00169_dag_config_fixture.test.cjs tests/sdw_00162_dag_turbo_skip.test.cjs tests/sdw_sandbox.test.cjs tests/sdw_run_turbo.test.cjs",
+      "result": "exit 0: 239 tests, 239 pass, 0 fail"
+    },
+    {
+      "name": "Site tests",
+      "status": "passed",
+      "command": "node --test tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs",
+      "result": "exit 0: 80 tests, 79 pass, 1 skipped, 0 fail"
+    },
+    {
+      "name": "sdw-rules doctor",
+      "status": "passed",
+      "command": "node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "exit 0: 15 skills verified with 0 violations"
+    },
+    {
+      "name": "Schema copies byte-identical",
+      "status": "passed",
+      "command": "cmp .sdw/config.schema.json skills/sdw-config/references/config.schema.json",
+      "result": "exit 0: identical"
+    }
+  ],
+  "summary": "Implemented AC10-AC12: added parallelDagMinAcs (default 6, non-negative integer validation naming the key) to config defaults/schema/validator/docs/template and added the planner small-work threshold; propagated named sequential fallback reasons (small-work, sandbox, turbo, no-worktrees, no-git, worktree-creation-failed) to run/dry-run console, dag preview text and JSON, Step 3 state and artifact, status text and JSON, and dispatch envelopes while preserving absent/false sequential behavior. Invariants considered and sibling writers checked: both config schema copies remain byte-identical; DEFAULT_CONFIG/DEFAULT_SCHEMA/init/sync/loadConfig/loadProjectConfig read sites aligned; planner execMode/parallelizable/levels remain single producer; sdw-config validateConfig/cmdInit/cmdSync/loadConfig, sdw-run cmdRun Step 3/dispatchNextTask/cmdDagPreview/cmdStatus/printRunDryRunPlan, and artifact_writer writeStep3Artifact were the sibling writers/consumers reviewed; no inference/classification logic change, so differential/corpus diff count is n/a.",
+  "exactFileWaivers": {
+    "skills/sdw-run/scripts/state_manager.cjs": "No change required: existing active-task set and legacy single-id migration already support AC10-AC12; fallback state is recorded by sdw_run.cjs.",
+    "skills/sdw-run/scripts/sandbox.cjs": "No change required: existing sandbox marker and isolation helpers already expose the sandbox signal consumed by sdw_run.cjs fallback resolution.",
+    "skills/sdw-run/references/orchestrator_protocol.md": "No change required for assigned AC10-AC12 behavior; protocol copy left untouched in this implementation task.",
+    "skills/sdw-run/SKILL.md": "No change required for assigned AC10-AC12 behavior; skill copy left untouched in this implementation task.",
+    "docs/index.html": "No change required: no docs/site claims changed, so build-site regeneration was unnecessary.",
+    "scripts/build-site.cjs": "No change required: site generator unchanged and site tests pass.",
+    "skills/sdw-rules/scripts/sdw_rules.cjs": "No change required: rules doctor passes unchanged."
+  }
+}

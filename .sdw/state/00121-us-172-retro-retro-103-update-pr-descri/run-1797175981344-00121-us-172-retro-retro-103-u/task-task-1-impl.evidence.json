@@ -1,0 +1,67 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": [
+    "AC1"
+  ],
+  "filesChanged": [
+    "skills/sdw-spec/scripts/providers/github.cjs"
+  ],
+  "tests": [
+    {
+      "name": "TDD red: sdw_github_pr_update_rest (pre-fix)",
+      "status": "failed",
+      "command": "node --test tests/sdw_github_pr_update_rest.test.cjs",
+      "result": "exit 1: 2 pass, 8 fail (gh pr edit path)"
+    },
+    {
+      "name": "sdw_github_pr_update_rest (post-fix)",
+      "status": "passed",
+      "command": "node --test tests/sdw_github_pr_update_rest.test.cjs",
+      "result": "exit 0: 10 pass, 0 fail"
+    },
+    {
+      "name": "sdw_ship_pr fallback test (pre-isMerged fix)",
+      "status": "failed",
+      "command": "node --test --test-name-pattern \"unreadable reused PR body\" tests/sdw_ship_pr.test.cjs",
+      "result": "exit 1: bodyReads 3 !== 2 (widened fake matcher also counts observer gh pr view state read; baseline pre-change also 3)"
+    },
+    {
+      "name": "sdw_ship_pr fallback test (post-isMerged fix)",
+      "status": "passed",
+      "command": "node --test --test-name-pattern \"unreadable reused PR body\" tests/sdw_ship_pr.test.cjs",
+      "result": "exit 0: 1 pass"
+    },
+    {
+      "name": "sdw_ship_pr full file (pre-isMerged fix)",
+      "status": "failed",
+      "command": "node --test tests/sdw_ship_pr.test.cjs",
+      "result": "exit 1: 79 pass, 1 fail (bodyReads count only)"
+    },
+    {
+      "name": "sdw_ship_pr full file (post-fix)",
+      "status": "passed",
+      "command": "node --test tests/sdw_ship_pr.test.cjs",
+      "result": "exit 0: 80 pass, 0 fail"
+    },
+    {
+      "name": "Dependent provider/ship files",
+      "status": "passed",
+      "command": "node --test tests/sdw_ship_pr_merge_settle.test.cjs tests/sdw_branch_sync.test.cjs tests/sdw_close_delivered_issues.test.cjs tests/sdw_retro_autonomous_candidates.test.cjs tests/sdw_run_resume_review_pending.test.cjs tests/sdw_batch_awaiting_merge.test.cjs tests/sdw_scm_provider.test.cjs",
+      "result": "exit 0 each: 10/10, 9/9, 33/33, 14/14, 13/13, 22/22, 27/27 pass"
+    },
+    {
+      "name": "Full suite (pre-isMerged fix)",
+      "status": "failed",
+      "command": "npm test",
+      "result": "exit 1: 1299 pass, 1 fail, 1 skipped of 1301 (only bodyReads count)"
+    },
+    {
+      "name": "Full suite (post-fix)",
+      "status": "passed",
+      "command": "npm test",
+      "result": "exit 0: 1300 pass, 0 fail, 1 skipped of 1301"
+    }
+  ],
+  "summary": "GitHub updatePullRequest now PATCHes repos/:owner/:repo/pulls/{n} via gh api -X PATCH --input <JSON payload file> carrying the exact title/body (append/idempotence logic unchanged), never gh pr edit; isPullRequestMerged now observes merged state via REST GET pulls first (merged===true) with the previous gh pr view state read as fallback when REST yields no usable JSON. Invariants considered: prNumber-required check precedes dryRun and all CLI calls; append idempotence via includes(trimmed amendment), empty/unreadable legacy body sends given body verbatim, and failure-after-success surfaces the wrapped GitHub SCM Provider error with no gh pr edit fallback; no ordering keys apply (no timestamp/sequence selection). Sibling writers checked: grep showed github.cjs updatePullRequest was the sole gh pr edit writer; ADO/base provider implementations untouched; consumer sdw-ship-pr reused-PR amend flow (append and replace-with-closing-keyword modes) verified by tests. Differential diff count n/a because no inference, mapping, parsing, or classification logic changed. memo search for updatePullRequest REST returned no matching records."
+}

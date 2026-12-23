@@ -1,0 +1,32 @@
+{
+  "passed": true,
+  "blockingCount": 0,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "stale-current-state-documentation",
+      "file": ".sdw/specs/constitution/area-sdw-batch.md",
+      "line": 16,
+      "evidence": "The sdw-batch current-state area prose still states the pre-RETRO-001 rule without the open-run exception: 'Specifications already `completed` or `archived` in the registry are skipped as `already_implemented` before delegation, including on resume'. batch_queue.cjs:984-1001 now inverts exactly that case: an item with a recorded `paused`, `in_progress`, `completed`, or `failed` run is un-skipped (paused/in_progress resumed, completed reconciled, failed re-delegated), so the sentence is materially false for the incident shape this specification fixes. sdw-project `update`/non-force `bootstrap` preserve agent-state prose verbatim (skills/sdw-project/SKILL.md:55), so the pending Step 8 constitution fold will not correct this sentence; `check` only starts reporting `stale area prose: sdw-batch` after 00107 enters the ledger (marker is `synthesized-through: 32`). The delivery refreshed README.md, FEATURES.md, skills/sdw-batch/SKILL.md, batch_protocol.md, and the docs island but not this surface, so the product's 'always-current reading surface' contradicts the shipped behavior.",
+      "suggestedFix": "- Specifications already `completed` or `archived` in the registry are skipped as\n-  `already_implemented` before delegation, including on resume; the batch never refines,\n-  since refinement is an explicit `sdw-run` second pass.\n+ Specifications recorded as `completed` or `archived` in the registry are skipped as\n+  `already_implemented` before delegation, including on resume, only when the item records\n+  no open run; a recorded `paused`/`in_progress` run is resumed, a `completed` run is\n+  reconciled, and a `failed` run is delegated again, so an item is never skipped past\n+  delivery or masked as implemented. The batch never refines, since refinement is an\n+  explicit `sdw-run` second pass.",
+      "otherLocations": [
+        ".sdw/specs/constitution/area-sdw-batch.md:37"
+      ],
+      "severity": "info"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "reference-contract-narrower-than-code",
+      "file": "skills/sdw-batch/references/batch_protocol.md",
+      "line": 88,
+      "evidence": "The §2 skip rule says the un-skip is keyed on the recorded `runId` state ('An item whose recorded `runId` state is `paused`, `in_progress`, `completed`, or `failed` is not skipped'), but batch_queue.cjs:986-989 also un-skips when the manifest item status is `in_progress`, `awaiting_implementation`, `awaiting_judgment`, or `failed` and a `runId` is set, even when the run-state file is absent or unparsable (`readRunState` returns null). That fallback is the round-3 fix and is locked by tests/sdw_batch_resume_reconcile.test.cjs:351-401, yet the reference contract does not describe it, so an implementer following the protocol alone would reintroduce the registry skip for a crashed/truncated state file.",
+      "suggestedFix": "- An item whose recorded `runId` state is `paused`, `in_progress`, `completed`, or `failed` is not skipped: a `completed` run reconciles, and a `paused`, `in_progress`, or `failed` run is delegated again with that runId (see section 4),\n+ An item whose recorded `runId` state is `paused`, `in_progress`, `completed`, or `failed`, or whose manifest item status is `in_progress`, `awaiting_implementation`, `awaiting_judgment`, or `failed` with a recorded runId, is not skipped: a `completed` run reconciles, and a `paused`, `in_progress`, or `failed` run is delegated again with that runId, even when the run-state file is missing or unreadable (see section 4),",
+      "otherLocations": [
+        "skills/sdw-batch/scripts/batch_queue.cjs:986",
+        "skills/sdw-batch/references/batch_protocol.md:119"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "The round-3 blocking gap is closed: `failed` is now in the manifest-status fallback of `hasOpenRun`, so an item recorded failed with an absent or unparsable run-state file is delegated again instead of being rewritten to `already_implemented` (new regression tests cover both variants). The core RETRO-001 behavior is sound and correctly ordered in `executeQueue`: an item with a recorded `paused`/`in_progress` run is delegated through `sdw-run resume`, a `completed` run reconciles without re-execution, a `failed` run is delegated again with its recorded runId, and the registry skip applies only to items with no open run; `already_implemented` items with an open run clear `skipReason` and are un-skipped. Verified on Node 22.23.5: `npm test` -> 1034 tests, 1033 pass, 1 skipped, 0 fail; `validate_spec.cjs --mode=authoring` PASS; `sdw-rules doctor` 15 skills, 0 violations; the docs/index.html skills-data island is byte-identical to the current skills/*/SKILL.md text (no regeneration drift). SKILL.md, batch_protocol.md, README.md, FEATURES.md, the spec registry, and the spec frontmatter are consistent with the code. No blocking findings. Two non-blocking documentation gaps: the sdw-batch constitution area prose still asserts the unconditional registry skip (Step 8 fold preserves agent-state prose, so it needs an explicit refresh), and batch_protocol §2 does not mention the manifest-status fallback that the round-3 fix added."
+}

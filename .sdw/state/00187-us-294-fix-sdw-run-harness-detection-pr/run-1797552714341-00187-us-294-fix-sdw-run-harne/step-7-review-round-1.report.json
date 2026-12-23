@@ -1,0 +1,6 @@
+{
+  "passed": true,
+  "blockingCount": 0,
+  "findings": [],
+  "summary": "Reviewed harness_adapters.cjs session-evidence ranking and authored 00187 tests. All 56 adapter tests pass under Node 22, spec validation passes, and sdw-rules doctor passes. No correctness, safety, or maintainability defects found in the reviewed change."
+}

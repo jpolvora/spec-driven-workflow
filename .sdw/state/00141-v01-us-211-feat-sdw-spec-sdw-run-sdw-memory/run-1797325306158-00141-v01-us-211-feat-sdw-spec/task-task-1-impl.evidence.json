@@ -1,0 +1,52 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": [
+    "AC1",
+    "AC2"
+  ],
+  "filesChanged": [
+    "skills/sdw-spec/references/spec_standard.md",
+    "skills/sdw-spec/scripts/spec_creator.cjs",
+    "skills/sdw-spec/scripts/validate_spec.cjs"
+  ],
+  "tests": [
+    {
+      "name": "syntax check spec_creator and validate_spec",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --check skills/sdw-spec/scripts/spec_creator.cjs && node --check skills/sdw-spec/scripts/validate_spec.cjs",
+      "result": "exit 0"
+    },
+    {
+      "name": "00141 focused tests (AC1 scaffold/new/import + AC2 draft gate)",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test --test-name-pattern='00141' tests/sdw_spec.test.cjs",
+      "result": "exit 0: 5 pass, 0 fail (4 former TDD reds now green, 1 fixture guard still green)"
+    },
+    {
+      "name": "focused sibling suites (sdw_spec, priority, dual-layer areas/workflows/reverse-scaffold, invariants, bugfix type, prepare-authoring split, fix-round1 wiring, fixer retro hints, import-no-duplicate-AC)",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_spec.test.cjs tests/sdw_spec_priority.test.cjs tests/sdw_spec_dual_layer_areas.test.cjs tests/sdw_spec_dual_layer_workflows.test.cjs tests/sdw_spec_dual_layer_reverse_scaffold.test.cjs tests/sdw_invariants_brief_quality.test.cjs tests/sdw_spec_bugfix_type_and_router_intent.test.cjs tests/sdw_spec_prepare_authoring_split.test.cjs tests/sdw_fix_round1_cli_wiring.test.cjs tests/sdw_fixer_reaudit_retro_hints.test.cjs tests/sdw_spec_import_no_duplicate_ac.test.cjs",
+      "result": "exit 0: 133 pass, 0 fail, 0 skipped"
+    },
+    {
+      "name": "corpus differential over .sdw/specs plus unpinned-status gate probes",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node -e '<validateFile authoring over all 146 .sdw/specs/*.md, diff vs pre-change baseline /tmp/opencode/00141-baseline-corpus.json; validate() probes on section-stripped 00141 body per status and compat mode; validateFile on 00141 spec>'",
+      "result": "exit 0: 146 specs, 145 ok / 1 not-ok (constitution.md router) both before and after, diff count 0; probes: draft ok=false codes=memory-reconciliation, awaiting-approval ok=false codes=memory-reconciliation, ready-to-implement ok=true, implemented ok=true, abandoned ok=true, draft compat ok=true, 00141 file authoring ok=true"
+    },
+    {
+      "name": "sdw-rules doctor",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "exit 0: 15 skills verified, 0 violations"
+    },
+    {
+      "name": "full test suite",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; npm test",
+      "result": "exit 0: 1672 tests, 1671 pass, 0 fail, 1 skipped (baseline 1667 pass / 4 fail / 1 skipped; exactly the 4 00141 reds flipped, no regressions)"
+    }
+  ],
+  "summary": "AC1: synthesizeCanonicalSpec() in spec_creator.cjs now appends a final '## Memory Reconciliation' section (Consulted / Fixed by this spec / Not fixed bullets, each allowing n/a because <reason>) so both sdw-spec new and import scaffold it; spec_standard.md section 3 gains hierarchy item 13 plus the dual-layer Area 2 section mapping. AC2: validate() authoring mode fails with code 'memory-reconciliation' naming the section when it is absent, scoped by memoryReconciliationApplicable to tracker (github/azure-devops) dual-layer specs still being authored. Unpinned-status decision: awaiting-approval FAILS the gate (still authoring, mirroring the invariantsApplicable precedent; author can still add the section before sign-off) while ready-to-implement (=approved in AC2), implemented, and abandoned PASS as frozen history; local specs and legacy single-layer specs also stay outside the hard gate because the spec Assumptions chosen default scopes hard failure to tracker specs in draft with local treatment unsettled (mirroring the Invariants import gate, where local specs are outside) and spec_standard section 3 guarantees legacy single-layer specs validate exactly as today, which the immutable existing fixtures (local/single and tracker/single expect-pass specs) pin. Invariants considered: producers = synthesizeCanonicalSpec (single scaffold producer shared by new and import, both verified by tests) and spec authors declaring trap intent; consumers = validate()/validateFile authoring gate and its callers (sdw_spec cmdValidate, spec_sync, spec_index, spec_creator revision validation, sdw_run, sdw_doctor), future Step 8 reconciliation (later task, not touched); ordering = section presence checked deterministically on the normalized text, repeated validation yields identical error codes (pinned by the AC2 test); legacy data = pre-rule approved/implemented specs and all 146 on-disk specs stay valid (differential diff count 0); multi-attempt/failure-after-success = validate remains read-only and deterministic, compat mode never hard-fails. Sibling writers checked (not modified, outside fence): sdw-project reverse-specs generator (single-layer local output, outside gate), sdw-doctor smoke spec (local ready-to-implement single-layer, outside gate), sdw-run spec_derivation (no frontmatter, not authoring-validated), createSpecRevision/migrateLegacyToDualLayer/replaceArea bodies in spec_creator.cjs (preserve or recompute validation as FAIL/PASS without writing outside their existing contract); no other producer of dual-layer tracker scaffolds exists."
+}

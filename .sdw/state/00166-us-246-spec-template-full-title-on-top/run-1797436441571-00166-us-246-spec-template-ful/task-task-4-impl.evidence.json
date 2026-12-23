@@ -1,0 +1,33 @@
+{
+  "taskId": "task-4-impl",
+  "status": "success",
+  "acIds": ["AC25"],
+  "filesChanged": [],
+  "noChange": true,
+  "noChangeReason": "AC25 already holds on the current tree with no production change required: tasks 1-3 (spec 00166 AC16) restricted sdw-project specification reads to frontmatter metadata, slug, title, and the anchored `- Area:` hint (parseSpecFile/specArea in skills/sdw-project/scripts/sdw_project.cjs), so the body heading shape (canonical H1 + ## Implementation Plan vs retired Part 1 / Part 2) cannot change ledger rows, area assignments, or Delivered features rows. The task-4-test hermetic suite proves this end to end (2/2 green, byte-identical constitution output, sentinel body tokens do not leak), and the combined 00166 suites pass 62/62. Verified on Node v22.23.5 with NODE_TEST_CONTEXT unset; memo search for this topic returned no matching records.",
+  "exactFileWaivers": [
+    {
+      "path": "skills/sdw-project/scripts/sdw_project.cjs",
+      "reason": "AC25 format independence was delivered by units 1-3 (AC16 frontmatter/hint-only specification reads); verified by task-4 tests, no additional change required in this task."
+    },
+    {
+      "path": "skills/sdw-spec/scripts/validate_spec.cjs",
+      "reason": "AC25 governs the sdw-project update fold, not spec validation; the canonical-format validator behavior was delivered by units 1-3 and is covered by the combined 00166 suites, no additional change required in this task."
+    }
+  ],
+  "tests": [
+    {
+      "name": "AC25 format independence (canonical vs retired Part 1/Part 2 shapes, plus shape-swap re-run)",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_00166_ac25_format_independence.test.cjs",
+      "result": "exit 0; 2 pass, 0 fail"
+    },
+    {
+      "name": "Combined spec 00166 suites",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_00166_*.test.cjs",
+      "result": "exit 0; 62 pass, 0 fail"
+    }
+  ],
+  "summary": "No production change: AC25 verified already satisfied because sdw-project update derives ledger rows, area assignments, and Delivered features rows only from frontmatter, slug, title, and the anchored `- Area:` hint, never from body headings or prose. Invariants considered: AC16 frontmatter/hint-only reads in parseSpecFile/specArea; area-hint regex anchored to list items so body prose documenting the format cannot capture a bogus area; repeated-attempt shape swap must be a no-write re-fold. Sibling writers checked: constitution router/area files are written only by sdw-project update (bookkeeping fold), and the sole `## Implementation Plan` occurrence in sdw_project.cjs is reverse-specs generation output, not a reader dependency. Differential check (the AC25 test itself): canonical vs pre-change outputs byte-identical, diff count 0 across ledger rows, area rows, and Delivered features rows."
+}

@@ -1,0 +1,61 @@
+{
+  "passed": false,
+  "blockingCount": 3,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "fail-open-status-omission",
+      "file": "skills/sdw-run/scripts/evidence_validator.cjs",
+      "line": 152,
+      "evidence": "`noChangeStatusOk` treats a missing or null `status` as success (`evidence.status === undefined || evidence.status === null`). In command-mode Step 4 (skills/sdw-run/scripts/sdw_run.cjs:1883-1911) evidence is validated here and never re-checked for status, so an evidence file with `noChange: true`, a reason, one self-reported passing test entry, and NO `status` field closes the task with zero corroborated edits. Reproduced directly: `{noChange:true,noChangeReason:'x',tests:[{name:'x',status:'passed'}],filesChanged:[]}` without `status` returns `valid:true`. Verified `evidenceData.status` is only consulted at sdw_run.cjs:3864 (`task finish`) and never in the Step 4 loop. This contradicts the new comment ('no non-success status') and the spec's 'genuine failures still fail closed'. Sibling shapes probed: `null` status (also accepted), `partial`/`blocked` (correctly rejected), `'SUCCESS '` (accepted).",
+      "suggestedFix": "-  const noChangeStatusOk = evidence.status === undefined || evidence.status === null\n-    || String(evidence.status).trim().toLowerCase() === 'success';\n+  const noChangeStatusOk = String(evidence.status || '').trim().toLowerCase() === 'success';",
+      "otherLocations": [
+        "skills/sdw-run/scripts/sdw_run.cjs:1908",
+        "skills/sdw-run/references/orchestrator_protocol.md:170"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "worktree-resource-leak",
+      "file": "skills/sdw-run/scripts/sdw_run.cjs",
+      "line": 1929,
+      "evidence": "Skipping `integrateTaskWorktree` for a no-change completion also skips the only cleanup path: `integrateTaskWorktree` is the sole place that runs `git worktree remove <rel>` and `git branch -D task/<runId>/<taskId>` (skills/sdw-run/scripts/implementation_runner.cjs:528-538). With worktrees enabled, a no-change task therefore leaves `.sdw/worktrees/<runId>/<taskId>` on disk and the branch created by `createTaskWorktree` (implementation_runner.cjs:350-356) behind, and nothing records it under `state.worktrees` for later inspection or cleanup. No other script prunes them (only sdw_ship_pr/stage/scan references to worktree remain). Same sibling shape in `cmdTaskFinish` at sdw_run.cjs:3930. Impact: orphaned git worktrees/branches accumulate per no-change task and pollute `git worktree list`, with no operator-visible record in run state.",
+      "suggestedFix": "if (useWorktrees && wtInfo && commandNoChange) {\n  try {\n    spawnSync('git', ['worktree', 'remove', '--force', wtInfo.worktreeRel], { cwd: targetRoot, stdio: 'ignore' });\n    spawnSync('git', ['branch', '-D', wtInfo.branch], { cwd: targetRoot, stdio: 'ignore' });\n  } catch (e) { /* warn */ }\n}",
+      "otherLocations": [
+        "skills/sdw-run/scripts/sdw_run.cjs:3930",
+        "skills/sdw-run/scripts/sdw_run.cjs:1959"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-003",
+      "defectClass": "instruction-contract-drift",
+      "file": "skills/sdw-run/references/orchestrator_protocol.md",
+      "line": 172,
+      "evidence": "The authoritative task-finish contract still states `filesChanged`: 'Non-empty array of project-relative file paths' unconditionally and never mentions `noChange`/`noChangeReason`. Line 175 still says 'Empty worktrees in worktree mode are rejected with code 1', line 182 still says a no-file-change task is only the '(second-pass no-change)' case, and skills/sdw-run/SKILL.md:80/'Every accepted `task finish` immediately saves the task as one scoped commit' plus :91 no longer hold for a no-change acceptance. AGENTS.md §4 makes orchestrator_protocol.md the authoritative run-state/evidence contract and §7 requires keeping instructions in sync in the same change, so workers reading the contract cannot discover the new fields and reviewers cannot verify it.",
+      "suggestedFix": "-   - `filesChanged`: Non-empty array of project-relative paths ...\n+   - `filesChanged`: Array of project-relative paths. Non-empty normally; may be `[]` when the evidence sets `noChange: true` with a non-empty `noChangeReason`, at least one named passing test, and `status: \"success\"` (no checkpoint commit or integration is created).",
+      "otherLocations": [
+        "skills/sdw-run/references/orchestrator_protocol.md:175",
+        "skills/sdw-run/references/orchestrator_protocol.md:182",
+        "skills/sdw-run/SKILL.md:80",
+        "skills/sdw-run/SKILL.md:91"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-004",
+      "defectClass": "test-coverage-gap",
+      "file": "tests/sdw_run_no_change_finish.test.cjs",
+      "line": 643,
+      "evidence": "The only check that the finish handler actually honors no-change is a source-text regex (`assert.match(source, /noChange/i)`), so it passes as long as the token appears anywhere in sdw_run.cjs; reverting the `!noChangeCompletion` guards around checkpoint/integration/security (sdw_run.cjs:3910-3985) would not fail this test. No test drives `task finish` end-to-end for the no-change path, and none covers the missing-`status` case found in CR-001.",
+      "suggestedFix": "Add a behavioral `task finish` test (temp repo fixture already used by tests/sdw_run_refine.test.cjs) that accepts noChange with empty filesChanged, asserts no checkpoint commit/tag and no worktree integration, and rejects noChange evidence with `status` omitted.",
+      "otherLocations": [
+        "tests/sdw_run_no_change_finish.test.cjs:588",
+        "tests/sdw_run_no_change_finish.test.cjs:621"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Feature behavior and validator unit tests are sound (full suite: 1310 pass, 1 skipped, 0 fail; spec authoring PASS; sdw-rules doctor exit 0), but three blocking gaps remain: (1) a no-change evidence with missing/null status validates and passes the command-mode Step 4 path, which has no later status gate, so an uncorroborated task can close on a fail-open; (2) skipping worktree integration also skips the only worktree/branch cleanup, leaking `.sdw/worktrees/<runId>/<taskId>` and the task branch; (3) the authoritative task-finish contract and SKILL.md still document non-empty filesChanged/checkpoint-for-every-task and never document noChange. Non-blocking: the consumer wiring assertion is a source-text regex with no behavioral coverage."
+}

@@ -1,0 +1,30 @@
+{
+  "runId": "run-1797389518236-00172-scm-issue-create-two-lay",
+  "iteration": 7,
+  "modifiedFiles": [
+    "skills/sdw-router/scripts/sdw_router.cjs",
+    "skills/sdw-router/references/routing_table.md",
+    "skills/sdw-spec/scripts/spec_creator.cjs",
+    "tests/sdw_router_issue_default.test.cjs",
+    "tests/sdw_spec_dual_layer_areas.test.cjs",
+    "tests/sdw_spec_dual_layer_workflows.test.cjs",
+    "tests/sdw_spec_issue_roundtrip.test.cjs"
+  ],
+  "findingsFixed": [
+    "CR-001",
+    "CR-002",
+    "CR-003"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --check skills/sdw-router/scripts/sdw_router.cjs && node --check skills/sdw-spec/scripts/spec_creator.cjs",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_router_issue_default.test.cjs tests/sdw_spec_dual_layer_areas.test.cjs tests/sdw_spec_dual_layer_workflows.test.cjs tests/sdw_spec_issue_roundtrip.test.cjs tests/sdw_scm_provider.test.cjs tests/sdw_spec_bugfix_type_and_router_intent.test.cjs",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_spec_dual_layer_consumers.test.cjs tests/sdw_spec_dual_layer_reverse_scaffold.test.cjs tests/sdw_router.test.cjs",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs tests/sdw_host_agents_website_sync.test.cjs",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring .sdw/specs/00172-scm-issue-create-two-layer-active-routing-split-00160-a.md",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; node skills/sdw-rules/scripts/sdw_rules.cjs doctor"
+    ]
+  },
+  "summary": "CR-001 derives a single EARS criterion from no-modal substantive authoring action content (gerund for-VP or to-VP) while title-only noun phrases stay refused closed; CR-002 turns active-run remote create failures into hasError/error with no local fallback and only AC7 unavailable-SCM cases retain local fallback; CR-003 persists a sha256(title+body) dedupe record under {stateDir}/scm-created after provider create normalization and returns the recorded normalized item on identical retry without a second provider call. Re-audited neighboring writers/consumers: sdw_spec issue create CLI JSON error reporting, applyActiveScmAuthoringDefault AC7 fallback branches, checkScmCapabilitySync, createRemoteIssue provider resolution/validation/normalization, GitHub/ADO createWorkItem return shapes, routing_table 4a, and stateDir runtime record writes; shapes considered were for-gerund, to-verb-phrase, title-only noun phrases (export button, user notifications, dark mode), directive colon/title separators, explicit modal/list clauses, failed create before record, and retry after created-but-reporting failure."
+}

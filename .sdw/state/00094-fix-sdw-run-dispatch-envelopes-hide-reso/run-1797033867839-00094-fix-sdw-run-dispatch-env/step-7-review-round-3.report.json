@@ -1,0 +1,47 @@
+{
+  "passed": false,
+  "blockingCount": 1,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "out-of-scope-resolution-change",
+      "file": "skills/sdw-run/scripts/sdw_run.cjs",
+      "line": 3280,
+      "evidence": "dispatchNextTask still infers the dispatch role for bare planner ids: `ready.role || (ready.id.endsWith('-impl') || /^task-\\d+$/.test(ready.id) ? 'implementation' : ...)` (sdw_run.cjs:3280, mirrored inline at sdw_run.cjs:3918). That inferred role is passed to harnessAdapters.formatDispatch (sdw_run.cjs:3323, 3918), where it maps to llmConfig role 'implement' and changes the resolved model/effort. The bare `task-<n>` shape is not a legacy/hand-authored edge case: it is the default non-segregated planner output (dag_planner.cjs:257, 360, 377 emit id 'task-1'/'task-2' with no role), and non-segregated is the default configuration. Measured against HEAD with config `{ harness: { adapter: 'generic' }, llmConfig: { implement: { model: 'impl-model-x', effort: 'high' } } }`: formatDispatch with `role: undefined` (the pre-spec input, base 3071bdb:3267 had no bare-id clause) yields model 'flash', effort 'low'; with the new inferred `role: 'implementation'` it yields 'impl-model-x', 'high'. So every default-path dispatch now resolves a different model and effort than before this spec. That directly contradicts the specification's own boundary: Out of Scope 'Changing `llmConfig` values, roles, or resolution precedence' (00094 spec line 58) and Notes '`llmConfig` resolution rules, precedence, the `current` sentinel, and `applyModelFallback` behavior are unchanged; this spec only surfaces and persists their results' (00094 spec line 51). It is the same defect class as round-1 CR-001 (blocking, fixed elsewhere): a dispatch-resolution change made so a new AC1/resume test expectation passes. Round-1 fix evidence confirms the revert was rejected because 'AC1/resume' tests failed (21 pass, 2 fail), i.e. the test expectations, not an AC, drive the behavior change. Functionally the suite is green (23/23 feature tests, 836 full-suite tests with 835 pass / 1 skip), so this is a scope/behavior-contract defect, not a runtime failure.",
+      "suggestedFix": "-  const taskRole = ready.role || (ready.id.endsWith('-impl') || /^task-\\d+$/.test(ready.id) ? 'implementation' : (ready.id.endsWith('-test') ? 'test_author' : undefined));\n+  const taskRole = ready.role || (ready.id.endsWith('-impl') ? 'implementation' : (ready.id.endsWith('-test') ? 'test_author' : undefined));\n// Same revert at sdw_run.cjs:3918 (extract one helper to remove the duplicate expression),\n// then let the tests assert the already-resolved default instead of a role-driven model:\n// tests/sdw_run_dispatch_envelope_visibility.test.cjs AC1 -> expect Model: flash / Effort: low,\n// or give the fixture DAG an explicit '-impl' id so the implement role is intentional.\n// tests/sdw_run_dispatch_envelope_visibility.test.cjs resume test -> same adjustment (the\n// persisted record would carry 'flash'/'low').",
+      "otherLocations": [
+        "skills/sdw-run/scripts/sdw_run.cjs:3918",
+        "skills/sdw-run/scripts/dag_planner.cjs:257",
+        "skills/sdw-run/scripts/dag_planner.cjs:360",
+        ".sdw/specs/00094-fix-sdw-run-dispatch-envelopes-hide-reso.md:58",
+        "tests/sdw_run_dispatch_envelope_visibility.test.cjs:97"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "duplicated-sandbox-root-path",
+      "file": "skills/sdw-run/scripts/sdw_run.cjs",
+      "line": 3942,
+      "evidence": "The resume envelope's `task finish` finishCommand still decides `--root` with an inline copy of the sandbox condition, and calls sandbox.readMarker(targetRoot) twice in one template: `${sandbox.readMarker(targetRoot) ? ` --root \"${normalizePath(targetRoot)}\"` : ''}` (sdw_run.cjs:3942). Every other follow-up emitter now delegates to the single helper (harness_adapters.followUpRootFlag, used at sdw_run.cjs:2168/2534/2554/2649/4417/4600 and in both evaluators), and the helper normalizes with path.resolve(root) while this line uses normalizePath(root). Behavior is equivalent for the absolute targetRoot the CLI passes today, so no AC is violated, but it is the second root-resolution path the spec Notes asked to avoid ('Reuse the existing `followUpRootFlag` / sandbox-marker detection instead of adding a second root-resolution path', 00094 spec line 50) and it can drift (e.g. a future helper change to the quoting/normalization).",
+      "suggestedFix": "-            finishCommand: `node \"${runCommandPath()}\" task finish --run-id ${state.runId} --task ${dispatch.activeTaskId} --evidence ${sandbox.readMarker(targetRoot) ? `\"${activeRecord.evidencePath}\"` : activeRecord.evidencePath}${sandbox.readMarker(targetRoot) ? ` --root \"${normalizePath(targetRoot)}\"` : ''}`\n+            finishCommand: `node \"${runCommandPath()}\" task finish --run-id ${state.runId} --task ${dispatch.activeTaskId} --evidence ${sandbox.readMarker(targetRoot) ? `\"${activeRecord.evidencePath}\"` : activeRecord.evidencePath}${followUpRootFlag(targetRoot)}`",
+      "otherLocations": [
+        "skills/sdw-run/scripts/harness_adapters.cjs:14"
+      ],
+      "severity": "info"
+    },
+    {
+      "id": "CR-003",
+      "defectClass": "acceptance-test-coverage-gap",
+      "file": "tests/sdw_run_dispatch_envelope_visibility.test.cjs",
+      "line": 210,
+      "evidence": "The AC2 test asserts the fields on the in-memory object returned by dispatchNextTask (`state.steps[4].tasks['task-1-impl']`), but never reloads the run-state file. The only writer is cmdTaskNext (stateManager.saveRunState(targetRoot, result.state) at sdw_run.cjs:3437), so nothing in the spec suites proves AC2's wording, 'persist ... in the run state', survives serialization. All three new fields are plain strings, so the risk is low, and this was already noted as non-blocking in round 2 (step-7-review-report round 2 summary), but it remains open.",
+      "suggestedFix": "// after a cmdTaskNext run (the AC7 fixtures already call sdwRun.cmdTaskNext), assert persistence on disk:\n+    const persisted = stateManager.loadRunState(ws.tmpDir, 'run-94-ac7');\n+    const rec = persisted.steps[4].tasks['task-1-impl'];\n+    assert.equal(rec.harnessAdapter, 'generic');\n+    assert.equal(rec.model, 'ac7-model-x');\n+    assert.equal(rec.effort, 'high');",
+      "otherLocations": [
+        "skills/sdw-run/scripts/sdw_run.cjs:3437"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Round-3 verification: the round-2 blocking finding is fixed (dispatchNextTask persists `role: ready.role`, so bare non-segregated tasks no longer feed 'implementation' into Step 4 evidence validation; verified by reading the finish path at sdw_run.cjs:3617 and evidence_validator.cjs:157). AC1-AC7 hold and the round-1 fixes are intact: one shared followUpRootFlag, protocol/GLOSSARY sync, anchored Model:/Effort: assertions, resumed model/effort preferring the persisted record, and --root on all follow-up commands with non-sandbox omission. Evidence: feature suites 23/23 pass, full `npm test` 836 tests (835 pass, 1 skipped, 0 fail), validate_spec.cjs authoring PASS, sdw_rules.cjs doctor PASS (15 skills, 0 violations). One blocking finding remains: the role inference added for bare `task-<n>` ids (sdw_run.cjs:3280, 3918) changes llmConfig resolution for the default non-segregated planner path (measured: base flashes 'flash'/'low', HEAD dispatches 'impl-model-x'/'high' for the same config), which the spec's Out of Scope row ('changing llmConfig values, roles, or resolution precedence') and Notes explicitly forbid; the fix is to revert the bare-id clause and let the two affected tests assert the already-resolved default model/effort (or use an explicit -impl fixture). Two non-blocking items: resume's finishCommand still hand-rolls the sandbox root flag instead of followUpRootFlag, and the AC2 test asserts the in-memory record instead of a reloaded run-state file."
+}

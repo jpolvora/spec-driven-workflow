@@ -1,0 +1,38 @@
+{
+  "taskId": "task-2-impl",
+  "status": "success",
+  "acIds": [
+    "AC4",
+    "AC5"
+  ],
+  "filesChanged": [
+    "skills/sdw-run/scripts/sdw_run.cjs"
+  ],
+  "tests": [
+    {
+      "name": "00098 AC4-AC5 focused, pre-change red",
+      "status": "failed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\" && node --test --test-name-pattern \"00098 AC[45]:\" tests/sdw_sandbox.test.cjs",
+      "result": "3 pass / 3 fail of 6: both AC4 dry-run plan tests and AC5 finished ship-ready passed; AC5 dry-run outcome line, stop-on-refusal outcome lines, and stop-on-failed-evaluation not-attempted line failed as expected before the fix"
+    },
+    {
+      "name": "syntax check sdw_run.cjs",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\" && node --check skills/sdw-run/scripts/sdw_run.cjs",
+      "result": "exit 0"
+    },
+    {
+      "name": "00098 AC4-AC5 focused, post-change",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\" && node --check skills/sdw-run/scripts/sdw_run.cjs && node --test --test-name-pattern \"00098 AC[45]:\" tests/sdw_sandbox.test.cjs",
+      "result": "exit 0: 6 pass, 0 fail"
+    },
+    {
+      "name": "full sandbox test file",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\" && node --test tests/sdw_sandbox.test.cjs",
+      "result": "exit 0: 75 pass, 0 fail"
+    }
+  ],
+  "summary": "AC4 already held (dry-run prints a plan per run and merges nothing) and is unchanged. For AC5, the sandbox promote CLI loop (skills/sdw-run/scripts/sdw_run.cjs) now prints one outcome line per run where reporting was absent: a dry-run outcome line (run id + result feature branch + dry-run) after each dry-run plan, a refused outcome line for the run that stops the sequence (pending-eval when the error reports pending evaluation), and a not-attempted outcome line for each later unattempted run. Feature branches for refused/not-attempted runs are derived from sandbox metadata the same way promoteSandbox does (promotedFeatureBranch/promotion feature branch, else resolved featurePrefix + metadata slug), falling back to unavailable when no metadata exists. Full success keeps the existing ship-ready line and promoteSandbox eligibility/evaluation semantics are untouched."
+}

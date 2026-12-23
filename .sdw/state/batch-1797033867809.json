@@ -1,0 +1,38 @@
+{
+  "batchId": "batch-1797033867809",
+  "createdAt": "2026-12-12T00:04:27.809Z",
+  "updatedAt": "2026-12-12T01:53:56.335Z",
+  "status": "completed",
+  "policy": {
+    "continueOnError": false,
+    "syncIndex": true
+  },
+  "total": 2,
+  "currentIndex": 1,
+  "queue": [
+    {
+      "index": 0,
+      "spec": ".sdw/specs/00094-fix-sdw-run-dispatch-envelopes-hide-reso.md",
+      "slug": "00094-fix-sdw-run-dispatch-envelopes-hide-reso",
+      "status": "already_implemented",
+      "skipReason": "already implemented (index.specs.md status: completed)",
+      "runId": "run-1797033867839-00094-fix-sdw-run-dispatch-env",
+      "deliveryCommit": null,
+      "branch": "feature/00094-fix-sdw-run-dispatch-envelopes-hide-reso",
+      "durationMs": 834,
+      "error": null
+    },
+    {
+      "index": 1,
+      "spec": ".sdw/specs/00093-sdw-run-sandbox-promote.md",
+      "slug": "00093-sdw-run-sandbox-promote",
+      "status": "already_implemented",
+      "skipReason": "already implemented (index.specs.md status: completed)",
+      "runId": "run-1797037340880-00093-sdw-run-sandbox-promote",
+      "deliveryCommit": null,
+      "branch": "feature/00093-sdw-run-sandbox-promote",
+      "durationMs": 856,
+      "error": null
+    }
+  ]
+}

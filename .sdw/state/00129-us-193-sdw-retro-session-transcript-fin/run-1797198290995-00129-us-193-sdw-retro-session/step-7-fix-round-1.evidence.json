@@ -1,0 +1,20 @@
+{
+  "modifiedFiles": [
+    "skills/sdw-retro/references/session_discovery.md",
+    "tests/sdw_retro_opencode_transcript_roots.test.cjs"
+  ],
+  "findingsFixed": [
+    "CR-001"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "export NVM_DIR=\"$HOME/.nvm\" && . \"$NVM_DIR/nvm.sh\" && nvm use && unset NODE_TEST_CONTEXT && node --test tests/sdw_retro_opencode_transcript_roots.test.cjs tests/sdw_retro_discovery.test.cjs",
+      "export NVM_DIR=\"$HOME/.nvm\" && . \"$NVM_DIR/nvm.sh\" && nvm use && unset NODE_TEST_CONTEXT && node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "export NVM_DIR=\"$HOME/.nvm\" && . \"$NVM_DIR/nvm.sh\" && nvm use && unset NODE_TEST_CONTEXT && node --test tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs",
+      "export NVM_DIR=\"$HOME/.nvm\" && . \"$NVM_DIR/nvm.sh\" && nvm use && unset NODE_TEST_CONTEXT && npm test",
+      "memo search \"session_discovery documentation drift\""
+    ]
+  },
+  "summary": "session_discovery.md now scopes the 'no product-specific layout' claim to the OpenCode host roots and lists them ahead of generic candidate roots with the OPENCODE_RUN/OPENCODE_SESSION_ID/OPENCODE/AI_AGENT=opencode predicates, XDG data/state opencode paths and ~/.local fallbacks, and their first-place search precedence; the post-fix re-audit re-checked the producer find_session_transcript.cjs (isOpenCodeHost, collectOpenCodeRoots, the openCodeRoots.concat(preferred, rest).slice(0, MAX_ROOTS) ordering, and the dataLike +10 scoring rule, all consistent with the revised facts) and the consumers sdw-retro/SKILL.md Step 2, references/retro_protocol.md resolution order, tests/sdw_retro_discovery.test.cjs AC6, the documented-JSON-block consumer contract test, and the docs/index.html island (embeds SKILL.md only; no reference-doc copy); same-class shapes considered were the false no-product-layout claim, the omitted OpenCode roots, the data-like scoring sentence versus OPENCODE_DATA_DIR/OPENCODE_STATE_DIR variable names, the six-root bound versus prepended OpenCode roots, and OS-tree skipping for OpenCode roots, with only the first two in need of a fix, while the out-of-fence suspicion that the doc states depth 4 against code MAX_DEPTH 6 is pre-existing and left untouched."
+}

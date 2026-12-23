@@ -1,0 +1,983 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1797352175874-00157-autoload-apply-insertion",
+  "specSlug": "00157-autoload-apply-insertion-idempotence-and",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00157-autoload-apply-insertion-idempotence-and.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-15T16:29:36.742Z",
+  "updatedAt": "2026-12-15T17:36:11.603Z",
+  "baseCommit": "99242d34c389b73a458c68b775435f35ff80f1a6",
+  "refineMode": false,
+  "mode": "full",
+  "turboForced": false,
+  "turboAuto": false,
+  "turboFallback": null,
+  "verification": {
+    "testScope": "affected",
+    "affectedTestCommandPresent": true,
+    "fullTests": false
+  },
+  "deliveryCommitCreated": true,
+  "branch": "feature/00157-autoload-apply-insertion-idempotence-and",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00157-autoload-apply-insertion-idempotence-and",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "synced",
+    "reason": null,
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-15T17:36:10.427Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": null,
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "471fc069b2ebccefb41ca378d5dddd4846acdcee",
+  "reviewCommit": "c42846af997e427ac5178429eca90bdd9cfc034e",
+  "score": 10,
+  "scoreIteration": 2,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-1-test",
+      "role": "test_author",
+      "title": "Author Tests for 00157-autoload-apply-insertion-idempotence-and",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_config.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Goal: Complete the confirmed-write and skip half of the optional harness autoload flow from parent spec 00154 (split 00154-b of issue 215): when a consumer confirms a clean instruction file, `autoload-apply` inserts the marked router block after the first H1 (or at top) or creates an absent file minimally, and a repeated apply stays byte-identical; when the consumer declines or skips, the step exits with zero writes and names the manual fallback in one line.",
+      "testPlan": "User skips or declines at confirmation: expect zero writes verified by mtime/content snapshot, with `consumer_agents_setup.md` named as the manual fallback in one line.",
+      "contextPrompt": "You are authoring tests for the feature \"00157-autoload-apply-insertion-idempotence-and\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When the user declines or skips the autoload step, the system shall exit the step without writes and shall name the manual fallback (`consumer_agents_setup.md`) in one line.\n- AC2: When `autoload-apply` runs with a confirmed project-relative file that has no marker and no semantic reference, the system shall insert the marker block after the first H1 (or at top) preserving all other content, or create the file minimally when absent.\n- AC3: When `autoload-apply` runs twice on the same file, the system shall produce byte-identical output on the second run through marker replacement.\n\nArchitectural Approach:\nGoal: Complete the confirmed-write and skip half of the optional harness autoload flow from parent spec 00154 (split 00154-b of issue 215): when a consumer confirms a clean instruction file, `autoload-apply` inserts the marked router block after the first H1 (or at top) or creates an absent file minimally, and a repeated apply stays byte-identical; when the consumer declines or skips, the step exits with zero writes and names the manual fallback in one line.\n\nTest Plan:\nUser skips or declines at confirmation: expect zero writes verified by mtime/content snapshot, with `consumer_agents_setup.md` named as the manual fallback in one line."
+    },
+    {
+      "id": "task-1-impl",
+      "role": "implementation",
+      "title": "Implement 00157-autoload-apply-insertion-idempotence-and",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-config/scripts/sdw_config.cjs",
+        "skills/sdw-config/SKILL.md",
+        ".cursor/rules/x.mdc",
+        "templates/autoload-block.md",
+        "skills/sdw-router/references/consumer_agents_setup.md",
+        "skills/sdw-doctor/references/checks.md",
+        "docs/index.html",
+        ".agents/AGENTS.md",
+        "skills/sdw-rules/SKILL.md",
+        "skills/sdw-router/SKILL.md",
+        "skills/sdw-spec/scripts/validate_spec.cjs",
+        ".sdw/specs/00157-autoload-apply-insertion-idempotence-and.md",
+        "skills/sdw-rules/scripts/sdw_rules.cjs",
+        ".sdw/specs/constitution/area-sdw-run.md"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Goal: Complete the confirmed-write and skip half of the optional harness autoload flow from parent spec 00154 (split 00154-b of issue 215): when a consumer confirms a clean instruction file, `autoload-apply` inserts the marked router block after the first H1 (or at top) or creates an absent file minimally, and a repeated apply stays byte-identical; when the consumer declines or skips, the step exits with zero writes and names the manual fallback in one line.",
+      "testPlan": "User skips or declines at confirmation: expect zero writes verified by mtime/content snapshot, with `consumer_agents_setup.md` named as the manual fallback in one line.",
+      "contextPrompt": "You are implementing the feature \"00157-autoload-apply-insertion-idempotence-and\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: When the user declines or skips the autoload step, the system shall exit the step without writes and shall name the manual fallback (`consumer_agents_setup.md`) in one line.\n- AC2: When `autoload-apply` runs with a confirmed project-relative file that has no marker and no semantic reference, the system shall insert the marker block after the first H1 (or at top) preserving all other content, or create the file minimally when absent.\n- AC3: When `autoload-apply` runs twice on the same file, the system shall produce byte-identical output on the second run through marker replacement.\n\nArchitectural Approach:\nGoal: Complete the confirmed-write and skip half of the optional harness autoload flow from parent spec 00154 (split 00154-b of issue 215): when a consumer confirms a clean instruction file, `autoload-apply` inserts the marked router block after the first H1 (or at top) or creates an absent file minimally, and a repeated apply stays byte-identical; when the consumer declines or skips, the step exits with zero writes and names the manual fallback in one line.\n\nTest Plan:\nUser skips or declines at confirmation: expect zero writes verified by mtime/content snapshot, with `consumer_agents_setup.md` named as the manual fallback in one line."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00157-autoload-apply-insertion-idempotence-and/run-1797352175874-00157-autoload-apply-insertion",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-15T16:29:36.747Z",
+      "completedAt": "2026-12-15T16:29:36.752Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-15T16:29:36.754Z",
+      "completedAt": "2026-12-15T16:29:36.767Z",
+      "output": {
+        "hasGaps": true,
+        "gaps": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "options": [
+              "(Recommended) Persist to .sdw/state/{runId}.state.json",
+              "Store ephemeral state in memory without writing to disk",
+              "Persist state to repo root .state.json"
+            ],
+            "defaultChoice": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "gapsResolved": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "chosenOption": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "blueprint": {
+          "targetFiles": [
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            "skills/sdw-config/SKILL.md",
+            "tests/sdw_config.test.cjs",
+            ".cursor/rules/x.mdc",
+            "templates/autoload-block.md",
+            "skills/sdw-router/references/consumer_agents_setup.md",
+            "skills/sdw-doctor/references/checks.md",
+            "docs/index.html",
+            ".agents/AGENTS.md",
+            "skills/sdw-rules/SKILL.md",
+            "skills/sdw-router/SKILL.md",
+            "skills/sdw-spec/scripts/validate_spec.cjs",
+            ".sdw/specs/00157-autoload-apply-insertion-idempotence-and.md",
+            "skills/sdw-rules/scripts/sdw_rules.cjs",
+            ".sdw/specs/constitution/area-sdw-run.md"
+          ],
+          "architecturalApproach": "Goal: Complete the confirmed-write and skip half of the optional harness autoload flow from parent spec 00154 (split 00154-b of issue 215): when a consumer confirms a clean instruction file, `autoload-apply` inserts the marked router block after the first H1 (or at top) or creates an absent file minimally, and a repeated apply stays byte-identical; when the consumer declines or skips, the step exits with zero writes and names the manual fallback in one line.",
+          "testPlan": "User skips or declines at confirmation: expect zero writes verified by mtime/content snapshot, with `consumer_agents_setup.md` named as the manual fallback in one line."
+        }
+      },
+      "artifact": ".sdw/state/00157-autoload-apply-insertion-idempotence-and/run-1797352175874-00157-autoload-apply-insertion/00157-autoload-apply-insertion-idempotence-and-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "completed",
+      "startedAt": "2026-12-15T16:29:36.769Z",
+      "completedAt": "2026-12-15T16:29:36.789Z",
+      "output": {
+        "complexity": {
+          "acCount": 3,
+          "touchpoints": [
+            "cli",
+            "state",
+            "vcs",
+            "pr",
+            "ui"
+          ],
+          "level": "low",
+          "isComplex": false
+        },
+        "execMode": "sequential",
+        "taskCount": 1,
+        "totalTasks": 2,
+        "levels": [
+          [
+            "task-1-test",
+            "task-1-impl"
+          ]
+        ],
+        "fileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [],
+          "overlappingPairs": []
+        },
+        "taskFileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ]
+          ],
+          "overlappingPairs": []
+        },
+        "tasks": [
+          {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "Author Tests for 00157-autoload-apply-insertion-idempotence-and",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_config.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Goal: Complete the confirmed-write and skip half of the optional harness autoload flow from parent spec 00154 (split 00154-b of issue 215): when a consumer confirms a clean instruction file, `autoload-apply` inserts the marked router block after the first H1 (or at top) or creates an absent file minimally, and a repeated apply stays byte-identical; when the consumer declines or skips, the step exits with zero writes and names the manual fallback in one line.",
+            "testPlan": "User skips or declines at confirmation: expect zero writes verified by mtime/content snapshot, with `consumer_agents_setup.md` named as the manual fallback in one line.",
+            "contextPrompt": "You are authoring tests for the feature \"00157-autoload-apply-insertion-idempotence-and\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When the user declines or skips the autoload step, the system shall exit the step without writes and shall name the manual fallback (`consumer_agents_setup.md`) in one line.\n- AC2: When `autoload-apply` runs with a confirmed project-relative file that has no marker and no semantic reference, the system shall insert the marker block after the first H1 (or at top) preserving all other content, or create the file minimally when absent.\n- AC3: When `autoload-apply` runs twice on the same file, the system shall produce byte-identical output on the second run through marker replacement.\n\nArchitectural Approach:\nGoal: Complete the confirmed-write and skip half of the optional harness autoload flow from parent spec 00154 (split 00154-b of issue 215): when a consumer confirms a clean instruction file, `autoload-apply` inserts the marked router block after the first H1 (or at top) or creates an absent file minimally, and a repeated apply stays byte-identical; when the consumer declines or skips, the step exits with zero writes and names the manual fallback in one line.\n\nTest Plan:\nUser skips or declines at confirmation: expect zero writes verified by mtime/content snapshot, with `consumer_agents_setup.md` named as the manual fallback in one line."
+          },
+          {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "Implement 00157-autoload-apply-insertion-idempotence-and",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-config/scripts/sdw_config.cjs",
+              "skills/sdw-config/SKILL.md",
+              ".cursor/rules/x.mdc",
+              "templates/autoload-block.md",
+              "skills/sdw-router/references/consumer_agents_setup.md",
+              "skills/sdw-doctor/references/checks.md",
+              "docs/index.html",
+              ".agents/AGENTS.md",
+              "skills/sdw-rules/SKILL.md",
+              "skills/sdw-router/SKILL.md",
+              "skills/sdw-spec/scripts/validate_spec.cjs",
+              ".sdw/specs/00157-autoload-apply-insertion-idempotence-and.md",
+              "skills/sdw-rules/scripts/sdw_rules.cjs",
+              ".sdw/specs/constitution/area-sdw-run.md"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Goal: Complete the confirmed-write and skip half of the optional harness autoload flow from parent spec 00154 (split 00154-b of issue 215): when a consumer confirms a clean instruction file, `autoload-apply` inserts the marked router block after the first H1 (or at top) or creates an absent file minimally, and a repeated apply stays byte-identical; when the consumer declines or skips, the step exits with zero writes and names the manual fallback in one line.",
+            "testPlan": "User skips or declines at confirmation: expect zero writes verified by mtime/content snapshot, with `consumer_agents_setup.md` named as the manual fallback in one line.",
+            "contextPrompt": "You are implementing the feature \"00157-autoload-apply-insertion-idempotence-and\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: When the user declines or skips the autoload step, the system shall exit the step without writes and shall name the manual fallback (`consumer_agents_setup.md`) in one line.\n- AC2: When `autoload-apply` runs with a confirmed project-relative file that has no marker and no semantic reference, the system shall insert the marker block after the first H1 (or at top) preserving all other content, or create the file minimally when absent.\n- AC3: When `autoload-apply` runs twice on the same file, the system shall produce byte-identical output on the second run through marker replacement.\n\nArchitectural Approach:\nGoal: Complete the confirmed-write and skip half of the optional harness autoload flow from parent spec 00154 (split 00154-b of issue 215): when a consumer confirms a clean instruction file, `autoload-apply` inserts the marked router block after the first H1 (or at top) or creates an absent file minimally, and a repeated apply stays byte-identical; when the consumer declines or skips, the step exits with zero writes and names the manual fallback in one line.\n\nTest Plan:\nUser skips or declines at confirmation: expect zero writes verified by mtime/content snapshot, with `consumer_agents_setup.md` named as the manual fallback in one line."
+          }
+        ]
+      },
+      "artifact": ".sdw/state/00157-autoload-apply-insertion-idempotence-and/run-1797352175874-00157-autoload-apply-insertion/00157-autoload-apply-insertion-idempotence-and-step-3.md",
+      "tasks": [
+        {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "Author Tests for 00157-autoload-apply-insertion-idempotence-and",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_config.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Goal: Complete the confirmed-write and skip half of the optional harness autoload flow from parent spec 00154 (split 00154-b of issue 215): when a consumer confirms a clean instruction file, `autoload-apply` inserts the marked router block after the first H1 (or at top) or creates an absent file minimally, and a repeated apply stays byte-identical; when the consumer declines or skips, the step exits with zero writes and names the manual fallback in one line.",
+          "testPlan": "User skips or declines at confirmation: expect zero writes verified by mtime/content snapshot, with `consumer_agents_setup.md` named as the manual fallback in one line.",
+          "contextPrompt": "You are authoring tests for the feature \"00157-autoload-apply-insertion-idempotence-and\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When the user declines or skips the autoload step, the system shall exit the step without writes and shall name the manual fallback (`consumer_agents_setup.md`) in one line.\n- AC2: When `autoload-apply` runs with a confirmed project-relative file that has no marker and no semantic reference, the system shall insert the marker block after the first H1 (or at top) preserving all other content, or create the file minimally when absent.\n- AC3: When `autoload-apply` runs twice on the same file, the system shall produce byte-identical output on the second run through marker replacement.\n\nArchitectural Approach:\nGoal: Complete the confirmed-write and skip half of the optional harness autoload flow from parent spec 00154 (split 00154-b of issue 215): when a consumer confirms a clean instruction file, `autoload-apply` inserts the marked router block after the first H1 (or at top) or creates an absent file minimally, and a repeated apply stays byte-identical; when the consumer declines or skips, the step exits with zero writes and names the manual fallback in one line.\n\nTest Plan:\nUser skips or declines at confirmation: expect zero writes verified by mtime/content snapshot, with `consumer_agents_setup.md` named as the manual fallback in one line."
+        },
+        {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "Implement 00157-autoload-apply-insertion-idempotence-and",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            "skills/sdw-config/SKILL.md",
+            ".cursor/rules/x.mdc",
+            "templates/autoload-block.md",
+            "skills/sdw-router/references/consumer_agents_setup.md",
+            "skills/sdw-doctor/references/checks.md",
+            "docs/index.html",
+            ".agents/AGENTS.md",
+            "skills/sdw-rules/SKILL.md",
+            "skills/sdw-router/SKILL.md",
+            "skills/sdw-spec/scripts/validate_spec.cjs",
+            ".sdw/specs/00157-autoload-apply-insertion-idempotence-and.md",
+            "skills/sdw-rules/scripts/sdw_rules.cjs",
+            ".sdw/specs/constitution/area-sdw-run.md"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Goal: Complete the confirmed-write and skip half of the optional harness autoload flow from parent spec 00154 (split 00154-b of issue 215): when a consumer confirms a clean instruction file, `autoload-apply` inserts the marked router block after the first H1 (or at top) or creates an absent file minimally, and a repeated apply stays byte-identical; when the consumer declines or skips, the step exits with zero writes and names the manual fallback in one line.",
+          "testPlan": "User skips or declines at confirmation: expect zero writes verified by mtime/content snapshot, with `consumer_agents_setup.md` named as the manual fallback in one line.",
+          "contextPrompt": "You are implementing the feature \"00157-autoload-apply-insertion-idempotence-and\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: When the user declines or skips the autoload step, the system shall exit the step without writes and shall name the manual fallback (`consumer_agents_setup.md`) in one line.\n- AC2: When `autoload-apply` runs with a confirmed project-relative file that has no marker and no semantic reference, the system shall insert the marker block after the first H1 (or at top) preserving all other content, or create the file minimally when absent.\n- AC3: When `autoload-apply` runs twice on the same file, the system shall produce byte-identical output on the second run through marker replacement.\n\nArchitectural Approach:\nGoal: Complete the confirmed-write and skip half of the optional harness autoload flow from parent spec 00154 (split 00154-b of issue 215): when a consumer confirms a clean instruction file, `autoload-apply` inserts the marked router block after the first H1 (or at top) or creates an absent file minimally, and a repeated apply stays byte-identical; when the consumer declines or skips, the step exits with zero writes and names the manual fallback in one line.\n\nTest Plan:\nUser skips or declines at confirmation: expect zero writes verified by mtime/content snapshot, with `consumer_agents_setup.md` named as the manual fallback in one line."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-15T16:45:21.143Z",
+      "output": {
+        "tasks": {
+          "task-1-test": {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "Author Tests for 00157-autoload-apply-insertion-idempotence-and",
+            "status": "completed",
+            "promptPath": ".sdw/state/00157-autoload-apply-insertion-idempotence-and/run-1797352175874-00157-autoload-apply-insertion/task-task-1-test.prompt.md",
+            "evidencePath": ".sdw/state/00157-autoload-apply-insertion-idempotence-and/run-1797352175874-00157-autoload-apply-insertion/task-task-1-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-15T16:29:47.097Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/muse-spark-1.3-contributor",
+            "effort": "xhigh",
+            "commitSha": "fc22ae40c6d74e891f1c468b87ede26aea494be3",
+            "checkpointTag": "sdw-checkpoint-run-1797352175874-00157-autoload-apply-insertion-task-1-test",
+            "filesChanged": [
+              "tests/sdw_config.test.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "summary": "Appended 12 TDD-red tests for 00157 (AC1 skip fallback + zero-write, AC2 insert/create/update + output, AC3 idempotence, adversarial sequence, harness-consumer check). All 12 fail as intended: no cmdAutoloadApply export and unknown autoload-apply subcommand, and SKILL.md lacks the consumer_agents_setup.md fallback line.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-15T16:32:15.906Z"
+          },
+          "task-1-impl": {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "Implement 00157-autoload-apply-insertion-idempotence-and",
+            "status": "completed",
+            "promptPath": ".sdw/state/00157-autoload-apply-insertion-idempotence-and/run-1797352175874-00157-autoload-apply-insertion/task-task-1-impl.prompt.md",
+            "evidencePath": ".sdw/state/00157-autoload-apply-insertion-idempotence-and/run-1797352175874-00157-autoload-apply-insertion/task-task-1-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "sequence": 2,
+            "dispatchedAt": "2026-12-15T16:32:29.157Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/muse-ember-1.1-free",
+            "effort": "max",
+            "commitSha": "5ecfb85fd888d75ed11c909f085f19d2b3972fc7",
+            "checkpointTag": "sdw-checkpoint-run-1797352175874-00157-autoload-apply-insertion-task-1-impl",
+            "filesChanged": [
+              "skills/sdw-config/scripts/sdw_config.cjs",
+              "skills/sdw-config/SKILL.md",
+              "docs/index.html"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "summary": "Implemented exported cmdAutoloadApply (CLI autoload-apply --file <rel> --root <dir>) reusing the 00156 fail-closed snippet store/renderAutoloadSnippet and isPathInside: clean insert after first H1 or at top preserving other lines, minimal nested creation (# Project plus block, parents under root), marker-span replacement only (byte-identical rerun), output naming file, action (created|inserted|updated), and snippet store plus rendered sdw-router/SKILL.md path; added the one-line skip/decline fallback in sdw-config SKILL.md (exactly one consumer_agents_setup.md skip line stating exit without writes, confirmation bound to exact file and position) and regenerated the docs island for the new invocation. Invariants considered: producer is autoload-apply only for the marker block rendering the single templates/autoload-block.md store; consumers are scanAutoloadCandidate paired-marker detection, the session-start harness loading the @sdw-router/SKILL.md line, and the post-apply plan/doctor/route verify; ordering keys are first H1 (or top) and the existing block span, no mtime ordering; legacy semantic (non-marker) files and all bytes outside the block stay untouched, and targets stay under --root via isPathInside. Sibling writers checked by grep over skills/sdw-config and the repo: cmdInit (never writes instruction files, unchanged), cmdAutoloadPlan/renderAutoloadSnippet (read-only/fail-closed, reused unchanged), and no other writer of the sdw-autoload markers exists. Differential/corpus check over the in-repo sdw_config fixtures (tests/sdw_config.test.cjs, 46 tests including 00156 and 00157 scenarios): 0 unexpected diffs; full suite 1812 pass, 0 fail, 1 skipped.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-15T16:42:43.483Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 157647,
+            "scope": "affected",
+            "fallbackReason": "shared-delta",
+            "selected": [],
+            "total": 120,
+            "selectorMs": 122
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-1-test": {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "Author Tests for 00157-autoload-apply-insertion-idempotence-and",
+          "status": "completed",
+          "promptPath": ".sdw/state/00157-autoload-apply-insertion-idempotence-and/run-1797352175874-00157-autoload-apply-insertion/task-task-1-test.prompt.md",
+          "evidencePath": ".sdw/state/00157-autoload-apply-insertion-idempotence-and/run-1797352175874-00157-autoload-apply-insertion/task-task-1-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-15T16:29:47.097Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/muse-spark-1.3-contributor",
+          "effort": "xhigh",
+          "commitSha": "fc22ae40c6d74e891f1c468b87ede26aea494be3",
+          "checkpointTag": "sdw-checkpoint-run-1797352175874-00157-autoload-apply-insertion-task-1-test",
+          "filesChanged": [
+            "tests/sdw_config.test.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "summary": "Appended 12 TDD-red tests for 00157 (AC1 skip fallback + zero-write, AC2 insert/create/update + output, AC3 idempotence, adversarial sequence, harness-consumer check). All 12 fail as intended: no cmdAutoloadApply export and unknown autoload-apply subcommand, and SKILL.md lacks the consumer_agents_setup.md fallback line.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-15T16:32:15.906Z"
+        },
+        "task-1-impl": {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "Implement 00157-autoload-apply-insertion-idempotence-and",
+          "status": "completed",
+          "promptPath": ".sdw/state/00157-autoload-apply-insertion-idempotence-and/run-1797352175874-00157-autoload-apply-insertion/task-task-1-impl.prompt.md",
+          "evidencePath": ".sdw/state/00157-autoload-apply-insertion-idempotence-and/run-1797352175874-00157-autoload-apply-insertion/task-task-1-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "sequence": 2,
+          "dispatchedAt": "2026-12-15T16:32:29.157Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/muse-ember-1.1-free",
+          "effort": "max",
+          "commitSha": "5ecfb85fd888d75ed11c909f085f19d2b3972fc7",
+          "checkpointTag": "sdw-checkpoint-run-1797352175874-00157-autoload-apply-insertion-task-1-impl",
+          "filesChanged": [
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            "skills/sdw-config/SKILL.md",
+            "docs/index.html"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "summary": "Implemented exported cmdAutoloadApply (CLI autoload-apply --file <rel> --root <dir>) reusing the 00156 fail-closed snippet store/renderAutoloadSnippet and isPathInside: clean insert after first H1 or at top preserving other lines, minimal nested creation (# Project plus block, parents under root), marker-span replacement only (byte-identical rerun), output naming file, action (created|inserted|updated), and snippet store plus rendered sdw-router/SKILL.md path; added the one-line skip/decline fallback in sdw-config SKILL.md (exactly one consumer_agents_setup.md skip line stating exit without writes, confirmation bound to exact file and position) and regenerated the docs island for the new invocation. Invariants considered: producer is autoload-apply only for the marker block rendering the single templates/autoload-block.md store; consumers are scanAutoloadCandidate paired-marker detection, the session-start harness loading the @sdw-router/SKILL.md line, and the post-apply plan/doctor/route verify; ordering keys are first H1 (or top) and the existing block span, no mtime ordering; legacy semantic (non-marker) files and all bytes outside the block stay untouched, and targets stay under --root via isPathInside. Sibling writers checked by grep over skills/sdw-config and the repo: cmdInit (never writes instruction files, unchanged), cmdAutoloadPlan/renderAutoloadSnippet (read-only/fail-closed, reused unchanged), and no other writer of the sdw-autoload markers exists. Differential/corpus check over the in-repo sdw_config fixtures (tests/sdw_config.test.cjs, 46 tests including 00156 and 00157 scenarios): 0 unexpected diffs; full suite 1812 pass, 0 fail, 1 skipped.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-15T16:42:43.483Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 157647,
+          "scope": "affected",
+          "fallbackReason": "shared-delta",
+          "selected": [],
+          "total": 120,
+          "selectorMs": 122
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "sequence": 2,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [],
+          "hashes": {},
+          "head": "fc22ae40c6d74e891f1c468b87ede26aea494be3"
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "completed",
+      "startedAt": "2026-12-15T16:45:50.908Z",
+      "completedAt": "2026-12-15T16:46:22.077Z",
+      "output": {
+        "score": 10,
+        "passed": true,
+        "minScore": 9,
+        "totalAcs": 3,
+        "verifiedCount": 3,
+        "failingCount": 0,
+        "verifiedAcs": [
+          {
+            "id": "AC1",
+            "text": "When the user declines or skips the autoload step, the system shall exit the step without writes and shall name the manual fallback (`consumer_agents_setup.md`) in one line.",
+            "evidence": "skills/sdw-config/SKILL.md:53"
+          },
+          {
+            "id": "AC2",
+            "text": "When `autoload-apply` runs with a confirmed project-relative file that has no marker and no semantic reference, the system shall insert the marker block after the first H1 (or at top) preserving all other content, or create the file minimally when absent.",
+            "evidence": "skills/sdw-config/scripts/sdw_config.cjs:2004-2026"
+          },
+          {
+            "id": "AC3",
+            "text": "When `autoload-apply` runs twice on the same file, the system shall produce byte-identical output on the second run through marker replacement.",
+            "evidence": "skills/sdw-config/scripts/sdw_config.cjs:2019-2021"
+          }
+        ],
+        "failingAcs": [],
+        "touchedFiles": [
+          "docs/index.html",
+          "skills/sdw-config/SKILL.md",
+          "skills/sdw-config/scripts/sdw_config.cjs",
+          "tests/sdw_config.test.cjs"
+        ],
+        "evidenceLinks": {},
+        "judge": {
+          "mode": "submitted",
+          "criticity": "strict",
+          "model": "opencode-go/muse-spark-1.3-contributor",
+          "provider": null,
+          "effort": "xhigh",
+          "apiEndpoint": null,
+          "reportedScore": 10,
+          "scoreMismatch": false,
+          "notes": "Diff display truncated in prompt but touched-file behavior verified in working tree; all three ACs have direct code plus skill-text support. No memo step in this diff.",
+          "diffBytes": 72757,
+          "diffTruncated": false
+        },
+        "feedback": "Conformance score is 10/10 (meets or exceeds required threshold 9/10). 3/3 acceptance criteria judged verified against the diff.",
+        "verdict": {
+          "score": 10,
+          "verdicts": [
+            {
+              "id": "AC1",
+              "verdict": "verified",
+              "evidence": "skills/sdw-config/SKILL.md:53"
+            },
+            {
+              "id": "AC2",
+              "verdict": "verified",
+              "evidence": "skills/sdw-config/scripts/sdw_config.cjs:2004-2026"
+            },
+            {
+              "id": "AC3",
+              "verdict": "verified",
+              "evidence": "skills/sdw-config/scripts/sdw_config.cjs:2019-2021"
+            }
+          ],
+          "qualitativeFindings": {
+            "performance": "O(n) single pass scan plus single splice and one write; snippet render reads one small template; no loops or overhead.",
+            "quality": "Sound: path traversal guarded by isPathInside, fail-closed snippet rendering, single-block replace via start/end markers, H1/top insertion preserving other lines, minimal create with parents under root.",
+            "simplicity": "YAGNI-compliant: reuses 00156 snippet store and isPathInside, one ~75-line handler, no new abstractions or config."
+          },
+          "notes": "Diff display truncated in prompt but touched-file behavior verified in working tree; all three ACs have direct code plus skill-text support. No memo step in this diff."
+        },
+        "judgeResolution": "submitted",
+        "judgePromptPath": ".sdw/state/00157-autoload-apply-insertion-idempotence-and/run-1797352175874-00157-autoload-apply-insertion/step-5-judge.prompt.md",
+        "judgeVerdictPath": ".sdw/state/00157-autoload-apply-insertion-idempotence-and/run-1797352175874-00157-autoload-apply-insertion/step-5-judge.verdict.json",
+        "judgeAcIds": [
+          "AC1",
+          "AC2",
+          "AC3"
+        ],
+        "judgedAt": "2026-12-15T16:46:22.076Z"
+      },
+      "artifact": ".sdw/state/00157-autoload-apply-insertion-idempotence-and/run-1797352175874-00157-autoload-apply-insertion/00157-autoload-apply-insertion-idempotence-and-step-5.md"
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-15T16:46:22.517Z",
+      "completedAt": "2026-12-15T16:46:22.849Z",
+      "output": {
+        "deliveryCommit": "471fc069b2ebccefb41ca378d5dddd4846acdcee",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": null,
+      "output": {
+        "passed": true,
+        "blockingCount": 0,
+        "findings": [],
+        "summary": "Round 4 CR-001 verified fixed in both readlink joins (isRealPathInside and resolveDanglingInsideTarget resolve the target against realpathSync(dirname(link))). Exact repro (root/a -> outside/deep, outside/deep/l -> ../docs, --file a/l/new.md): exit 1 with 'outside root', root/docs/new.md still 'KEEP\\n', outside/docs absent (nothing written outside). 10/10 targeted probes passed: exact escape refused; chained relative escape refused; dangling and existing final symlink escapes refused; symlink loop refused; inside relative, interior chained relative, chained dangling, and symlink-parent update/idempotence cases succeeded at physical targets. Full tests/sdw_config.test.cjs: 66/66 pass under Node 22.23.5 with NODE_TEST_CONTEXT unset. Spec validation PASS (3 ACs); sdw-rules doctor PASS (15 skills). No new findings.",
+        "codeReview": {
+          "mode": "subagent",
+          "round": 5,
+          "maxIterations": 5,
+          "status": "completed",
+          "rounds": [
+            {
+              "round": 1,
+              "report": {
+                "passed": false,
+                "blockingCount": 3,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "h1-detection-not-markdown-aware",
+                    "file": "skills/sdw-config/scripts/sdw_config.cjs",
+                    "line": 2023,
+                    "evidence": "Insertion position uses the raw line regex /^#\\s+\\S/ with no Markdown block context. Repro A: AGENTS.md = '```sh\\n# comment\\n```\\n\\n# Real Title\\nBody\\n'; apply exits 0 and writes '```sh\\n# comment\\n<!-- sdw-autoload:start -->\\n@<skillsRoot>/sdw-router/SKILL.md\\n<!-- sdw-autoload:end -->\\n```\\n\\n# Real Title\\nBody\\n', inserting the block inside the fenced code block instead of after the real H1. Repro B: AGENTS.md = '---\\n# config comment\\ntitle: x\\n---\\n# Real Title\\nBody\\n'; apply exits 0 and inserts the block (including the @path line) inside the YAML frontmatter, corrupting it. Repro C: valid indented ATX H1 '  # Title\\nBody\\n' is treated as no H1 and the block is inserted at top before the heading. Setext H1 'Title\\n=====' and bare '#' are also missed. Violates AC2 insertion position and can alter document structure.",
+                    "suggestedFix": "-        const h1Idx = lines.findIndex((line) => /^#\\s+\\S/.test(line.replace(/\\r$/, '')));\n-        const insertIdx = h1Idx === -1 ? 0 : h1Idx + 1;\n+        const h1Idx = findFirstH1Line(lines);\n+        const insertIdx = h1Idx === -1 ? 0 : h1Idx + 1;\n@@\n+function findFirstH1Line(lines) {\n+  let inFence = false;\n+  let fenceChar = null;\n+  let inFrontmatter = lines.length > 0 && lines[0].replace(/\\r$/, '') === '---';\n+  for (let i = 0; i < lines.length; i++) {\n+    const line = lines[i].replace(/\\r$/, '');\n+    if (inFrontmatter) {\n+      if (i > 0 && line === '---') inFrontmatter = false;\n+      continue;\n+    }\n+    const fence = line.match(/^ {0,3}(`{3,}|~{3,})/);\n+    if (fence) {\n+      if (!inFence) { inFence = true; fenceChar = fence[1][0]; }\n+      else if (fence[1][0] === fenceChar) inFence = false;\n+      continue;\n+    }\n+    if (inFence) continue;\n+    if (/^ {0,3}#(?:[ \\t]+\\S|[ \\t]*$)/.test(line)) return i;\n+  }\n+  return -1;\n+}",
+                    "otherLocations": [],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-002",
+                    "defectClass": "crlf-line-ending-drift",
+                    "file": "skills/sdw-config/scripts/sdw_config.cjs",
+                    "line": 2028,
+                    "evidence": "The writer splits only on '\\n' and always joins with '\\n', while the rendered snippet is LF-only. On CRLF input the inserted block is LF while untouched lines keep CRLF. Repro A: AGENTS.md = '# Title\\r\\n\\r\\nIntro\\r\\n'; after apply the file is '# Title\\r\\n<!-- sdw-autoload:start -->\\n@<skillsRoot>/sdw-router/SKILL.md\\n<!-- sdw-autoload:end -->\\n\\r\\nIntro\\r\\n' (mixed EOL). Repro B: marker file '# Title\\r\\n\\r\\n<!-- sdw-autoload:start -->\\r\\n@old/x\\r\\n<!-- sdw-autoload:end -->\\r\\n\\r\\nTail\\r\\n' is rewritten with LF-only marker/body lines. A deterministic content-preserving writer should keep the file's CRLF convention for inserted/replaced block lines.",
+                    "suggestedFix": "       const content = fs.readFileSync(targetAbs, 'utf8');\n       const lines = content.split('\\n');\n+      const snippetOut = content.includes('\\r\\n')\n+        ? snippetLines.map((line) => `${line}\\r`)\n+        : snippetLines;\n@@\n-        lines.splice(startIdx, endIdx - startIdx + 1, ...snippetLines);\n+        lines.splice(startIdx, endIdx - startIdx + 1, ...snippetOut);\n@@\n-        lines.splice(insertIdx, 0, ...snippetLines);\n+        lines.splice(insertIdx, 0, ...snippetOut);",
+                    "otherLocations": [
+                      "skills/sdw-config/scripts/sdw_config.cjs:1999"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-003",
+                    "defectClass": "symlink-path-escape-root",
+                    "file": "skills/sdw-config/scripts/sdw_config.cjs",
+                    "line": 1983,
+                    "evidence": "Containment relies only on lexical isPathInside(targetAbs, targetRoot); neither existing target symlinks nor symlinked parent directories are resolved, so apply writes outside --root. Repro A (symlinked parent): create <root>/linkdir -> <outside>, run autoload-apply --file linkdir/AGENTS.md --root <root>; exits 0 and creates <outside>/AGENTS.md. Repro B (symlinked target): create <outside>/real.md, link <root>/AGENTS.md -> <outside>/real.md, run autoload-apply --file AGENTS.md --root <root>; exits 0 and edits <outside>/real.md, inserting the block outside the project. This violates the spec's 'writer touches only project-relative files under --root' and 'parent directories under root only' guarantee (00155 may own refusal wording, but the 00157 containment invariant is already broken).",
+                    "suggestedFix": "+function isRealPathInside(childPath, parentPath) {\n+  const parentReal = fs.realpathSync(path.resolve(parentPath));\n+  let probe = path.resolve(childPath);\n+  while (!fs.existsSync(probe) && path.dirname(probe) !== probe) probe = path.dirname(probe);\n+  const probeReal = fs.realpathSync(probe);\n+  const resolved = path.resolve(probeReal, path.relative(probe, path.resolve(childPath)));\n+  const rel = path.relative(parentReal, resolved);\n+  return rel !== '' && !rel.startsWith('..') && !path.isAbsolute(rel);\n+}\n@@\n-  if (!isPathInside(targetAbs, targetRoot)) {\n+  if (!isPathInside(targetAbs, targetRoot) || !isRealPathInside(targetAbs, targetRoot)) {\n     console.error(`[sdw-config autoload-apply] refused: ${relPosix} is outside root ${normalizePath(targetRoot)}`);",
+                    "otherLocations": [
+                      "skills/sdw-config/scripts/sdw_config.cjs:93"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-004",
+                    "defectClass": "vacuous-zero-write-snapshot-test",
+                    "file": "tests/sdw_config.test.cjs",
+                    "line": 723,
+                    "evidence": "The AC1 snapshot test 'skip/decline leaves every byte and mtime untouched (snapshot)' takes snapshotTree00156(tmpDir), then only reads skills/sdw-config/SKILL.md (outside tmpDir) and compares snapshotTree00156(tmpDir) against the same before snapshot. No product code path runs against tmpDir, so the mtime/content assertion is tautological and cannot detect any write on a skip path. AC1 zero-write coverage currently rests only on static skill-text assertions.",
+                    "suggestedFix": "-    const before = snapshotTree00156(tmpDir);\n-    const skillText = fs.readFileSync(...);\n-    assert.ok(skillText.includes(SKIP_FALLBACK_00157), ...);\n-    assert.deepEqual(snapshotTree00156(tmpDir), before, 'skip writes nothing: contents and mtimes unchanged');\n+    // No product command executes on skip; either drive a real no-write entry point\n+    // (e.g. autoload-plan) around the snapshot or keep only the skill-text contract\n+    // assertions instead of a self-comparison.",
+                    "otherLocations": [],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "Independent fresh-context review of spec 00157 round 1. Verified: full tests (tests/sdw_config.test.cjs 46/46 pass; site tests 48 pass/1 skip), spec authoring validation PASS (3 ACs), sdw-rules doctor PASS (15 skills), plus 31 ad-hoc edge probes. Passing areas: no-trailing-newline clean/marker files, nested parent creation under root, marker replacement with stale/changed snippets and changed --skills-root (byte-identical rerun), output names file/action/snippet paths in text and JSON, lexical ../ and absolute-outside refusal, duplicate/orphan marker idempotence. Blocking defects reproduced: (1) H1 insertion regex misclassifies fenced code lines/YAML frontmatter comments as H1 and misses indented/setext H1; (2) CRLF files get mixed LF/CRLF block lines; (3) symlinked target or parent escapes --root and writes outside the project. Non-blocking: AC1 zero-write snapshot test is vacuous."
+              },
+              "reportFile": ".sdw/state/00157-autoload-apply-insertion-idempotence-and/run-1797352175874-00157-autoload-apply-insertion/step-7-review-round-1.report.json"
+            },
+            {
+              "round": 2,
+              "report": {
+                "passed": false,
+                "blockingCount": 2,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "markdown-h1-anchor-fence-and-frontmatter-misparse",
+                    "file": "skills/sdw-config/scripts/sdw_config.cjs",
+                    "line": 1998,
+                    "evidence": "findFirstH1Line still misparses valid CommonMark shapes, so the block is inserted inside a fenced code block or YAML frontmatter. Exact repro A (fence length): write AGENTS.md = \"````md\\n```\\n# not heading\\n````\\n\\n# Real Title\\nBody\\n\", run `node skills/sdw-config/scripts/sdw_config.cjs autoload-apply --file AGENTS.md --root <fixture>`; line 2 \"```\" closes the 4-backtick fence even though CommonMark requires the closing fence to be at least as long as the opener, so \"# not heading\" is returned as the H1 and the block is inserted after it, inside the fenced code block. Exact repro B (BOM frontmatter): write AGENTS.md = \"\\uFEFF---\\n# config comment\\ntitle: x\\n---\\n# Real Title\\nBody\\n\", run apply; line 1991 compares the BOM-prefixed first line to '---' and misses the frontmatter, so \"# config comment\" is returned as the H1 and the block is inserted into the YAML frontmatter. Exact repro C (thematic break): AGENTS.md = \"---\\n\\n# Real Title\\nBody\\n\"; frontmatter state never closes, findFirstH1Line returns -1, and the block is inserted at top instead of after \"# Real Title\". Round-1 repros (plain fence, plain frontmatter, 2-space indented H1) are inverted correctly, as are tilde fences and 4-space-indented non-headings, but these residual shapes remain in the same parser.",
+                    "suggestedFix": "-    const fence = line.match(/^ {0,3}(`{3,}|~{3,})/);\n-    if (fence) {\n-      if (!inFence) { inFence = true; fenceChar = fence[1][0]; }\n-      else if (fence[1][0] === fenceChar) inFence = false;\n-      continue;\n-    }\n+    const fence = line.match(/^ {0,3}(`{3,}|~{3,})/);\n+    if (fence) {\n+      if (!inFence) { inFence = true; fenceChar = fence[1][0]; fenceLen = fence[1].length; }\n+      else if (fence[1][0] === fenceChar && fence[1].length >= fenceLen) inFence = false;\n+      continue;\n+    }\n and strip a leading BOM before the frontmatter check (`lines[0].replace(/^\\uFEFF/, '')`) while only entering frontmatter mode when a closing `---`/`...` delimiter exists later in the file.",
+                    "otherLocations": [
+                      "skills/sdw-config/scripts/sdw_config.cjs:1991",
+                      "skills/sdw-config/scripts/sdw_config.cjs:2001"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-002",
+                    "defectClass": "symlink-path-escape-dangling-target",
+                    "file": "skills/sdw-config/scripts/sdw_config.cjs",
+                    "line": 107,
+                    "evidence": "A dangling symlink target inside --root that points to a non-existent path outside root bypasses both isPathInside and isRealPathInside, and cmdAutoloadApply writes through it outside root. Root cause: fs.existsSync(probe) follows the symlink and returns false for a dangling link, so the probe loop walks up to the root, path.relative(probe, childPath) re-appends 'AGENTS.md', and resolved lands inside parentReal. cmdAutoloadApply then also treats the target as absent (fs.existsSync false) and writeFileSync follows the dangling link, creating the outside file. Exact repro: create fixture root with .agents/skills/{sdw-router,sdw-rules}/SKILL.md; create symlink root/AGENTS.md -> /tmp/<outside>/new.md where /tmp/<outside>/new.md does not exist; run `node skills/sdw-config/scripts/sdw_config.cjs autoload-apply --file AGENTS.md --root <root>`; exits 0 and creates /tmp/<outside>/new.md with content \"# Project\\n\\n<!-- sdw-autoload:start -->\\n@<root>/.agents/skills/sdw-router/SKILL.md\\n<!-- sdw-autoload:end -->\\n\". Verified working refusals: symlinked parent dir to outside (exit 1), missing nested target under symlinked parent (exit 1), existing symlinked target file to outside (exit 1, outside untouched), chained symlink parent (exit 1), and symlink target inside root allowed. Only the dangling-target shape escapes.",
+                    "suggestedFix": "Detect symlinks without following them during the ancestor/target checks, e.g. replace `!fs.existsSync(probe)` with an lstat-based existence check, and resolve symlink readlink targets relative to path.dirname before the containment check (looping/bounding link resolution). For the target itself, if `fs.lstatSync(targetAbs).isSymbolicLink()` resolve its target even when missing and refuse when the resolved target is outside parentReal (or when realpathSync throws ENOENT), rather than falling into the create branch.",
+                    "otherLocations": [
+                      "skills/sdw-config/scripts/sdw_config.cjs:103",
+                      "skills/sdw-config/scripts/sdw_config.cjs:2025",
+                      "skills/sdw-config/scripts/sdw_config.cjs:2046"
+                    ],
+                    "severity": "warning"
+                  }
+                ],
+                "summary": "Round-2 fix 2eff6cb inverts all three round-1 repros (fence/frontmatter H1 skip, indented H1 anchor, CRLF preservation in both clean-insert and paired-marker-update paths, symlinked parent/target refusal) and the full suite passes (53/53), spec validation PASS, sdw-rules doctor PASS, site tests 48 pass/1 skipped. Genuine cases verified: paired marker update CRLF byte-identical on rerun, minimal nested creation under root, indented genuine marker block update, 4-space-indented non-heading skipped. Two residual blocking findings remain: fence-length and BOM/unclosed-frontmatter misparsing in findFirstH1Line (inserts block inside fenced code or YAML frontmatter), and dangling symlink target escaping --root with a write outside root in isRealPathInside/cmdAutoloadApply."
+              },
+              "reportFile": ".sdw/state/00157-autoload-apply-insertion-idempotence-and/run-1797352175874-00157-autoload-apply-insertion/step-7-review-round-2.report.json"
+            },
+            {
+              "round": 3,
+              "report": {
+                "passed": false,
+                "blockingCount": 2,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "markdown-h1-anchor-fence-and-frontmatter-misparse",
+                    "file": "skills/sdw-config/scripts/sdw_config.cjs",
+                    "line": 2026,
+                    "evidence": "findFirstH1Line strips the UTF-8 BOM only for the frontmatter opener check (firstStripped, line 2017) but not while scanning lines for the first ATX H1, so a BOM-prefixed H1 on line 1 is not recognized and the block is inserted at top instead of after that H1. Exact repro: create fixture root with .agents/skills/{sdw-router,sdw-rules}/SKILL.md; write AGENTS.md as UTF-8 bytes \"\\uFEFF# Real Title\\nBody\\n\"; run `node skills/sdw-config/scripts/sdw_config.cjs autoload-apply --file AGENTS.md --root <root>`; exits 0 with action inserted, but output lines are [`<!-- sdw-autoload:start -->`, `@<root>/.agents/skills/sdw-router/SKILL.md`, `<!-- sdw-autoload:end -->`, `\\uFEFF# Real Title`, `Body`]. The block must sit after the H1 (`# Real Title` at index 0); CommonMark parses a leading BOM as an encoding marker, and the same BOM fix applied to frontmatter must apply to H1 detection. All four round-2 repros are inverted correctly (fence-length ````md/```, BOM frontmatter, unclosed leading ---, dangling outside symlink refused) and genuine fence/symlink cases pass (longer tilde close, shorter tilde no-close, info-string no-close, CRLF byte-identical rerun).",
+                    "suggestedFix": "-    const line = lines[i].replace(/\\r$/, '');\n+    const line = (i === 0 ? lines[i].replace(/^\\uFEFF/, '') : lines[i]).replace(/\\r$/, '');\n (normalize only the detection copy so the original BOM-bearing line 0 is preserved byte-for-byte when the block is spliced after it)",
+                    "otherLocations": [
+                      "skills/sdw-config/scripts/sdw_config.cjs:2017"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-002",
+                    "defectClass": "symlink-path-escape-dangling-target",
+                    "file": "skills/sdw-config/scripts/sdw_config.cjs",
+                    "line": 2086,
+                    "evidence": "The absent-target create branch resolves a dangling symlink only when the final path component itself is a symlink (`fs.lstatSync(targetAbs).isSymbolicLink()`). When an intermediate parent directory is an inside-root dangling symlink, `isRealPathInside` allows the target, but `lstatSync(targetAbs)` throws ENOENT, the catch keeps the lexical parent, and `mkdirSync` fails instead of creating the file at the resolved inside target. Exact repro: create fixture root with .agents/skills/{sdw-router,sdw-rules}/SKILL.md; `ln -s <root>/docs <root>/linkdir` with `<root>/docs` absent; run `node skills/sdw-config/scripts/sdw_config.cjs autoload-apply --file linkdir/new.md --root <root>`; exits 1 with `ENOENT: no such file or directory, mkdir '<root>/linkdir'` and `<root>/docs/new.md` is not created, even though the link resolves inside --root and AC2 requires minimal creation with parents under root only. Verified working: r1 symlink parent/target escapes, r2 dangling-target escape and chained dangling escape refused with no outside write; final dangling-inside symlink and chained dangling-inside targets create successfully; existing inside symlink updates successfully; symlink loop refused; relative escaping parent refused. Only the dangling-parent-symlink creation shape fails.",
+                    "suggestedFix": "Resolve symlink components across the whole target path (bounded readlink walk from the deepest existing prefix, reusing the isRealPathInside resolution) before creating parents, instead of checking only `lstatSync(targetAbs).isSymbolicLink()`. Return the resolved inside-root target path and create at it:\n-      let parentDir = path.dirname(targetAbs);\n-      try {\n-        if (fs.lstatSync(targetAbs).isSymbolicLink()) {\n-          let cur = targetAbs;\n-          for (let i = 0; i < 20; i++) {\n-            let st;\n-            try { st = fs.lstatSync(cur); } catch (_) { break; }\n-            if (!st.isSymbolicLink()) break;\n-            cur = path.resolve(path.dirname(cur), fs.readlinkSync(cur));\n-          }\n-          if (isRealPathInside(cur, targetRoot)) parentDir = path.dirname(cur);\n-        }\n-      } catch (_) { /* plain missing path: keep the lexical parent */ }\n-      fs.mkdirSync(parentDir, { recursive: true });\n-      fs.writeFileSync(targetAbs, `# Project\\n\\n${snippet}\\n`, 'utf8');\n+      const resolvedTarget = resolveDanglingInsideTarget(targetAbs, targetRoot); // follows symlink components including dangling parents; null when outside\n+      if (!resolvedTarget) { /* refuse */ }\n+      fs.mkdirSync(path.dirname(resolvedTarget), { recursive: true });\n+      fs.writeFileSync(resolvedTarget, `# Project\\n\\n${snippet}\\n`, 'utf8');",
+                    "otherLocations": [
+                      "skills/sdw-config/scripts/sdw_config.cjs:106",
+                      "skills/sdw-config/scripts/sdw_config.cjs:2084",
+                      "skills/sdw-config/scripts/sdw_config.cjs:2097",
+                      "skills/sdw-config/scripts/sdw_config.cjs:2098"
+                    ],
+                    "severity": "warning"
+                  }
+                ],
+                "summary": "Round-3 review of 8dbeebc: 0 critical, 2 blocking warnings (blockingCount 2, passed false). Independent probes: 16 total, 14 pass, 2 fail; all 4 round-2 repros are inverted correctly (fence length, BOM frontmatter, unclosed --- thematic break, dangling outside symlink refused) and all 8 genuine cases pass (longer tilde close, shorter tilde no-close, info-string no-close, dangling final inside creation, chained dangling outside refusal, chained dangling inside creation, existing inside symlink update, symlink loop refusal), plus CRLF byte-identical rerun and relative escaping parent refusal pass. Two residual blocking shapes remain: (1) BOM-prefixed H1 on line 1 misanchors insertion at top because BOM strip is applied only to frontmatter detection (same defect class as r2 CR-001); (2) dangling symlink parent directory inside --root is allowed by the guard but create branch fails with ENOENT mkdir because only the final target component is resolved (same defect class as r2 CR-002, inside-root functionality failure, no escape). Verification: Node 22.23.5; node --test tests/sdw_config.test.cjs 60/60 pass; npm test 1826 pass, 0 fail, 1 pre-existing skip (1827 total); site tests 48 pass, 1 skipped; spec 00157 validation PASS; sdw-rules doctor 15 skills, 0 violations; memo bootstrap ran (memo present; active traps list truncated 0 of 46 shown, 5 active decisions, no session-end writes). No review submit run; only report file written."
+              },
+              "reportFile": ".sdw/state/00157-autoload-apply-insertion-idempotence-and/run-1797352175874-00157-autoload-apply-insertion/step-7-review-round-3.report.json"
+            },
+            {
+              "round": 4,
+              "report": {
+                "passed": false,
+                "blockingCount": 1,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "symlink-relative-target-lexical-resolution",
+                    "file": "skills/sdw-config/scripts/sdw_config.cjs",
+                    "line": 161,
+                    "evidence": "Relative readlink targets are resolved against the lexical path.dirname instead of the physical parent directory (same at line 119 in isRealPathInside). Repro: root/a is a symlink to outside/deep; outside/deep/l is a symlink to '../docs' (physically outside/docs, absent); root/docs/new.md is an unrelated pre-existing file; run `node skills/sdw-config/scripts/sdw_config.cjs autoload-apply --file a/l/new.md --root root`. The OS path root/a/l/new.md resolves outside root (outside/docs/new.md), but isRealPathInside lexically collapses root/a/.. to root/docs and passes; resolveDanglingInsideTarget lexically maps it to root/docs/new.md, exits 0 with action 'created', overwrites root/docs/new.md with '# Project' plus the block, and writes nothing outside root. Requested target is wrong and unrelated content is destroyed instead of refusing.",
+                    "suggestedFix": "- c = path.resolve(path.dirname(c), fs.readlinkSync(c));\n+ const linkDir = path.dirname(c);\n+ let linkDirReal = linkDir;\n+ try { linkDirReal = fs.realpathSync(linkDir); } catch (_) { /* keep lexical when parent is missing */ }\n+ c = path.resolve(linkDirReal, fs.readlinkSync(c));\n\n- cur = path.resolve(path.dirname(cur), fs.readlinkSync(cur));\n+ const linkDir = path.dirname(cur);\n+ let linkDirReal = linkDir;\n+ try { linkDirReal = fs.realpathSync(linkDir); } catch (_) { /* keep lexical when parent is missing */ }\n+ cur = path.resolve(linkDirReal, fs.readlinkSync(cur));",
+                    "otherLocations": [
+                      "skills/sdw-config/scripts/sdw_config.cjs:119"
+                    ],
+                    "severity": "warning"
+                  }
+                ],
+                "summary": "Round 4 review: 64/64 tests/sdw_config.test.cjs pass under Node 22.23.5; independent probes confirm round-3 fixes hold: BOM-prefixed H1 anchors after H1 with BOM bytes preserved and byte-identical rerun (pass); linkdir->missing docs creates docs/new.md and rerun is byte-identical (pass); existing-parent/dangling-target/chained/.. escapes refuse with no write (pass); prior-round fence/frontmatter/fence-length/BOM-frontmatter/thematic-break/indented-H1/CRLF cases hold (pass). One blocking warning remains in the new symlink resolver: relative symlink targets under a symlinked parent are resolved lexically, so an OS-outside path can be misresolved to an unrelated inside-root path and overwrite it. Verdict per review item: r1 CR (H1/fence/frontmatter, CRLF, symlink containment) hold except the new relative-link-under-symlinked-parent case; r2 CR (fence length, BOM frontmatter, dangling final symlink) hold; r3 CR-001 BOM-H1 fixed; r3 CR-002 dangling-parent creation fixed; escapes still refuse for standard shapes; new sibling CR-001 blocks."
+              },
+              "reportFile": ".sdw/state/00157-autoload-apply-insertion-idempotence-and/run-1797352175874-00157-autoload-apply-insertion/step-7-review-round-4.report.json"
+            },
+            {
+              "round": 5,
+              "report": {
+                "passed": true,
+                "blockingCount": 0,
+                "findings": [],
+                "summary": "Round 4 CR-001 verified fixed in both readlink joins (isRealPathInside and resolveDanglingInsideTarget resolve the target against realpathSync(dirname(link))). Exact repro (root/a -> outside/deep, outside/deep/l -> ../docs, --file a/l/new.md): exit 1 with 'outside root', root/docs/new.md still 'KEEP\\n', outside/docs absent (nothing written outside). 10/10 targeted probes passed: exact escape refused; chained relative escape refused; dangling and existing final symlink escapes refused; symlink loop refused; inside relative, interior chained relative, chained dangling, and symlink-parent update/idempotence cases succeeded at physical targets. Full tests/sdw_config.test.cjs: 66/66 pass under Node 22.23.5 with NODE_TEST_CONTEXT unset. Spec validation PASS (3 ACs); sdw-rules doctor PASS (15 skills). No new findings."
+              },
+              "reportFile": ".sdw/state/00157-autoload-apply-insertion-idempotence-and/run-1797352175874-00157-autoload-apply-insertion/step-7-review-round-5.report.json"
+            }
+          ],
+          "skillsRoot": "skills"
+        }
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-15T17:36:11.310Z",
+      "completedAt": "2026-12-15T17:36:11.416Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00157-autoload-apply-insertion-idempotence-and): implement 00157-autoload-apply-insertion-idempotence-and",
+        "specSlug": "00157-autoload-apply-insertion-idempotence-and",
+        "head": "feature/00157-autoload-apply-insertion-idempotence-and",
+        "base": "master",
+        "baseCommit": "99242d34c389b73a458c68b775435f35ff80f1a6",
+        "deliveryCommit": "471fc069b2ebccefb41ca378d5dddd4846acdcee",
+        "score": 10,
+        "mode": "full",
+        "completedAt": "2026-12-15T17:29:58.509Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "244",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/244",
+          "head": "feature/00157-autoload-apply-insertion-idempotence-and",
+          "base": "develop",
+          "reused": false,
+          "dryRun": false
+        },
+        "shipStatus": "delivered",
+        "pushedBranch": "feature/00157-autoload-apply-insertion-idempotence-and",
+        "branchingSync": {
+          "status": "synced",
+          "reason": null,
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-15T17:36:10.427Z"
+        },
+        "merge": {
+          "requested": true,
+          "attempted": true,
+          "ok": true,
+          "reason": null,
+          "settled": true,
+          "result": {
+            "merged": true,
+            "dryRun": false,
+            "prNumber": 244,
+            "method": "merge",
+            "auto": true
+          },
+          "status": "merged",
+          "durationMs": 5420
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": true,
+          "rounds": 3,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 6162,
+            "polls": 2
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        }
+      }
+    }
+  },
+  "errors": [],
+  "harnessReload": {
+    "previousSlug": "00156-sdw-config-init-optional-autoload-hint-p",
+    "changedFiles": [
+      "skills/sdw-config/SKILL.md",
+      "skills/sdw-config/scripts/sdw_config.cjs",
+      "skills/sdw-config/templates/autoload-block.md"
+    ],
+    "atHead": "99242d34c389b73a458c68b775435f35ff80f1a6"
+  },
+  "codeReviewSkillsRoot": "skills",
+  "pullRequest": {
+    "number": "244",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/244",
+    "head": "feature/00157-autoload-apply-insertion-idempotence-and",
+    "base": "develop",
+    "reused": false,
+    "dryRun": false
+  },
+  "shipStatus": "delivered",
+  "merge": {
+    "requested": true,
+    "attempted": true,
+    "ok": true,
+    "reason": null,
+    "settled": true,
+    "result": {
+      "merged": true,
+      "dryRun": false,
+      "prNumber": 244,
+      "method": "merge",
+      "auto": true
+    },
+    "status": "merged",
+    "durationMs": 5420
+  },
+  "retro": {
+    "status": "passed",
+    "reportMd": ".sdw/state/00157-autoload-apply-insertion-idempotence-and/run-1797352175874-00157-autoload-apply-insertion/run-1797352175874-00157-autoload-apply-insertion.retro.md",
+    "reportJson": ".sdw/state/00157-autoload-apply-insertion-idempotence-and/run-1797352175874-00157-autoload-apply-insertion/run-1797352175874-00157-autoload-apply-insertion.retro.json",
+    "error": null,
+    "ranAt": "2026-12-15T17:36:11.430Z"
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": true,
+    "rounds": 3,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": {
+      "detected": true,
+      "waitedMs": 6162,
+      "polls": 2
+    },
+    "issuesFixed": [],
+    "preemptions": 0,
+    "supersededChecks": []
+  },
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1797352175874-00157-autoload-apply-insertion --root \"/home/jone/source/spec-driven-workflow\""
+}

@@ -1,0 +1,35 @@
+{
+  "passed": false,
+  "blockingCount": 1,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "split-judge-procedure-depends-on-uncapped-diff-and-supplementary-contract-not-produced-by-step-5",
+      "file": "skills/sdw-run/references/orchestrator_protocol.md",
+      "line": 239,
+      "evidence": "The new subset-diff convention tells the host to carve each subset 'from the full generated diff' and forbids reusing `step-5-judge.diff.txt`, but Step 5 never writes an uncapped diff: `sdw_run.cjs:2196` writes `judgeDiff.text`, already capped by `collectDiff` at 120000 bytes with a truncation marker (`score_evaluator.cjs:290-293`). A host that carves from the artifacts present in the run directory can only obtain hunks from the visible head, so criteria whose hunks sit beyond the cap stay unjudgeable and the merger still accepts the resulting failed verdict (coverage is enforced by criterion id, not by hunk provenance). That is the exact RETRO-101 failure the split exists to remove. Same defect class, sibling shape: the split guidance added to the judge bundle (`score_evaluator.cjs:376-383`) is only emitted inside `step-5-judge.prompt.md`, while the protocol fences supplementary judges to 'those two files only' (subset criteria + subset diff) and never requires the supplementary dispatch prompt to restate the verdict output contract, the criticity rubric, or the required subset note, so the only judge-side split guidance is unreachable for the judges that actually perform the split judging.",
+      "suggestedFix": "+  - The written `step-5-judge.diff.txt` is capped at 120000 bytes: regenerate the uncapped diff with `git diff <state.baseCommit>` and carve each subset from that output, never from the capped file.\n+  - Each supplementary dispatch prompt restates the verdict output contract (one entry per supplied criterion, non-empty evidence, `qualitativeFindings`, and the subset note) and the criticity rubric; the two fenced files carry criteria and hunks only.",
+      "otherLocations": [
+        "skills/sdw-run/scripts/sdw_run.cjs:2196",
+        "skills/sdw-run/scripts/score_evaluator.cjs:290",
+        "skills/sdw-run/scripts/score_evaluator.cjs:376",
+        "tests/sdw_split_judge_truncated_diff.test.cjs:436"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "documented-no-output-on-rejected-merge-vs-stale-out-file",
+      "file": "skills/sdw-run/scripts/score_evaluator.cjs",
+      "line": 848,
+      "evidence": "The protocol states a rejected merge exits 1 with 'no output file written', but `mergeCliMain` returns 1 without touching `--out`: if a previous successful merge already wrote that path (for example a host re-merging after a re-judged subset), the stale merged verdict survives a rejected merge. The regression test only proves absence for a path that never existed (`tests/sdw_split_judge_truncated_diff.test.cjs:512`), so a host that checks file existence instead of the exit code can submit a stale verdict that no longer reflects the current subset verdicts.",
+      "suggestedFix": "-and `1` when the merge is rejected (descriptive errors on stderr, no output file written)\n+and `1` when the merge is rejected (descriptive errors on stderr; a pre-existing `--out` file is left untouched, so always gate submission on the exit code)",
+      "otherLocations": [
+        "skills/sdw-run/references/orchestrator_protocol.md:240",
+        "tests/sdw_split_judge_truncated_diff.test.cjs:512"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Round-2 delta verified. Round-1 CR-001 (silent qualitativeFindings loss) is genuinely fixed: mergeSplitVerdicts now merges qualitativeFindings per dimension over the union of dimension names, pins notes/evidence/score carry-through, fails closed on malformed shapes, and the new regression tests exercise all part shapes plus the reversed-order determinism. CR-002 (host-only merge procedure leaking into the judge prompt) is resolved: the prompt now attributes merging to the host and forbids self-merging. CR-003 (no deterministic merge anchor) is resolved: `score_evaluator.cjs merge --spec/--parts/--out` exists with documented 0/1/2 exit codes and a real subprocess test. Focused file passes 13/13; full suite passes 1268 with 1 skipped and 0 failures under Node 22; authoring spec validation and `sdw-rules doctor` pass. One blocking warning: the documented subset-diff convention carves from a 'full generated diff' that Step 5 never writes (it writes the 120000-byte-capped file the same bullet forbids), and the split guidance is embedded only in the primary judge prompt while supplementary judges are fenced to subset files with no required output contract, so the procedure can still reproduce the truncation blind spot or depend on host improvisation. One informational finding: the protocol promises no output file on a rejected merge while a pre-existing --out file is left in place."
+}

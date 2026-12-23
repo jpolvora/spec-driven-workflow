@@ -1,0 +1,43 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": [
+    "AC1",
+    "AC2",
+    "AC3",
+    "AC4",
+    "AC5"
+  ],
+  "filesChanged": [
+    "skills/sdw-run/scripts/harness_adapters.cjs"
+  ],
+  "exactFileWaivers": [
+    {
+      "path": ".sdw/config.json",
+      "reason": "Out of scope per specification; llmConfig remains unchanged and no AC1-AC5 change touches .sdw/config.json."
+    },
+    {
+      "path": "skills/sdw-config/scripts/sdw_config.cjs",
+      "reason": "Belongs to AC11-AC12 (agy models catalog fallback), not assigned to task-1-impl (AC1-AC5)."
+    },
+    {
+      "path": "skills/sdw-config/references/llm_config_migration.md",
+      "reason": "Belongs to AC14 (Gemini Helium/Hydrogen llmConfig profile documentation), not assigned to task-1-impl (AC1-AC5)."
+    },
+    {
+      "path": "skills/sdw-run/references/orchestrator_protocol.md",
+      "reason": "Belongs to AC15 (Antigravity protocol documentation), not assigned to task-1-impl (AC1-AC5)."
+    }
+  ],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "tests": [
+    {
+      "name": "node --check harness_adapters.cjs and tests/sdw_harness_adapters.test.cjs",
+      "status": "passed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; [ -s \"$NVM_DIR/nvm.sh\" ] && . \"$NVM_DIR/nvm.sh\" && nvm use >/dev/null 2>&1; unset NODE_TEST_CONTEXT; node --check skills/sdw-run/scripts/harness_adapters.cjs && node --test tests/sdw_harness_adapters.test.cjs",
+      "result": "exit 0; 61 passed, 0 failed, 0 skipped (includes 00199 AC1-AC5)"
+    }
+  ],
+  "summary": "Extended isSessionEvidence() with the four Antigravity session env vars (ANTIGRAVITY_CONVERSATION_ID, ANTIGRAVITY_ROOT_CONVERSATION_ID, ANTIGRAVITY_TRAJECTORY_ID, ANTIGRAVITY_AGENT) and exported isSessionEvidence; added AGY_VALID_EFFORTS (none, low, medium, high, xhigh, max) for antigravity formatDispatch() so default/invalid efforts omit --effort; preserved explicit empty string effort in resolveDispatchModel() so effort: '' does not silently fall back to 'low'. Invariants checked: VALID_EFFORTS left untouched for shared consumers (sdw_config.cjs, llm_config.cjs, opencode, muse, effortVariantList); ADAPTER_REGISTRY precedence order unchanged so ~/.gemini/antigravity stays below foreign session markers; no sibling writers of harness_adapters.cjs state exist; differential grep confirmed zero callers expect effort: '' to coerce to 'low'."
+}

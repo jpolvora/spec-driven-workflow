@@ -1,0 +1,376 @@
+{
+  "runId": "run-1797622363551-00193-us-312-fix-sdw-ship-pr-a",
+  "specSlug": "00193-us-312-fix-sdw-ship-pr-already-merged-o",
+  "status": "completed",
+  "statePath": ".sdw/state/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a.state.json",
+  "artifactsDir": ".sdw/state/00193-us-312-fix-sdw-ship-pr-already-merged-o/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a",
+  "generatedAt": "2026-12-18T21:18:25.387Z",
+  "transcriptMode": "captured",
+  "inputs": [
+    ".sdw/state/00193-us-312-fix-sdw-ship-pr-already-merged-o/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a/00193-us-312-fix-sdw-ship-pr-already-merged-o-step-2.md",
+    ".sdw/state/00193-us-312-fix-sdw-ship-pr-already-merged-o/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a/00193-us-312-fix-sdw-ship-pr-already-merged-o-step-3.md",
+    ".sdw/state/00193-us-312-fix-sdw-ship-pr-already-merged-o/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a/00193-us-312-fix-sdw-ship-pr-already-merged-o-step-5.md",
+    ".sdw/state/00193-us-312-fix-sdw-ship-pr-already-merged-o/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a/task-task-1-test.prompt.md",
+    ".sdw/state/00193-us-312-fix-sdw-ship-pr-already-merged-o/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a/task-task-1-test.evidence.json",
+    ".sdw/state/00193-us-312-fix-sdw-ship-pr-already-merged-o/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a/task-task-1-impl.prompt.md",
+    ".sdw/state/00193-us-312-fix-sdw-ship-pr-already-merged-o/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a/task-task-1-impl.evidence.json",
+    ".sdw/state/00193-us-312-fix-sdw-ship-pr-already-merged-o/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a/task-task-2-test.prompt.md",
+    ".sdw/state/00193-us-312-fix-sdw-ship-pr-already-merged-o/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a/task-task-2-test.evidence.json",
+    ".sdw/state/00193-us-312-fix-sdw-ship-pr-already-merged-o/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a/task-task-2-impl.prompt.md",
+    ".sdw/state/00193-us-312-fix-sdw-ship-pr-already-merged-o/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a/task-task-2-impl.evidence.json",
+    ".sdw/state/00193-us-312-fix-sdw-ship-pr-already-merged-o/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a/step-5-judge.prompt.md",
+    ".sdw/state/00193-us-312-fix-sdw-ship-pr-already-merged-o/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a/step-5-judge.verdict.json",
+    ".sdw/state/retro-session-run-1797622363551-00193-us-312-fix-sdw-ship-pr-a.md"
+  ],
+  "transcripts": [
+    {
+      "path": ".sdw/state/retro-session-run-1797622363551-00193-us-312-fix-sdw-ship-pr-a.md",
+      "lines": 12,
+      "mode": "captured"
+    }
+  ],
+  "excludedInputs": [],
+  "artifacts": [
+    {
+      "path": ".sdw/state/00193-us-312-fix-sdw-ship-pr-already-merged-o/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a/00193-us-312-fix-sdw-ship-pr-already-merged-o-step-2.md",
+      "expectedBy": "steps.2.artifact",
+      "exists": true,
+      "bytes": 16029,
+      "lines": 167
+    },
+    {
+      "path": ".sdw/state/00193-us-312-fix-sdw-ship-pr-already-merged-o/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a/00193-us-312-fix-sdw-ship-pr-already-merged-o-step-3.md",
+      "expectedBy": "steps.3.artifact",
+      "exists": true,
+      "bytes": 6640,
+      "lines": 90
+    },
+    {
+      "path": ".sdw/state/00193-us-312-fix-sdw-ship-pr-already-merged-o/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a/00193-us-312-fix-sdw-ship-pr-already-merged-o-step-5.md",
+      "expectedBy": "steps.5.artifact",
+      "exists": true,
+      "bytes": 2414,
+      "lines": 48
+    },
+    {
+      "path": ".sdw/state/00193-us-312-fix-sdw-ship-pr-already-merged-o/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a/task-task-1-test.prompt.md",
+      "expectedBy": "steps.4.tasks.task-1-test.promptPath",
+      "exists": true,
+      "bytes": 14512,
+      "lines": 153
+    },
+    {
+      "path": ".sdw/state/00193-us-312-fix-sdw-ship-pr-already-merged-o/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a/task-task-1-test.evidence.json",
+      "expectedBy": "steps.4.tasks.task-1-test.evidencePath",
+      "exists": true,
+      "bytes": 3494,
+      "lines": 45
+    },
+    {
+      "path": ".sdw/state/00193-us-312-fix-sdw-ship-pr-already-merged-o/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a/task-task-1-impl.prompt.md",
+      "expectedBy": "steps.4.tasks.task-1-impl.promptPath",
+      "exists": true,
+      "bytes": 15388,
+      "lines": 160
+    },
+    {
+      "path": ".sdw/state/00193-us-312-fix-sdw-ship-pr-already-merged-o/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a/task-task-1-impl.evidence.json",
+      "expectedBy": "steps.4.tasks.task-1-impl.evidencePath",
+      "exists": true,
+      "bytes": 2700,
+      "lines": 45
+    },
+    {
+      "path": ".sdw/state/00193-us-312-fix-sdw-ship-pr-already-merged-o/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a/task-task-2-test.prompt.md",
+      "expectedBy": "steps.4.tasks.task-2-test.promptPath",
+      "exists": true,
+      "bytes": 14843,
+      "lines": 156
+    },
+    {
+      "path": ".sdw/state/00193-us-312-fix-sdw-ship-pr-already-merged-o/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a/task-task-2-test.evidence.json",
+      "expectedBy": "steps.4.tasks.task-2-test.evidencePath",
+      "exists": true,
+      "bytes": 5153,
+      "lines": 62
+    },
+    {
+      "path": ".sdw/state/00193-us-312-fix-sdw-ship-pr-already-merged-o/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a/task-task-2-impl.prompt.md",
+      "expectedBy": "steps.4.tasks.task-2-impl.promptPath",
+      "exists": true,
+      "bytes": 15030,
+      "lines": 159
+    },
+    {
+      "path": ".sdw/state/00193-us-312-fix-sdw-ship-pr-already-merged-o/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a/task-task-2-impl.evidence.json",
+      "expectedBy": "steps.4.tasks.task-2-impl.evidencePath",
+      "exists": true,
+      "bytes": 4181,
+      "lines": 63
+    },
+    {
+      "path": ".sdw/state/00193-us-312-fix-sdw-ship-pr-already-merged-o/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a/step-5-judge.prompt.md",
+      "expectedBy": "steps.5.output.judgePromptPath",
+      "exists": true,
+      "bytes": 28517,
+      "lines": 596
+    },
+    {
+      "path": ".sdw/state/00193-us-312-fix-sdw-ship-pr-already-merged-o/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a/step-5-judge.verdict.json",
+      "expectedBy": "steps.5.output.judgeVerdictPath",
+      "exists": true,
+      "bytes": 2952,
+      "lines": 37
+    }
+  ],
+  "inspection": {
+    "artifacts": [
+      {
+        "path": ".sdw/state/00193-us-312-fix-sdw-ship-pr-already-merged-o/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a/00193-us-312-fix-sdw-ship-pr-already-merged-o-step-2.md",
+        "expectedBy": "steps.2.artifact",
+        "exists": true,
+        "bytes": 16029,
+        "lines": 167
+      },
+      {
+        "path": ".sdw/state/00193-us-312-fix-sdw-ship-pr-already-merged-o/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a/00193-us-312-fix-sdw-ship-pr-already-merged-o-step-3.md",
+        "expectedBy": "steps.3.artifact",
+        "exists": true,
+        "bytes": 6640,
+        "lines": 90
+      },
+      {
+        "path": ".sdw/state/00193-us-312-fix-sdw-ship-pr-already-merged-o/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a/00193-us-312-fix-sdw-ship-pr-already-merged-o-step-5.md",
+        "expectedBy": "steps.5.artifact",
+        "exists": true,
+        "bytes": 2414,
+        "lines": 48
+      },
+      {
+        "path": ".sdw/state/00193-us-312-fix-sdw-ship-pr-already-merged-o/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a/task-task-1-test.prompt.md",
+        "expectedBy": "steps.4.tasks.task-1-test.promptPath",
+        "exists": true,
+        "bytes": 14512,
+        "lines": 153
+      },
+      {
+        "path": ".sdw/state/00193-us-312-fix-sdw-ship-pr-already-merged-o/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a/task-task-1-test.evidence.json",
+        "expectedBy": "steps.4.tasks.task-1-test.evidencePath",
+        "exists": true,
+        "bytes": 3494,
+        "lines": 45
+      },
+      {
+        "path": ".sdw/state/00193-us-312-fix-sdw-ship-pr-already-merged-o/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a/task-task-1-impl.prompt.md",
+        "expectedBy": "steps.4.tasks.task-1-impl.promptPath",
+        "exists": true,
+        "bytes": 15388,
+        "lines": 160
+      },
+      {
+        "path": ".sdw/state/00193-us-312-fix-sdw-ship-pr-already-merged-o/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a/task-task-1-impl.evidence.json",
+        "expectedBy": "steps.4.tasks.task-1-impl.evidencePath",
+        "exists": true,
+        "bytes": 2700,
+        "lines": 45
+      },
+      {
+        "path": ".sdw/state/00193-us-312-fix-sdw-ship-pr-already-merged-o/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a/task-task-2-test.prompt.md",
+        "expectedBy": "steps.4.tasks.task-2-test.promptPath",
+        "exists": true,
+        "bytes": 14843,
+        "lines": 156
+      },
+      {
+        "path": ".sdw/state/00193-us-312-fix-sdw-ship-pr-already-merged-o/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a/task-task-2-test.evidence.json",
+        "expectedBy": "steps.4.tasks.task-2-test.evidencePath",
+        "exists": true,
+        "bytes": 5153,
+        "lines": 62
+      },
+      {
+        "path": ".sdw/state/00193-us-312-fix-sdw-ship-pr-already-merged-o/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a/task-task-2-impl.prompt.md",
+        "expectedBy": "steps.4.tasks.task-2-impl.promptPath",
+        "exists": true,
+        "bytes": 15030,
+        "lines": 159
+      },
+      {
+        "path": ".sdw/state/00193-us-312-fix-sdw-ship-pr-already-merged-o/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a/task-task-2-impl.evidence.json",
+        "expectedBy": "steps.4.tasks.task-2-impl.evidencePath",
+        "exists": true,
+        "bytes": 4181,
+        "lines": 63
+      },
+      {
+        "path": ".sdw/state/00193-us-312-fix-sdw-ship-pr-already-merged-o/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a/step-5-judge.prompt.md",
+        "expectedBy": "steps.5.output.judgePromptPath",
+        "exists": true,
+        "bytes": 28517,
+        "lines": 596
+      },
+      {
+        "path": ".sdw/state/00193-us-312-fix-sdw-ship-pr-already-merged-o/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a/step-5-judge.verdict.json",
+        "expectedBy": "steps.5.output.judgeVerdictPath",
+        "exists": true,
+        "bytes": 2952,
+        "lines": 37
+      }
+    ],
+    "missingArtifacts": [],
+    "excludedInputs": [],
+    "inputs": [
+      ".sdw/state/00193-us-312-fix-sdw-ship-pr-already-merged-o/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a/00193-us-312-fix-sdw-ship-pr-already-merged-o-step-2.md",
+      ".sdw/state/00193-us-312-fix-sdw-ship-pr-already-merged-o/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a/00193-us-312-fix-sdw-ship-pr-already-merged-o-step-3.md",
+      ".sdw/state/00193-us-312-fix-sdw-ship-pr-already-merged-o/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a/00193-us-312-fix-sdw-ship-pr-already-merged-o-step-5.md",
+      ".sdw/state/00193-us-312-fix-sdw-ship-pr-already-merged-o/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a/task-task-1-test.prompt.md",
+      ".sdw/state/00193-us-312-fix-sdw-ship-pr-already-merged-o/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a/task-task-1-test.evidence.json",
+      ".sdw/state/00193-us-312-fix-sdw-ship-pr-already-merged-o/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a/task-task-1-impl.prompt.md",
+      ".sdw/state/00193-us-312-fix-sdw-ship-pr-already-merged-o/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a/task-task-1-impl.evidence.json",
+      ".sdw/state/00193-us-312-fix-sdw-ship-pr-already-merged-o/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a/task-task-2-test.prompt.md",
+      ".sdw/state/00193-us-312-fix-sdw-ship-pr-already-merged-o/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a/task-task-2-test.evidence.json",
+      ".sdw/state/00193-us-312-fix-sdw-ship-pr-already-merged-o/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a/task-task-2-impl.prompt.md",
+      ".sdw/state/00193-us-312-fix-sdw-ship-pr-already-merged-o/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a/task-task-2-impl.evidence.json",
+      ".sdw/state/00193-us-312-fix-sdw-ship-pr-already-merged-o/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a/step-5-judge.prompt.md",
+      ".sdw/state/00193-us-312-fix-sdw-ship-pr-already-merged-o/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a/step-5-judge.verdict.json",
+      ".sdw/state/retro-session-run-1797622363551-00193-us-312-fix-sdw-ship-pr-a.md"
+    ]
+  },
+  "signals": {
+    "runId": "run-1797622363551-00193-us-312-fix-sdw-ship-pr-a",
+    "timestamps": {
+      "createdAt": "2026-12-18T19:32:43.553Z",
+      "updatedAt": "2026-12-18T20:38:56.248Z",
+      "durationMs": 3972695,
+      "steps": [
+        {
+          "step": 1,
+          "name": "derivation",
+          "status": "skipped",
+          "startedAt": "2026-12-18T19:32:43.562Z",
+          "completedAt": "2026-12-18T19:32:43.564Z"
+        },
+        {
+          "step": 2,
+          "name": "refinement",
+          "status": "completed",
+          "startedAt": "2026-12-18T19:32:43.566Z",
+          "completedAt": "2026-12-18T19:32:50.257Z"
+        },
+        {
+          "step": 3,
+          "name": "dag_generation",
+          "status": "completed",
+          "startedAt": "2026-12-18T19:32:50.264Z",
+          "completedAt": "2026-12-18T19:32:50.280Z"
+        },
+        {
+          "step": 4,
+          "name": "implementation",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": "2026-12-18T20:02:26.610Z"
+        },
+        {
+          "step": 5,
+          "name": "scoring",
+          "status": "completed",
+          "startedAt": "2026-12-18T20:02:30.084Z",
+          "completedAt": "2026-12-18T20:21:14.775Z"
+        },
+        {
+          "step": 6,
+          "name": "delivery_commit",
+          "status": "completed",
+          "startedAt": "2026-12-18T20:21:15.298Z",
+          "completedAt": "2026-12-18T20:21:15.619Z"
+        },
+        {
+          "step": 7,
+          "name": "code_review",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": null
+        },
+        {
+          "step": 8,
+          "name": "pr_preparation",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": "2026-12-18T20:38:56.003Z"
+        }
+      ]
+    },
+    "retries": {
+      "scoreIterations": 2,
+      "reviewIterations": 0,
+      "reviewRounds": 2,
+      "dispatchAbandonments": 0,
+      "total": 4
+    },
+    "abandonedDispatches": [],
+    "scoreIterations": {
+      "score": 10,
+      "minScore": 9,
+      "passed": true,
+      "judgeScore": 10,
+      "iteration": 2,
+      "ref": "#steps.5.output"
+    },
+    "gateRepairs": [],
+    "reviewFindings": {
+      "total": 0,
+      "open": 0,
+      "bySeverity": {},
+      "blockingCount": 0,
+      "findings": []
+    },
+    "unresolvedThreads": {
+      "available": true,
+      "active": 0,
+      "resolved": 0,
+      "pending": []
+    },
+    "missingArtifacts": [],
+    "leftover_run": [],
+    "repeated_run_invocation": [],
+    "transcript_unreadable": []
+  },
+  "candidates": [],
+  "candidateContract": {
+    "fields": [
+      "id",
+      "title",
+      "severity",
+      "category",
+      "evidence",
+      "proposedChange"
+    ],
+    "severity": [
+      "critical",
+      "high",
+      "medium",
+      "low"
+    ],
+    "category": [
+      "memory",
+      "harness-directive",
+      "reviewer-standard",
+      "automated-check",
+      "navigation-pointer",
+      "no-op-deletion"
+    ],
+    "targetScope": [
+      "upstream",
+      "consumer"
+    ]
+  },
+  "candidateMode": null,
+  "suggestedSpecifications": [],
+  "upstreamIssues": [],
+  "warnings": [],
+  "outputs": {
+    "markdown": ".sdw/state/00193-us-312-fix-sdw-ship-pr-already-merged-o/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a.retro.md",
+    "json": ".sdw/state/00193-us-312-fix-sdw-ship-pr-already-merged-o/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a/run-1797622363551-00193-us-312-fix-sdw-ship-pr-a.retro.json"
+  }
+}

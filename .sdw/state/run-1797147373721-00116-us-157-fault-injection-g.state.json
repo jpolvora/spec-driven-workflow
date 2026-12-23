@@ -1,0 +1,1663 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1797147373721-00116-us-157-fault-injection-g",
+  "specSlug": "00116-us-157-fault-injection-gate-prove-tests",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00116-us-157-fault-injection-gate-prove-tests.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-13T07:36:14.514Z",
+  "updatedAt": "2026-12-13T08:22:51.790Z",
+  "baseCommit": "b6e55de4e26c54fb70572428ca3d7d3f4d00440e",
+  "refineMode": false,
+  "deliveryCommitCreated": true,
+  "branch": "feature/00116-us-157-fault-injection-gate-prove-tests",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00116-us-157-fault-injection-gate-prove-tests",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "synced",
+    "reason": null,
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-13T08:48:11.963Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": null,
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "7492cdc001f6bc855ea5496cfae389067dc8dc57",
+  "reviewCommit": "d38ad6f422703146d67fd12f824d66b1229aa71b",
+  "score": 10,
+  "scoreIteration": 2,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-1-test",
+      "role": "test_author",
+      "title": "00116-us-157-fault-injection-gate-prove-tests — Test Authoring (Core Logic & Foundation)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [],
+      "status": "pending",
+      "targetFiles": [],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Fault injection gate: prove tests can fail for the right reason (lean successor to archived spec 00018).",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are authoring tests for Task 1 of \"00116-us-157-fault-injection-gate-prove-tests\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall cLI anchor exists with documented exit codes: `0` = all faults detected, `1` = at least one fault undetected, `2` = invalid fault or isolation failure (fail closed, no mutations).\n- AC2: The system shall `--json` report carries the per-fault schema above, including `restored: true` with a hash check for every applied fault.\n- AC3: The system shall faults are applied only in isolation; a test proves the working tree is byte-identical after detected, undetected, and invalid runs, including with unrelated dirty files present.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Fault injection gate: prove tests can fail for the right reason (lean successor to archived spec 00018).\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+    },
+    {
+      "id": "task-1-impl",
+      "role": "implementation",
+      "title": "00116-us-157-fault-injection-gate-prove-tests — Core Logic & Foundation",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        ".sdw/specs/index.specs.md",
+        ".sdw/config.json",
+        "skills/sdw-run/scripts/fault_injection.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Fault injection gate: prove tests can fail for the right reason (lean successor to archived spec 00018).",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are implementing Task 1 for \"00116-us-157-fault-injection-gate-prove-tests\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: The system shall cLI anchor exists with documented exit codes: `0` = all faults detected, `1` = at least one fault undetected, `2` = invalid fault or isolation failure (fail closed, no mutations).\n- AC2: The system shall `--json` report carries the per-fault schema above, including `restored: true` with a hash check for every applied fault.\n- AC3: The system shall faults are applied only in isolation; a test proves the working tree is byte-identical after detected, undetected, and invalid runs, including with unrelated dirty files present.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Fault injection gate: prove tests can fail for the right reason (lean successor to archived spec 00018).\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+    },
+    {
+      "id": "task-2-test",
+      "role": "test_author",
+      "title": "00116-us-157-fault-injection-gate-prove-tests — Test Authoring (Workflows & Integration)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC4",
+        "AC5",
+        "AC6"
+      ],
+      "level": 1,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Fault injection gate: prove tests can fail for the right reason (lean successor to archived spec 00018).",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are authoring tests for Task 2 of \"00116-us-157-fault-injection-gate-prove-tests\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC4: The system shall a fault whose anchor is absent or ambiguous changes no file and exits `2`.\n- AC5: The system shall an undetected fault (seeded in a fixture where tests genuinely cannot catch it) exits `1` and names the requirement as unverified in the report/console.\n- AC6: The system shall at least 4 seeded faults in this repo's dogfood catalog are each proven `detected` by the existing test suite.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Fault injection gate: prove tests can fail for the right reason (lean successor to archived spec 00018).\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+    },
+    {
+      "id": "task-2-impl",
+      "role": "implementation",
+      "title": "00116-us-157-fault-injection-gate-prove-tests — Workflows & Integration",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC4",
+        "AC5",
+        "AC6"
+      ],
+      "level": 1,
+      "parallelizable": false,
+      "dependencies": [
+        "task-2-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-rules/scripts/sdw_rules.cjs",
+        ".sdw/config.schema.json",
+        ".sdw/directory-structure.md"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Fault injection gate: prove tests can fail for the right reason (lean successor to archived spec 00018).",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are implementing Task 2 for \"00116-us-157-fault-injection-gate-prove-tests\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC4: The system shall a fault whose anchor is absent or ambiguous changes no file and exits `2`.\n- AC5: The system shall an undetected fault (seeded in a fixture where tests genuinely cannot catch it) exits `1` and names the requirement as unverified in the report/console.\n- AC6: The system shall at least 4 seeded faults in this repo's dogfood catalog are each proven `detected` by the existing test suite.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Fault injection gate: prove tests can fail for the right reason (lean successor to archived spec 00018).\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+    },
+    {
+      "id": "task-3-test",
+      "role": "test_author",
+      "title": "00116-us-157-fault-injection-gate-prove-tests — Test Authoring (Task 3)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC7",
+        "AC8",
+        "AC9"
+      ],
+      "level": 2,
+      "parallelizable": false,
+      "dependencies": [
+        "task-2-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Fault injection gate: prove tests can fail for the right reason (lean successor to archived spec 00018).",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are authoring tests for Task 3 of \"00116-us-157-fault-injection-gate-prove-tests\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC7: The system shall `npm test` passes and `node skills/sdw-rules/scripts/sdw_rules.cjs doctor` passes.\n- AC8: The system shall any new config key is synced across `.sdw/config.json`, `.sdw/config.schema.json`, the owning skill protocol, and `.sdw/directory-structure.md` in the same change.\n- AC9: The system shall the implementing PR description explicitly lists what was **not** revived from spec 00018 (verifier agent, scratch-worktree lifecycle, `audit` command, ship-blocking verdicts) and why, so the lean scope decision is auditable.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Fault injection gate: prove tests can fail for the right reason (lean successor to archived spec 00018).\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+    },
+    {
+      "id": "task-3-impl",
+      "role": "implementation",
+      "title": "00116-us-157-fault-injection-gate-prove-tests — Task 3",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC7",
+        "AC8",
+        "AC9"
+      ],
+      "level": 2,
+      "parallelizable": false,
+      "dependencies": [
+        "task-3-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        ".sdw/faults.json",
+        ".sdw/specs/00018-sdw-fresh-verify-adversarial-audit.md"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Fault injection gate: prove tests can fail for the right reason (lean successor to archived spec 00018).",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are implementing Task 3 for \"00116-us-157-fault-injection-gate-prove-tests\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC7: The system shall `npm test` passes and `node skills/sdw-rules/scripts/sdw_rules.cjs doctor` passes.\n- AC8: The system shall any new config key is synced across `.sdw/config.json`, `.sdw/config.schema.json`, the owning skill protocol, and `.sdw/directory-structure.md` in the same change.\n- AC9: The system shall the implementing PR description explicitly lists what was **not** revived from spec 00018 (verifier agent, scratch-worktree lifecycle, `audit` command, ship-blocking verdicts) and why, so the lean scope decision is auditable.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Fault injection gate: prove tests can fail for the right reason (lean successor to archived spec 00018).\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00116-us-157-fault-injection-gate-prove-tests/run-1797147373721-00116-us-157-fault-injection-g",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-13T07:36:14.518Z",
+      "completedAt": "2026-12-13T07:36:14.522Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-13T07:36:14.524Z",
+      "completedAt": "2026-12-13T07:36:14.533Z",
+      "output": {
+        "hasGaps": true,
+        "gaps": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "options": [
+              "(Recommended) Persist to .sdw/state/{runId}.state.json",
+              "Store ephemeral state in memory without writing to disk",
+              "Persist state to repo root .state.json"
+            ],
+            "defaultChoice": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "gapsResolved": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "chosenOption": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "blueprint": {
+          "targetFiles": [
+            ".sdw/specs/index.specs.md",
+            ".sdw/config.json",
+            "skills/sdw-run/scripts/fault_injection.cjs",
+            "skills/sdw-rules/scripts/sdw_rules.cjs",
+            ".sdw/config.schema.json",
+            ".sdw/directory-structure.md",
+            ".sdw/faults.json",
+            ".sdw/specs/00018-sdw-fresh-verify-adversarial-audit.md"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Fault injection gate: prove tests can fail for the right reason (lean successor to archived spec 00018).",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        }
+      },
+      "artifact": ".sdw/state/00116-us-157-fault-injection-gate-prove-tests/run-1797147373721-00116-us-157-fault-injection-g/00116-us-157-fault-injection-gate-prove-tests-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "completed",
+      "startedAt": "2026-12-13T07:36:14.535Z",
+      "completedAt": "2026-12-13T07:36:14.551Z",
+      "output": {
+        "complexity": {
+          "acCount": 9,
+          "touchpoints": [
+            "cli",
+            "state",
+            "vcs",
+            "pr",
+            "ui"
+          ],
+          "level": "complex",
+          "isComplex": true
+        },
+        "execMode": "sequential",
+        "taskCount": 3,
+        "totalTasks": 6,
+        "levels": [
+          [
+            "task-1-test",
+            "task-1-impl"
+          ],
+          [
+            "task-2-test",
+            "task-2-impl"
+          ],
+          [
+            "task-3-test",
+            "task-3-impl"
+          ]
+        ],
+        "fileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [
+            [
+              "task-1-impl",
+              "task-2-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-3-impl"
+            ],
+            [
+              "task-2-impl",
+              "task-3-impl"
+            ]
+          ],
+          "overlappingPairs": []
+        },
+        "taskFileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ],
+            [
+              "task-1-test",
+              "task-2-test"
+            ],
+            [
+              "task-1-test",
+              "task-2-impl"
+            ],
+            [
+              "task-1-test",
+              "task-3-test"
+            ],
+            [
+              "task-1-test",
+              "task-3-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-2-test"
+            ],
+            [
+              "task-1-impl",
+              "task-2-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-3-test"
+            ],
+            [
+              "task-1-impl",
+              "task-3-impl"
+            ],
+            [
+              "task-2-test",
+              "task-2-impl"
+            ],
+            [
+              "task-2-test",
+              "task-3-test"
+            ],
+            [
+              "task-2-test",
+              "task-3-impl"
+            ],
+            [
+              "task-2-impl",
+              "task-3-test"
+            ],
+            [
+              "task-2-impl",
+              "task-3-impl"
+            ],
+            [
+              "task-3-test",
+              "task-3-impl"
+            ]
+          ],
+          "overlappingPairs": []
+        },
+        "tasks": [
+          {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00116-us-157-fault-injection-gate-prove-tests — Test Authoring (Core Logic & Foundation)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [],
+            "status": "pending",
+            "targetFiles": [],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Fault injection gate: prove tests can fail for the right reason (lean successor to archived spec 00018).",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are authoring tests for Task 1 of \"00116-us-157-fault-injection-gate-prove-tests\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall cLI anchor exists with documented exit codes: `0` = all faults detected, `1` = at least one fault undetected, `2` = invalid fault or isolation failure (fail closed, no mutations).\n- AC2: The system shall `--json` report carries the per-fault schema above, including `restored: true` with a hash check for every applied fault.\n- AC3: The system shall faults are applied only in isolation; a test proves the working tree is byte-identical after detected, undetected, and invalid runs, including with unrelated dirty files present.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Fault injection gate: prove tests can fail for the right reason (lean successor to archived spec 00018).\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+          },
+          {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00116-us-157-fault-injection-gate-prove-tests — Core Logic & Foundation",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              ".sdw/specs/index.specs.md",
+              ".sdw/config.json",
+              "skills/sdw-run/scripts/fault_injection.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Fault injection gate: prove tests can fail for the right reason (lean successor to archived spec 00018).",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are implementing Task 1 for \"00116-us-157-fault-injection-gate-prove-tests\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: The system shall cLI anchor exists with documented exit codes: `0` = all faults detected, `1` = at least one fault undetected, `2` = invalid fault or isolation failure (fail closed, no mutations).\n- AC2: The system shall `--json` report carries the per-fault schema above, including `restored: true` with a hash check for every applied fault.\n- AC3: The system shall faults are applied only in isolation; a test proves the working tree is byte-identical after detected, undetected, and invalid runs, including with unrelated dirty files present.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Fault injection gate: prove tests can fail for the right reason (lean successor to archived spec 00018).\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+          },
+          {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00116-us-157-fault-injection-gate-prove-tests — Test Authoring (Workflows & Integration)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "level": 1,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Fault injection gate: prove tests can fail for the right reason (lean successor to archived spec 00018).",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are authoring tests for Task 2 of \"00116-us-157-fault-injection-gate-prove-tests\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC4: The system shall a fault whose anchor is absent or ambiguous changes no file and exits `2`.\n- AC5: The system shall an undetected fault (seeded in a fixture where tests genuinely cannot catch it) exits `1` and names the requirement as unverified in the report/console.\n- AC6: The system shall at least 4 seeded faults in this repo's dogfood catalog are each proven `detected` by the existing test suite.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Fault injection gate: prove tests can fail for the right reason (lean successor to archived spec 00018).\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+          },
+          {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00116-us-157-fault-injection-gate-prove-tests — Workflows & Integration",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "level": 1,
+            "parallelizable": false,
+            "dependencies": [
+              "task-2-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-rules/scripts/sdw_rules.cjs",
+              ".sdw/config.schema.json",
+              ".sdw/directory-structure.md"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Fault injection gate: prove tests can fail for the right reason (lean successor to archived spec 00018).",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are implementing Task 2 for \"00116-us-157-fault-injection-gate-prove-tests\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC4: The system shall a fault whose anchor is absent or ambiguous changes no file and exits `2`.\n- AC5: The system shall an undetected fault (seeded in a fixture where tests genuinely cannot catch it) exits `1` and names the requirement as unverified in the report/console.\n- AC6: The system shall at least 4 seeded faults in this repo's dogfood catalog are each proven `detected` by the existing test suite.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Fault injection gate: prove tests can fail for the right reason (lean successor to archived spec 00018).\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+          },
+          {
+            "id": "task-3-test",
+            "role": "test_author",
+            "title": "00116-us-157-fault-injection-gate-prove-tests — Test Authoring (Task 3)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC7",
+              "AC8",
+              "AC9"
+            ],
+            "level": 2,
+            "parallelizable": false,
+            "dependencies": [
+              "task-2-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Fault injection gate: prove tests can fail for the right reason (lean successor to archived spec 00018).",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are authoring tests for Task 3 of \"00116-us-157-fault-injection-gate-prove-tests\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC7: The system shall `npm test` passes and `node skills/sdw-rules/scripts/sdw_rules.cjs doctor` passes.\n- AC8: The system shall any new config key is synced across `.sdw/config.json`, `.sdw/config.schema.json`, the owning skill protocol, and `.sdw/directory-structure.md` in the same change.\n- AC9: The system shall the implementing PR description explicitly lists what was **not** revived from spec 00018 (verifier agent, scratch-worktree lifecycle, `audit` command, ship-blocking verdicts) and why, so the lean scope decision is auditable.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Fault injection gate: prove tests can fail for the right reason (lean successor to archived spec 00018).\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+          },
+          {
+            "id": "task-3-impl",
+            "role": "implementation",
+            "title": "00116-us-157-fault-injection-gate-prove-tests — Task 3",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC7",
+              "AC8",
+              "AC9"
+            ],
+            "level": 2,
+            "parallelizable": false,
+            "dependencies": [
+              "task-3-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              ".sdw/faults.json",
+              ".sdw/specs/00018-sdw-fresh-verify-adversarial-audit.md"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Fault injection gate: prove tests can fail for the right reason (lean successor to archived spec 00018).",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are implementing Task 3 for \"00116-us-157-fault-injection-gate-prove-tests\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC7: The system shall `npm test` passes and `node skills/sdw-rules/scripts/sdw_rules.cjs doctor` passes.\n- AC8: The system shall any new config key is synced across `.sdw/config.json`, `.sdw/config.schema.json`, the owning skill protocol, and `.sdw/directory-structure.md` in the same change.\n- AC9: The system shall the implementing PR description explicitly lists what was **not** revived from spec 00018 (verifier agent, scratch-worktree lifecycle, `audit` command, ship-blocking verdicts) and why, so the lean scope decision is auditable.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Fault injection gate: prove tests can fail for the right reason (lean successor to archived spec 00018).\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+          }
+        ]
+      },
+      "artifact": ".sdw/state/00116-us-157-fault-injection-gate-prove-tests/run-1797147373721-00116-us-157-fault-injection-g/00116-us-157-fault-injection-gate-prove-tests-step-3.md",
+      "tasks": [
+        {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00116-us-157-fault-injection-gate-prove-tests — Test Authoring (Core Logic & Foundation)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [],
+          "status": "pending",
+          "targetFiles": [],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Fault injection gate: prove tests can fail for the right reason (lean successor to archived spec 00018).",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are authoring tests for Task 1 of \"00116-us-157-fault-injection-gate-prove-tests\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall cLI anchor exists with documented exit codes: `0` = all faults detected, `1` = at least one fault undetected, `2` = invalid fault or isolation failure (fail closed, no mutations).\n- AC2: The system shall `--json` report carries the per-fault schema above, including `restored: true` with a hash check for every applied fault.\n- AC3: The system shall faults are applied only in isolation; a test proves the working tree is byte-identical after detected, undetected, and invalid runs, including with unrelated dirty files present.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Fault injection gate: prove tests can fail for the right reason (lean successor to archived spec 00018).\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        },
+        {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00116-us-157-fault-injection-gate-prove-tests — Core Logic & Foundation",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            ".sdw/specs/index.specs.md",
+            ".sdw/config.json",
+            "skills/sdw-run/scripts/fault_injection.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Fault injection gate: prove tests can fail for the right reason (lean successor to archived spec 00018).",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are implementing Task 1 for \"00116-us-157-fault-injection-gate-prove-tests\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: The system shall cLI anchor exists with documented exit codes: `0` = all faults detected, `1` = at least one fault undetected, `2` = invalid fault or isolation failure (fail closed, no mutations).\n- AC2: The system shall `--json` report carries the per-fault schema above, including `restored: true` with a hash check for every applied fault.\n- AC3: The system shall faults are applied only in isolation; a test proves the working tree is byte-identical after detected, undetected, and invalid runs, including with unrelated dirty files present.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Fault injection gate: prove tests can fail for the right reason (lean successor to archived spec 00018).\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        },
+        {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00116-us-157-fault-injection-gate-prove-tests — Test Authoring (Workflows & Integration)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "level": 1,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Fault injection gate: prove tests can fail for the right reason (lean successor to archived spec 00018).",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are authoring tests for Task 2 of \"00116-us-157-fault-injection-gate-prove-tests\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC4: The system shall a fault whose anchor is absent or ambiguous changes no file and exits `2`.\n- AC5: The system shall an undetected fault (seeded in a fixture where tests genuinely cannot catch it) exits `1` and names the requirement as unverified in the report/console.\n- AC6: The system shall at least 4 seeded faults in this repo's dogfood catalog are each proven `detected` by the existing test suite.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Fault injection gate: prove tests can fail for the right reason (lean successor to archived spec 00018).\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        },
+        {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00116-us-157-fault-injection-gate-prove-tests — Workflows & Integration",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "level": 1,
+          "parallelizable": false,
+          "dependencies": [
+            "task-2-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-rules/scripts/sdw_rules.cjs",
+            ".sdw/config.schema.json",
+            ".sdw/directory-structure.md"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Fault injection gate: prove tests can fail for the right reason (lean successor to archived spec 00018).",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are implementing Task 2 for \"00116-us-157-fault-injection-gate-prove-tests\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC4: The system shall a fault whose anchor is absent or ambiguous changes no file and exits `2`.\n- AC5: The system shall an undetected fault (seeded in a fixture where tests genuinely cannot catch it) exits `1` and names the requirement as unverified in the report/console.\n- AC6: The system shall at least 4 seeded faults in this repo's dogfood catalog are each proven `detected` by the existing test suite.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Fault injection gate: prove tests can fail for the right reason (lean successor to archived spec 00018).\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        },
+        {
+          "id": "task-3-test",
+          "role": "test_author",
+          "title": "00116-us-157-fault-injection-gate-prove-tests — Test Authoring (Task 3)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC7",
+            "AC8",
+            "AC9"
+          ],
+          "level": 2,
+          "parallelizable": false,
+          "dependencies": [
+            "task-2-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Fault injection gate: prove tests can fail for the right reason (lean successor to archived spec 00018).",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are authoring tests for Task 3 of \"00116-us-157-fault-injection-gate-prove-tests\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC7: The system shall `npm test` passes and `node skills/sdw-rules/scripts/sdw_rules.cjs doctor` passes.\n- AC8: The system shall any new config key is synced across `.sdw/config.json`, `.sdw/config.schema.json`, the owning skill protocol, and `.sdw/directory-structure.md` in the same change.\n- AC9: The system shall the implementing PR description explicitly lists what was **not** revived from spec 00018 (verifier agent, scratch-worktree lifecycle, `audit` command, ship-blocking verdicts) and why, so the lean scope decision is auditable.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Fault injection gate: prove tests can fail for the right reason (lean successor to archived spec 00018).\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        },
+        {
+          "id": "task-3-impl",
+          "role": "implementation",
+          "title": "00116-us-157-fault-injection-gate-prove-tests — Task 3",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC7",
+            "AC8",
+            "AC9"
+          ],
+          "level": 2,
+          "parallelizable": false,
+          "dependencies": [
+            "task-3-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            ".sdw/faults.json",
+            ".sdw/specs/00018-sdw-fresh-verify-adversarial-audit.md"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Fault injection gate: prove tests can fail for the right reason (lean successor to archived spec 00018).",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are implementing Task 3 for \"00116-us-157-fault-injection-gate-prove-tests\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC7: The system shall `npm test` passes and `node skills/sdw-rules/scripts/sdw_rules.cjs doctor` passes.\n- AC8: The system shall any new config key is synced across `.sdw/config.json`, `.sdw/config.schema.json`, the owning skill protocol, and `.sdw/directory-structure.md` in the same change.\n- AC9: The system shall the implementing PR description explicitly lists what was **not** revived from spec 00018 (verifier agent, scratch-worktree lifecycle, `audit` command, ship-blocking verdicts) and why, so the lean scope decision is auditable.\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Fault injection gate: prove tests can fail for the right reason (lean successor to archived spec 00018).\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-13T08:03:35.709Z",
+      "output": {
+        "tasks": {
+          "task-1-test": {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00116-us-157-fault-injection-gate-prove-tests — Test Authoring (Core Logic & Foundation)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00116-us-157-fault-injection-gate-prove-tests/run-1797147373721-00116-us-157-fault-injection-g/task-task-1-test.prompt.md",
+            "evidencePath": ".sdw/state/00116-us-157-fault-injection-gate-prove-tests/run-1797147373721-00116-us-157-fault-injection-g/task-task-1-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-13T07:36:14.557Z",
+            "harnessAdapter": "opencode",
+            "model": "current",
+            "effort": "low",
+            "commitSha": "707587665bc1fd1cdeae32190383c425328bf310",
+            "checkpointTag": "sdw-checkpoint-run-1797147373721-00116-us-157-fault-injection-g-task-1-test",
+            "filesChanged": [
+              "tests/sdw_fault_injection.test.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "summary": "Authored 9 TDD-red tests asserting AC1 (CLI anchor at skills/sdw-run/scripts/fault_injection.cjs, --help documenting exit 0 all-detected / 1 undetected / 2 invalid fail-closed, exact exit codes for detected, undetected, invalid-fault and malformed-option runs), AC2 (--json per-fault schema id/file/anchor/replacement/testCommand/exitCode/failingTests/detected/restored/durationMs, restored:true with the sha256 hash value present per applied fault, batch summary counts), and AC3 (working-tree snapshot byte-identical plus git status/HEAD unchanged after detected, undetected, and invalid runs with unrelated dirty files). No production code modified.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-13T07:39:31.463Z"
+          },
+          "task-1-impl": {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00116-us-157-fault-injection-gate-prove-tests — Core Logic & Foundation",
+            "status": "completed",
+            "promptPath": ".sdw/state/00116-us-157-fault-injection-gate-prove-tests/run-1797147373721-00116-us-157-fault-injection-g/task-task-1-impl.prompt.md",
+            "evidencePath": ".sdw/state/00116-us-157-fault-injection-gate-prove-tests/run-1797147373721-00116-us-157-fault-injection-g/task-task-1-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "sequence": 2,
+            "dispatchedAt": "2026-12-13T07:39:31.616Z",
+            "harnessAdapter": "opencode",
+            "model": "current",
+            "effort": "high",
+            "commitSha": "227554be37ab73d12358983cee3e17c9e7f1ea14",
+            "checkpointTag": "sdw-checkpoint-run-1797147373721-00116-us-157-fault-injection-g-task-1-impl",
+            "filesChanged": [
+              "skills/sdw-run/scripts/fault_injection.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "summary": "Created skills/sdw-run/scripts/fault_injection.cjs: deterministic stdlib CLI with --help documenting exit 0=all faults detected, 1=at least one fault undetected, 2=invalid/isolation fail closed; --json per-fault schema (id/file/anchor/replacement/testCommand/exitCode/failingTests/detected/restored/durationMs plus sha256 hash/preFaultHash/restoredHash) and summary counts; faults applied only in an isolated temp copy (excluding .git/node_modules/.sdw/state/.sdw/sandbox) with byte-identical restoration hash check, never writing the original tree. Invariants considered: exact-one anchor occurrence, missing-field and malformed-option fail-closed exit 2 with fault/field named, detection requires non-zero test exit plus a named failing test (optional expectTest), catalog accepts {faults:[...]} or bare array, nested node --test must not inherit NODE_TEST_CONTEXT. Sibling writers checked by grep for fault_injection/faults.json producers/consumers across repo and skills: no prior producer/consumer or sibling writer exists besides the spec and the new test file; .sdw/config.json, index and state files untouched. Differential/corpus check: not applicable (new standalone CLI, no existing parsing/inference logic changed), diff count 0.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-13T07:43:11.020Z"
+          },
+          "task-2-test": {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00116-us-157-fault-injection-gate-prove-tests — Test Authoring (Workflows & Integration)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00116-us-157-fault-injection-gate-prove-tests/run-1797147373721-00116-us-157-fault-injection-g/task-task-2-test.prompt.md",
+            "evidencePath": ".sdw/state/00116-us-157-fault-injection-gate-prove-tests/run-1797147373721-00116-us-157-fault-injection-g/task-task-2-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "sequence": 3,
+            "dispatchedAt": "2026-12-13T07:43:11.157Z",
+            "harnessAdapter": "opencode",
+            "model": "current",
+            "effort": "low",
+            "commitSha": "8f7d5c88139bfe3ebbc84258b78be3271c28c3e9",
+            "checkpointTag": "sdw-checkpoint-run-1797147373721-00116-us-157-fault-injection-g-task-2-test",
+            "filesChanged": [
+              "tests/sdw_fault_injection_workflows.test.cjs"
+            ],
+            "acIds": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "summary": "Authored 6 tests in tests/sdw_fault_injection_workflows.test.cjs asserting AC4 (absent and ambiguous anchors exit exactly 2, invalid, no file byte changed), AC5 (undetected faults exit 1 and name the requirement as unverified in both --json report and console, including the non-zero-exit-without-named-failure edge), and AC6 (repo dogfood catalog at .sdw/faults.json carries at least 4 distinct faults with exactly-once anchors, each proven detected with restored=true and named failing tests by the existing suite, guarded against nested-suite recursion via SDW_FAULT_INJECTION_DOGFOOD). AC6 is red only because .sdw/faults.json is not created yet (impl-task obligation); a temp prototype catalog of 4 real faults proved the contract satisfiable end to end. No production code modified.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-13T07:46:18.710Z"
+          },
+          "task-2-impl": {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00116-us-157-fault-injection-gate-prove-tests — Workflows & Integration",
+            "status": "completed",
+            "promptPath": ".sdw/state/00116-us-157-fault-injection-gate-prove-tests/run-1797147373721-00116-us-157-fault-injection-g/task-task-2-impl.prompt.md",
+            "evidencePath": ".sdw/state/00116-us-157-fault-injection-gate-prove-tests/run-1797147373721-00116-us-157-fault-injection-g/task-task-2-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "dependencies": [
+              "task-2-test"
+            ],
+            "sequence": 4,
+            "dispatchedAt": "2026-12-13T07:46:18.856Z",
+            "harnessAdapter": "opencode",
+            "model": "current",
+            "effort": "high",
+            "commitSha": "4a1ffd0ab6f621ad128cbb3c2ac19870aab537b9",
+            "checkpointTag": "sdw-checkpoint-run-1797147373721-00116-us-157-fault-injection-g-task-2-impl",
+            "filesChanged": [
+              ".sdw/faults.json",
+              ".sdw/directory-structure.md"
+            ],
+            "acIds": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "summary": "AC4/AC5 were already satisfied by the task-1 fault_injection CLI (verified by the focused test: absent/ambiguous anchors exit 2 invalid with no byte change; undetected faults exit 1 and name the requirement unverified in JSON and console); this task adds the AC6 dogfood catalog .sdw/faults.json with 4 faults (invert score gate in score_evaluator.cjs, disable AWS secret pattern in sdw_security_checks.cjs, accept out-of-range scoreMin in sdw_config.cjs, disable doctor 120-line budget in sdw_rules.cjs), each anchor verified exactly-once and each proven detected with named failing tests and restored=true, plus a faults.json entry in .sdw/directory-structure.md (no new config key, so no config/schema change). Invariants considered: faults.json producers/consumers (CLI default --faults path in skills/sdw-run/scripts/fault_injection.cjs, the workflows dogfood test, and the spec doc are the only references found by grep); sibling writers checked (no other writer of .sdw/faults.json exists; directory-structure.md is only asserted to mention worktrees/ by tests); anchor exactly-once for every fault (counted programmatically, all 1); nested-suite recursion guarded by SDW_FAULT_INJECTION_DOGFOOD in the test. No production logic changed (catalog is data applied only in isolated copies), so no differential/corpus check applies (diff count: n/a, 0 logic files touched).",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-13T07:49:09.719Z"
+          },
+          "task-3-test": {
+            "id": "task-3-test",
+            "role": "test_author",
+            "title": "00116-us-157-fault-injection-gate-prove-tests — Test Authoring (Task 3)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00116-us-157-fault-injection-gate-prove-tests/run-1797147373721-00116-us-157-fault-injection-g/task-task-3-test.prompt.md",
+            "evidencePath": ".sdw/state/00116-us-157-fault-injection-gate-prove-tests/run-1797147373721-00116-us-157-fault-injection-g/task-task-3-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC7",
+              "AC8",
+              "AC9"
+            ],
+            "dependencies": [
+              "task-2-impl"
+            ],
+            "sequence": 5,
+            "dispatchedAt": "2026-12-13T07:49:09.859Z",
+            "harnessAdapter": "opencode",
+            "model": "current",
+            "effort": "low",
+            "commitSha": "67d4eccbb508a747142fa85c9580b53c7a712dbc",
+            "checkpointTag": "sdw-checkpoint-run-1797147373721-00116-us-157-fault-injection-g-task-3-test",
+            "filesChanged": [
+              "tests/sdw_fault_injection_governance.test.cjs"
+            ],
+            "acIds": [
+              "AC7",
+              "AC8",
+              "AC9"
+            ],
+            "summary": "Authored 7 tests in tests/sdw_fault_injection_governance.test.cjs: AC7 (doctor exits exactly 0 with 0 violations; npm test passes via a recursion-guarded nested spawn, and package.json scripts.test is pinned to node --test tests/*.test.cjs), AC8 (every .sdw/config.json top-level key is declared in both .sdw/config.schema.json and skills/sdw-config/references/config.schema.json, those schemas are byte-identical, schema-only keys are exactly [availableModels], no fault-injection config key exists in config or either schema so no new-key sync is owed, and .sdw/directory-structure.md plus the owning CLI --help sync the .sdw/faults.json artifact and default catalog path), and AC9 (spec 00116 explicitly lists what was not revived from spec 00018: a verifier agent, the scratch-worktree lifecycle, the audit command, and ship-blocking verdicts, framed as a lean successor excluded from the lean baseline because the Step 5 verdict plus Step 7 review already cover that ground; pinned negatively by freshVerifyEnabled being absent from config and both schemas, no fresh/verif/audit scripts under skills/sdw-run/scripts, CLI help containing no worktree/verdict/ship-blocking/fresh surface, and both `audit` and `--audit` being rejected fail-closed at exit exactly 2 with distinct unknown-argument/unknown-option messages). The implementing PR body must carry this same not-revived list. No production code modified.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-13T07:53:56.208Z"
+          },
+          "task-3-impl": {
+            "id": "task-3-impl",
+            "role": "implementation",
+            "title": "00116-us-157-fault-injection-gate-prove-tests — Task 3",
+            "status": "completed",
+            "promptPath": ".sdw/state/00116-us-157-fault-injection-gate-prove-tests/run-1797147373721-00116-us-157-fault-injection-g/task-task-3-impl.prompt.md",
+            "evidencePath": ".sdw/state/00116-us-157-fault-injection-gate-prove-tests/run-1797147373721-00116-us-157-fault-injection-g/task-task-3-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC7",
+              "AC8",
+              "AC9"
+            ],
+            "dependencies": [
+              "task-3-test"
+            ],
+            "sequence": 6,
+            "dispatchedAt": "2026-12-13T07:53:56.367Z",
+            "harnessAdapter": "opencode",
+            "model": "current",
+            "effort": "high",
+            "commitSha": "4a35f3efc3cf82813d4aeec05de92c959c175b53",
+            "checkpointTag": "sdw-checkpoint-run-1797147373721-00116-us-157-fault-injection-g-task-3-impl",
+            "filesChanged": [
+              "skills/sdw-run/SKILL.md",
+              "skills/sdw-run/references/orchestrator_protocol.md",
+              "FEATURES.md"
+            ],
+            "acIds": [
+              "AC7",
+              "AC8",
+              "AC9"
+            ],
+            "summary": "Docs follow-up closing AC7-AC9 auditability: documented the standalone fault-injection gate in skills/sdw-run/SKILL.md (subcommand-style `fault-injection` entry with the CLI's real flags from parseArgs in skills/sdw-run/scripts/fault_injection.cjs: `--root`, `--faults` default `<root>/.sdw/faults.json` with no `--catalog` alias, `--json`, `--timeout-ms`; exit codes 0=all detected, 1=at least one undetected, 2=invalid/isolation fail-closed; isolated-copy application with SHA-256-verified byte-identical restoration and never mutating the original tree; dogfood catalog `.sdw/faults.json`; and the explicit not-revived-from-spec-00018 list — verifier agent, scratch-worktree lifecycle, `audit` command, ship-blocking verdicts — with the lean-successor rationale that 00018 was excluded from the lean baseline because the Step 5 verdict plus Step 7 review cover that ground), added a Fault Injection Gate subsection in skills/sdw-run/references/orchestrator_protocol.md under Build & Test Verification Gates (standalone-first integration order, not a default sdw-run gate in this delivery; detection rule requiring non-zero test exit plus a named failing test with optional expectTest pin; fail-closed edges for absent/ambiguous anchors, missing targets, malformed faults/catalog/options and isolation failure), and one matching FEATURES.md bullet in the sdw-run section; docs/index.html deliberately not regenerated (host regenerates the island after finish). Invariants considered: SKILL.md stays at 106/120 lines; CLI help surface unchanged (no worktree/verdict/ship-blocking/fresh terms introduced into fault_injection.cjs HELP, which production code was not touched); no config key added so AC8 sync remains owed-zero (both schemas byte-identical, schema-only keys exactly [availableModels]); AC9 negative pins (freshVerifyEnabled absent, no fresh/verif/audit scripts, audit/--audit exit 2) unaffected by docs-only edits. Sibling writers checked by grep: sdw-run SKILL.md, orchestrator_protocol.md, README.md and FEATURES.md had zero fault_injection/faults.json mentions before this edit (only the CLI script, tests, .sdw/directory-structure.md and spec 00116 referenced them); no other writer of these docs surfaces was found. Differential/corpus check: not applicable (docs-only change, no parsing/inference/classification logic touched), diff count 0 logic files. Known transient: the 2 full-suite failures are both caused by the pending docs-island regeneration (host step after finish), confirmed by focused runs; all other 1095 tests pass.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-13T08:01:56.219Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 99478
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-1-test": {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00116-us-157-fault-injection-gate-prove-tests — Test Authoring (Core Logic & Foundation)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00116-us-157-fault-injection-gate-prove-tests/run-1797147373721-00116-us-157-fault-injection-g/task-task-1-test.prompt.md",
+          "evidencePath": ".sdw/state/00116-us-157-fault-injection-gate-prove-tests/run-1797147373721-00116-us-157-fault-injection-g/task-task-1-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-13T07:36:14.557Z",
+          "harnessAdapter": "opencode",
+          "model": "current",
+          "effort": "low",
+          "commitSha": "707587665bc1fd1cdeae32190383c425328bf310",
+          "checkpointTag": "sdw-checkpoint-run-1797147373721-00116-us-157-fault-injection-g-task-1-test",
+          "filesChanged": [
+            "tests/sdw_fault_injection.test.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "summary": "Authored 9 TDD-red tests asserting AC1 (CLI anchor at skills/sdw-run/scripts/fault_injection.cjs, --help documenting exit 0 all-detected / 1 undetected / 2 invalid fail-closed, exact exit codes for detected, undetected, invalid-fault and malformed-option runs), AC2 (--json per-fault schema id/file/anchor/replacement/testCommand/exitCode/failingTests/detected/restored/durationMs, restored:true with the sha256 hash value present per applied fault, batch summary counts), and AC3 (working-tree snapshot byte-identical plus git status/HEAD unchanged after detected, undetected, and invalid runs with unrelated dirty files). No production code modified.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-13T07:39:31.463Z"
+        },
+        "task-1-impl": {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00116-us-157-fault-injection-gate-prove-tests — Core Logic & Foundation",
+          "status": "completed",
+          "promptPath": ".sdw/state/00116-us-157-fault-injection-gate-prove-tests/run-1797147373721-00116-us-157-fault-injection-g/task-task-1-impl.prompt.md",
+          "evidencePath": ".sdw/state/00116-us-157-fault-injection-gate-prove-tests/run-1797147373721-00116-us-157-fault-injection-g/task-task-1-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "sequence": 2,
+          "dispatchedAt": "2026-12-13T07:39:31.616Z",
+          "harnessAdapter": "opencode",
+          "model": "current",
+          "effort": "high",
+          "commitSha": "227554be37ab73d12358983cee3e17c9e7f1ea14",
+          "checkpointTag": "sdw-checkpoint-run-1797147373721-00116-us-157-fault-injection-g-task-1-impl",
+          "filesChanged": [
+            "skills/sdw-run/scripts/fault_injection.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "summary": "Created skills/sdw-run/scripts/fault_injection.cjs: deterministic stdlib CLI with --help documenting exit 0=all faults detected, 1=at least one fault undetected, 2=invalid/isolation fail closed; --json per-fault schema (id/file/anchor/replacement/testCommand/exitCode/failingTests/detected/restored/durationMs plus sha256 hash/preFaultHash/restoredHash) and summary counts; faults applied only in an isolated temp copy (excluding .git/node_modules/.sdw/state/.sdw/sandbox) with byte-identical restoration hash check, never writing the original tree. Invariants considered: exact-one anchor occurrence, missing-field and malformed-option fail-closed exit 2 with fault/field named, detection requires non-zero test exit plus a named failing test (optional expectTest), catalog accepts {faults:[...]} or bare array, nested node --test must not inherit NODE_TEST_CONTEXT. Sibling writers checked by grep for fault_injection/faults.json producers/consumers across repo and skills: no prior producer/consumer or sibling writer exists besides the spec and the new test file; .sdw/config.json, index and state files untouched. Differential/corpus check: not applicable (new standalone CLI, no existing parsing/inference logic changed), diff count 0.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-13T07:43:11.020Z"
+        },
+        "task-2-test": {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00116-us-157-fault-injection-gate-prove-tests — Test Authoring (Workflows & Integration)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00116-us-157-fault-injection-gate-prove-tests/run-1797147373721-00116-us-157-fault-injection-g/task-task-2-test.prompt.md",
+          "evidencePath": ".sdw/state/00116-us-157-fault-injection-gate-prove-tests/run-1797147373721-00116-us-157-fault-injection-g/task-task-2-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "sequence": 3,
+          "dispatchedAt": "2026-12-13T07:43:11.157Z",
+          "harnessAdapter": "opencode",
+          "model": "current",
+          "effort": "low",
+          "commitSha": "8f7d5c88139bfe3ebbc84258b78be3271c28c3e9",
+          "checkpointTag": "sdw-checkpoint-run-1797147373721-00116-us-157-fault-injection-g-task-2-test",
+          "filesChanged": [
+            "tests/sdw_fault_injection_workflows.test.cjs"
+          ],
+          "acIds": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "summary": "Authored 6 tests in tests/sdw_fault_injection_workflows.test.cjs asserting AC4 (absent and ambiguous anchors exit exactly 2, invalid, no file byte changed), AC5 (undetected faults exit 1 and name the requirement as unverified in both --json report and console, including the non-zero-exit-without-named-failure edge), and AC6 (repo dogfood catalog at .sdw/faults.json carries at least 4 distinct faults with exactly-once anchors, each proven detected with restored=true and named failing tests by the existing suite, guarded against nested-suite recursion via SDW_FAULT_INJECTION_DOGFOOD). AC6 is red only because .sdw/faults.json is not created yet (impl-task obligation); a temp prototype catalog of 4 real faults proved the contract satisfiable end to end. No production code modified.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-13T07:46:18.710Z"
+        },
+        "task-2-impl": {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00116-us-157-fault-injection-gate-prove-tests — Workflows & Integration",
+          "status": "completed",
+          "promptPath": ".sdw/state/00116-us-157-fault-injection-gate-prove-tests/run-1797147373721-00116-us-157-fault-injection-g/task-task-2-impl.prompt.md",
+          "evidencePath": ".sdw/state/00116-us-157-fault-injection-gate-prove-tests/run-1797147373721-00116-us-157-fault-injection-g/task-task-2-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "dependencies": [
+            "task-2-test"
+          ],
+          "sequence": 4,
+          "dispatchedAt": "2026-12-13T07:46:18.856Z",
+          "harnessAdapter": "opencode",
+          "model": "current",
+          "effort": "high",
+          "commitSha": "4a1ffd0ab6f621ad128cbb3c2ac19870aab537b9",
+          "checkpointTag": "sdw-checkpoint-run-1797147373721-00116-us-157-fault-injection-g-task-2-impl",
+          "filesChanged": [
+            ".sdw/faults.json",
+            ".sdw/directory-structure.md"
+          ],
+          "acIds": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "summary": "AC4/AC5 were already satisfied by the task-1 fault_injection CLI (verified by the focused test: absent/ambiguous anchors exit 2 invalid with no byte change; undetected faults exit 1 and name the requirement unverified in JSON and console); this task adds the AC6 dogfood catalog .sdw/faults.json with 4 faults (invert score gate in score_evaluator.cjs, disable AWS secret pattern in sdw_security_checks.cjs, accept out-of-range scoreMin in sdw_config.cjs, disable doctor 120-line budget in sdw_rules.cjs), each anchor verified exactly-once and each proven detected with named failing tests and restored=true, plus a faults.json entry in .sdw/directory-structure.md (no new config key, so no config/schema change). Invariants considered: faults.json producers/consumers (CLI default --faults path in skills/sdw-run/scripts/fault_injection.cjs, the workflows dogfood test, and the spec doc are the only references found by grep); sibling writers checked (no other writer of .sdw/faults.json exists; directory-structure.md is only asserted to mention worktrees/ by tests); anchor exactly-once for every fault (counted programmatically, all 1); nested-suite recursion guarded by SDW_FAULT_INJECTION_DOGFOOD in the test. No production logic changed (catalog is data applied only in isolated copies), so no differential/corpus check applies (diff count: n/a, 0 logic files touched).",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-13T07:49:09.719Z"
+        },
+        "task-3-test": {
+          "id": "task-3-test",
+          "role": "test_author",
+          "title": "00116-us-157-fault-injection-gate-prove-tests — Test Authoring (Task 3)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00116-us-157-fault-injection-gate-prove-tests/run-1797147373721-00116-us-157-fault-injection-g/task-task-3-test.prompt.md",
+          "evidencePath": ".sdw/state/00116-us-157-fault-injection-gate-prove-tests/run-1797147373721-00116-us-157-fault-injection-g/task-task-3-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC7",
+            "AC8",
+            "AC9"
+          ],
+          "dependencies": [
+            "task-2-impl"
+          ],
+          "sequence": 5,
+          "dispatchedAt": "2026-12-13T07:49:09.859Z",
+          "harnessAdapter": "opencode",
+          "model": "current",
+          "effort": "low",
+          "commitSha": "67d4eccbb508a747142fa85c9580b53c7a712dbc",
+          "checkpointTag": "sdw-checkpoint-run-1797147373721-00116-us-157-fault-injection-g-task-3-test",
+          "filesChanged": [
+            "tests/sdw_fault_injection_governance.test.cjs"
+          ],
+          "acIds": [
+            "AC7",
+            "AC8",
+            "AC9"
+          ],
+          "summary": "Authored 7 tests in tests/sdw_fault_injection_governance.test.cjs: AC7 (doctor exits exactly 0 with 0 violations; npm test passes via a recursion-guarded nested spawn, and package.json scripts.test is pinned to node --test tests/*.test.cjs), AC8 (every .sdw/config.json top-level key is declared in both .sdw/config.schema.json and skills/sdw-config/references/config.schema.json, those schemas are byte-identical, schema-only keys are exactly [availableModels], no fault-injection config key exists in config or either schema so no new-key sync is owed, and .sdw/directory-structure.md plus the owning CLI --help sync the .sdw/faults.json artifact and default catalog path), and AC9 (spec 00116 explicitly lists what was not revived from spec 00018: a verifier agent, the scratch-worktree lifecycle, the audit command, and ship-blocking verdicts, framed as a lean successor excluded from the lean baseline because the Step 5 verdict plus Step 7 review already cover that ground; pinned negatively by freshVerifyEnabled being absent from config and both schemas, no fresh/verif/audit scripts under skills/sdw-run/scripts, CLI help containing no worktree/verdict/ship-blocking/fresh surface, and both `audit` and `--audit` being rejected fail-closed at exit exactly 2 with distinct unknown-argument/unknown-option messages). The implementing PR body must carry this same not-revived list. No production code modified.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-13T07:53:56.208Z"
+        },
+        "task-3-impl": {
+          "id": "task-3-impl",
+          "role": "implementation",
+          "title": "00116-us-157-fault-injection-gate-prove-tests — Task 3",
+          "status": "completed",
+          "promptPath": ".sdw/state/00116-us-157-fault-injection-gate-prove-tests/run-1797147373721-00116-us-157-fault-injection-g/task-task-3-impl.prompt.md",
+          "evidencePath": ".sdw/state/00116-us-157-fault-injection-gate-prove-tests/run-1797147373721-00116-us-157-fault-injection-g/task-task-3-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC7",
+            "AC8",
+            "AC9"
+          ],
+          "dependencies": [
+            "task-3-test"
+          ],
+          "sequence": 6,
+          "dispatchedAt": "2026-12-13T07:53:56.367Z",
+          "harnessAdapter": "opencode",
+          "model": "current",
+          "effort": "high",
+          "commitSha": "4a35f3efc3cf82813d4aeec05de92c959c175b53",
+          "checkpointTag": "sdw-checkpoint-run-1797147373721-00116-us-157-fault-injection-g-task-3-impl",
+          "filesChanged": [
+            "skills/sdw-run/SKILL.md",
+            "skills/sdw-run/references/orchestrator_protocol.md",
+            "FEATURES.md"
+          ],
+          "acIds": [
+            "AC7",
+            "AC8",
+            "AC9"
+          ],
+          "summary": "Docs follow-up closing AC7-AC9 auditability: documented the standalone fault-injection gate in skills/sdw-run/SKILL.md (subcommand-style `fault-injection` entry with the CLI's real flags from parseArgs in skills/sdw-run/scripts/fault_injection.cjs: `--root`, `--faults` default `<root>/.sdw/faults.json` with no `--catalog` alias, `--json`, `--timeout-ms`; exit codes 0=all detected, 1=at least one undetected, 2=invalid/isolation fail-closed; isolated-copy application with SHA-256-verified byte-identical restoration and never mutating the original tree; dogfood catalog `.sdw/faults.json`; and the explicit not-revived-from-spec-00018 list — verifier agent, scratch-worktree lifecycle, `audit` command, ship-blocking verdicts — with the lean-successor rationale that 00018 was excluded from the lean baseline because the Step 5 verdict plus Step 7 review cover that ground), added a Fault Injection Gate subsection in skills/sdw-run/references/orchestrator_protocol.md under Build & Test Verification Gates (standalone-first integration order, not a default sdw-run gate in this delivery; detection rule requiring non-zero test exit plus a named failing test with optional expectTest pin; fail-closed edges for absent/ambiguous anchors, missing targets, malformed faults/catalog/options and isolation failure), and one matching FEATURES.md bullet in the sdw-run section; docs/index.html deliberately not regenerated (host regenerates the island after finish). Invariants considered: SKILL.md stays at 106/120 lines; CLI help surface unchanged (no worktree/verdict/ship-blocking/fresh terms introduced into fault_injection.cjs HELP, which production code was not touched); no config key added so AC8 sync remains owed-zero (both schemas byte-identical, schema-only keys exactly [availableModels]); AC9 negative pins (freshVerifyEnabled absent, no fresh/verif/audit scripts, audit/--audit exit 2) unaffected by docs-only edits. Sibling writers checked by grep: sdw-run SKILL.md, orchestrator_protocol.md, README.md and FEATURES.md had zero fault_injection/faults.json mentions before this edit (only the CLI script, tests, .sdw/directory-structure.md and spec 00116 referenced them); no other writer of these docs surfaces was found. Differential/corpus check: not applicable (docs-only change, no parsing/inference/classification logic touched), diff count 0 logic files. Known transient: the 2 full-suite failures are both caused by the pending docs-island regeneration (host step after finish), confirmed by focused runs; all other 1095 tests pass.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-13T08:01:56.219Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 99478
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "sequence": 6,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [],
+          "hashes": {}
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "completed",
+      "startedAt": "2026-12-13T08:03:39.189Z",
+      "completedAt": "2026-12-13T08:06:56.764Z",
+      "output": {
+        "score": 10,
+        "passed": true,
+        "minScore": 8,
+        "totalAcs": 9,
+        "verifiedCount": 9,
+        "failingCount": 0,
+        "verifiedAcs": [
+          {
+            "id": "AC1",
+            "text": "The system shall cLI anchor exists with documented exit codes: `0` = all faults detected, `1` = at least one fault undetected, `2` = invalid fault or isolation failure (fail closed, no mutations).",
+            "evidence": "skills/sdw-run/scripts/fault_injection.cjs:165-186 HELP documents 0/1/2; skills/sdw-run/scripts/fault_injection.cjs:600-603 exit-code mapping; tests/sdw_fault_injection.test.cjs:793-862 help plus exit 0/1/2 tests"
+          },
+          {
+            "id": "AC2",
+            "text": "The system shall `--json` report carries the per-fault schema above, including `restored: true` with a hash check for every applied fault.",
+            "evidence": "skills/sdw-run/scripts/fault_injection.cjs:333-356 base fields plus hash/preFaultHash/restoredHash; skills/sdw-run/scripts/fault_injection.cjs:447-460 restore with SHA-256; tests/sdw_fault_injection.test.cjs:864-904 schema, restored:true, hash, failingTests, summary checks"
+          },
+          {
+            "id": "AC3",
+            "text": "The system shall faults are applied only in isolation; a test proves the working tree is byte-identical after detected, undetected, and invalid runs, including with unrelated dirty files present.",
+            "evidence": "skills/sdw-run/scripts/fault_injection.cjs:311-326 copyRoot isolation excluding .git/node_modules/state/sandbox; skills/sdw-run/scripts/fault_injection.cjs:447-460 restore plus original-tree verification; tests/sdw_fault_injection.test.cjs:910-936 byte-identical snapshot with dirty tracked plus untracked files for detected/undetected/invalid"
+          },
+          {
+            "id": "AC4",
+            "text": "The system shall a fault whose anchor is absent or ambiguous changes no file and exits `2`.",
+            "evidence": "skills/sdw-run/scripts/fault_injection.cjs:396-407 occurrences!==1 reports invalid exit 2 with no mutation; tests/sdw_fault_injection.test.cjs:933-936 absent-anchor exits 2 with tree unchanged (ambiguous 2+ case handled by same branch but no visible ambiguous-occurrence test due to truncation)"
+          },
+          {
+            "id": "AC5",
+            "text": "The system shall an undetected fault (seeded in a fixture where tests genuinely cannot catch it) exits `1` and names the requirement as unverified in the report/console.",
+            "evidence": "skills/sdw-run/scripts/fault_injection.cjs:431-445 detected requires exit!=0 plus named failing test, undetected sets requirement-unverified error; skills/sdw-run/scripts/fault_injection.cjs:520-522 plus :596 console/report UNVERIFIED naming requirement||id; tests/sdw_fault_injection.test.cjs:816-829 undetected fixture (unused.js vs lib.test.cjs) exits 1 with detected:false"
+          },
+          {
+            "id": "AC6",
+            "text": "The system shall at least 4 seeded faults in this repo's dogfood catalog are each proven `detected` by the existing test suite.",
+            "evidence": "git diff b6e55de..HEAD -- .sdw/faults.json shows 4 distinct faults: invert-score-gate, disable-aws-secret-pattern, accept-out-of-range-scoreMin, disable-doctor-line-budget, each with id/file/anchor/replacement/testCommand/requirement. Grep confirms each anchor occurs exactly once in its target (1/1/1/1). tests/sdw_fault_injection_workflows.test.cjs L272-345 (AC6 test) runs CLI --json over .sdw/faults.json and asserts per fault detected=true, status=detected, restored=true, failingTests non-empty, exitCode non-zero, summary detected=4/undetected=0/invalid=0, plus byte-identical restoration. orchestrator_protocol.md documents the 4 dogfood faults each proven detected by its named testCommand."
+          },
+          {
+            "id": "AC7",
+            "text": "The system shall `npm test` passes and `node skills/sdw-rules/scripts/sdw_rules.cjs doctor` passes.",
+            "evidence": "tests/sdw_fault_injection_governance.test.cjs full run: 7/7 pass, duration ~69s. Includes 'AC7: sdw-rules doctor passes with exit exactly 0' and 'AC7: npm test passes' (nested npm test status 0; package test script is 'node --test tests/*.test.cjs'). Direct run: node skills/sdw-rules/scripts/sdw_rules.cjs doctor -> '[sdw-rules doctor] sdw-rules doctor passed: 15 skills verified with 0 violations.'"
+          },
+          {
+            "id": "AC8",
+            "text": "The system shall any new config key is synced across `.sdw/config.json`, `.sdw/config.schema.json`, the owning skill protocol, and `.sdw/directory-structure.md` in the same change.",
+            "evidence": ".sdw/directory-structure.md:42 plus :50 documents new faults.json; touched-files list shows no .sdw/config.json or .sdw/config.schema.json change; skills/sdw-run/references/orchestrator_protocol.md:143 confirms standalone-first with no default-gate config wiring, so no new config key to sync"
+          },
+          {
+            "id": "AC9",
+            "text": "The system shall the implementing PR description explicitly lists what was **not** revived from spec 00018 (verifier agent, scratch-worktree lifecycle, `audit` command, ship-blocking verdicts) and why, so the lean scope decision is auditable.",
+            "evidence": "skills/sdw-run/SKILL.md fault-injection entry explicitly records all four not-revived items for the Step-8 PR description: 'Not revived from spec 00018: the verifier agent, the scratch-worktree lifecycle, the `audit` command, and ship-blocking verdicts' with rationale '00116 is a lean successor (not a revival), because 00018 was excluded from the lean baseline as the Step 5 verdict plus Step 7 review already cover that ground, leaving only the hole that neither proves the tests themselves can fail. Standalone-first: not a default sdw-run gate.' Governance tests L136-176 both pass: spec lists all four items + lean-successor/excluded-from-lean-baseline rationale, and no revival in config (no freshVerifyEnabled), scripts (no fresh/verify/audit files), or CLI (help has no worktree/verdict/ship-blocking/fresh; 'audit' and '--audit' rejected exit 2 fail-closed). PR itself is created at Step 8 by the host; the auditable obligation is recorded here."
+          }
+        ],
+        "failingAcs": [],
+        "touchedFiles": [
+          ".sdw/directory-structure.md",
+          ".sdw/faults.json",
+          "FEATURES.md",
+          "docs/index.html",
+          "skills/sdw-run/SKILL.md",
+          "skills/sdw-run/references/orchestrator_protocol.md",
+          "skills/sdw-run/scripts/fault_injection.cjs",
+          "tests/sdw_fault_injection.test.cjs",
+          "tests/sdw_fault_injection_governance.test.cjs",
+          "tests/sdw_fault_injection_workflows.test.cjs"
+        ],
+        "evidenceLinks": {},
+        "judge": {
+          "mode": "submitted",
+          "criticity": "strict",
+          "model": "opencode-go/muse-spark-1.3-contributor",
+          "provider": null,
+          "effort": "high",
+          "apiEndpoint": null,
+          "reportedScore": 10,
+          "scoreMismatch": false,
+          "notes": "Split-judge completion: primary judge diff truncated at 120000/142000 bytes (AC1-AC5, AC8 verified from visible hunks); AC6/AC7/AC9 verified by supplementary fresh judge fenced to catalog/governance subset. AC9 PR-body obligation discharged at Step 8 by host. Original notes: Diff is TRUNCATED (10 files, 142000 bytes, cut at 120000 bytes; tests/sdw_fault_injection_governance.test.cjs cut mid-file and tests/sdw_fault_injection_workflows.test.cjs not visible). Judged only visible portion per prompt fence. Strict criticity applied.",
+          "diffBytes": 142000,
+          "diffTruncated": true
+        },
+        "feedback": "Conformance score is 10/10 (meets or exceeds required threshold 8/10). 9/9 acceptance criteria judged verified against the diff.",
+        "verdict": {
+          "score": 10,
+          "verdicts": [
+            {
+              "id": "AC1",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/fault_injection.cjs:165-186 HELP documents 0/1/2; skills/sdw-run/scripts/fault_injection.cjs:600-603 exit-code mapping; tests/sdw_fault_injection.test.cjs:793-862 help plus exit 0/1/2 tests"
+            },
+            {
+              "id": "AC2",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/fault_injection.cjs:333-356 base fields plus hash/preFaultHash/restoredHash; skills/sdw-run/scripts/fault_injection.cjs:447-460 restore with SHA-256; tests/sdw_fault_injection.test.cjs:864-904 schema, restored:true, hash, failingTests, summary checks"
+            },
+            {
+              "id": "AC3",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/fault_injection.cjs:311-326 copyRoot isolation excluding .git/node_modules/state/sandbox; skills/sdw-run/scripts/fault_injection.cjs:447-460 restore plus original-tree verification; tests/sdw_fault_injection.test.cjs:910-936 byte-identical snapshot with dirty tracked plus untracked files for detected/undetected/invalid"
+            },
+            {
+              "id": "AC4",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/fault_injection.cjs:396-407 occurrences!==1 reports invalid exit 2 with no mutation; tests/sdw_fault_injection.test.cjs:933-936 absent-anchor exits 2 with tree unchanged (ambiguous 2+ case handled by same branch but no visible ambiguous-occurrence test due to truncation)"
+            },
+            {
+              "id": "AC5",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/fault_injection.cjs:431-445 detected requires exit!=0 plus named failing test, undetected sets requirement-unverified error; skills/sdw-run/scripts/fault_injection.cjs:520-522 plus :596 console/report UNVERIFIED naming requirement||id; tests/sdw_fault_injection.test.cjs:816-829 undetected fixture (unused.js vs lib.test.cjs) exits 1 with detected:false"
+            },
+            {
+              "id": "AC6",
+              "verdict": "verified",
+              "evidence": "git diff b6e55de..HEAD -- .sdw/faults.json shows 4 distinct faults: invert-score-gate, disable-aws-secret-pattern, accept-out-of-range-scoreMin, disable-doctor-line-budget, each with id/file/anchor/replacement/testCommand/requirement. Grep confirms each anchor occurs exactly once in its target (1/1/1/1). tests/sdw_fault_injection_workflows.test.cjs L272-345 (AC6 test) runs CLI --json over .sdw/faults.json and asserts per fault detected=true, status=detected, restored=true, failingTests non-empty, exitCode non-zero, summary detected=4/undetected=0/invalid=0, plus byte-identical restoration. orchestrator_protocol.md documents the 4 dogfood faults each proven detected by its named testCommand."
+            },
+            {
+              "id": "AC7",
+              "verdict": "verified",
+              "evidence": "tests/sdw_fault_injection_governance.test.cjs full run: 7/7 pass, duration ~69s. Includes 'AC7: sdw-rules doctor passes with exit exactly 0' and 'AC7: npm test passes' (nested npm test status 0; package test script is 'node --test tests/*.test.cjs'). Direct run: node skills/sdw-rules/scripts/sdw_rules.cjs doctor -> '[sdw-rules doctor] sdw-rules doctor passed: 15 skills verified with 0 violations.'"
+            },
+            {
+              "id": "AC8",
+              "verdict": "verified",
+              "evidence": ".sdw/directory-structure.md:42 plus :50 documents new faults.json; touched-files list shows no .sdw/config.json or .sdw/config.schema.json change; skills/sdw-run/references/orchestrator_protocol.md:143 confirms standalone-first with no default-gate config wiring, so no new config key to sync"
+            },
+            {
+              "id": "AC9",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/SKILL.md fault-injection entry explicitly records all four not-revived items for the Step-8 PR description: 'Not revived from spec 00018: the verifier agent, the scratch-worktree lifecycle, the `audit` command, and ship-blocking verdicts' with rationale '00116 is a lean successor (not a revival), because 00018 was excluded from the lean baseline as the Step 5 verdict plus Step 7 review already cover that ground, leaving only the hole that neither proves the tests themselves can fail. Standalone-first: not a default sdw-run gate.' Governance tests L136-176 both pass: spec lists all four items + lean-successor/excluded-from-lean-baseline rationale, and no revival in config (no freshVerifyEnabled), scripts (no fresh/verify/audit files), or CLI (help has no worktree/verdict/ship-blocking/fresh; 'audit' and '--audit' rejected exit 2 fail-closed). PR itself is created at Step 8 by the host; the auditable obligation is recorded here."
+            }
+          ],
+          "qualitativeFindings": {
+            "performance": "Per-fault full-tree copy (excluding .git/node_modules/state/sandbox) is O(tree) per fault; acceptable for a standalone gate on 4 faults, no hot loop. maxBuffer 64MB and 300s default timeout are reasonable.",
+            "quality": "Isolation via filesystem copy with SHA-256 pre/post checks, fail-closed invalid handling (occurrences!==1, missing file, malformed options), detection requires non-zero exit plus named failing test, restored:true verified on both isolated copy and original tree. Sound.",
+            "simplicity": "YAGNI-compliant lean successor: single 464-line stdlib-only script, no verifier agent/worktree lifecycle/audit command/ship-blocking verdicts. No speculative abstraction; docs updates surgical."
+          },
+          "notes": "Split-judge completion: primary judge diff truncated at 120000/142000 bytes (AC1-AC5, AC8 verified from visible hunks); AC6/AC7/AC9 verified by supplementary fresh judge fenced to catalog/governance subset. AC9 PR-body obligation discharged at Step 8 by host. Original notes: Diff is TRUNCATED (10 files, 142000 bytes, cut at 120000 bytes; tests/sdw_fault_injection_governance.test.cjs cut mid-file and tests/sdw_fault_injection_workflows.test.cjs not visible). Judged only visible portion per prompt fence. Strict criticity applied."
+        },
+        "judgeResolution": "submitted",
+        "judgePromptPath": ".sdw/state/00116-us-157-fault-injection-gate-prove-tests/run-1797147373721-00116-us-157-fault-injection-g/step-5-judge.prompt.md",
+        "judgeVerdictPath": ".sdw/state/00116-us-157-fault-injection-gate-prove-tests/run-1797147373721-00116-us-157-fault-injection-g/step-5-judge.verdict.json",
+        "judgeAcIds": [
+          "AC1",
+          "AC2",
+          "AC3",
+          "AC4",
+          "AC5",
+          "AC6",
+          "AC7",
+          "AC8",
+          "AC9"
+        ],
+        "judgedAt": "2026-12-13T08:06:56.761Z"
+      },
+      "artifact": ".sdw/state/00116-us-157-fault-injection-gate-prove-tests/run-1797147373721-00116-us-157-fault-injection-g/00116-us-157-fault-injection-gate-prove-tests-step-5.md"
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-13T08:06:57.053Z",
+      "completedAt": "2026-12-13T08:06:57.233Z",
+      "output": {
+        "deliveryCommit": "7492cdc001f6bc855ea5496cfae389067dc8dc57",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": null,
+      "output": {
+        "passed": true,
+        "blockingCount": 0,
+        "findings": [
+          {
+            "id": "CR-001",
+            "defectClass": "dead-code",
+            "file": "skills/sdw-run/scripts/fault_injection.cjs",
+            "line": 161,
+            "evidence": "Iteration leftovers are declared and deliberately voided instead of removed: `const skippedTop = new Set(['.git', 'node_modules']);` (line 161) is never read and is suppressed with `void skippedTop;` (line 171) right after the filter already inlines the same two names; `runOneFault` keeps `void isoTarget;` (line 254) after the ambiguous-anchor early return; and `loadCatalog(catalogPath, root)` never uses `root`, suppressed with `void root;` (line 353). None of these change behavior, but they are noise that implies an unfinished refactor and would fail any no-unused-vars lint.",
+            "suggestedFix": "-  const skippedTop = new Set(['.git', 'node_modules']);\n   fs.cpSync(root, workDir, {\n...\n-      void skippedTop;\n       return true;\n...\n-      void isoTarget;\n       return base;\n...\n-function loadCatalog(catalogPath, root) {\n+function loadCatalog(catalogPath) {",
+            "otherLocations": [
+              "skills/sdw-run/scripts/fault_injection.cjs:171",
+              "skills/sdw-run/scripts/fault_injection.cjs:254",
+              "skills/sdw-run/scripts/fault_injection.cjs:333"
+            ],
+            "severity": "info"
+          },
+          {
+            "id": "CR-002",
+            "defectClass": "undocumented-input-schema-aliases",
+            "file": "skills/sdw-run/scripts/fault_injection.cjs",
+            "line": 124,
+            "evidence": "`normalizeFault` accepts undocumented aliases for every required field: `file || path || target`, `anchor ?? match ?? search`, `replacement ?? replace ?? mutation`, and `testCommand || test_command || command || test`. The CLI help (lines 21-22), `skills/sdw-run/SKILL.md` (Standalone Tools bullet), and `orchestrator_protocol.md` all pin the exact contract `id/file/anchor/replacement/testCommand`, and no catalog or test exercises an alias. Practical effect: a catalog that mistypes `anchor` as `match` or `testCommand` as `test` is silently accepted instead of failing closed with exit 2, so the input contract is asymmetric with the strict fail-closed edges the feature advertises (a typo in any other spelling is rejected).",
+            "suggestedFix": "-    file: f.file || f.path || f.target || null,\n-    anchor: f.anchor !== undefined ? f.anchor : (f.match !== undefined ? f.match : f.search),\n-    replacement: f.replacement !== undefined ? f.replacement : (f.replace !== undefined ? f.replace : f.mutation),\n-    testCommand: f.testCommand || f.test_command || f.command || f.test || null,\n-    expectTest: f.expectTest || f.expect_test || f.expectedTest || null,\n-    requirement: f.requirement || null,\n-    timeoutMs: f.timeoutMs || f.timeout_ms || null\n+    file: f.file || null,\n+    anchor: f.anchor,\n+    replacement: f.replacement,\n+    testCommand: f.testCommand || null,\n+    expectTest: f.expectTest || null,\n+    requirement: f.requirement || null,\n+    timeoutMs: f.timeoutMs || null",
+            "otherLocations": [
+              "skills/sdw-run/scripts/fault_injection.cjs:125",
+              "skills/sdw-run/scripts/fault_injection.cjs:126",
+              "skills/sdw-run/scripts/fault_injection.cjs:127"
+            ],
+            "severity": "info"
+          },
+          {
+            "id": "CR-003",
+            "defectClass": "cli-help-omits-requirement-field",
+            "file": "skills/sdw-run/scripts/fault_injection.cjs",
+            "line": 21,
+            "evidence": "The CLI HELP still documents only `id, file, anchor, replacement, testCommand, and optionally expectTest / timeoutMs`, but AC5 depends on the per-fault `requirement` field, which the script reads (`normalizeFault`, line 129) and echoes as `UNVERIFIED: requirement unverified: <requirement>`. `skills/sdw-run/SKILL.md` and `orchestrator_protocol.md` list `requirement`, so the CLI anchor is the only surface that omits it. A user reading `--help` cannot discover how to make the console/report name the requirement.",
+            "suggestedFix": "-replacement, testCommand, and optionally expectTest / timeoutMs.\n+replacement, testCommand, and optionally expectTest / timeoutMs /\n+requirement (named as unverified when the fault is undetected).",
+            "otherLocations": [
+              "skills/sdw-run/scripts/fault_injection.cjs:129"
+            ],
+            "severity": "info"
+          }
+        ],
+        "summary": "Approved: 0 blocking findings. Round-1 blockers are fixed and verified under Node 22.23.5. CR-001: module-resolution failures in the isolated copy are now `undetected` (fault_injection.cjs:282-289), regression test tests/sdw_fault_injection.test.cjs:308 passes. CR-002: the fault-injection bullet now sits under `## Standalone Tools` (skills/sdw-run/SKILL.md:38-40), the direct CLI anchor is named, and the published docs/index.html island matches (governance CR-002 test passes). CR-003/CR-004/CR-005 are also fixed (nested `npm test` replaced by wiring + doctor assertions; literal `() => replacement` replacer and `idx + 1` overlap counting with new tests; `faultEntries`/`summaryCounts` read only `report.faults`/`report.summary`). Verified: `node skills/sdw-rules/scripts/sdw_rules.cjs doctor` exits 0 (15 skills, 0 violations); focused suites pass (19/19 and 8/8) including the AC6 dogfood case (4/4 faults detected with named failures, `restored: true`); full `npm test` exits 0 (1102 pass, 1 skipped of 1103) and leaves `git status` clean; all four .sdw/faults.json anchors occur exactly once. The three remaining findings are informational cleanup only. AC9's PR-description obligation (explicit non-revival list) is a Step 8 delivery-time requirement that cannot be verified from the repository; the spec, SKILL.md, FEATURES.md, and orchestrator_protocol.md all carry the list, so it must be copied into the PR body when shipping.",
+        "codeReview": {
+          "mode": "subagent",
+          "round": 2,
+          "maxIterations": 5,
+          "status": "completed",
+          "rounds": [
+            {
+              "round": 1,
+              "report": {
+                "passed": false,
+                "blockingCount": 2,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "false-positive-fault-detection",
+                    "file": "skills/sdw-run/scripts/fault_injection.cjs",
+                    "line": 164,
+                    "evidence": "The isolation copy drops `node_modules` (line 164: `if (parts.includes('.git') || parts.includes('node_modules')) return false;`), so any consumer test that loads an installed dependency fails to load in the copy. The detection rule at line 275 then treats the file-level `not ok <file>` line produced by that load failure as a 'named test failure' and reports `detected: true`. Reproduced with a fixture root containing `node_modules/tinydep`, `lib.js`, and an `unused.js` fault that no test references: the CLI reported `detected: undetected-unused (unused.js) restored=true`, `summary: detected=1 undetected=0 invalid=0`, exit 0, and `--json` gave `{status:'detected', detected:true, exitCode:1, failingTests:['tests/lib.test.cjs']}`. The gate therefore passes a fault it cannot prove, which is the exact false negative the feature exists to prevent (orchestrator_protocol.md:214 states detection requires a named test failure; a module-load error is not one). The exclusion is undocumented in the CLI help and in the protocol.",
+                    "suggestedFix": "-    let detected = exitCode !== null && exitCode !== 0 && failingTests.length > 0;\n+    // A module-resolution failure names the test file, not a test: it proves the\n+    // isolated copy is incomplete, never that the fault was detected.\n+    const moduleLoadFailure = /Cannot find module|ERR_MODULE_NOT_FOUND|MODULE_NOT_FOUND/.test(output);\n+    let detected = !moduleLoadFailure && exitCode !== null && exitCode !== 0 && failingTests.length > 0;",
+                    "otherLocations": [
+                      "skills/sdw-run/references/orchestrator_protocol.md:214",
+                      "skills/sdw-run/scripts/fault_injection.cjs:275"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-002",
+                    "defectClass": "documented-cli-anchor-not-implemented",
+                    "file": "skills/sdw-run/SKILL.md",
+                    "line": 37,
+                    "evidence": "The new bullet is placed under the `## Subcommands` section, where every other entry is a `sdw_run.cjs` subcommand (`run`, `resume`, `status`, `task next`, `score submit`, `dag preview`, ...). `node skills/sdw-run/scripts/sdw_run.cjs fault-injection` prints `Unknown subcommand: \"fault-injection\". Run with --help for usage.` and exits 1, so the documented anchor cannot be executed as documented. The same text is embedded verbatim in the regenerated `docs/index.html` island, so the broken contract is published.",
+                    "suggestedFix": "- `fault-injection [--root <dir>] [--faults <catalog.json>] [--json] [--timeout-ms <ms>]`: Standalone fault-injection gate ...\n+ Move this bullet out of `## Subcommands` into a short `## Standalone Tools` section, or add a `fault-injection` dispatch in `sdw_run.cjs` that forwards to `skills/sdw-run/scripts/fault_injection.cjs`.",
+                    "otherLocations": [
+                      "docs/index.html:727",
+                      "skills/sdw-run/references/orchestrator_protocol.md:212"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-003",
+                    "defectClass": "self-nested-suite-execution",
+                    "file": "tests/sdw_fault_injection_governance.test.cjs",
+                    "line": 64,
+                    "evidence": "The AC7 case spawns the whole `npm test` suite from inside `npm test`. The measured full run took 101,994 ms for 1,098 tests; the nested invocation roughly doubles gate wall time, and the nested run repeats the dogfood fault-injection case (`tests/sdw_fault_injection_workflows.test.cjs:272`), which copies the repo four times and runs four nested suites of its own. The recursion is only prevented by a self-skip env guard, so the guard is load-bearing for CI stability.",
+                    "suggestedFix": "-  const proc = spawnSync(npmBin, ['test'], { ... });\n-  assert.equal(proc.status, 0, `nested npm test failed; tail:\\n${output.slice(-3000)}`);\n+  // The gate already runs the suite; assert the wiring instead of re-running it.\n+  assert.equal(pkg.scripts.test, 'node --test tests/*.test.cjs');\n+  const proc = spawnSync(process.execPath, ['skills/sdw-rules/scripts/sdw_rules.cjs', 'doctor'], { ... });",
+                    "otherLocations": [
+                      "tests/sdw_fault_injection_workflows.test.cjs:272"
+                    ],
+                    "severity": "info"
+                  },
+                  {
+                    "id": "CR-004",
+                    "defectClass": "literal-replacement-semantics",
+                    "file": "skills/sdw-run/scripts/fault_injection.cjs",
+                    "line": 253,
+                    "evidence": "`content.replace(fault.anchor, fault.replacement)` interprets `$$`, `$&`, `` $` `` and `$'` inside the replacement string, so a catalog replacement that legitimately contains `$` (for example a template or a `$$` token) mutates text other than the intended anchor and silently changes what the fault proves. Relatedly, `countOccurrences` (line 84) advances by `needle.length`, so an anchor that occurs in overlapping positions (for example `aa` in `aaa`) is counted once and accepted as 'exactly 1' although the mutation is ambiguous.",
+                    "suggestedFix": "-    const mutated = content.replace(fault.anchor, fault.replacement);\n+    const mutated = content.replace(fault.anchor, () => fault.replacement);\n...\n-    count += 1;\n-    idx = haystack.indexOf(needle, idx + needle.length);\n+    count += 1;\n+    idx = haystack.indexOf(needle, idx + 1);",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/fault_injection.cjs:84"
+                    ],
+                    "severity": "info"
+                  },
+                  {
+                    "id": "CR-005",
+                    "defectClass": "schema-assertion-aliasing",
+                    "file": "tests/sdw_fault_injection.test.cjs",
+                    "line": 128,
+                    "evidence": "`faultEntries` accepts any of `faults`, `results`, `perFault`, `entries`, `faultResults`, and `summaryCounts` accepts any of five shapes, so a regression that renames the documented `faults`/`summary` keys (or reorders the summary) still passes the AC2 case. AC2 pins an exact per-fault schema, so the assertion should read `report.faults` and `report.summary` directly instead of probing aliases.",
+                    "suggestedFix": "-  for (const key of ['faults', 'results', 'perFault', 'entries', 'faultResults']) {\n-    if (Array.isArray(report[key])) return report[key];\n-  }\n-  assert.fail(`--json report carries a per-fault array (faults/results): ...`);\n+  assert.ok(Array.isArray(report.faults), '--json report carries a faults array');\n+  return report.faults;",
+                    "otherLocations": [
+                      "tests/sdw_fault_injection_workflows.test.cjs:116",
+                      "tests/sdw_fault_injection.test.cjs:136"
+                    ],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "Blocked on 2 warnings. Verified empirically under Node 22.23.5: `node skills/sdw-rules/scripts/sdw_rules.cjs doctor` exits 0 (15 skills, 0 violations); `npm test` exits 0 (1097 pass, 1 skipped of 1098); the dogfood catalog run exits 0 with all 4 faults `detected`, `restored: true`, non-zero exit codes and named failures (invert-score-gate 4, disable-aws-secret-pattern 3, accept-out-of-range-scoreMin 2, disable-doctor-line-budget 1), and leaves `git status` clean. All four catalog anchors occur exactly once. The three new test files pass focused (9, 6, 6 cases). Isolation (tmp copy, SHA-256 pre/post, dirty-file fixture), exit codes 0/1/2, fail-closed invalid/ambiguous anchors, AC5 unverified requirement naming, AC8 artifact sync, and AC9 non-revival wiring all check out. CR-001 blocks because the newly added isolation copy silently turns any missing dependency into a false `detected` verdict; CR-002 blocks because the owning skill documents a `sdw-run fault-injection` subcommand that exits 1. AC9's PR-body requirement (explicit non-revival list) cannot be verified from the repository; the spec, FEATURES.md, SKILL.md and orchestrator_protocol.md all carry the list."
+              },
+              "reportFile": ".sdw/state/00116-us-157-fault-injection-gate-prove-tests/run-1797147373721-00116-us-157-fault-injection-g/step-7-review-round-1.report.json"
+            },
+            {
+              "round": 2,
+              "report": {
+                "passed": true,
+                "blockingCount": 0,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "dead-code",
+                    "file": "skills/sdw-run/scripts/fault_injection.cjs",
+                    "line": 161,
+                    "evidence": "Iteration leftovers are declared and deliberately voided instead of removed: `const skippedTop = new Set(['.git', 'node_modules']);` (line 161) is never read and is suppressed with `void skippedTop;` (line 171) right after the filter already inlines the same two names; `runOneFault` keeps `void isoTarget;` (line 254) after the ambiguous-anchor early return; and `loadCatalog(catalogPath, root)` never uses `root`, suppressed with `void root;` (line 353). None of these change behavior, but they are noise that implies an unfinished refactor and would fail any no-unused-vars lint.",
+                    "suggestedFix": "-  const skippedTop = new Set(['.git', 'node_modules']);\n   fs.cpSync(root, workDir, {\n...\n-      void skippedTop;\n       return true;\n...\n-      void isoTarget;\n       return base;\n...\n-function loadCatalog(catalogPath, root) {\n+function loadCatalog(catalogPath) {",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/fault_injection.cjs:171",
+                      "skills/sdw-run/scripts/fault_injection.cjs:254",
+                      "skills/sdw-run/scripts/fault_injection.cjs:333"
+                    ],
+                    "severity": "info"
+                  },
+                  {
+                    "id": "CR-002",
+                    "defectClass": "undocumented-input-schema-aliases",
+                    "file": "skills/sdw-run/scripts/fault_injection.cjs",
+                    "line": 124,
+                    "evidence": "`normalizeFault` accepts undocumented aliases for every required field: `file || path || target`, `anchor ?? match ?? search`, `replacement ?? replace ?? mutation`, and `testCommand || test_command || command || test`. The CLI help (lines 21-22), `skills/sdw-run/SKILL.md` (Standalone Tools bullet), and `orchestrator_protocol.md` all pin the exact contract `id/file/anchor/replacement/testCommand`, and no catalog or test exercises an alias. Practical effect: a catalog that mistypes `anchor` as `match` or `testCommand` as `test` is silently accepted instead of failing closed with exit 2, so the input contract is asymmetric with the strict fail-closed edges the feature advertises (a typo in any other spelling is rejected).",
+                    "suggestedFix": "-    file: f.file || f.path || f.target || null,\n-    anchor: f.anchor !== undefined ? f.anchor : (f.match !== undefined ? f.match : f.search),\n-    replacement: f.replacement !== undefined ? f.replacement : (f.replace !== undefined ? f.replace : f.mutation),\n-    testCommand: f.testCommand || f.test_command || f.command || f.test || null,\n-    expectTest: f.expectTest || f.expect_test || f.expectedTest || null,\n-    requirement: f.requirement || null,\n-    timeoutMs: f.timeoutMs || f.timeout_ms || null\n+    file: f.file || null,\n+    anchor: f.anchor,\n+    replacement: f.replacement,\n+    testCommand: f.testCommand || null,\n+    expectTest: f.expectTest || null,\n+    requirement: f.requirement || null,\n+    timeoutMs: f.timeoutMs || null",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/fault_injection.cjs:125",
+                      "skills/sdw-run/scripts/fault_injection.cjs:126",
+                      "skills/sdw-run/scripts/fault_injection.cjs:127"
+                    ],
+                    "severity": "info"
+                  },
+                  {
+                    "id": "CR-003",
+                    "defectClass": "cli-help-omits-requirement-field",
+                    "file": "skills/sdw-run/scripts/fault_injection.cjs",
+                    "line": 21,
+                    "evidence": "The CLI HELP still documents only `id, file, anchor, replacement, testCommand, and optionally expectTest / timeoutMs`, but AC5 depends on the per-fault `requirement` field, which the script reads (`normalizeFault`, line 129) and echoes as `UNVERIFIED: requirement unverified: <requirement>`. `skills/sdw-run/SKILL.md` and `orchestrator_protocol.md` list `requirement`, so the CLI anchor is the only surface that omits it. A user reading `--help` cannot discover how to make the console/report name the requirement.",
+                    "suggestedFix": "-replacement, testCommand, and optionally expectTest / timeoutMs.\n+replacement, testCommand, and optionally expectTest / timeoutMs /\n+requirement (named as unverified when the fault is undetected).",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/fault_injection.cjs:129"
+                    ],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "Approved: 0 blocking findings. Round-1 blockers are fixed and verified under Node 22.23.5. CR-001: module-resolution failures in the isolated copy are now `undetected` (fault_injection.cjs:282-289), regression test tests/sdw_fault_injection.test.cjs:308 passes. CR-002: the fault-injection bullet now sits under `## Standalone Tools` (skills/sdw-run/SKILL.md:38-40), the direct CLI anchor is named, and the published docs/index.html island matches (governance CR-002 test passes). CR-003/CR-004/CR-005 are also fixed (nested `npm test` replaced by wiring + doctor assertions; literal `() => replacement` replacer and `idx + 1` overlap counting with new tests; `faultEntries`/`summaryCounts` read only `report.faults`/`report.summary`). Verified: `node skills/sdw-rules/scripts/sdw_rules.cjs doctor` exits 0 (15 skills, 0 violations); focused suites pass (19/19 and 8/8) including the AC6 dogfood case (4/4 faults detected with named failures, `restored: true`); full `npm test` exits 0 (1102 pass, 1 skipped of 1103) and leaves `git status` clean; all four .sdw/faults.json anchors occur exactly once. The three remaining findings are informational cleanup only. AC9's PR-description obligation (explicit non-revival list) is a Step 8 delivery-time requirement that cannot be verified from the repository; the spec, SKILL.md, FEATURES.md, and orchestrator_protocol.md all carry the list, so it must be copied into the PR body when shipping."
+              },
+              "reportFile": ".sdw/state/00116-us-157-fault-injection-gate-prove-tests/run-1797147373721-00116-us-157-fault-injection-g/step-7-review-round-2.report.json"
+            }
+          ],
+          "skillsRoot": "skills"
+        }
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-13T08:48:12.819Z",
+      "completedAt": "2026-12-13T08:48:12.819Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00116-us-157-fault-injection-gate-prove-tests): implement 00116-us-157-fault-injection-gate-prove-tests",
+        "specSlug": "00116-us-157-fault-injection-gate-prove-tests",
+        "head": "feature/00116-us-157-fault-injection-gate-prove-tests",
+        "base": "master",
+        "baseCommit": "b6e55de4e26c54fb70572428ca3d7d3f4d00440e",
+        "deliveryCommit": "7492cdc001f6bc855ea5496cfae389067dc8dc57",
+        "score": 10,
+        "completedAt": "2026-12-13T08:20:45.626Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "161",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/161",
+          "head": "feature/00116-us-157-fault-injection-gate-prove-tests",
+          "base": "develop",
+          "reused": true,
+          "dryRun": false
+        },
+        "shipStatus": "delivered",
+        "pushedBranch": "feature/00116-us-157-fault-injection-gate-prove-tests",
+        "branchingSync": {
+          "status": "synced",
+          "reason": null,
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-13T08:48:11.963Z"
+        },
+        "merge": {
+          "requested": true,
+          "attempted": true,
+          "ok": true,
+          "reason": null,
+          "settled": true,
+          "result": {
+            "merged": true,
+            "dryRun": false,
+            "prNumber": 161,
+            "method": "merge",
+            "auto": true
+          },
+          "status": "merged",
+          "durationMs": 4899
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": true,
+          "rounds": 1,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 646,
+            "polls": 1
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        },
+        "nonBlocking": false,
+        "adaptedActivePr": false
+      }
+    }
+  },
+  "errors": [],
+  "codeReviewSkillsRoot": "skills",
+  "pullRequest": {
+    "number": "161",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/161",
+    "head": "feature/00116-us-157-fault-injection-gate-prove-tests",
+    "base": "develop",
+    "reused": true,
+    "dryRun": false
+  },
+  "shipStatus": "delivered",
+  "merge": {
+    "requested": true,
+    "attempted": false,
+    "ok": null,
+    "reason": "review did not converge"
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": false,
+    "rounds": 3,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": {
+      "detected": true,
+      "waitedMs": 6410,
+      "polls": 2
+    },
+    "issuesFixed": [],
+    "preemptions": 0,
+    "supersededChecks": []
+  },
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1797147373721-00116-us-157-fault-injection-g --root \"/home/jone/source/spec-driven-workflow\"",
+  "retro": {
+    "status": "completed",
+    "reportJson": ".sdw/state/00116-us-157-fault-injection-gate-prove-tests/run-1797147373721-00116-us-157-fault-injection-g/run-1797147373721-00116-us-157-fault-injection-g.retro.json",
+    "reportMd": ".sdw/state/00116-us-157-fault-injection-gate-prove-tests/run-1797147373721-00116-us-157-fault-injection-g/run-1797147373721-00116-us-157-fault-injection-g.retro.md"
+  }
+}

@@ -1,0 +1,930 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1797171077772-00119-us-170-retro-retro-101-f",
+  "specSlug": "00119-us-170-retro-retro-101-formalize-split",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00119-us-170-retro-retro-101-formalize-split.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-13T14:11:18.539Z",
+  "updatedAt": "2026-12-13T15:32:54.477Z",
+  "baseCommit": "3735193b1fdb717f20e20f3a5ac86bc58ce93a77",
+  "refineMode": false,
+  "deliveryCommitCreated": true,
+  "branch": "feature/00119-us-170-retro-retro-101-formalize-split",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00119-us-170-retro-retro-101-formalize-split",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "synced",
+    "reason": null,
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-13T15:32:50.929Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": null,
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "2b911538e52bd4ac3201591db37cee9115046db2",
+  "reviewCommit": "1bb7c95411783109891a961d4eb7fe5d6f1b82a6",
+  "score": 10,
+  "scoreIteration": 2,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-1-test",
+      "role": "test_author",
+      "title": "Author Tests for 00119-us-170-retro-retro-101-formalize-split",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC1"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [],
+      "status": "pending",
+      "targetFiles": [],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Retro RETRO-101: formalize split-judge completion for truncated Step 5 diffs.",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are authoring tests for the feature \"00119-us-170-retro-retro-101-formalize-split\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall deliver requirements for remote work item #170: Retro RETRO-101: formalize split-judge completion for truncated Step 5 diffs\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Retro RETRO-101: formalize split-judge completion for truncated Step 5 diffs.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+    },
+    {
+      "id": "task-1-impl",
+      "role": "implementation",
+      "title": "Implement 00119-us-170-retro-retro-101-formalize-split",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC1"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        ".sdw/state/retro-session-batch-1797144572858.md"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Retro RETRO-101: formalize split-judge completion for truncated Step 5 diffs.",
+      "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+      "contextPrompt": "You are implementing the feature \"00119-us-170-retro-retro-101-formalize-split\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: The system shall deliver requirements for remote work item #170: Retro RETRO-101: formalize split-judge completion for truncated Step 5 diffs\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Retro RETRO-101: formalize split-judge completion for truncated Step 5 diffs.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00119-us-170-retro-retro-101-formalize-split/run-1797171077772-00119-us-170-retro-retro-101-f",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-13T14:11:18.543Z",
+      "completedAt": "2026-12-13T14:11:18.547Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-13T14:11:18.549Z",
+      "completedAt": "2026-12-13T14:11:18.555Z",
+      "output": {
+        "hasGaps": false,
+        "gaps": [],
+        "gapsResolved": [],
+        "blueprint": {
+          "targetFiles": [
+            ".sdw/state/retro-session-batch-1797144572858.md"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Retro RETRO-101: formalize split-judge completion for truncated Step 5 diffs.",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        }
+      },
+      "artifact": ".sdw/state/00119-us-170-retro-retro-101-formalize-split/run-1797171077772-00119-us-170-retro-retro-101-f/00119-us-170-retro-retro-101-formalize-split-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "completed",
+      "startedAt": "2026-12-13T14:11:18.556Z",
+      "completedAt": "2026-12-13T14:11:18.564Z",
+      "output": {
+        "complexity": {
+          "acCount": 1,
+          "touchpoints": [
+            "cli",
+            "state",
+            "vcs",
+            "pr",
+            "ui"
+          ],
+          "level": "low",
+          "isComplex": false
+        },
+        "execMode": "sequential",
+        "taskCount": 1,
+        "totalTasks": 2,
+        "levels": [
+          [
+            "task-1-test",
+            "task-1-impl"
+          ]
+        ],
+        "fileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [],
+          "overlappingPairs": []
+        },
+        "taskFileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ]
+          ],
+          "overlappingPairs": []
+        },
+        "tasks": [
+          {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "Author Tests for 00119-us-170-retro-retro-101-formalize-split",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC1"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [],
+            "status": "pending",
+            "targetFiles": [],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Retro RETRO-101: formalize split-judge completion for truncated Step 5 diffs.",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are authoring tests for the feature \"00119-us-170-retro-retro-101-formalize-split\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall deliver requirements for remote work item #170: Retro RETRO-101: formalize split-judge completion for truncated Step 5 diffs\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Retro RETRO-101: formalize split-judge completion for truncated Step 5 diffs.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+          },
+          {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "Implement 00119-us-170-retro-retro-101-formalize-split",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC1"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              ".sdw/state/retro-session-batch-1797144572858.md"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Retro RETRO-101: formalize split-judge completion for truncated Step 5 diffs.",
+            "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+            "contextPrompt": "You are implementing the feature \"00119-us-170-retro-retro-101-formalize-split\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: The system shall deliver requirements for remote work item #170: Retro RETRO-101: formalize split-judge completion for truncated Step 5 diffs\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Retro RETRO-101: formalize split-judge completion for truncated Step 5 diffs.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+          }
+        ]
+      },
+      "artifact": ".sdw/state/00119-us-170-retro-retro-101-formalize-split/run-1797171077772-00119-us-170-retro-retro-101-f/00119-us-170-retro-retro-101-formalize-split-step-3.md",
+      "tasks": [
+        {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "Author Tests for 00119-us-170-retro-retro-101-formalize-split",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC1"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [],
+          "status": "pending",
+          "targetFiles": [],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Retro RETRO-101: formalize split-judge completion for truncated Step 5 diffs.",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are authoring tests for the feature \"00119-us-170-retro-retro-101-formalize-split\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall deliver requirements for remote work item #170: Retro RETRO-101: formalize split-judge completion for truncated Step 5 diffs\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Retro RETRO-101: formalize split-judge completion for truncated Step 5 diffs.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        },
+        {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "Implement 00119-us-170-retro-retro-101-formalize-split",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC1"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            ".sdw/state/retro-session-batch-1797144572858.md"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for Retro RETRO-101: formalize split-judge completion for truncated Step 5 diffs.",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages.",
+          "contextPrompt": "You are implementing the feature \"00119-us-170-retro-retro-101-formalize-split\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: The system shall deliver requirements for remote work item #170: Retro RETRO-101: formalize split-judge completion for truncated Step 5 diffs\n\nArchitectural Approach:\nEstablish deterministic architectural standards, test criteria, and automated verification boundaries for Retro RETRO-101: formalize split-judge completion for truncated Step 5 diffs.\n\nTest Plan:\nInput rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-13T14:19:49.244Z",
+      "output": {
+        "tasks": {
+          "task-1-test": {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "Author Tests for 00119-us-170-retro-retro-101-formalize-split",
+            "status": "completed",
+            "promptPath": ".sdw/state/00119-us-170-retro-retro-101-formalize-split/run-1797171077772-00119-us-170-retro-retro-101-f/task-task-1-test.prompt.md",
+            "evidencePath": ".sdw/state/00119-us-170-retro-retro-101-formalize-split/run-1797171077772-00119-us-170-retro-retro-101-f/task-task-1-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-13T14:11:18.570Z",
+            "harnessAdapter": "opencode",
+            "model": "current",
+            "effort": "low",
+            "commitSha": "eaadc4c9942bcf1b8aff30c6470e940e55789f4b",
+            "checkpointTag": "sdw-checkpoint-run-1797171077772-00119-us-170-retro-retro-101-f-task-1-test",
+            "filesChanged": [
+              "tests/sdw_split_judge_truncated_diff.test.cjs"
+            ],
+            "acIds": [
+              "AC1"
+            ],
+            "summary": "Authored tests/sdw_split_judge_truncated_diff.test.cjs (9 tests) pinning Spec 00119 AC1: Step 5 protocol split-judge documentation, truncated-diff judge-prompt guidance, a mechanical mergeSplitVerdicts contract (disjoint subsets, each criterion once, derived score, split recorded in notes, data:null fallbacks on overlap/missing/unknown/malformed/re-judge), and an sdw_run consumer test over a real >120000-byte git diff ending in score submit. All 8 substantive tests fail red as intended; no production code modified.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-13T14:15:14.613Z"
+          },
+          "task-1-impl": {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "Implement 00119-us-170-retro-retro-101-formalize-split",
+            "status": "completed",
+            "promptPath": ".sdw/state/00119-us-170-retro-retro-101-formalize-split/run-1797171077772-00119-us-170-retro-retro-101-f/task-task-1-impl.prompt.md",
+            "evidencePath": ".sdw/state/00119-us-170-retro-retro-101-formalize-split/run-1797171077772-00119-us-170-retro-retro-101-f/task-task-1-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "sequence": 2,
+            "dispatchedAt": "2026-12-13T14:15:14.746Z",
+            "harnessAdapter": "opencode",
+            "model": "current",
+            "effort": "high",
+            "commitSha": "0423e15b0a97f4879afc515dcee836099636fb30",
+            "checkpointTag": "sdw-checkpoint-run-1797171077772-00119-us-170-retro-retro-101-f-task-1-impl",
+            "filesChanged": [
+              "skills/sdw-run/scripts/score_evaluator.cjs",
+              "skills/sdw-run/references/orchestrator_protocol.md"
+            ],
+            "acIds": [
+              "AC1"
+            ],
+            "summary": "Formalized split-judge completion for truncated Step 5 diffs: score_evaluator.cjs now emits split-judge guidance in the judge prompt only when diff.truncated (supplementary fresh-context judges fenced to disjoint subsets with subset diffs, mechanical merge before score submit, each criterion judged exactly once, no host-judging, split recorded in notes) and exports mergeSplitVerdicts(parts,{acs}) which merges disjoint subset verdicts in criterion order, derives score as round(verified/total*10) ignoring subset scores, records the split in notes, accepts legacy parts without score/notes, and fails closed with data:null and descriptive errors naming the criterion on overlap/duplicates, missing coverage, unknown ids, malformed entries, or malformed parts/options including re-judging an already merged criterion; orchestrator_protocol.md Step 5 documents the same procedure. Invariants considered: the 120000-byte DIFF_BYTE_LIMIT cap and diffTruncated/diffBytes recording are unchanged, per-criterion coverage and exactly-once judging, derived-score contract shared with validateVerdict/applyVerdict, legacy part shapes, and failure-after-success re-judge rejection; sibling writers/consumers checked: sdw_run.cjs Step 5 buildJudgePrompt plus score-submit validateVerdict/applyVerdict, sandbox.cjs judge path reusing buildJudgePrompt, index.cjs re-export of the scoreEvaluator module object, sdw-batch via single sdw-run loops, and the .sdw/faults.json anchor 'score >= minScore' which remains unique (count 1); no ordering keys (timestamps/mtimes) are consulted, merged verdicts follow acs order regardless of part order; differential check: non-truncated prompt diff count 0 (no split section, no TRUNCATED header), truncated prompt gains the split-judge section.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-13T14:18:30.569Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 78666
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-1-test": {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "Author Tests for 00119-us-170-retro-retro-101-formalize-split",
+          "status": "completed",
+          "promptPath": ".sdw/state/00119-us-170-retro-retro-101-formalize-split/run-1797171077772-00119-us-170-retro-retro-101-f/task-task-1-test.prompt.md",
+          "evidencePath": ".sdw/state/00119-us-170-retro-retro-101-formalize-split/run-1797171077772-00119-us-170-retro-retro-101-f/task-task-1-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-13T14:11:18.570Z",
+          "harnessAdapter": "opencode",
+          "model": "current",
+          "effort": "low",
+          "commitSha": "eaadc4c9942bcf1b8aff30c6470e940e55789f4b",
+          "checkpointTag": "sdw-checkpoint-run-1797171077772-00119-us-170-retro-retro-101-f-task-1-test",
+          "filesChanged": [
+            "tests/sdw_split_judge_truncated_diff.test.cjs"
+          ],
+          "acIds": [
+            "AC1"
+          ],
+          "summary": "Authored tests/sdw_split_judge_truncated_diff.test.cjs (9 tests) pinning Spec 00119 AC1: Step 5 protocol split-judge documentation, truncated-diff judge-prompt guidance, a mechanical mergeSplitVerdicts contract (disjoint subsets, each criterion once, derived score, split recorded in notes, data:null fallbacks on overlap/missing/unknown/malformed/re-judge), and an sdw_run consumer test over a real >120000-byte git diff ending in score submit. All 8 substantive tests fail red as intended; no production code modified.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-13T14:15:14.613Z"
+        },
+        "task-1-impl": {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "Implement 00119-us-170-retro-retro-101-formalize-split",
+          "status": "completed",
+          "promptPath": ".sdw/state/00119-us-170-retro-retro-101-formalize-split/run-1797171077772-00119-us-170-retro-retro-101-f/task-task-1-impl.prompt.md",
+          "evidencePath": ".sdw/state/00119-us-170-retro-retro-101-formalize-split/run-1797171077772-00119-us-170-retro-retro-101-f/task-task-1-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "sequence": 2,
+          "dispatchedAt": "2026-12-13T14:15:14.746Z",
+          "harnessAdapter": "opencode",
+          "model": "current",
+          "effort": "high",
+          "commitSha": "0423e15b0a97f4879afc515dcee836099636fb30",
+          "checkpointTag": "sdw-checkpoint-run-1797171077772-00119-us-170-retro-retro-101-f-task-1-impl",
+          "filesChanged": [
+            "skills/sdw-run/scripts/score_evaluator.cjs",
+            "skills/sdw-run/references/orchestrator_protocol.md"
+          ],
+          "acIds": [
+            "AC1"
+          ],
+          "summary": "Formalized split-judge completion for truncated Step 5 diffs: score_evaluator.cjs now emits split-judge guidance in the judge prompt only when diff.truncated (supplementary fresh-context judges fenced to disjoint subsets with subset diffs, mechanical merge before score submit, each criterion judged exactly once, no host-judging, split recorded in notes) and exports mergeSplitVerdicts(parts,{acs}) which merges disjoint subset verdicts in criterion order, derives score as round(verified/total*10) ignoring subset scores, records the split in notes, accepts legacy parts without score/notes, and fails closed with data:null and descriptive errors naming the criterion on overlap/duplicates, missing coverage, unknown ids, malformed entries, or malformed parts/options including re-judging an already merged criterion; orchestrator_protocol.md Step 5 documents the same procedure. Invariants considered: the 120000-byte DIFF_BYTE_LIMIT cap and diffTruncated/diffBytes recording are unchanged, per-criterion coverage and exactly-once judging, derived-score contract shared with validateVerdict/applyVerdict, legacy part shapes, and failure-after-success re-judge rejection; sibling writers/consumers checked: sdw_run.cjs Step 5 buildJudgePrompt plus score-submit validateVerdict/applyVerdict, sandbox.cjs judge path reusing buildJudgePrompt, index.cjs re-export of the scoreEvaluator module object, sdw-batch via single sdw-run loops, and the .sdw/faults.json anchor 'score >= minScore' which remains unique (count 1); no ordering keys (timestamps/mtimes) are consulted, merged verdicts follow acs order regardless of part order; differential check: non-truncated prompt diff count 0 (no split section, no TRUNCATED header), truncated prompt gains the split-judge section.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-13T14:18:30.569Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 78666
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "sequence": 2,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [],
+          "hashes": {}
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "completed",
+      "startedAt": "2026-12-13T14:19:49.413Z",
+      "completedAt": "2026-12-13T14:20:24.945Z",
+      "output": {
+        "score": 10,
+        "passed": true,
+        "minScore": 9,
+        "totalAcs": 1,
+        "verifiedCount": 1,
+        "failingCount": 0,
+        "verifiedAcs": [
+          {
+            "id": "AC1",
+            "text": "The system shall deliver requirements for remote work item #170: Retro RETRO-101: formalize split-judge completion for truncated Step 5 diffs",
+            "evidence": "skills/sdw-run/scripts/score_evaluator.cjs:mergeSplitVerdicts; skills/sdw-run/references/orchestrator_protocol.md:split-judge completion; skills/sdw-run/scripts/score_evaluator.cjs:buildJudgePrompt diff.truncated guidance; tests/sdw_split_judge_truncated_diff.test.cjs"
+          }
+        ],
+        "failingAcs": [],
+        "touchedFiles": [
+          "skills/sdw-run/references/orchestrator_protocol.md",
+          "skills/sdw-run/scripts/score_evaluator.cjs",
+          "tests/sdw_split_judge_truncated_diff.test.cjs"
+        ],
+        "evidenceLinks": {},
+        "judge": {
+          "mode": "submitted",
+          "criticity": "strict",
+          "model": "opencode-go/muse-spark-1.3-contributor",
+          "provider": null,
+          "effort": "high",
+          "apiEndpoint": null,
+          "reportedScore": 10,
+          "scoreMismatch": false,
+          "notes": "Diff supplied in judge prompt is complete (27002 bytes, 3 files, no truncation marker); judged on visible diff only. AC1 verified: protocol, prompt guidance, and mechanical merge with fail-closed paths all present.",
+          "diffBytes": 27002,
+          "diffTruncated": false
+        },
+        "feedback": "Conformance score is 10/10 (meets or exceeds required threshold 9/10). 1/1 acceptance criteria judged verified against the diff.",
+        "verdict": {
+          "score": 10,
+          "verdicts": [
+            {
+              "id": "AC1",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/score_evaluator.cjs:mergeSplitVerdicts; skills/sdw-run/references/orchestrator_protocol.md:split-judge completion; skills/sdw-run/scripts/score_evaluator.cjs:buildJudgePrompt diff.truncated guidance; tests/sdw_split_judge_truncated_diff.test.cjs"
+            }
+          ],
+          "qualitativeFindings": {
+            "performance": "O(n) single-pass merge over parts and criteria; no extra I/O or repeated calls; negligible overhead.",
+            "quality": "Sound implementation: mechanical merge derives score from merged verdicts, rejects overlaps/missing/unknown/malformed with data null, preserves criterion order, and passes through validate/apply verdict contract. Protocol forbids host-judging and requires split recorded in notes.",
+            "simplicity": "YAGNI-compliant: one exported function plus prompt/protocol guidance, no new abstractions or config surface; test file is spec-owned verification, not production bloat."
+          },
+          "notes": "Diff supplied in judge prompt is complete (27002 bytes, 3 files, no truncation marker); judged on visible diff only. AC1 verified: protocol, prompt guidance, and mechanical merge with fail-closed paths all present."
+        },
+        "judgeResolution": "submitted",
+        "judgePromptPath": ".sdw/state/00119-us-170-retro-retro-101-formalize-split/run-1797171077772-00119-us-170-retro-retro-101-f/step-5-judge.prompt.md",
+        "judgeVerdictPath": ".sdw/state/00119-us-170-retro-retro-101-formalize-split/run-1797171077772-00119-us-170-retro-retro-101-f/step-5-judge.verdict.json",
+        "judgeAcIds": [
+          "AC1"
+        ],
+        "judgedAt": "2026-12-13T14:20:24.943Z"
+      },
+      "artifact": ".sdw/state/00119-us-170-retro-retro-101-formalize-split/run-1797171077772-00119-us-170-retro-retro-101-f/00119-us-170-retro-retro-101-formalize-split-step-5.md"
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-13T14:20:25.233Z",
+      "completedAt": "2026-12-13T14:20:25.397Z",
+      "output": {
+        "deliveryCommit": "2b911538e52bd4ac3201591db37cee9115046db2",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": null,
+      "output": {
+        "passed": true,
+        "blockingCount": 0,
+        "findings": [
+          {
+            "id": "CR-001",
+            "defectClass": "provenance-citation-parses-only-single-line-tokens",
+            "file": "skills/sdw-run/scripts/score_evaluator.cjs",
+            "line": 984,
+            "evidence": "`citedPathsFromEvidence` only recognises `path:LINE` (optionally `path:LINE:COL`) via `/^(.+?):(\\d+)(?::\\d+)?$/`. A line-range citation, the most common LLM style, is therefore not extracted as a citation at all: probing `mergeSplitVerdicts` with the truncated visible diff `diff --git a/app.cjs b/app.cjs ... @@ -1,1 +1,400000 @@ +a +b +c ... [diff truncated at 120000 bytes]` and evidence `app.cjs:2-3` returns `valid: false` with `parts[0].verdicts[0] (AC1) is verified but its evidence cites no file visible in that part's truncated visible diff (provenance: beyond truncation)`, although lines 2-3 are visible; the same probe with `app.cjs:2`, `app.cjs line 2-3`, or `app.cjs` passes. The rejection is fail-closed (no score inflation) and the documented contract example is `path/to/file:line`, so this is informational, but the error message names the wrong cause and an honest judge that cited a range would force a re-dispatch because the host may not edit verdict evidence.",
+            "suggestedFix": "-    const lineMatch = /^(.+?):(\\d+)(?::\\d+)?$/.exec(token);\n+    const lineMatch = /^(.+?):(\\d+)(?:-\\d+)?(?::\\d+)?$/.exec(token);",
+            "otherLocations": [
+              "skills/sdw-run/scripts/score_evaluator.cjs:991",
+              "skills/sdw-run/scripts/score_evaluator.cjs:1248"
+            ],
+            "severity": "info"
+          },
+          {
+            "id": "CR-002",
+            "defectClass": "feature-docs-not-synced-with-new-split-judge-capability",
+            "file": "FEATURES.md",
+            "line": 67,
+            "evidence": "Step 5 now has a second completion path (split-judge completion: uncapped carve source, subset emitter, slice, mechanical merge, provenance guard), but FEATURES.md item 5 still describes only the single-judge flow, README.md item 5 does the same, and GLOSSARY.md defines `Judge` / `Conformance score` without the new named concepts (`split-judge completion`, subset verdict, merged verdict). AGENTS.md §7 asks README/FEATURES/GLOSSARY to stay in sync when a feature changes. No behavioral impact; docs/index.html needs no island rebuild because no `SKILL.md` changed.",
+            "suggestedFix": "Add one sentence to the Step 5 bullet in FEATURES.md and README.md: when the judge diff is truncated, the host may emit disjoint criterion subsets from the uncapped diff, judge each with a fresh judge, and merge them mechanically with `score_evaluator.cjs merge` before `score submit`; add a `Split-judge completion` row to GLOSSARY.md §2 next to `Judge`.",
+            "otherLocations": [
+              "README.md:133",
+              "GLOSSARY.md:55",
+              "docs/index.html:266"
+            ],
+            "severity": "info"
+          }
+        ],
+        "summary": "Clean final review: no blocking findings. Verified scope (spec 00119 / work item #170): orchestrator_protocol.md Step 5 formalizes split-judge completion, and `score_evaluator.cjs` ships the matching deterministic anchors (uncapped artifact, subset emitter, slice, mechanical merge with coverage-by-provenance), with `sdw_run.cjs` recording `judgeUncappedDiffPath` only for the capture that produced the judged verdict. I re-checked the round 1-4 defect classes for new shapes (over-cap carve presented as complete, stale artifact/verdict reuse, host-only procedure leaking into judge prompts, documented step without a CLI anchor, cap-diff prohibition scoping) and found the fixes holding across the sibling paths (`capDiffInput`, `capSubsetDiff`, subset/slice/merge CLI stale-output removal, non-truncated iteration deleting the stale uncapped artifact). Evidence run under repo-pinned Node 22 (v22.23.5, NODE_TEST_CONTEXT unset): `node --test tests/sdw_split_judge_truncated_diff.test.cjs` 31/31 pass; `npm test` 1286 pass, 0 fail, 1 pre-existing skip of 1287; `validate_spec.cjs --mode=authoring` PASS (1 AC); `sdw_rules.cjs doctor` 15 skills, 0 violations. The two findings are informational: a line-range citation (`file:10-20`) is not parsed by the provenance guard (fail-closed, misleading error), and README/FEATURES/GLOSSARY were not updated for the new capability (repo lifecycle-sync rule).",
+        "codeReview": {
+          "mode": "subagent",
+          "round": 5,
+          "maxIterations": 5,
+          "status": "completed",
+          "rounds": [
+            {
+              "round": 1,
+              "report": {
+                "passed": false,
+                "blockingCount": 1,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "silent-data-loss-merged-verdict-qualitative-findings",
+                    "file": "skills/sdw-run/scripts/score_evaluator.cjs",
+                    "line": 593,
+                    "evidence": "The merged verdict always sets `qualitativeFindings: null` even though each part may carry one (and lines 533-536 validate its shape before discarding it). The Step 5 verdict contract (orchestrator_protocol.md:229) marks `qualitativeFindings` as required for fresh-context subagent judges, which is exactly the path mergeSplitVerdicts serves. A split Step 5 therefore submits a verdict that drops the judges' quality/soundness/performance assessments without recording that they were lost, and the new tests never assert the merged findings.",
+                    "suggestedFix": "-  const partNotes = [];\n+  const partNotes = [];\n+  const partFindings = [];\n...\n+    if (part.qualitativeFindings && typeof part.qualitativeFindings === 'object' && !Array.isArray(part.qualitativeFindings)) {\n+      partFindings.push(part.qualitativeFindings);\n+    }\n-    data: { score, verdicts, qualitativeFindings: null, notes }\n+    data: { score, verdicts, qualitativeFindings: partFindings[0] || null, notes }",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/score_evaluator.cjs:533",
+                      "skills/sdw-run/references/orchestrator_protocol.md:229"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-002",
+                    "defectClass": "judge-prompt-carries-host-only-procedure",
+                    "file": "skills/sdw-run/scripts/score_evaluator.cjs",
+                    "line": 379,
+                    "evidence": "The truncated-diff block added to the judge prompt is fenced to acceptance criteria plus diff, yet it instructs the reader to merge subset verdicts and submit before `score submit`, which is host work the judge cannot perform. A fresh-context judge can read 'the host may dispatch supplementary judge(s)' and 'the host must merge ... before score submit' as its own obligations and either stall or emit subset-shaped output. The same procedure is already stated once in orchestrator_protocol.md:233-238, so this is duplicated host guidance inside the judge context.",
+                    "suggestedFix": "-    lines.push('- When `diffTruncated` is true, use split-judge completion: the host may dispatch supplementary fresh-context judge(s) fenced to disjoint criterion subsets, each supplementary judge receiving only its subset diff.');\n-    lines.push('- The host must merge the subset verdicts mechanically before `score submit` with `mergeSplitVerdicts`, and each criterion is judged exactly once by a fresh judge across the disjoint subsets.');\n-    lines.push('- No criterion may be host-judged: the host must not host-judge any criterion, and no criterion may be judged from outside its subset diff.');\n-    lines.push('- Record the split in the merged verdict `notes` (the split note must record the split in `notes`), and judge only what is visible in the diff supplied to you.');\n+    lines.push('- If you were dispatched as a supplementary judge, judge only the criteria and the subset diff supplied to you, and state in `notes` that this is a split-judge subset.');",
+                    "otherLocations": [
+                      "skills/sdw-run/references/orchestrator_protocol.md:238"
+                    ],
+                    "severity": "info"
+                  },
+                  {
+                    "id": "CR-003",
+                    "defectClass": "documented-procedure-lacks-deterministic-anchor",
+                    "file": "skills/sdw-run/references/orchestrator_protocol.md",
+                    "line": 235,
+                    "evidence": "The protocol tells the host to merge with `scoreEvaluator.mergeSplitVerdicts(parts, { acs })`, but no CLI anchor exists (`sdw-run score submit` is the only scoring command) and there is no command that emits subset diffs. Hosts must therefore hand-write a `node -e` require call and carve subset diffs manually, which is the ad-hoc improvisation RETRO-101 was raised to eliminate. The regression test exercises the JS export directly, so it does not prove an executable host path.",
+                    "suggestedFix": "+ Add a deterministic anchor, e.g. `node skills/sdw-run/scripts/sdw_run.cjs score merge --acs <acsFile> --parts <a.json>,<b.json> --out <verdict.json>`,\n+ or document the exact `node -e` recipe and the subset-diff file convention next to this bullet.",
+                    "otherLocations": [
+                      "tests/sdw_split_judge_truncated_diff.test.cjs:318"
+                    ],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "Verified the delivery against the spec and the repo rules: new `mergeSplitVerdicts` correctly enforces one verdict per criterion, rejects overlap/missing/unknown/malformed input with `data: null`, derives the score from merged verdicts, records the split in notes, and the merged output passes `validateVerdict`/`applyVerdict`. Focused test file passes 9/9; full suite passes 1264 with 1 skipped; `sdw-rules doctor` and authoring spec validation pass. One blocking finding: the merge discards part `qualitativeFindings` (hardcoded null) despite validating them and despite the Step 5 verdict contract requiring them for fresh-context subagent judges. Two informational findings: host-only merging procedure duplicated into the judge prompt, and the documented merge step has no deterministic CLI anchor or subset-diff convention."
+              },
+              "reportFile": ".sdw/state/00119-us-170-retro-retro-101-formalize-split/run-1797171077772-00119-us-170-retro-retro-101-f/step-7-review-round-1.report.json"
+            },
+            {
+              "round": 2,
+              "report": {
+                "passed": false,
+                "blockingCount": 1,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "split-judge-procedure-depends-on-uncapped-diff-and-supplementary-contract-not-produced-by-step-5",
+                    "file": "skills/sdw-run/references/orchestrator_protocol.md",
+                    "line": 239,
+                    "evidence": "The new subset-diff convention tells the host to carve each subset 'from the full generated diff' and forbids reusing `step-5-judge.diff.txt`, but Step 5 never writes an uncapped diff: `sdw_run.cjs:2196` writes `judgeDiff.text`, already capped by `collectDiff` at 120000 bytes with a truncation marker (`score_evaluator.cjs:290-293`). A host that carves from the artifacts present in the run directory can only obtain hunks from the visible head, so criteria whose hunks sit beyond the cap stay unjudgeable and the merger still accepts the resulting failed verdict (coverage is enforced by criterion id, not by hunk provenance). That is the exact RETRO-101 failure the split exists to remove. Same defect class, sibling shape: the split guidance added to the judge bundle (`score_evaluator.cjs:376-383`) is only emitted inside `step-5-judge.prompt.md`, while the protocol fences supplementary judges to 'those two files only' (subset criteria + subset diff) and never requires the supplementary dispatch prompt to restate the verdict output contract, the criticity rubric, or the required subset note, so the only judge-side split guidance is unreachable for the judges that actually perform the split judging.",
+                    "suggestedFix": "+  - The written `step-5-judge.diff.txt` is capped at 120000 bytes: regenerate the uncapped diff with `git diff <state.baseCommit>` and carve each subset from that output, never from the capped file.\n+  - Each supplementary dispatch prompt restates the verdict output contract (one entry per supplied criterion, non-empty evidence, `qualitativeFindings`, and the subset note) and the criticity rubric; the two fenced files carry criteria and hunks only.",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/sdw_run.cjs:2196",
+                      "skills/sdw-run/scripts/score_evaluator.cjs:290",
+                      "skills/sdw-run/scripts/score_evaluator.cjs:376",
+                      "tests/sdw_split_judge_truncated_diff.test.cjs:436"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-002",
+                    "defectClass": "documented-no-output-on-rejected-merge-vs-stale-out-file",
+                    "file": "skills/sdw-run/scripts/score_evaluator.cjs",
+                    "line": 848,
+                    "evidence": "The protocol states a rejected merge exits 1 with 'no output file written', but `mergeCliMain` returns 1 without touching `--out`: if a previous successful merge already wrote that path (for example a host re-merging after a re-judged subset), the stale merged verdict survives a rejected merge. The regression test only proves absence for a path that never existed (`tests/sdw_split_judge_truncated_diff.test.cjs:512`), so a host that checks file existence instead of the exit code can submit a stale verdict that no longer reflects the current subset verdicts.",
+                    "suggestedFix": "-and `1` when the merge is rejected (descriptive errors on stderr, no output file written)\n+and `1` when the merge is rejected (descriptive errors on stderr; a pre-existing `--out` file is left untouched, so always gate submission on the exit code)",
+                    "otherLocations": [
+                      "skills/sdw-run/references/orchestrator_protocol.md:240",
+                      "tests/sdw_split_judge_truncated_diff.test.cjs:512"
+                    ],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "Round-2 delta verified. Round-1 CR-001 (silent qualitativeFindings loss) is genuinely fixed: mergeSplitVerdicts now merges qualitativeFindings per dimension over the union of dimension names, pins notes/evidence/score carry-through, fails closed on malformed shapes, and the new regression tests exercise all part shapes plus the reversed-order determinism. CR-002 (host-only merge procedure leaking into the judge prompt) is resolved: the prompt now attributes merging to the host and forbids self-merging. CR-003 (no deterministic merge anchor) is resolved: `score_evaluator.cjs merge --spec/--parts/--out` exists with documented 0/1/2 exit codes and a real subprocess test. Focused file passes 13/13; full suite passes 1268 with 1 skipped and 0 failures under Node 22; authoring spec validation and `sdw-rules doctor` pass. One blocking warning: the documented subset-diff convention carves from a 'full generated diff' that Step 5 never writes (it writes the 120000-byte-capped file the same bullet forbids), and the split guidance is embedded only in the primary judge prompt while supplementary judges are fenced to subset files with no required output contract, so the procedure can still reproduce the truncation blind spot or depend on host improvisation. One informational finding: the protocol promises no output file on a rejected merge while a pre-existing --out file is left in place."
+              },
+              "reportFile": ".sdw/state/00119-us-170-retro-retro-101-formalize-split/run-1797171077772-00119-us-170-retro-retro-101-f/step-7-review-round-2.report.json"
+            },
+            {
+              "round": 3,
+              "report": {
+                "passed": false,
+                "blockingCount": 1,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "split-procedure-cannot-make-the-primary-part-disjoint-from-supplementary-parts",
+                    "file": "skills/sdw-run/references/orchestrator_protocol.md",
+                    "line": 236,
+                    "evidence": "The documented split requires that 'Each criterion is judged exactly once by a fresh judge across the disjoint subsets' and line 234 says the host dispatches 'supplementary' judges for the rest, but the primary Step 5 judge is not a subset judge: `step-5-judge.prompt.md` instructs it to 'Decide, for every criterion below', 'Every criterion above appears exactly once in `verdicts`', and 'When the diff is truncated, judge only what is visible and say so in `notes`' (score_evaluator.cjs:418, 496-500). So the primary verdict always covers every criterion, including the truncated ones it marks `failed`. Merging that natural primary part beside a supplementary part is rejected: verified directly with a full-coverage primary (AC1-AC6) plus a supplementary tail (AC5, AC6), `mergeSplitVerdicts` returns `valid: false` with 'parts[1].verdicts[0] (AC5) judges AC5 more than once (duplicate)' and the same for AC6, and `score_evaluator.cjs merge` therefore exits `1`. The protocol gives no step to restrict the primary to its visible subset, to discard the primary entries that a supplementary judge re-judges, or to emit the head subset as its own labelled part, and hand-editing a judge verdict is host improvisation the same section forbids ('the host never hand-merges verdicts or improvises an ad-hoc node -e merge'). The regression fixtures sidestep this by hand-building a primary part that already covers only AC1-AC2 (tests/sdw_split_judge_truncated_diff.test.cjs:294-301, 1103-1106), a shape the Step 5 prompt never produces, so no test exercises the real two-part split this spec exists to formalize. A host following the documented path dead-ends at the merge and must improvise, which is the RETRO-101 defect the spec set out to remove.",
+                    "suggestedFix": "+  - **Disjointness with the primary judge:** the primary Step 5 verdict covers every criterion, so it is never merged as-is beside a supplementary part. Emit the head subset with the same emitter (`--label primary --ids <visible ids> --files <visible files>`), dispatch it from its `step-5-judge-subset-primary.prompt.md`, and merge only disjoint subset verdicts; alternatively, before merging, drop the primary part's entries for the criteria a supplementary judge was supplied (the host removes entries, never edits verdict values). A part that repeats a supplied criterion is rejected by the merge.\n",
+                    "otherLocations": [
+                      "skills/sdw-run/references/orchestrator_protocol.md:234",
+                      "skills/sdw-run/scripts/score_evaluator.cjs:418",
+                      "skills/sdw-run/scripts/score_evaluator.cjs:496",
+                      "tests/sdw_split_judge_truncated_diff.test.cjs:294"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-002",
+                    "defectClass": "stale-uncapped-artifact-recorded-as-current-carve-source",
+                    "file": "skills/sdw-run/scripts/sdw_run.cjs",
+                    "line": 2350,
+                    "evidence": "The scored Step 5 output records `judgeUncappedDiffPath` from `fs.existsSync(judgePaths.uncappedDiffFileAbs)` instead of from the artifact written in this Step 5 capture. `resolveJudgePaths` keys the directory on `slug/runId` (score_evaluator.cjs:159) and Step 5 re-runs in that same directory after `reimplementation_needed` (state.steps[5] status check at sdw_run.cjs:2043, scoreIteration increments at 2359). If iteration N truncated and wrote `step-5-judge-uncapped.diff.txt`, and iteration N+1 produces a non-truncated diff, nothing overwrites or removes the old file, yet the output advertises it as this capture's carve source. The protocol bullet promises the artifact is frozen 'at capture time ... so a later regeneration cannot drift with HEAD or the worktree' (orchestrator_protocol.md:239); an artifact captured in an earlier iteration is the opposite drift. A host that passes that path as `--uncapped-diff` gets byte offsets from a diff that no longer matches the judged change, so the coverage-by-provenance check (score_evaluator.cjs:975-979, 1093-1096) can accept or reject a `failed` verdict against hunks that were never in the judged diff. Recording is reachable in `command` judge mode, where the synchronous path reaches this output.",
+                    "suggestedFix": "-      ...(fs.existsSync(judgePaths.uncappedDiffFileAbs) ? { judgeUncappedDiffPath: judgePaths.uncappedDiffFileRel } : {}),\n+      ...(uncappedDiffRel ? { judgeUncappedDiffPath: uncappedDiffRel } : {}),\n and in the capture block: `if (judgeBundle.diffTruncated) { ...write... } else { fs.rmSync(judgePaths.uncappedDiffFileAbs, { force: true }); }`",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/sdw_run.cjs:2202",
+                      "skills/sdw-run/references/orchestrator_protocol.md:239"
+                    ],
+                    "severity": "info"
+                  },
+                  {
+                    "id": "CR-003",
+                    "defectClass": "supplementary-judge-prompt-misses-qualitative-evaluation-instructions",
+                    "file": "skills/sdw-run/scripts/score_evaluator.cjs",
+                    "line": 605,
+                    "evidence": "`buildSupplementaryJudgePrompt` requires `qualitativeFindings` ('is required: an object of dimension assessments for this subset') and the merge joins those assessments into the submitted Step 5 verdict (score_evaluator.cjs:1134-1147), but the supplementary prompt never carries the qualitative evaluation basis the primary prompt does: no `## Qualitative evaluation instructions (sdw-rules harness)` section, no `sdw-rules` / `anti_patterns.md` citation, and no quality/soundness/best-practices/performance/redundancy/simplicity-YAGNI dimension list (compare score_evaluator.cjs:449-460 with 555-625). `opts.skillsRoot` is accepted by the builder and passed by `buildSplitSubsetArtifacts` (score_evaluator.cjs:689) but never read, which is dead intent rather than wiring. The protocol's judge contract says the fresh-context judge prompt 'includes ... explicit qualitative evaluation dimensions' (orchestrator_protocol.md:229-231) and its verdict contract requires `qualitativeFindings` for fresh-context subagent judges; supplementary judges are fresh-context subagents, so a split Step 5 merges unbounded dimension assessments from judges that were never told the dimensions or the rules source, while their scores are weighted into the same verdict.",
+                    "suggestedFix": "+  lines.push('## Qualitative evaluation instructions (sdw-rules harness)');\n+  lines.push(`Load and apply the \\`sdw-rules\\` skill (located at \\`${opts.skillsRoot || 'skills'}/sdw-rules/SKILL.md\\` or \\`.agents/skills/sdw-rules/SKILL.md\\`) and its anti-patterns reference.`);\n+  lines.push('Assess quality, correctness, best practices, performance, redundancy, and simplicity/YAGNI for this subset only.');\n   lines.push('## Output contract');",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/score_evaluator.cjs:449",
+                      "skills/sdw-run/scripts/score_evaluator.cjs:689",
+                      "skills/sdw-run/references/orchestrator_protocol.md:229"
+                    ],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "Round-2 delta verified. Round-1 CR-001 (silent qualitativeFindings loss) stays fixed, round-2 CR-001 (split procedure depended on an uncapped diff Step 5 never wrote, and no supplementary contract) is substantively fixed: Step 5 now freezes `step-5-judge-uncapped.diff.txt` at capture time and records `judgeUncappedDiffPath`, the protocol names it as the only carve source with a `git diff <state.baseCommit>` fallback, `score_evaluator.cjs subset` emits criteria/diff/prompt artifacts, `buildSupplementaryJudgePrompt` restates the verdict contract and criticity rubric, and merge gained `--diffs`/`--uncapped-diff` coverage-by-provenance. Round-2 CR-002 (stale merged verdict survives a rejected merge) is fixed and tested across rejection, malformed JSON, usage, count-mismatch, and unreadable-input shapes. Verification: focused file 21/21, full suite 1276 pass / 1 skipped / 0 fail under Node 22.23.5, `validate_spec.cjs --mode=authoring` PASS, `sdw_rules.cjs doctor` 15 skills 0 violations, no site or config surfaces touched. One blocking warning: the documented split cannot be executed with the verdict the primary Step 5 judge actually produces, because that verdict covers every criterion and the merge rejects any repeated criterion, so a real primary+supplementary split dead-ends at `merge` with a duplicate error; the protocol needs an explicit step that emits a head subset or drops the primary's re-judged entries, plus a test using a full-coverage primary. Two informational findings: the scored output advertises a previous iteration's uncapped artifact via `fs.existsSync` (stale provenance for the merge offsets), and the supplementary judge prompt requires `qualitativeFindings` without the dimensions or `sdw-rules` basis the primary prompt carries."
+              },
+              "reportFile": ".sdw/state/00119-us-170-retro-retro-101-formalize-split/run-1797171077772-00119-us-170-retro-retro-101-f/step-7-review-round-3.report.json"
+            },
+            {
+              "round": 4,
+              "report": {
+                "passed": false,
+                "blockingCount": 1,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "split-subset-emitter-emits-over-cap-diff-as-complete-and-defeats-provenance",
+                    "file": "skills/sdw-run/scripts/score_evaluator.cjs",
+                    "line": 705,
+                    "evidence": "`buildSplitSubsetArtifacts` hands the carved subset diff to the supplementary builder as `{ text: carved.text, files: carved.files, bytes: Buffer.byteLength(carved.text,'utf8'), truncated: false }` (line 705) and emits the same uncapped text as `diffText` (line 718). The emitter applies no byte cap at all, while the product rule it is meant to satisfy is 'Diff context is capped at 120000 bytes with an explicit truncation marker' (skills/sdw-run/references/orchestrator_protocol.md:232). Because carve granularity is one whole `diff --git` section per file, a single file whose section exceeds the cap produces a subset diff that is itself over the cap. Verified with the real script: a 160085-byte single-file diff (`bundle.js`) builds `valid: true`; the emitted prompt is 163823 bytes, contains no `TRUNCATED` header flag and no `... [diff truncated at 120000 bytes]` marker, and `built.data.prompt` still tells the judge 'if a criterion's behaviour is not visible in it, mark that criterion failed' as if the diff were complete. The prompt does not fit a judge context, yet the coverage-by-provenance guard then treats that part as complete: merging `{id:'AC1', verdict:'verified', evidence:'bundle.js:999999 hunk that no judge could see'}` with `visibleDiffs:[built.data.diffText]` returns `valid: true` (score 5), because `partProvenance.truncated === false` skips both the line-range check and the beyond-cap `failed` check in `mergeSplitVerdicts` (score_evaluator.cjs:1124-1153). That is exactly the invisibility-based false verification RETRO-101 exists to remove, now reachable through the documented split path for any spec whose diff contains one large file (lockfile, minified bundle, generated fixture). All regression fixtures use small single-file sections (tests/sdw_split_judge_truncated_diff.test.cjs), so no test exercises an over-cap carve.",
+                    "suggestedFix": "-    diff: { text: carved.text, files: carved.files, bytes: Buffer.byteLength(carved.text, 'utf8'), truncated: false },\n+    diff: { ...capSubsetDiff(carved.text), files: carved.files },\n...\n+function capSubsetDiff(text) {\n+  const bytes = Buffer.byteLength(text, 'utf8');\n+  if (bytes <= DIFF_BYTE_LIMIT) return { text, bytes, truncated: false };\n+  return {\n+    text: Buffer.from(text, 'utf8').subarray(0, DIFF_BYTE_LIMIT).toString('utf8') + '\\n... [diff truncated at ' + DIFF_BYTE_LIMIT + ' bytes]\\n',\n+    bytes,\n+    truncated: true\n+  };\n+}\n and emit the capped text as `diffText` (line 718) so the artifact, the prompt header, and the provenance marker agree; add a regression test with one over-cap file pinning that the subset prompt carries the marker and that a `verified` verdict citing a hunk past the marker is rejected by the merge.",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/score_evaluator.cjs:718",
+                      "skills/sdw-run/scripts/score_evaluator.cjs:1124",
+                      "skills/sdw-run/references/orchestrator_protocol.md:232",
+                      "skills/sdw-run/references/orchestrator_protocol.md:241"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-002",
+                    "defectClass": "stale-subset-verdict-survives-a-rejected-re-emit-and-is-merged",
+                    "file": "skills/sdw-run/scripts/score_evaluator.cjs",
+                    "line": 1452,
+                    "evidence": "`subsetCliMain` removes only `criteriaFileName`, `diffFileName`, and `promptFileName` for the label on any failure (line 1452); the judge-written `step-5-judge-subset-<label>.verdict.json` is never removed, and the merge has no freshness anchor for part verdicts. Verified with the real CLI: emit `supp-a` (exit 0), write a verdict for it, then re-emit `supp-a` with an unknown id (exit 1). The criteria and diff artifacts are gone, the round-1 verdict file survives, and a following `merge --parts <primary>,<stale supp-a verdict> --diffs ...` exits 0 and writes score 10 from the stale subset. This is the same stale-output class that rounds 2 and 3 closed for the merged `--out` and for `step-5-judge-uncapped.diff.txt`; the part verdict is the remaining artifact of that class, and provenance cannot detect it because the stale evidence still cites files visible in the new diffs. Reachable in the documented reimplementation loop when a host re-emits subsets for a new iteration and the fresh judge does not write its verdict (the merge still exits 0).",
+                    "suggestedFix": "-    for (const name of [names.criteriaFileName, names.diffFileName, names.promptFileName]) {\n+    // A rejected emit must not leave a previous iteration's judged part behind:\n+    // the merge has no freshness anchor for part verdicts.\n+    for (const name of [names.criteriaFileName, names.diffFileName, names.promptFileName, names.verdictFileName]) {",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/score_evaluator.cjs:1464",
+                      "skills/sdw-run/references/orchestrator_protocol.md:241",
+                      "skills/sdw-run/references/orchestrator_protocol.md:243"
+                    ],
+                    "severity": "info"
+                  },
+                  {
+                    "id": "CR-003",
+                    "defectClass": "sliced-primary-visible-diff-entry-unspecified-against-capped-diff-prohibition",
+                    "file": "skills/sdw-run/references/orchestrator_protocol.md",
+                    "line": 235,
+                    "evidence": "Round-3 CR-001 is substantively fixed: option (a) slices the full-coverage primary with the `slice` CLI/`sliceVerdictToIds`, option (b) re-emits the head subset, the complement rule is stated, and the slice/merge/re-emit paths all pass (focused file 26/26). What the bullet does not state is which file to pass in `--diffs` for the sliced primary part, while the subset-diff convention says 'Never reuse the capped `step-5-judge.diff.txt` as a subset diff' (orchestrator_protocol.md:240). The diff the primary judge actually saw, and the only visible diff that makes the provenance guard meaningful for that part, is exactly that capped file. Verified: given a truncated visible diff ending in the truncation marker plus a sliced primary entry `{id:'AC3', verified, evidence:'tail.cjs:10 beyond cap'}`, `mergeSplitVerdicts` rejects it when `visibleDiffs[0]` is the capped diff ('cited tail.cjs outside the visible diff that part saw') and accepts it when `visibleDiffs[0]` is the uncapped full diff (valid, AC3 verified). So a host that reads bullet 240 as forbidding the capped file for the sliced primary part and supplies the uncapped diff instead silently disables the guard for that part. The merge cannot distinguish the two, so the fix is wording.",
+                    "suggestedFix": "+ In option (a), state the `--diffs` entry for the sliced primary part: pass the capped `step-5-judge.diff.txt` that the primary judge actually saw (its truncated provenance is what the guard checks), or the head carve when option (b) re-emitted it. Scope line 240's prohibition to carving supplementary subset diffs, not to attesting the primary part's own visible provenance.\n",
+                    "otherLocations": [
+                      "skills/sdw-run/references/orchestrator_protocol.md:240",
+                      "skills/sdw-run/references/orchestrator_protocol.md:243",
+                      "skills/sdw-run/scripts/score_evaluator.cjs:1074"
+                    ],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "Round-3 findings verified fixed: (CR-001) primary disjointness is now a documented, deterministic procedure with `score_evaluator.cjs slice` / `sliceVerdictToIds` plus a re-emitted head-subset alternative, and both shapes merge through the real CLIs; (CR-002) `judgeUncappedDiffPath` is advertised only for the capture that wrote the artifact, with the stale artifact deleted on a non-truncated capture; (CR-003) the supplementary prompt now carries the `## Qualitative evaluation instructions (sdw-rules harness)` section and `skillsRoot` is wired (no dead option); the supplementary-first ordering and partial-overlap rejection claims hold. Verification under Node 22.23.5: focused file 26/26, full suite 1281 pass / 1 skipped / 0 fail, `sdw_rules.cjs doctor` 15 skills 0 violations, `validate_spec.cjs --mode=authoring` PASS, no config/site surfaces touched, spec status and index row match peer conventions. One blocking warning: the deterministic subset emitter applies no 120000-byte cap, so a subset carved for one large file is emitted over the cap while the prompt and the bundle assert it is complete (`truncated: false`, no marker), and the coverage-by-provenance guard then accepts `verified` evidence citing hunks no judge could see (probe: 160085-byte single-file carve, 163823-byte prompt, merge accepted `bundle.js:999999`). Two informational findings: a rejected subset re-emit leaves the label's stale judge verdict, which the merge consumes with exit 0; and the protocol never names the sliced primary part's `--diffs` entry while forbidding the capped judge diff as a subset diff, so supplying the uncapped diff for that part silently disables the provenance guard (probe: flipped from rejected to accepted)."
+              },
+              "reportFile": ".sdw/state/00119-us-170-retro-retro-101-formalize-split/run-1797171077772-00119-us-170-retro-retro-101-f/step-7-review-round-4.report.json"
+            },
+            {
+              "round": 5,
+              "report": {
+                "passed": true,
+                "blockingCount": 0,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "provenance-citation-parses-only-single-line-tokens",
+                    "file": "skills/sdw-run/scripts/score_evaluator.cjs",
+                    "line": 984,
+                    "evidence": "`citedPathsFromEvidence` only recognises `path:LINE` (optionally `path:LINE:COL`) via `/^(.+?):(\\d+)(?::\\d+)?$/`. A line-range citation, the most common LLM style, is therefore not extracted as a citation at all: probing `mergeSplitVerdicts` with the truncated visible diff `diff --git a/app.cjs b/app.cjs ... @@ -1,1 +1,400000 @@ +a +b +c ... [diff truncated at 120000 bytes]` and evidence `app.cjs:2-3` returns `valid: false` with `parts[0].verdicts[0] (AC1) is verified but its evidence cites no file visible in that part's truncated visible diff (provenance: beyond truncation)`, although lines 2-3 are visible; the same probe with `app.cjs:2`, `app.cjs line 2-3`, or `app.cjs` passes. The rejection is fail-closed (no score inflation) and the documented contract example is `path/to/file:line`, so this is informational, but the error message names the wrong cause and an honest judge that cited a range would force a re-dispatch because the host may not edit verdict evidence.",
+                    "suggestedFix": "-    const lineMatch = /^(.+?):(\\d+)(?::\\d+)?$/.exec(token);\n+    const lineMatch = /^(.+?):(\\d+)(?:-\\d+)?(?::\\d+)?$/.exec(token);",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/score_evaluator.cjs:991",
+                      "skills/sdw-run/scripts/score_evaluator.cjs:1248"
+                    ],
+                    "severity": "info"
+                  },
+                  {
+                    "id": "CR-002",
+                    "defectClass": "feature-docs-not-synced-with-new-split-judge-capability",
+                    "file": "FEATURES.md",
+                    "line": 67,
+                    "evidence": "Step 5 now has a second completion path (split-judge completion: uncapped carve source, subset emitter, slice, mechanical merge, provenance guard), but FEATURES.md item 5 still describes only the single-judge flow, README.md item 5 does the same, and GLOSSARY.md defines `Judge` / `Conformance score` without the new named concepts (`split-judge completion`, subset verdict, merged verdict). AGENTS.md §7 asks README/FEATURES/GLOSSARY to stay in sync when a feature changes. No behavioral impact; docs/index.html needs no island rebuild because no `SKILL.md` changed.",
+                    "suggestedFix": "Add one sentence to the Step 5 bullet in FEATURES.md and README.md: when the judge diff is truncated, the host may emit disjoint criterion subsets from the uncapped diff, judge each with a fresh judge, and merge them mechanically with `score_evaluator.cjs merge` before `score submit`; add a `Split-judge completion` row to GLOSSARY.md §2 next to `Judge`.",
+                    "otherLocations": [
+                      "README.md:133",
+                      "GLOSSARY.md:55",
+                      "docs/index.html:266"
+                    ],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "Clean final review: no blocking findings. Verified scope (spec 00119 / work item #170): orchestrator_protocol.md Step 5 formalizes split-judge completion, and `score_evaluator.cjs` ships the matching deterministic anchors (uncapped artifact, subset emitter, slice, mechanical merge with coverage-by-provenance), with `sdw_run.cjs` recording `judgeUncappedDiffPath` only for the capture that produced the judged verdict. I re-checked the round 1-4 defect classes for new shapes (over-cap carve presented as complete, stale artifact/verdict reuse, host-only procedure leaking into judge prompts, documented step without a CLI anchor, cap-diff prohibition scoping) and found the fixes holding across the sibling paths (`capDiffInput`, `capSubsetDiff`, subset/slice/merge CLI stale-output removal, non-truncated iteration deleting the stale uncapped artifact). Evidence run under repo-pinned Node 22 (v22.23.5, NODE_TEST_CONTEXT unset): `node --test tests/sdw_split_judge_truncated_diff.test.cjs` 31/31 pass; `npm test` 1286 pass, 0 fail, 1 pre-existing skip of 1287; `validate_spec.cjs --mode=authoring` PASS (1 AC); `sdw_rules.cjs doctor` 15 skills, 0 violations. The two findings are informational: a line-range citation (`file:10-20`) is not parsed by the provenance guard (fail-closed, misleading error), and README/FEATURES/GLOSSARY were not updated for the new capability (repo lifecycle-sync rule)."
+              },
+              "reportFile": ".sdw/state/00119-us-170-retro-retro-101-formalize-split/run-1797171077772-00119-us-170-retro-retro-101-f/step-7-review-round-5.report.json"
+            }
+          ],
+          "skillsRoot": "skills"
+        }
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-13T15:32:54.273Z",
+      "completedAt": "2026-12-13T15:32:54.340Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00119-us-170-retro-retro-101-formalize-split): implement 00119-us-170-retro-retro-101-formalize-split",
+        "specSlug": "00119-us-170-retro-retro-101-formalize-split",
+        "head": "feature/00119-us-170-retro-retro-101-formalize-split",
+        "base": "master",
+        "baseCommit": "3735193b1fdb717f20e20f3a5ac86bc58ce93a77",
+        "deliveryCommit": "2b911538e52bd4ac3201591db37cee9115046db2",
+        "score": 10,
+        "completedAt": "2026-12-13T15:30:54.399Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "178",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/178",
+          "head": "feature/00119-us-170-retro-retro-101-formalize-split",
+          "base": "develop",
+          "reused": true,
+          "dryRun": false
+        },
+        "shipStatus": "delivered",
+        "pushedBranch": "feature/00119-us-170-retro-retro-101-formalize-split",
+        "branchingSync": {
+          "status": "synced",
+          "reason": null,
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-13T15:32:50.929Z"
+        },
+        "merge": {
+          "requested": true,
+          "attempted": true,
+          "ok": true,
+          "reason": null,
+          "settled": true,
+          "result": {
+            "merged": true,
+            "dryRun": false,
+            "prNumber": 178,
+            "method": "merge",
+            "auto": true
+          },
+          "status": "merged",
+          "durationMs": 6137
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": true,
+          "rounds": 1,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 570,
+            "polls": 1
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        }
+      }
+    }
+  },
+  "errors": [],
+  "harnessReload": {
+    "previousSlug": "00120-us-171-retro-retro-102-sdw-run-resume-m",
+    "changedFiles": [
+      "skills/sdw-run/SKILL.md",
+      "skills/sdw-run/references/orchestrator_protocol.md",
+      "skills/sdw-run/scripts/sdw_run.cjs",
+      "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs"
+    ],
+    "atHead": "3735193b1fdb717f20e20f3a5ac86bc58ce93a77"
+  },
+  "codeReviewSkillsRoot": "skills",
+  "pullRequest": {
+    "number": "178",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/178",
+    "head": "feature/00119-us-170-retro-retro-101-formalize-split",
+    "base": "develop",
+    "reused": true,
+    "dryRun": false
+  },
+  "shipStatus": "delivered",
+  "merge": {
+    "requested": true,
+    "attempted": true,
+    "ok": true,
+    "reason": null,
+    "settled": true,
+    "result": {
+      "merged": true,
+      "dryRun": false,
+      "prNumber": 178,
+      "method": "merge",
+      "auto": true
+    },
+    "status": "merged",
+    "durationMs": 6137
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": true,
+    "rounds": 1,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": {
+      "detected": true,
+      "waitedMs": 570,
+      "polls": 1
+    },
+    "issuesFixed": [],
+    "preemptions": 0,
+    "supersededChecks": []
+  },
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1797171077772-00119-us-170-retro-retro-101-f --root \"/home/jone/source/spec-driven-workflow\"",
+  "retro": {
+    "status": "passed",
+    "reportMd": ".sdw/state/00119-us-170-retro-retro-101-formalize-split/run-1797171077772-00119-us-170-retro-retro-101-f/run-1797171077772-00119-us-170-retro-retro-101-f.retro.md",
+    "reportJson": ".sdw/state/00119-us-170-retro-retro-101-formalize-split/run-1797171077772-00119-us-170-retro-retro-101-f/run-1797171077772-00119-us-170-retro-retro-101-f.retro.json",
+    "error": null,
+    "ranAt": "2026-12-13T15:32:54.352Z"
+  }
+}

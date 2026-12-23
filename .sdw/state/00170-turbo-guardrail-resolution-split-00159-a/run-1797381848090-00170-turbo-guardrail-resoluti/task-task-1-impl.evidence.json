@@ -1,0 +1,59 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3", "AC4"],
+  "filesChanged": [
+    "skills/sdw-config/scripts/sdw_config.cjs",
+    "skills/sdw-config/references/config.schema.json",
+    "skills/sdw-config/references/config_spec.md",
+    ".sdw/config.schema.json",
+    ".sdw/config.json",
+    "skills/sdw-batch/scripts/batch_queue.cjs",
+    "skills/sdw-run/scripts/sdw_run.cjs"
+  ],
+  "tests": [
+    {
+      "name": "baseline TDD red: tests/sdw_batch_turbo.test.cjs tests/sdw_run_turbo.test.cjs tests/sdw_config.test.cjs tests/sdw_config_defaults.test.cjs (before implementation)",
+      "status": "failed",
+      "command": "node --test tests/sdw_batch_turbo.test.cjs tests/sdw_run_turbo.test.cjs tests/sdw_config.test.cjs tests/sdw_config_defaults.test.cjs",
+      "result": "exit non-zero: 132 tests, 115 pass, 17 fail (deliberate reds), 2 pins pass"
+    },
+    {
+      "name": "targeted suite after implementation: tests/sdw_batch_turbo.test.cjs tests/sdw_run_turbo.test.cjs tests/sdw_config.test.cjs tests/sdw_config_defaults.test.cjs",
+      "status": "passed",
+      "command": "node --test tests/sdw_batch_turbo.test.cjs tests/sdw_run_turbo.test.cjs tests/sdw_config.test.cjs tests/sdw_config_defaults.test.cjs",
+      "result": "exit 0: 132 tests, 132 pass, 0 fail, 0 skipped"
+    },
+    {
+      "name": "sdw-config check on template config (skills/sdw-config/scripts/sdw_config.cjs)",
+      "status": "passed",
+      "command": "node skills/sdw-config/scripts/sdw_config.cjs check",
+      "result": "exit 0: Status PASS with explicit turboGuardrailMaxAcs 15 / turboGuardrailMaxTargetFiles 6 in .sdw/config.json"
+    },
+    {
+      "name": "spec validation (.sdw/specs/00170-turbo-guardrail-resolution-split-00159-a.md)",
+      "status": "passed",
+      "command": "node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring .sdw/specs/00170-turbo-guardrail-resolution-split-00159-a.md",
+      "result": "exit 0: PASS (4 ACs)"
+    },
+    {
+      "name": "sdw-rules doctor (skills/sdw-rules/scripts/sdw_rules.cjs)",
+      "status": "passed",
+      "command": "node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "exit 0: 15 skills verified with 0 violations"
+    },
+    {
+      "name": "syntax check of touched production scripts",
+      "status": "passed",
+      "command": "node --check skills/sdw-config/scripts/sdw_config.cjs && node --check skills/sdw-run/scripts/sdw_run.cjs && node --check skills/sdw-batch/scripts/batch_queue.cjs",
+      "result": "exit 0: syntax_ok"
+    },
+    {
+      "name": "differential default-boundary check for turboGuardrailVerdict (286 combinations vs old hardcoded 15/6)",
+      "status": "passed",
+      "command": "node -e differential loop over turboGuardrailVerdict(ac 0..25, files 0..10) with absent limits vs (ac<=15 && files<=6)",
+      "result": "exit 0: total=286 diffs=0; grep TURBO_AC_LIMIT|TURBO_FILE_LIMIT in skills/ returns 0 matches"
+    }
+  ],
+  "summary": "Added turboGuardrailMaxAcs (15) / turboGuardrailMaxTargetFiles (6) to DEFAULT_CONFIG, DEFAULT_SCHEMA, both published config.schema.json copies, config_spec.md, and the .sdw/config.json template (explicit 15/6 beside turboBatch); exported one shared resolveTurboGuardrailLimits(config) resolver (absent/null fall back to DEFAULT_CONFIG, 0 allowed and fits nothing positive, invalid values throw naming the key) plus validateConfigSchema rejection naming the key. Batch loadConfig now resolves and validates both limits fail-closed at batch start (before delegation, even under --turbo) and resolveBatchTurboDecision uses the resolved limits for auto fits; sdw_run turboGuardrailVerdict takes resolved limits (2-arg pin keeps 15/6 defaults via the resolver), dry-run plan, Step 3 auto-fallback, unforced refusal remedy, and forced bypassedWarning all print/record resolved limits, TURBO_AC_LIMIT/TURBO_FILE_LIMIT constants and exports deleted, and the loadProjectConfig degraded-branch fallback literal mirrors the two keys. Invariants considered: producers are DEFAULT_CONFIG/DEFAULT_SCHEMA (single default authority), init/sync materialization (schema-driven, sibling writers checked and passing in sdw_config_defaults tests), .sdw/config.json (human/template), batch loadConfig reader, and sdw_run loadProjectConfig fallback mirror; consumers are resolveBatchTurboDecision, turboGuardrailVerdict, dry-run preliminary plan, Step 3 guardrail block, and sdw-config check; ordering unchanged (CLI --turbo over turboBatch snapshot over absent default; limits config-only this split, manifest policy snapshotting and run-state recording left to companion 00171-b per spec); legacy configs without the keys (or null) resolve to 15/6 and state.mode turbo locking untouched. Differential diff count: 0 across 286 ac/file combinations for absent-key defaults."
+}

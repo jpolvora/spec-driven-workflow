@@ -1,0 +1,57 @@
+{
+  "taskId": "task-2-impl",
+  "status": "success",
+  "acIds": [
+    "AC4",
+    "AC5"
+  ],
+  "filesChanged": [
+    "skills/sdw-run/scripts/sdw_run.cjs",
+    "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs"
+  ],
+  "tests": [
+    {
+      "name": "TDD red: 00152 AC4 focused before fix",
+      "status": "failed",
+      "command": "node --test --test-name-pattern='00152-AC4:' tests/sdw_refinement_gates.test.cjs tests/sdw_enable_testing_features.test.cjs",
+      "result": "exit non-zero; 2 pass / 1 fail: Step 8 internal branch ran full suite 2 times (2 !== 1), delegated and direct ship-pr configurations passed"
+    },
+    {
+      "name": "Syntax check of touched production files",
+      "status": "passed",
+      "command": "node --check skills/sdw-run/scripts/sdw_run.cjs && node --check skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+      "result": "exit 0"
+    },
+    {
+      "name": "00152 AC4+AC5 focused after fix",
+      "status": "passed",
+      "command": "node --test --test-name-pattern='00152-AC4:|00152-AC5:' tests/sdw_refinement_gates.test.cjs tests/sdw_enable_testing_features.test.cjs",
+      "result": "exit 0; 7 pass / 0 fail (AC4 internal exactly-once, AC4 delegated, AC4 direct ship-pr, AC5x4 config-check guards)"
+    },
+    {
+      "name": "Sibling ship/run test files",
+      "status": "passed",
+      "command": "node --test tests/sdw_ship_pr.test.cjs tests/sdw_run_ack_prepare.test.cjs tests/sdw_run_resume_review_pending.test.cjs",
+      "result": "108 pass / 0 fail"
+    },
+    {
+      "name": "Touched-area test files in full",
+      "status": "passed",
+      "command": "node --test tests/sdw_refinement_gates.test.cjs tests/sdw_enable_testing_features.test.cjs",
+      "result": "exit 0; 42 pass / 0 fail"
+    },
+    {
+      "name": "ship-pr parseArgs --skip-tests sanity",
+      "status": "passed",
+      "command": "node -e \"const s=require('./skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs'); console.log(JSON.stringify({skip:s.parseArgs(['--skip-tests']).skipTests, absent:s.parseArgs([]).skipTests||false}))\"",
+      "result": "{\"skip\":true,\"absent\":false}"
+    },
+    {
+      "name": "Full suite (npm test) before reporting",
+      "status": "passed",
+      "command": "npm test",
+      "result": "exit 0; 1740 pass / 0 fail / 1 skipped of 1741 tests (baseline was 1739 pass / 1 fail / 1 skipped; only AC4-internal flipped)"
+    }
+  ],
+  "summary": "AC4: sdw-run Step 8 now records when its internal branch ran the full test gate (step8InternalTestGateRan, set only after the successful full run when runAllTests is effective) and forwards --skip-tests to sdw-ship-pr; ship-pr parses the flag and records the pre-PR tests board row as skipped/already-run instead of executing testCommand a second time, while direct/delegated ship-pr invocation without the flag still runs the full suite exactly once regardless of testScope. AC5 needed no change: existing sdw-config validation already names verification.testScope / verification.affectedTestCommand and its guards stay green. Invariants considered: every runAllTests reader (sdw_config validation, sdw_run Step 4 reqTests + Step 8 internal gate, sandbox promote gates, ship-pr pre-PR gate, PR-body Verification section, both ship-pr review-fix executor sites) and every testScope/affectedTestCommand consumer (Step 4 gates, review-fix resolution, sandbox); sibling writers checked: sdw_run.cjs Step 8 is the sole spawn site delegating to sdw_ship_pr.cjs (sandbox and batch reach it only through the sdw-run API and were left untouched), ship-pr review-fix verification sites intentionally unaffected (skip applies only to the pre-PR tests board gate), Step 4 affected selection and sdw-config check untouched so AC1-AC3/AC5 are preserved. Differential: additive CLI flag only, no inference/mapping/classification logic changed; existing parseArgs and ship/run behavior diff count 0 (108/108 sibling tests pass, absent flag leaves skipTests unset)."
+}

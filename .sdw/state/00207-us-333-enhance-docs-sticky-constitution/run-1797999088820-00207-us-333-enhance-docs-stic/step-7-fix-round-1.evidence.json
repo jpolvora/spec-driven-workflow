@@ -1,0 +1,20 @@
+{
+  "runId": "run-1797999088820-00207-us-333-enhance-docs-stic",
+  "iteration": 1,
+  "modifiedFiles": [
+    "tests/sdw_llm_profiles.test.cjs",
+    "tests/sdw_review_loop_same_class_sweep.test.cjs",
+    "tests/sdw_config.test.cjs"
+  ],
+  "findingsFixed": [
+    "CR-001"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "source \"$NVM_DIR/nvm.sh\" 2>/dev/null || true; nvm use >/dev/null 2>&1 || true; env -u NODE_TEST_CONTEXT node --test tests/sdw_llm_profiles.test.cjs tests/sdw_review_loop_same_class_sweep.test.cjs tests/sdw_config.test.cjs",
+      "source \"$NVM_DIR/nvm.sh\" 2>/dev/null || true; nvm use >/dev/null 2>&1 || true; node --check tests/sdw_llm_profiles.test.cjs && node --check tests/sdw_review_loop_same_class_sweep.test.cjs && node --check tests/sdw_config.test.cjs"
+    ]
+  },
+  "summary": "Kept the repository .sdw/config.json values (scoreMin 10, profiles.opencode judge effort default, refine effort max) and aligned pinned test expectations in tests/sdw_llm_profiles.test.cjs (EXPECTED_REPO_CUSTOM_OPENCODE judge/refine plus legacy judge resolution) and tests/sdw_review_loop_same_class_sweep.test.cjs, and same-class sweep found and fixed the sibling repository-config scoreMin pin in tests/sdw_config.test.cjs; post-fix re-audit re-checked neighboring consumers sdw-config loadConfig, sdw-run loadProjectConfig, llmConfig.resolveLlmConfig legacy/custom profiles, schema default assertions (kept at 9 as defaults, not repo pins), and other repo-config readers (sdw_changelog, fault-injection governance), with shapes-considered covering repo-config scoreMin literal pins, custom profiles.opencode effort pins and legacy dispatch expectations, schema default assertions, and docs/site pins."
+}

@@ -1,0 +1,83 @@
+{
+  "passed": false,
+  "blockingCount": 5,
+  "findings": [
+    {
+      "id": "CR-701",
+      "defectClass": "clause-boundary-over-split-severs-governing-prohibition-or-prose-marker",
+      "file": "skills/sdw-run/scripts/spec_grilling.cjs",
+      "line": 210,
+      "evidence": "The newline/list-item boundaries added for CR-601 split clauses that continue across lines, so a prohibition or prose-only marker on a lead-in line or predicate line stops governing the path. Probes via generateDagPlan (AC and blueprint name only skills/sdw-config/scripts/sdw_config.cjs; sentence under ## Notes): 'Do not modify the following files:\\n- `AGENTS.md`\\n\\nUpdate `README.md`.' adds AGENTS.md to referenced targets and task write sets; 'The following are prose-only mentions:\\n- `AGENTS.md`' and 'Prose-only mentions:\\n- `AGENTS.md`' also leak AGENTS.md because the list-item boundary here (and the masked equivalent at line 324/336) splits away the lead-in clause after its colon. Fronted subjects wrapped across a newline also lose their predicate: '`AGENTS.md`\\nshall not be updated.', '`AGENTS.md`\\nshould stay out of write sets.' and '`AGENTS.md`\\nmust be left unchanged.' all retain AGENTS.md because the newline-starter boundary at lines 213-218 starts a clause at the modal and cuts the after slice. The comma-starter boundary at lines 241/326 similarly splits 'Do not modify the guide, including `AGENTS.md`.' at 'including', leaking AGENTS.md.",
+      "suggestedFix": "-  for (const match of text.matchAll(/\\r?\\n[ \\t]*(?:[-*+]|\\d+[.)])[ \\t]+|\\r?\\n[ \\t]*\\r?\\n/g)) {\n-    boundaries.push(match.index + match[0].length);\n-  }\n+  for (const match of text.matchAll(/\\r?\\n[ \\t]*(?:[-*+]|\\d+[.)])[ \\t]+|\\r?\\n[ \\t]*\\r?\\n/g)) {\n+    if (!isLineContinuationBefore(text, match.index)) boundaries.push(match.index + match[0].length);\n+  }\n // also skip newline-starter boundaries when the preceding line is only a fronted path subject awaiting its predicate, and keep participial 'including ...' attached to the object list instead of opening a fresh clause",
+      "otherLocations": [
+        "skills/sdw-run/scripts/spec_grilling.cjs:216",
+        "skills/sdw-run/scripts/spec_grilling.cjs:241",
+        "skills/sdw-run/scripts/spec_grilling.cjs:326",
+        "skills/sdw-run/scripts/spec_grilling.cjs:336",
+        "skills/sdw-run/scripts/dag_planner.cjs:304",
+        "skills/sdw-run/scripts/dag_planner.cjs:382"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-702",
+      "defectClass": "prose-only-after-predicate-gated-by-non-edit-verb-match",
+      "file": "skills/sdw-run/scripts/spec_grilling.cjs",
+      "line": 398,
+      "evidence": "The CR-602 guard (`if (!affirmativeEditBefore ...)` at lines 388-393 and `if (affirmativeEditBefore) return false;` here) disables every trailing prose-only predicate whenever EDIT_VERB_PATTERN matches anywhere before the token, but EDIT_VERB_PATTERN includes read-only/non-edit verbs (load at line 105, read at line 114, documentation at line 117). Probes via generateDagPlan (AC and blueprint name only sdw_config.cjs; sentence under ## Notes): 'Read `AGENTS.md` only as context.' and 'Load `AGENTS.md` for reference only.' add AGENTS.md to referenced targets and all task write sets; specGrilling.isProseOnlyMentionClause returns false for both, whereas the round-5 unconditional afterToken check dropped them. Verb substrings inside earlier backticked path tokens also count as edits (`\\bupdate\\b` matches inside `skills/sdw-run/scripts/update.cjs`), so 'See `skills/sdw-run/scripts/update.cjs` for `AGENTS.md` only as context.' leaks AGENTS.md too.",
+      "suggestedFix": "Split the write-edit vocabulary from the prohibition/prose vocabulary: use an AFFIRMATIVE_EDIT_VERB_PATTERN without load/read/documentation, and compute affirmativeEditBefore over text with backticked spans masked so filenames cannot match verbs. Gate the afterToken predicates on that write-verb flag so 'Read ... only as context' stays prose-only.",
+      "otherLocations": [
+        "skills/sdw-run/scripts/spec_grilling.cjs:105",
+        "skills/sdw-run/scripts/spec_grilling.cjs:114",
+        "skills/sdw-run/scripts/spec_grilling.cjs:117",
+        "skills/sdw-run/scripts/spec_grilling.cjs:388",
+        "skills/sdw-run/scripts/dag_planner.cjs:304"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-703",
+      "defectClass": "shared-list-scope-not-propagated-for-exclusion-and-instead-of-prohibitions",
+      "file": "skills/sdw-run/scripts/spec_grilling.cjs",
+      "line": 259,
+      "evidence": "NEGATED_OBJECT_PREFIX_RE (line 165) and INSTEAD_OF_EDIT_RE (line 161) are anchored to the text immediately before the token (`\\s*$`), so once an exclusion or instead-of verb governs the first list item, later items in the same shared list lose the prohibition. Probes via generateDagPlan (AC and blueprint name only sdw_config.cjs; sentence under ## Notes): 'Skip `AGENTS.md` and `README.md`.' adds README.md to referenced targets, declared targets, and all task write sets; 'Ignore `AGENTS.md` and `README.md`.' and 'Exclude `AGENTS.md`, `README.md`.' leak README.md the same way; 'Update `README.md` instead of modifying `AGENTS.md` and `GLOSSARY.md`.' leaves GLOSSARY.md in the write set. The first list item is dropped while the shared-list sibling leaks.",
+      "suggestedFix": "Track the clause's exclusion/instead-of governor from the clause start instead of matching only a suffix at the token: when an exclusion verb or 'instead of/rather than <verb>' governs a backticked object list, propagate the same prohibition across comma/conjunction-separated list items until a fresh verb or clause boundary. Keep NEGATED_EXCLUSION_RE so a negated exclusion ('do not skip X') does not prohibit.",
+      "otherLocations": [
+        "skills/sdw-run/scripts/spec_grilling.cjs:161",
+        "skills/sdw-run/scripts/spec_grilling.cjs:165",
+        "skills/sdw-run/scripts/spec_grilling.cjs:259"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-704",
+      "defectClass": "prohibition-lexicon-misses-cannot-and-can't-negation-forms",
+      "file": "skills/sdw-run/scripts/spec_grilling.cjs",
+      "line": 156,
+      "evidence": "IMPERATIVE_NEGATION_RE and the modal/passive checks (lines 256-270) cover don't/doesn't/didn't, shalln't/mustn't/willn't/shouldn't, and won't, but not cannot/can't/couldn't/wouldn't. Probes via generateDagPlan (AC and blueprint name only sdw_config.cjs; sentence under ## Notes): 'Cannot update `AGENTS.md`.', \"Can't modify `AGENTS.md`.\", and '`AGENTS.md` cannot be updated.' all add AGENTS.md to referenced targets, declared targets, and task write sets. The round-6 contraction tests covered other modal contractions but not can/could forms.",
+      "suggestedFix": "Extend the negation forms in IMPERATIVE_NEGATION_RE, the direct modal check at line 256, and the after-token/passive checks at lines 268-269 with cannot/can't/can’t/couldn't/couldn’t/wouldn't/wouldn’t, mirroring the existing curly-apostrophe alternate.",
+      "otherLocations": [
+        "skills/sdw-run/scripts/spec_grilling.cjs:256",
+        "skills/sdw-run/scripts/spec_grilling.cjs:268",
+        "skills/sdw-run/scripts/spec_grilling.cjs:269"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-705",
+      "defectClass": "plain-mention-verb-governing-token-not-classified-prose-only",
+      "file": "skills/sdw-run/scripts/spec_grilling.cjs",
+      "line": 398,
+      "evidence": "The mention-verb logic at lines 375-386 only clears affirmativeEditBefore when a mention verb follows an edit verb; it never returns true for a token whose governing verb is a plain mention verb, so the token survives unless a separate prose/context marker is present. Probes via generateDagPlan (AC and blueprint name only sdw_config.cjs; sentence under ## Notes): 'Update the guide to mention `AGENTS.md`.' adds AGENTS.md to referenced targets and all task write sets; 'Mention `AGENTS.md` in the guide.' and 'Update the guide to note `AGENTS.md`.' leak AGENTS.md likewise. In these clauses the edited object is the guide, while `AGENTS.md` is mentioned only in prose and is not declared for a task under Exact files or an ordered step (AC5).",
+      "suggestedFix": "When the last verb governing the token before it is a mention-type verb (mention/reference/note/list/cite/quote) and no later edit verb governs the token, return true from isProseOnlyMentionClause; keep returning false only when an affirmative edit verb governs the token before any intervening mention verb.",
+      "otherLocations": [
+        "skills/sdw-run/scripts/spec_grilling.cjs:375",
+        "skills/sdw-run/scripts/spec_grilling.cjs:380",
+        "skills/sdw-run/scripts/spec_grilling.cjs:384",
+        "skills/sdw-run/scripts/spec_grilling.cjs:394"
+      ],
+      "severity": "warning"
+    }
+  ],
+  "summary": "Round 6 verified the round-5 fixes (CR-601..CR-604): round6/round5/exact-files suites pass on Node v22.23.5 (24 targeted tests, 24 pass) and full node --test tests/*.test.cjs passes (2571 tests, 2570 pass, 1 skipped, 0 fail), with NODE_TEST_CONTEXT unset. However the new guards have blocking residuals in the same defect classes: CR-701 newline/list/comma boundaries over-split colon lead-in lists, wrapped fronted subjects, and participial including lists, leaking prohibited or prose-only paths into write sets (regression from CR-601); CR-702 gating trailing prose-only markers on EDIT_VERB_PATTERN treats read/load/documentation and path-token verb substrings as affirmative edits, so 'Read `AGENTS.md` only as context.' leaks (regression from CR-602); CR-703 exclusion/instead-of prohibitions do not propagate across shared list items; CR-704 cannot/can't negation forms are absent from the lexicon; CR-705 plain mention verbs governing a token are not classified prose-only. memo was absent from PATH after nvm use on Node 22, so the memo lookup step was skipped and recorded here."
+}

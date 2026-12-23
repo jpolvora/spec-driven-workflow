@@ -1,0 +1,368 @@
+{
+  "runId": "run-1797616247916-00192-us-308-fix-sdw-run-stale",
+  "specSlug": "00192-us-308-fix-sdw-run-stale-prompt-contrac",
+  "status": "completed",
+  "statePath": ".sdw/state/run-1797616247916-00192-us-308-fix-sdw-run-stale.state.json",
+  "artifactsDir": ".sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale",
+  "generatedAt": "2026-12-18T19:12:09.109Z",
+  "transcriptMode": "host",
+  "inputs": [
+    ".sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale/00192-us-308-fix-sdw-run-stale-prompt-contrac-step-2.md",
+    ".sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale/00192-us-308-fix-sdw-run-stale-prompt-contrac-step-3.md",
+    ".sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale/00192-us-308-fix-sdw-run-stale-prompt-contrac-step-5.md",
+    ".sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale/task-task-1-test.prompt.md",
+    ".sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale/task-task-1-test.evidence.json",
+    ".sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale/task-task-1-impl.prompt.md",
+    ".sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale/task-task-1-impl.evidence.json",
+    ".sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale/task-task-2-test.prompt.md",
+    ".sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale/task-task-2-test.evidence.json",
+    ".sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale/task-task-2-impl.prompt.md",
+    ".sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale/task-task-2-impl.evidence.json",
+    ".sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale/step-5-judge.prompt.md",
+    ".sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale/step-5-judge.verdict.json"
+  ],
+  "transcripts": [],
+  "excludedInputs": [],
+  "artifacts": [
+    {
+      "path": ".sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale/00192-us-308-fix-sdw-run-stale-prompt-contrac-step-2.md",
+      "expectedBy": "steps.2.artifact",
+      "exists": true,
+      "bytes": 17094,
+      "lines": 171
+    },
+    {
+      "path": ".sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale/00192-us-308-fix-sdw-run-stale-prompt-contrac-step-3.md",
+      "expectedBy": "steps.3.artifact",
+      "exists": true,
+      "bytes": 6620,
+      "lines": 90
+    },
+    {
+      "path": ".sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale/00192-us-308-fix-sdw-run-stale-prompt-contrac-step-5.md",
+      "expectedBy": "steps.5.artifact",
+      "exists": true,
+      "bytes": 2563,
+      "lines": 48
+    },
+    {
+      "path": ".sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale/task-task-1-test.prompt.md",
+      "expectedBy": "steps.4.tasks.task-1-test.promptPath",
+      "exists": true,
+      "bytes": 14723,
+      "lines": 152
+    },
+    {
+      "path": ".sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale/task-task-1-test.evidence.json",
+      "expectedBy": "steps.4.tasks.task-1-test.evidencePath",
+      "exists": true,
+      "bytes": 2441,
+      "lines": 39
+    },
+    {
+      "path": ".sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale/task-task-1-impl.prompt.md",
+      "expectedBy": "steps.4.tasks.task-1-impl.promptPath",
+      "exists": true,
+      "bytes": 15795,
+      "lines": 159
+    },
+    {
+      "path": ".sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale/task-task-1-impl.evidence.json",
+      "expectedBy": "steps.4.tasks.task-1-impl.evidencePath",
+      "exists": true,
+      "bytes": 3783,
+      "lines": 63
+    },
+    {
+      "path": ".sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale/task-task-2-test.prompt.md",
+      "expectedBy": "steps.4.tasks.task-2-test.promptPath",
+      "exists": true,
+      "bytes": 15193,
+      "lines": 155
+    },
+    {
+      "path": ".sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale/task-task-2-test.evidence.json",
+      "expectedBy": "steps.4.tasks.task-2-test.evidencePath",
+      "exists": true,
+      "bytes": 2925,
+      "lines": 47
+    },
+    {
+      "path": ".sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale/task-task-2-impl.prompt.md",
+      "expectedBy": "steps.4.tasks.task-2-impl.promptPath",
+      "exists": true,
+      "bytes": 14578,
+      "lines": 158
+    },
+    {
+      "path": ".sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale/task-task-2-impl.evidence.json",
+      "expectedBy": "steps.4.tasks.task-2-impl.evidencePath",
+      "exists": true,
+      "bytes": 2924,
+      "lines": 38
+    },
+    {
+      "path": ".sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale/step-5-judge.prompt.md",
+      "expectedBy": "steps.5.output.judgePromptPath",
+      "exists": true,
+      "bytes": 34325,
+      "lines": 710
+    },
+    {
+      "path": ".sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale/step-5-judge.verdict.json",
+      "expectedBy": "steps.5.output.judgeVerdictPath",
+      "exists": true,
+      "bytes": 3750,
+      "lines": 37
+    }
+  ],
+  "inspection": {
+    "artifacts": [
+      {
+        "path": ".sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale/00192-us-308-fix-sdw-run-stale-prompt-contrac-step-2.md",
+        "expectedBy": "steps.2.artifact",
+        "exists": true,
+        "bytes": 17094,
+        "lines": 171
+      },
+      {
+        "path": ".sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale/00192-us-308-fix-sdw-run-stale-prompt-contrac-step-3.md",
+        "expectedBy": "steps.3.artifact",
+        "exists": true,
+        "bytes": 6620,
+        "lines": 90
+      },
+      {
+        "path": ".sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale/00192-us-308-fix-sdw-run-stale-prompt-contrac-step-5.md",
+        "expectedBy": "steps.5.artifact",
+        "exists": true,
+        "bytes": 2563,
+        "lines": 48
+      },
+      {
+        "path": ".sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale/task-task-1-test.prompt.md",
+        "expectedBy": "steps.4.tasks.task-1-test.promptPath",
+        "exists": true,
+        "bytes": 14723,
+        "lines": 152
+      },
+      {
+        "path": ".sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale/task-task-1-test.evidence.json",
+        "expectedBy": "steps.4.tasks.task-1-test.evidencePath",
+        "exists": true,
+        "bytes": 2441,
+        "lines": 39
+      },
+      {
+        "path": ".sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale/task-task-1-impl.prompt.md",
+        "expectedBy": "steps.4.tasks.task-1-impl.promptPath",
+        "exists": true,
+        "bytes": 15795,
+        "lines": 159
+      },
+      {
+        "path": ".sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale/task-task-1-impl.evidence.json",
+        "expectedBy": "steps.4.tasks.task-1-impl.evidencePath",
+        "exists": true,
+        "bytes": 3783,
+        "lines": 63
+      },
+      {
+        "path": ".sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale/task-task-2-test.prompt.md",
+        "expectedBy": "steps.4.tasks.task-2-test.promptPath",
+        "exists": true,
+        "bytes": 15193,
+        "lines": 155
+      },
+      {
+        "path": ".sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale/task-task-2-test.evidence.json",
+        "expectedBy": "steps.4.tasks.task-2-test.evidencePath",
+        "exists": true,
+        "bytes": 2925,
+        "lines": 47
+      },
+      {
+        "path": ".sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale/task-task-2-impl.prompt.md",
+        "expectedBy": "steps.4.tasks.task-2-impl.promptPath",
+        "exists": true,
+        "bytes": 14578,
+        "lines": 158
+      },
+      {
+        "path": ".sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale/task-task-2-impl.evidence.json",
+        "expectedBy": "steps.4.tasks.task-2-impl.evidencePath",
+        "exists": true,
+        "bytes": 2924,
+        "lines": 38
+      },
+      {
+        "path": ".sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale/step-5-judge.prompt.md",
+        "expectedBy": "steps.5.output.judgePromptPath",
+        "exists": true,
+        "bytes": 34325,
+        "lines": 710
+      },
+      {
+        "path": ".sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale/step-5-judge.verdict.json",
+        "expectedBy": "steps.5.output.judgeVerdictPath",
+        "exists": true,
+        "bytes": 3750,
+        "lines": 37
+      }
+    ],
+    "missingArtifacts": [],
+    "excludedInputs": [],
+    "inputs": [
+      ".sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale/00192-us-308-fix-sdw-run-stale-prompt-contrac-step-2.md",
+      ".sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale/00192-us-308-fix-sdw-run-stale-prompt-contrac-step-3.md",
+      ".sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale/00192-us-308-fix-sdw-run-stale-prompt-contrac-step-5.md",
+      ".sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale/task-task-1-test.prompt.md",
+      ".sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale/task-task-1-test.evidence.json",
+      ".sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale/task-task-1-impl.prompt.md",
+      ".sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale/task-task-1-impl.evidence.json",
+      ".sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale/task-task-2-test.prompt.md",
+      ".sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale/task-task-2-test.evidence.json",
+      ".sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale/task-task-2-impl.prompt.md",
+      ".sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale/task-task-2-impl.evidence.json",
+      ".sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale/step-5-judge.prompt.md",
+      ".sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale/step-5-judge.verdict.json"
+    ]
+  },
+  "signals": {
+    "runId": "run-1797616247916-00192-us-308-fix-sdw-run-stale",
+    "timestamps": {
+      "createdAt": "2026-12-18T17:50:48.880Z",
+      "updatedAt": "2026-12-18T19:12:08.938Z",
+      "durationMs": 4880058,
+      "steps": [
+        {
+          "step": 1,
+          "name": "derivation",
+          "status": "skipped",
+          "startedAt": "2026-12-18T17:50:48.889Z",
+          "completedAt": "2026-12-18T17:50:48.892Z"
+        },
+        {
+          "step": 2,
+          "name": "refinement",
+          "status": "completed",
+          "startedAt": "2026-12-18T17:50:48.893Z",
+          "completedAt": "2026-12-18T17:50:56.357Z"
+        },
+        {
+          "step": 3,
+          "name": "dag_generation",
+          "status": "completed",
+          "startedAt": "2026-12-18T17:50:56.365Z",
+          "completedAt": "2026-12-18T17:50:56.379Z"
+        },
+        {
+          "step": 4,
+          "name": "implementation",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": "2026-12-18T18:19:34.380Z"
+        },
+        {
+          "step": 5,
+          "name": "scoring",
+          "status": "completed",
+          "startedAt": "2026-12-18T18:19:38.935Z",
+          "completedAt": "2026-12-18T18:24:18.355Z"
+        },
+        {
+          "step": 6,
+          "name": "delivery_commit",
+          "status": "completed",
+          "startedAt": "2026-12-18T18:24:18.752Z",
+          "completedAt": "2026-12-18T18:24:19.034Z"
+        },
+        {
+          "step": 7,
+          "name": "code_review",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": null
+        },
+        {
+          "step": 8,
+          "name": "pr_preparation",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": "2026-12-18T19:12:08.927Z"
+        }
+      ]
+    },
+    "retries": {
+      "scoreIterations": 2,
+      "reviewIterations": 0,
+      "reviewRounds": 1,
+      "dispatchAbandonments": 0,
+      "total": 3
+    },
+    "abandonedDispatches": [],
+    "scoreIterations": {
+      "score": 10,
+      "minScore": 9,
+      "passed": true,
+      "judgeScore": 10,
+      "iteration": 2,
+      "ref": "#steps.5.output"
+    },
+    "gateRepairs": [],
+    "reviewFindings": {
+      "total": 0,
+      "open": 0,
+      "bySeverity": {},
+      "blockingCount": 0,
+      "findings": []
+    },
+    "unresolvedThreads": {
+      "available": true,
+      "active": 0,
+      "resolved": 0,
+      "pending": []
+    },
+    "missingArtifacts": [],
+    "leftover_run": [],
+    "repeated_run_invocation": [],
+    "transcript_unreadable": []
+  },
+  "candidates": [],
+  "candidateContract": {
+    "fields": [
+      "id",
+      "title",
+      "severity",
+      "category",
+      "evidence",
+      "proposedChange"
+    ],
+    "severity": [
+      "critical",
+      "high",
+      "medium",
+      "low"
+    ],
+    "category": [
+      "memory",
+      "harness-directive",
+      "reviewer-standard",
+      "automated-check",
+      "navigation-pointer",
+      "no-op-deletion"
+    ],
+    "targetScope": [
+      "upstream",
+      "consumer"
+    ]
+  },
+  "candidateMode": null,
+  "suggestedSpecifications": [],
+  "upstreamIssues": [],
+  "warnings": [],
+  "outputs": {
+    "markdown": ".sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale/run-1797616247916-00192-us-308-fix-sdw-run-stale.retro.md",
+    "json": ".sdw/state/00192-us-308-fix-sdw-run-stale-prompt-contrac/run-1797616247916-00192-us-308-fix-sdw-run-stale/run-1797616247916-00192-us-308-fix-sdw-run-stale.retro.json"
+  }
+}

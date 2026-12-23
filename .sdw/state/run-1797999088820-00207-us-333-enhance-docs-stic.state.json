@@ -1,0 +1,2228 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1797999088820-00207-us-333-enhance-docs-stic",
+  "specSlug": "00207-us-333-enhance-docs-sticky-constitution",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00207-us-333-enhance-docs-sticky-constitution.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-23T04:11:28.823Z",
+  "updatedAt": "2026-12-23T05:40:51.453Z",
+  "baseCommit": "c6c2854c025dccbe1e52b6e6c200dbbb19f677dc",
+  "refineMode": false,
+  "mode": "full",
+  "turboForced": false,
+  "turboAuto": false,
+  "turboFallback": null,
+  "verification": {
+    "testScope": "affected",
+    "affectedTestCommandPresent": true,
+    "fullTests": false
+  },
+  "dag": {
+    "maxUnits": 5,
+    "maxAcsPerUnit": 8,
+    "maxFilesPerUnit": 5
+  },
+  "deliveryCommitCreated": true,
+  "branch": "feature/00207-us-333-enhance-docs-sticky-constitution",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00207-us-333-enhance-docs-sticky-constitution",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "synced",
+    "reason": null,
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-23T05:40:47.422Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": null,
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "80a935e774844384dacd1c080341e113b81e318c",
+  "reviewCommit": "bcd09481a4a4711141b3eb92e885621666147dcb",
+  "score": 10,
+  "scoreIteration": 6,
+  "dagTasks": [
+    {
+      "id": "task-1-test",
+      "role": "test_author",
+      "title": "00207-us-333-enhance-docs-sticky-constitution — Test Authoring (Core Logic & Foundation)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_site.test.cjs",
+        "tests/sdw_site_interactions.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Goal: Make the generated constitution page (`docs/constitution.html`) easier to navigate by keeping its left topic menu pinned while scrolling and adding a floating rounded \"go to top\" button in the bottom-right corner.",
+      "testPlan": "If an ancestor `html` or `body` overflow rule still creates a scroll container, then the sidebar must not be treated as pinned merely because `position: sticky` is present; the sticky-safe fix and its test must fail on the pre-change setup.",
+      "contextPrompt": "You are authoring tests for Task 1 of \"00207-us-333-enhance-docs-sticky-constitution\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: While scrolling the desktop constitution page, the system shall keep `.constitution-sidebar` pinned in view with its topic links reachable at any scroll position despite `overflow-x` rules on `html` and `body`.\n- AC2: When the topic menu is taller than the viewport, the system shall constrain it to the viewport height and enable internal scrolling so all topic links remain reachable while pinned.\n- AC3: The system shall provide a keyboard-focusable floating rounded control (a `<button>` or an `<a>` targeting `#top`) with an upward arrow and an accessible label such as \"Back to top\", fixed at the bottom-right corner without covering the sidebar or main content on desktop or mobile.\n\nArchitectural Approach:\nGoal: Make the generated constitution page (`docs/constitution.html`) easier to navigate by keeping its left topic menu pinned while scrolling and adding a floating rounded \"go to top\" button in the bottom-right corner.\n\nTest Plan:\nIf an ancestor `html` or `body` overflow rule still creates a scroll container, then the sidebar must not be treated as pinned merely because `position: sticky` is present; the sticky-safe fix and its test must fail on the pre-change setup."
+    },
+    {
+      "id": "task-1-impl",
+      "role": "implementation",
+      "title": "00207-us-333-enhance-docs-sticky-constitution — Core Logic & Foundation",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3"
+      ],
+      "level": 1,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "docs/constitution.html",
+        "scripts/build-site.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Goal: Make the generated constitution page (`docs/constitution.html`) easier to navigate by keeping its left topic menu pinned while scrolling and adding a floating rounded \"go to top\" button in the bottom-right corner.",
+      "testPlan": "If an ancestor `html` or `body` overflow rule still creates a scroll container, then the sidebar must not be treated as pinned merely because `position: sticky` is present; the sticky-safe fix and its test must fail on the pre-change setup.",
+      "contextPrompt": "You are implementing Task 1 for \"00207-us-333-enhance-docs-sticky-constitution\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: While scrolling the desktop constitution page, the system shall keep `.constitution-sidebar` pinned in view with its topic links reachable at any scroll position despite `overflow-x` rules on `html` and `body`.\n- AC2: When the topic menu is taller than the viewport, the system shall constrain it to the viewport height and enable internal scrolling so all topic links remain reachable while pinned.\n- AC3: The system shall provide a keyboard-focusable floating rounded control (a `<button>` or an `<a>` targeting `#top`) with an upward arrow and an accessible label such as \"Back to top\", fixed at the bottom-right corner without covering the sidebar or main content on desktop or mobile.\n\nArchitectural Approach:\nGoal: Make the generated constitution page (`docs/constitution.html`) easier to navigate by keeping its left topic menu pinned while scrolling and adding a floating rounded \"go to top\" button in the bottom-right corner.\n\nTest Plan:\nIf an ancestor `html` or `body` overflow rule still creates a scroll container, then the sidebar must not be treated as pinned merely because `position: sticky` is present; the sticky-safe fix and its test must fail on the pre-change setup."
+    },
+    {
+      "id": "task-2-test",
+      "role": "test_author",
+      "title": "00207-us-333-enhance-docs-sticky-constitution — Test Authoring (Workflows & Integration)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC4",
+        "AC5",
+        "AC6"
+      ],
+      "level": 2,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_site.test.cjs",
+        "tests/sdw_site_interactions.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Goal: Make the generated constitution page (`docs/constitution.html`) easier to navigate by keeping its left topic menu pinned while scrolling and adding a floating rounded \"go to top\" button in the bottom-right corner.",
+      "testPlan": "If an ancestor `html` or `body` overflow rule still creates a scroll container, then the sidebar must not be treated as pinned merely because `position: sticky` is present; the sticky-safe fix and its test must fail on the pre-change setup.",
+      "contextPrompt": "You are authoring tests for Task 2 of \"00207-us-333-enhance-docs-sticky-constitution\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC4: When the go-to-top control is activated, the system shall return the page to the top, and where smooth scrolling is used the system shall honor `prefers-reduced-motion`.\n- AC5: Where a scroll-threshold behavior is chosen, the system shall hide the go-to-top control at the top of the page and show it after the user scrolls down; otherwise the system shall keep the control always visible with that choice documented.\n- AC6: The system shall keep existing left-menu anchor resolution, the back-to-main-page link, and byte-for-byte freshness checks from specs 00114 and 00198 passing.\n\nArchitectural Approach:\nGoal: Make the generated constitution page (`docs/constitution.html`) easier to navigate by keeping its left topic menu pinned while scrolling and adding a floating rounded \"go to top\" button in the bottom-right corner.\n\nTest Plan:\nIf an ancestor `html` or `body` overflow rule still creates a scroll container, then the sidebar must not be treated as pinned merely because `position: sticky` is present; the sticky-safe fix and its test must fail on the pre-change setup."
+    },
+    {
+      "id": "task-2-impl",
+      "role": "implementation",
+      "title": "00207-us-333-enhance-docs-sticky-constitution — Workflows & Integration",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC4",
+        "AC5",
+        "AC6"
+      ],
+      "level": 3,
+      "parallelizable": false,
+      "dependencies": [
+        "task-2-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "docs/assets/css/style.css"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Goal: Make the generated constitution page (`docs/constitution.html`) easier to navigate by keeping its left topic menu pinned while scrolling and adding a floating rounded \"go to top\" button in the bottom-right corner.",
+      "testPlan": "If an ancestor `html` or `body` overflow rule still creates a scroll container, then the sidebar must not be treated as pinned merely because `position: sticky` is present; the sticky-safe fix and its test must fail on the pre-change setup.",
+      "contextPrompt": "You are implementing Task 2 for \"00207-us-333-enhance-docs-sticky-constitution\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC4: When the go-to-top control is activated, the system shall return the page to the top, and where smooth scrolling is used the system shall honor `prefers-reduced-motion`.\n- AC5: Where a scroll-threshold behavior is chosen, the system shall hide the go-to-top control at the top of the page and show it after the user scrolls down; otherwise the system shall keep the control always visible with that choice documented.\n- AC6: The system shall keep existing left-menu anchor resolution, the back-to-main-page link, and byte-for-byte freshness checks from specs 00114 and 00198 passing.\n\nArchitectural Approach:\nGoal: Make the generated constitution page (`docs/constitution.html`) easier to navigate by keeping its left topic menu pinned while scrolling and adding a floating rounded \"go to top\" button in the bottom-right corner.\n\nTest Plan:\nIf an ancestor `html` or `body` overflow rule still creates a scroll container, then the sidebar must not be treated as pinned merely because `position: sticky` is present; the sticky-safe fix and its test must fail on the pre-change setup."
+    },
+    {
+      "id": "task-3-test",
+      "role": "test_author",
+      "title": "00207-us-333-enhance-docs-sticky-constitution — Test Authoring (Task 3)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC7",
+        "AC8"
+      ],
+      "level": 4,
+      "parallelizable": false,
+      "dependencies": [
+        "task-2-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_site.test.cjs",
+        "tests/sdw_site_interactions.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Goal: Make the generated constitution page (`docs/constitution.html`) easier to navigate by keeping its left topic menu pinned while scrolling and adding a floating rounded \"go to top\" button in the bottom-right corner.",
+      "testPlan": "If an ancestor `html` or `body` overflow rule still creates a scroll container, then the sidebar must not be treated as pinned merely because `position: sticky` is present; the sticky-safe fix and its test must fail on the pre-change setup.",
+      "contextPrompt": "You are authoring tests for Task 3 of \"00207-us-333-enhance-docs-sticky-constitution\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC7: When `node scripts/build-site.cjs` runs, the system shall regenerate `docs/constitution.html` from constitution sources without hand edits and shall add no new runtime npm dependencies.\n- AC8: The system shall include tests in `tests/sdw_site.test.cjs` or `tests/sdw_site_interactions.test.cjs` covering the sticky menu constraints and the go-to-top control's presence, positioning, label, and top-navigation behavior.\n\nArchitectural Approach:\nGoal: Make the generated constitution page (`docs/constitution.html`) easier to navigate by keeping its left topic menu pinned while scrolling and adding a floating rounded \"go to top\" button in the bottom-right corner.\n\nTest Plan:\nIf an ancestor `html` or `body` overflow rule still creates a scroll container, then the sidebar must not be treated as pinned merely because `position: sticky` is present; the sticky-safe fix and its test must fail on the pre-change setup."
+    },
+    {
+      "id": "task-3-impl",
+      "role": "implementation",
+      "title": "00207-us-333-enhance-docs-sticky-constitution — Task 3",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC7",
+        "AC8"
+      ],
+      "level": 5,
+      "parallelizable": false,
+      "dependencies": [
+        "task-3-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "docs/index.html"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Goal: Make the generated constitution page (`docs/constitution.html`) easier to navigate by keeping its left topic menu pinned while scrolling and adding a floating rounded \"go to top\" button in the bottom-right corner.",
+      "testPlan": "If an ancestor `html` or `body` overflow rule still creates a scroll container, then the sidebar must not be treated as pinned merely because `position: sticky` is present; the sticky-safe fix and its test must fail on the pre-change setup.",
+      "contextPrompt": "You are implementing Task 3 for \"00207-us-333-enhance-docs-sticky-constitution\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC7: When `node scripts/build-site.cjs` runs, the system shall regenerate `docs/constitution.html` from constitution sources without hand edits and shall add no new runtime npm dependencies.\n- AC8: The system shall include tests in `tests/sdw_site.test.cjs` or `tests/sdw_site_interactions.test.cjs` covering the sticky menu constraints and the go-to-top control's presence, positioning, label, and top-navigation behavior.\n\nArchitectural Approach:\nGoal: Make the generated constitution page (`docs/constitution.html`) easier to navigate by keeping its left topic menu pinned while scrolling and adding a floating rounded \"go to top\" button in the bottom-right corner.\n\nTest Plan:\nIf an ancestor `html` or `body` overflow rule still creates a scroll container, then the sidebar must not be treated as pinned merely because `position: sticky` is present; the sticky-safe fix and its test must fail on the pre-change setup."
+    },
+    {
+      "id": "task-4-impl",
+      "role": "implementation",
+      "title": "00207-us-333-enhance-docs-sticky-constitution — Ordered Step 7",
+      "description": "Execute the ordered-step deliverable assigned to this task unit.",
+      "coveredAcs": [],
+      "orderedStepNumber": 7,
+      "level": 6,
+      "parallelizable": false,
+      "dependencies": [
+        "task-3-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "docs/constitution.html",
+        "docs/index.html"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Goal: Make the generated constitution page (`docs/constitution.html`) easier to navigate by keeping its left topic menu pinned while scrolling and adding a floating rounded \"go to top\" button in the bottom-right corner.",
+      "testPlan": "If an ancestor `html` or `body` overflow rule still creates a scroll container, then the sidebar must not be treated as pinned merely because `position: sticky` is present; the sticky-safe fix and its test must fail on the pre-change setup.",
+      "contextPrompt": "You are implementing ordered step 7 for \"00207-us-333-enhance-docs-sticky-constitution\". Satisfy the ordered-step deliverable without modifying test files:\n\nOrdered-step deliverable (step 7): **Regenerate and verify.** Run `node scripts/build-site.cjs` to refresh `docs/constitution.html`, then run the site tests, full suite, and authoring validation. Do not bypass or hand-edit generated output; do not add runtime npm dependencies. Done when: `node scripts/build-site.cjs` exits 0, `npm test` exits 0, and `node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring .sdw/specs/00207-us-333-enhance-docs-sticky-constitution.md` reports PASS. Exact files and symbols: `scripts/build-site.cjs` (`writeConstitutionPage()`, `markdownToHtml()`, `slugifyHeading()`, `main()`, the inline `<style>` block, and the `<aside class=\"constitution-sidebar\">` template); `docs/assets/css/style.css` (`html` and `body` `overflow-x: hidden`, `html { scroll-behavior: smooth; }`, and `@media (prefers-reduced-motion: reduce)`); generated `docs/constitution.html`; `tests/sdw_site.test.cjs` (00114 and 00198 assertions plus the horizontal-overflow check); `tests/sdw_site_interactions.test.cjs` (site guardrails).\n\nArchitectural Approach:\nGoal: Make the generated constitution page (`docs/constitution.html`) easier to navigate by keeping its left topic menu pinned while scrolling and adding a floating rounded \"go to top\" button in the bottom-right corner.\n\nTest Plan:\nIf an ancestor `html` or `body` overflow rule still creates a scroll container, then the sidebar must not be treated as pinned merely because `position: sticky` is present; the sticky-safe fix and its test must fail on the pre-change setup."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-23T04:11:28.838Z",
+      "completedAt": "2026-12-23T04:11:28.843Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-23T04:11:28.846Z",
+      "completedAt": "2026-12-23T04:11:46.632Z",
+      "output": {
+        "hasGaps": true,
+        "gaps": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "options": [
+              "(Recommended) Persist to .sdw/state/{runId}.state.json",
+              "Store ephemeral state in memory without writing to disk",
+              "Persist state to repo root .state.json"
+            ],
+            "defaultChoice": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "gapsResolved": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "chosenOption": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "blueprint": {
+          "targetFiles": [
+            "docs/constitution.html",
+            "scripts/build-site.cjs",
+            "docs/assets/css/style.css",
+            "tests/sdw_site.test.cjs",
+            "tests/sdw_site_interactions.test.cjs",
+            "docs/index.html",
+            "skills/sdw-spec/scripts/validate_spec.cjs",
+            "tests/sdw_ship_pr.test.cjs",
+            "tests/sdw_host_agents_website_sync.test.cjs",
+            "skills/sdw-rules/scripts/sdw_rules.cjs"
+          ],
+          "architecturalApproach": "Goal: Make the generated constitution page (`docs/constitution.html`) easier to navigate by keeping its left topic menu pinned while scrolling and adding a floating rounded \"go to top\" button in the bottom-right corner.",
+          "testPlan": "If an ancestor `html` or `body` overflow rule still creates a scroll container, then the sidebar must not be treated as pinned merely because `position: sticky` is present; the sticky-safe fix and its test must fail on the pre-change setup."
+        },
+        "advisory": {
+          "signals": [
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "general",
+              "path": ".sdw/specs/constitution/area-general.md",
+              "specSlug": "00040-sdw-branching-strategy",
+              "snippet": "Current state general collects cross-cutting execution controls that no single sdw- skill token owns: branching, specification metadata, test discipline, quality evaluation, harness dispatch, and model configuration. Branching is configuration-driven: presets and lanes model trunk-based, Git Flow, and environment-lane"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "general",
+              "path": ".sdw/specs/constitution/area-general.md",
+              "specSlug": "00040-sdw-branching-strategy",
+              "snippet": "Prefix Feature --- --- 00027 LLM-Judge Conformance Scoring 00040 SDW Branching Strategy — Configurable Presets, Branch Lanes, and Post-Merge Sync 00041 Versioned spec files for creation, editing, and drift repair 00042 Reduce repeated full test suite runs during task implementation 00063 Orchestrator checkpoint commits"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-run",
+              "path": ".sdw/specs/constitution/area-sdw-run.md",
+              "specSlug": "00001-sdw-implement-initial-version",
+              "snippet": "Current state sdw-run executes exactly one specification through an eight-step, state-backed pipeline, from ingestion and refinement through implementation, scoring, delivery, review, and pull-request shipping. Step 1 resolves the project root, creates isolated run state under .sdw/state/{runId}.state.json , activates"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-run",
+              "path": ".sdw/specs/constitution/area-sdw-run.md",
+              "specSlug": "00001-sdw-implement-initial-version",
+              "snippet": "Prefix Feature --- --- 00001 SDW Implement Orchestrator Skill 00004 Rename sdw-implement to sdw-orch (sdw-orchestrator) 00005 SDW Orchestrator Multi-Spec Batch Execution 00010 SDW Orchestrator Branch & Worktree Strategy — Configurable Feature Branches and Per-Task Worktrees 00013 SDW Orchestrator Refinement Step & Pre-"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "scm",
+              "path": ".sdw/specs/constitution/area-scm.md",
+              "specSlug": "00011-github-actions-integration",
+              "snippet": "Current state scm is the explicit source-control surface: one configured provider drives GitHub or Azure DevOps operations, repository automation runs through GitHub Actions, and imported tracker items close through the delivering pull request. scmProvider in .sdw/config.json selects the active provider ( github or azu"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "scm",
+              "path": ".sdw/specs/constitution/area-scm.md",
+              "specSlug": "00011-github-actions-integration",
+              "snippet": "Prefix Feature --- --- 00011 GitHub Actions Integration — CI, Agentic Code Review, and Skills Distribution 00012 SCM Provider Selection — Explicit GitHub/Azure DevOps Routing with Safe Disable 00051 issue linkage: imported SCM issues close automatically when the implementing pull request references the source item id 0"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-ship-pr",
+              "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+              "specSlug": "00024-sdw-ship-pr",
+              "snippet": "Current state sdw-ship-pr owns the delivery tail: pre-PR verification gates, branch publishing, pull-request creation or reuse, check polling, review-thread convergence, and merge handoff. It runs standalone or as the sdw-run Step 8 delegate, carrying the active run id and specification slug into its gates and evidence"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-ship-pr",
+              "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+              "specSlug": "00024-sdw-ship-pr",
+              "snippet": "Prefix Feature --- --- 00024 SDW Ship PR Skill — Standalone Delivery, SCM Submission, and Review Convergence 00050 sdw-ship-pr native pre-PR enforcement: gate shipping on run-state evidence and discovered consumer prepare obligations 00059 SDW Review Thread Fidelity — Full Thread Content in list-threads and the Fixer I"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-spec",
+              "path": ".sdw/specs/constitution/area-sdw-spec.md",
+              "specSlug": "00002-sdw-spec-management",
+              "snippet": "Current state sdw-spec owns the specification lifecycle: authoring, validation, registry synchronization, status transitions, import, archival, and drift repair. init bootstraps {specsDir}/index.specs.md ; list shows registered specifications with statuses and validation health; sync reconciles the registry against on-"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-spec",
+              "path": ".sdw/specs/constitution/area-sdw-spec.md",
+              "specSlug": "00002-sdw-spec-management",
+              "snippet": "Prefix Feature --- --- 00002 SDW Spec Management Skill 00038 SDW Spec Drift Repair 00077 Bugfix Specification Type and Router Intent Support 00082 sdw-spec: index.specs.md round-trip corrupts rows when a spec title contains a pipe (parse ignores escaped pipes) 00131 sdw-spec import: synthesized acceptance criteria are"
+            }
+          ]
+        }
+      },
+      "artifact": ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/00207-us-333-enhance-docs-sticky-constitution-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "completed",
+      "startedAt": "2026-12-23T04:11:46.635Z",
+      "completedAt": "2026-12-23T04:11:46.861Z",
+      "output": {
+        "complexity": {
+          "acCount": 8,
+          "touchpoints": [
+            "cli",
+            "state",
+            "vcs",
+            "pr",
+            "ui"
+          ],
+          "level": "complex",
+          "isComplex": true
+        },
+        "execMode": "sequential",
+        "taskCount": 3,
+        "totalTasks": 7,
+        "levels": [
+          [
+            "task-1-test"
+          ],
+          [
+            "task-1-impl"
+          ],
+          [
+            "task-2-test"
+          ],
+          [
+            "task-2-impl"
+          ],
+          [
+            "task-3-test"
+          ],
+          [
+            "task-3-impl"
+          ],
+          [
+            "task-4-impl"
+          ]
+        ],
+        "fileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ],
+            [
+              "task-1-test",
+              "task-2-test"
+            ],
+            [
+              "task-1-impl",
+              "task-2-test"
+            ]
+          ],
+          "overlappingPairs": []
+        },
+        "taskFileDisjointness": {
+          "disjoint": false,
+          "disjointPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ],
+            [
+              "task-1-test",
+              "task-2-impl"
+            ],
+            [
+              "task-1-test",
+              "task-3-impl"
+            ],
+            [
+              "task-1-test",
+              "task-4-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-2-test"
+            ],
+            [
+              "task-1-impl",
+              "task-2-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-3-test"
+            ],
+            [
+              "task-1-impl",
+              "task-3-impl"
+            ],
+            [
+              "task-2-test",
+              "task-2-impl"
+            ],
+            [
+              "task-2-test",
+              "task-3-impl"
+            ],
+            [
+              "task-2-test",
+              "task-4-impl"
+            ],
+            [
+              "task-2-impl",
+              "task-3-test"
+            ],
+            [
+              "task-2-impl",
+              "task-3-impl"
+            ],
+            [
+              "task-2-impl",
+              "task-4-impl"
+            ],
+            [
+              "task-3-test",
+              "task-3-impl"
+            ],
+            [
+              "task-3-test",
+              "task-4-impl"
+            ]
+          ],
+          "overlappingPairs": [
+            [
+              "task-1-test",
+              "task-2-test"
+            ],
+            [
+              "task-1-test",
+              "task-3-test"
+            ],
+            [
+              "task-1-impl",
+              "task-4-impl"
+            ],
+            [
+              "task-2-test",
+              "task-3-test"
+            ],
+            [
+              "task-3-impl",
+              "task-4-impl"
+            ]
+          ]
+        },
+        "exactFileCoverage": {
+          "exactFiles": [
+            "scripts/build-site.cjs",
+            "docs/constitution.html",
+            "tests/sdw_site.test.cjs",
+            "tests/sdw_site_interactions.test.cjs",
+            "docs/assets/css/style.css"
+          ],
+          "entries": [
+            {
+              "path": "scripts/build-site.cjs",
+              "tasks": [
+                "task-1-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "docs/constitution.html",
+              "tasks": [
+                "task-1-impl",
+                "task-4-impl"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "tests/sdw_site.test.cjs",
+              "tasks": [
+                "task-1-test",
+                "task-2-test",
+                "task-3-test"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "tests/sdw_site_interactions.test.cjs",
+              "tasks": [
+                "task-1-test",
+                "task-2-test",
+                "task-3-test"
+              ],
+              "status": "assigned"
+            },
+            {
+              "path": "docs/assets/css/style.css",
+              "tasks": [
+                "task-2-impl"
+              ],
+              "status": "assigned"
+            }
+          ],
+          "uncovered": []
+        },
+        "orderedStepCoverage": [
+          {
+            "step": 1,
+            "taskId": "task-1-impl",
+            "targetFiles": [
+              "docs/assets/css/style.css",
+              "scripts/build-site.cjs"
+            ]
+          },
+          {
+            "step": 2,
+            "taskId": "task-1-impl",
+            "targetFiles": []
+          },
+          {
+            "step": 3,
+            "taskId": "task-1-impl",
+            "targetFiles": []
+          },
+          {
+            "step": 4,
+            "taskId": "task-2-impl",
+            "targetFiles": [
+              "docs/assets/css/style.css"
+            ]
+          },
+          {
+            "step": 5,
+            "taskId": "task-1-impl",
+            "targetFiles": [
+              "docs/constitution.html"
+            ]
+          },
+          {
+            "step": 6,
+            "taskId": "task-1-test",
+            "targetFiles": [
+              "tests/sdw_site.test.cjs",
+              "tests/sdw_site_interactions.test.cjs"
+            ]
+          },
+          {
+            "step": 7,
+            "taskId": "task-4-impl",
+            "targetFiles": [
+              "docs/constitution.html",
+              "docs/index.html"
+            ]
+          }
+        ],
+        "tasks": [
+          {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00207-us-333-enhance-docs-sticky-constitution — Test Authoring (Core Logic & Foundation)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_site.test.cjs",
+              "tests/sdw_site_interactions.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Goal: Make the generated constitution page (`docs/constitution.html`) easier to navigate by keeping its left topic menu pinned while scrolling and adding a floating rounded \"go to top\" button in the bottom-right corner.",
+            "testPlan": "If an ancestor `html` or `body` overflow rule still creates a scroll container, then the sidebar must not be treated as pinned merely because `position: sticky` is present; the sticky-safe fix and its test must fail on the pre-change setup.",
+            "contextPrompt": "You are authoring tests for Task 1 of \"00207-us-333-enhance-docs-sticky-constitution\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: While scrolling the desktop constitution page, the system shall keep `.constitution-sidebar` pinned in view with its topic links reachable at any scroll position despite `overflow-x` rules on `html` and `body`.\n- AC2: When the topic menu is taller than the viewport, the system shall constrain it to the viewport height and enable internal scrolling so all topic links remain reachable while pinned.\n- AC3: The system shall provide a keyboard-focusable floating rounded control (a `<button>` or an `<a>` targeting `#top`) with an upward arrow and an accessible label such as \"Back to top\", fixed at the bottom-right corner without covering the sidebar or main content on desktop or mobile.\n\nArchitectural Approach:\nGoal: Make the generated constitution page (`docs/constitution.html`) easier to navigate by keeping its left topic menu pinned while scrolling and adding a floating rounded \"go to top\" button in the bottom-right corner.\n\nTest Plan:\nIf an ancestor `html` or `body` overflow rule still creates a scroll container, then the sidebar must not be treated as pinned merely because `position: sticky` is present; the sticky-safe fix and its test must fail on the pre-change setup."
+          },
+          {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00207-us-333-enhance-docs-sticky-constitution — Core Logic & Foundation",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "level": 1,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "docs/constitution.html",
+              "scripts/build-site.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Goal: Make the generated constitution page (`docs/constitution.html`) easier to navigate by keeping its left topic menu pinned while scrolling and adding a floating rounded \"go to top\" button in the bottom-right corner.",
+            "testPlan": "If an ancestor `html` or `body` overflow rule still creates a scroll container, then the sidebar must not be treated as pinned merely because `position: sticky` is present; the sticky-safe fix and its test must fail on the pre-change setup.",
+            "contextPrompt": "You are implementing Task 1 for \"00207-us-333-enhance-docs-sticky-constitution\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: While scrolling the desktop constitution page, the system shall keep `.constitution-sidebar` pinned in view with its topic links reachable at any scroll position despite `overflow-x` rules on `html` and `body`.\n- AC2: When the topic menu is taller than the viewport, the system shall constrain it to the viewport height and enable internal scrolling so all topic links remain reachable while pinned.\n- AC3: The system shall provide a keyboard-focusable floating rounded control (a `<button>` or an `<a>` targeting `#top`) with an upward arrow and an accessible label such as \"Back to top\", fixed at the bottom-right corner without covering the sidebar or main content on desktop or mobile.\n\nArchitectural Approach:\nGoal: Make the generated constitution page (`docs/constitution.html`) easier to navigate by keeping its left topic menu pinned while scrolling and adding a floating rounded \"go to top\" button in the bottom-right corner.\n\nTest Plan:\nIf an ancestor `html` or `body` overflow rule still creates a scroll container, then the sidebar must not be treated as pinned merely because `position: sticky` is present; the sticky-safe fix and its test must fail on the pre-change setup."
+          },
+          {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00207-us-333-enhance-docs-sticky-constitution — Test Authoring (Workflows & Integration)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "level": 2,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_site.test.cjs",
+              "tests/sdw_site_interactions.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Goal: Make the generated constitution page (`docs/constitution.html`) easier to navigate by keeping its left topic menu pinned while scrolling and adding a floating rounded \"go to top\" button in the bottom-right corner.",
+            "testPlan": "If an ancestor `html` or `body` overflow rule still creates a scroll container, then the sidebar must not be treated as pinned merely because `position: sticky` is present; the sticky-safe fix and its test must fail on the pre-change setup.",
+            "contextPrompt": "You are authoring tests for Task 2 of \"00207-us-333-enhance-docs-sticky-constitution\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC4: When the go-to-top control is activated, the system shall return the page to the top, and where smooth scrolling is used the system shall honor `prefers-reduced-motion`.\n- AC5: Where a scroll-threshold behavior is chosen, the system shall hide the go-to-top control at the top of the page and show it after the user scrolls down; otherwise the system shall keep the control always visible with that choice documented.\n- AC6: The system shall keep existing left-menu anchor resolution, the back-to-main-page link, and byte-for-byte freshness checks from specs 00114 and 00198 passing.\n\nArchitectural Approach:\nGoal: Make the generated constitution page (`docs/constitution.html`) easier to navigate by keeping its left topic menu pinned while scrolling and adding a floating rounded \"go to top\" button in the bottom-right corner.\n\nTest Plan:\nIf an ancestor `html` or `body` overflow rule still creates a scroll container, then the sidebar must not be treated as pinned merely because `position: sticky` is present; the sticky-safe fix and its test must fail on the pre-change setup."
+          },
+          {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00207-us-333-enhance-docs-sticky-constitution — Workflows & Integration",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "level": 3,
+            "parallelizable": false,
+            "dependencies": [
+              "task-2-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "docs/assets/css/style.css"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Goal: Make the generated constitution page (`docs/constitution.html`) easier to navigate by keeping its left topic menu pinned while scrolling and adding a floating rounded \"go to top\" button in the bottom-right corner.",
+            "testPlan": "If an ancestor `html` or `body` overflow rule still creates a scroll container, then the sidebar must not be treated as pinned merely because `position: sticky` is present; the sticky-safe fix and its test must fail on the pre-change setup.",
+            "contextPrompt": "You are implementing Task 2 for \"00207-us-333-enhance-docs-sticky-constitution\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC4: When the go-to-top control is activated, the system shall return the page to the top, and where smooth scrolling is used the system shall honor `prefers-reduced-motion`.\n- AC5: Where a scroll-threshold behavior is chosen, the system shall hide the go-to-top control at the top of the page and show it after the user scrolls down; otherwise the system shall keep the control always visible with that choice documented.\n- AC6: The system shall keep existing left-menu anchor resolution, the back-to-main-page link, and byte-for-byte freshness checks from specs 00114 and 00198 passing.\n\nArchitectural Approach:\nGoal: Make the generated constitution page (`docs/constitution.html`) easier to navigate by keeping its left topic menu pinned while scrolling and adding a floating rounded \"go to top\" button in the bottom-right corner.\n\nTest Plan:\nIf an ancestor `html` or `body` overflow rule still creates a scroll container, then the sidebar must not be treated as pinned merely because `position: sticky` is present; the sticky-safe fix and its test must fail on the pre-change setup."
+          },
+          {
+            "id": "task-3-test",
+            "role": "test_author",
+            "title": "00207-us-333-enhance-docs-sticky-constitution — Test Authoring (Task 3)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC7",
+              "AC8"
+            ],
+            "level": 4,
+            "parallelizable": false,
+            "dependencies": [
+              "task-2-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_site.test.cjs",
+              "tests/sdw_site_interactions.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Goal: Make the generated constitution page (`docs/constitution.html`) easier to navigate by keeping its left topic menu pinned while scrolling and adding a floating rounded \"go to top\" button in the bottom-right corner.",
+            "testPlan": "If an ancestor `html` or `body` overflow rule still creates a scroll container, then the sidebar must not be treated as pinned merely because `position: sticky` is present; the sticky-safe fix and its test must fail on the pre-change setup.",
+            "contextPrompt": "You are authoring tests for Task 3 of \"00207-us-333-enhance-docs-sticky-constitution\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC7: When `node scripts/build-site.cjs` runs, the system shall regenerate `docs/constitution.html` from constitution sources without hand edits and shall add no new runtime npm dependencies.\n- AC8: The system shall include tests in `tests/sdw_site.test.cjs` or `tests/sdw_site_interactions.test.cjs` covering the sticky menu constraints and the go-to-top control's presence, positioning, label, and top-navigation behavior.\n\nArchitectural Approach:\nGoal: Make the generated constitution page (`docs/constitution.html`) easier to navigate by keeping its left topic menu pinned while scrolling and adding a floating rounded \"go to top\" button in the bottom-right corner.\n\nTest Plan:\nIf an ancestor `html` or `body` overflow rule still creates a scroll container, then the sidebar must not be treated as pinned merely because `position: sticky` is present; the sticky-safe fix and its test must fail on the pre-change setup."
+          },
+          {
+            "id": "task-3-impl",
+            "role": "implementation",
+            "title": "00207-us-333-enhance-docs-sticky-constitution — Task 3",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC7",
+              "AC8"
+            ],
+            "level": 5,
+            "parallelizable": false,
+            "dependencies": [
+              "task-3-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "docs/index.html"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Goal: Make the generated constitution page (`docs/constitution.html`) easier to navigate by keeping its left topic menu pinned while scrolling and adding a floating rounded \"go to top\" button in the bottom-right corner.",
+            "testPlan": "If an ancestor `html` or `body` overflow rule still creates a scroll container, then the sidebar must not be treated as pinned merely because `position: sticky` is present; the sticky-safe fix and its test must fail on the pre-change setup.",
+            "contextPrompt": "You are implementing Task 3 for \"00207-us-333-enhance-docs-sticky-constitution\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC7: When `node scripts/build-site.cjs` runs, the system shall regenerate `docs/constitution.html` from constitution sources without hand edits and shall add no new runtime npm dependencies.\n- AC8: The system shall include tests in `tests/sdw_site.test.cjs` or `tests/sdw_site_interactions.test.cjs` covering the sticky menu constraints and the go-to-top control's presence, positioning, label, and top-navigation behavior.\n\nArchitectural Approach:\nGoal: Make the generated constitution page (`docs/constitution.html`) easier to navigate by keeping its left topic menu pinned while scrolling and adding a floating rounded \"go to top\" button in the bottom-right corner.\n\nTest Plan:\nIf an ancestor `html` or `body` overflow rule still creates a scroll container, then the sidebar must not be treated as pinned merely because `position: sticky` is present; the sticky-safe fix and its test must fail on the pre-change setup."
+          },
+          {
+            "id": "task-4-impl",
+            "role": "implementation",
+            "title": "00207-us-333-enhance-docs-sticky-constitution — Ordered Step 7",
+            "description": "Execute the ordered-step deliverable assigned to this task unit.",
+            "coveredAcs": [],
+            "orderedStepNumber": 7,
+            "level": 6,
+            "parallelizable": false,
+            "dependencies": [
+              "task-3-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "docs/constitution.html",
+              "docs/index.html"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Goal: Make the generated constitution page (`docs/constitution.html`) easier to navigate by keeping its left topic menu pinned while scrolling and adding a floating rounded \"go to top\" button in the bottom-right corner.",
+            "testPlan": "If an ancestor `html` or `body` overflow rule still creates a scroll container, then the sidebar must not be treated as pinned merely because `position: sticky` is present; the sticky-safe fix and its test must fail on the pre-change setup.",
+            "contextPrompt": "You are implementing ordered step 7 for \"00207-us-333-enhance-docs-sticky-constitution\". Satisfy the ordered-step deliverable without modifying test files:\n\nOrdered-step deliverable (step 7): **Regenerate and verify.** Run `node scripts/build-site.cjs` to refresh `docs/constitution.html`, then run the site tests, full suite, and authoring validation. Do not bypass or hand-edit generated output; do not add runtime npm dependencies. Done when: `node scripts/build-site.cjs` exits 0, `npm test` exits 0, and `node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring .sdw/specs/00207-us-333-enhance-docs-sticky-constitution.md` reports PASS. Exact files and symbols: `scripts/build-site.cjs` (`writeConstitutionPage()`, `markdownToHtml()`, `slugifyHeading()`, `main()`, the inline `<style>` block, and the `<aside class=\"constitution-sidebar\">` template); `docs/assets/css/style.css` (`html` and `body` `overflow-x: hidden`, `html { scroll-behavior: smooth; }`, and `@media (prefers-reduced-motion: reduce)`); generated `docs/constitution.html`; `tests/sdw_site.test.cjs` (00114 and 00198 assertions plus the horizontal-overflow check); `tests/sdw_site_interactions.test.cjs` (site guardrails).\n\nArchitectural Approach:\nGoal: Make the generated constitution page (`docs/constitution.html`) easier to navigate by keeping its left topic menu pinned while scrolling and adding a floating rounded \"go to top\" button in the bottom-right corner.\n\nTest Plan:\nIf an ancestor `html` or `body` overflow rule still creates a scroll container, then the sidebar must not be treated as pinned merely because `position: sticky` is present; the sticky-safe fix and its test must fail on the pre-change setup."
+          }
+        ],
+        "fallbackReason": "no-worktrees"
+      },
+      "artifact": ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/00207-us-333-enhance-docs-sticky-constitution-step-3.md",
+      "tasks": [
+        {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00207-us-333-enhance-docs-sticky-constitution — Test Authoring (Core Logic & Foundation)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_site.test.cjs",
+            "tests/sdw_site_interactions.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Goal: Make the generated constitution page (`docs/constitution.html`) easier to navigate by keeping its left topic menu pinned while scrolling and adding a floating rounded \"go to top\" button in the bottom-right corner.",
+          "testPlan": "If an ancestor `html` or `body` overflow rule still creates a scroll container, then the sidebar must not be treated as pinned merely because `position: sticky` is present; the sticky-safe fix and its test must fail on the pre-change setup.",
+          "contextPrompt": "You are authoring tests for Task 1 of \"00207-us-333-enhance-docs-sticky-constitution\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: While scrolling the desktop constitution page, the system shall keep `.constitution-sidebar` pinned in view with its topic links reachable at any scroll position despite `overflow-x` rules on `html` and `body`.\n- AC2: When the topic menu is taller than the viewport, the system shall constrain it to the viewport height and enable internal scrolling so all topic links remain reachable while pinned.\n- AC3: The system shall provide a keyboard-focusable floating rounded control (a `<button>` or an `<a>` targeting `#top`) with an upward arrow and an accessible label such as \"Back to top\", fixed at the bottom-right corner without covering the sidebar or main content on desktop or mobile.\n\nArchitectural Approach:\nGoal: Make the generated constitution page (`docs/constitution.html`) easier to navigate by keeping its left topic menu pinned while scrolling and adding a floating rounded \"go to top\" button in the bottom-right corner.\n\nTest Plan:\nIf an ancestor `html` or `body` overflow rule still creates a scroll container, then the sidebar must not be treated as pinned merely because `position: sticky` is present; the sticky-safe fix and its test must fail on the pre-change setup."
+        },
+        {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00207-us-333-enhance-docs-sticky-constitution — Core Logic & Foundation",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "level": 1,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "docs/constitution.html",
+            "scripts/build-site.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Goal: Make the generated constitution page (`docs/constitution.html`) easier to navigate by keeping its left topic menu pinned while scrolling and adding a floating rounded \"go to top\" button in the bottom-right corner.",
+          "testPlan": "If an ancestor `html` or `body` overflow rule still creates a scroll container, then the sidebar must not be treated as pinned merely because `position: sticky` is present; the sticky-safe fix and its test must fail on the pre-change setup.",
+          "contextPrompt": "You are implementing Task 1 for \"00207-us-333-enhance-docs-sticky-constitution\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: While scrolling the desktop constitution page, the system shall keep `.constitution-sidebar` pinned in view with its topic links reachable at any scroll position despite `overflow-x` rules on `html` and `body`.\n- AC2: When the topic menu is taller than the viewport, the system shall constrain it to the viewport height and enable internal scrolling so all topic links remain reachable while pinned.\n- AC3: The system shall provide a keyboard-focusable floating rounded control (a `<button>` or an `<a>` targeting `#top`) with an upward arrow and an accessible label such as \"Back to top\", fixed at the bottom-right corner without covering the sidebar or main content on desktop or mobile.\n\nArchitectural Approach:\nGoal: Make the generated constitution page (`docs/constitution.html`) easier to navigate by keeping its left topic menu pinned while scrolling and adding a floating rounded \"go to top\" button in the bottom-right corner.\n\nTest Plan:\nIf an ancestor `html` or `body` overflow rule still creates a scroll container, then the sidebar must not be treated as pinned merely because `position: sticky` is present; the sticky-safe fix and its test must fail on the pre-change setup."
+        },
+        {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00207-us-333-enhance-docs-sticky-constitution — Test Authoring (Workflows & Integration)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "level": 2,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_site.test.cjs",
+            "tests/sdw_site_interactions.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Goal: Make the generated constitution page (`docs/constitution.html`) easier to navigate by keeping its left topic menu pinned while scrolling and adding a floating rounded \"go to top\" button in the bottom-right corner.",
+          "testPlan": "If an ancestor `html` or `body` overflow rule still creates a scroll container, then the sidebar must not be treated as pinned merely because `position: sticky` is present; the sticky-safe fix and its test must fail on the pre-change setup.",
+          "contextPrompt": "You are authoring tests for Task 2 of \"00207-us-333-enhance-docs-sticky-constitution\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC4: When the go-to-top control is activated, the system shall return the page to the top, and where smooth scrolling is used the system shall honor `prefers-reduced-motion`.\n- AC5: Where a scroll-threshold behavior is chosen, the system shall hide the go-to-top control at the top of the page and show it after the user scrolls down; otherwise the system shall keep the control always visible with that choice documented.\n- AC6: The system shall keep existing left-menu anchor resolution, the back-to-main-page link, and byte-for-byte freshness checks from specs 00114 and 00198 passing.\n\nArchitectural Approach:\nGoal: Make the generated constitution page (`docs/constitution.html`) easier to navigate by keeping its left topic menu pinned while scrolling and adding a floating rounded \"go to top\" button in the bottom-right corner.\n\nTest Plan:\nIf an ancestor `html` or `body` overflow rule still creates a scroll container, then the sidebar must not be treated as pinned merely because `position: sticky` is present; the sticky-safe fix and its test must fail on the pre-change setup."
+        },
+        {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00207-us-333-enhance-docs-sticky-constitution — Workflows & Integration",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "level": 3,
+          "parallelizable": false,
+          "dependencies": [
+            "task-2-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "docs/assets/css/style.css"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Goal: Make the generated constitution page (`docs/constitution.html`) easier to navigate by keeping its left topic menu pinned while scrolling and adding a floating rounded \"go to top\" button in the bottom-right corner.",
+          "testPlan": "If an ancestor `html` or `body` overflow rule still creates a scroll container, then the sidebar must not be treated as pinned merely because `position: sticky` is present; the sticky-safe fix and its test must fail on the pre-change setup.",
+          "contextPrompt": "You are implementing Task 2 for \"00207-us-333-enhance-docs-sticky-constitution\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC4: When the go-to-top control is activated, the system shall return the page to the top, and where smooth scrolling is used the system shall honor `prefers-reduced-motion`.\n- AC5: Where a scroll-threshold behavior is chosen, the system shall hide the go-to-top control at the top of the page and show it after the user scrolls down; otherwise the system shall keep the control always visible with that choice documented.\n- AC6: The system shall keep existing left-menu anchor resolution, the back-to-main-page link, and byte-for-byte freshness checks from specs 00114 and 00198 passing.\n\nArchitectural Approach:\nGoal: Make the generated constitution page (`docs/constitution.html`) easier to navigate by keeping its left topic menu pinned while scrolling and adding a floating rounded \"go to top\" button in the bottom-right corner.\n\nTest Plan:\nIf an ancestor `html` or `body` overflow rule still creates a scroll container, then the sidebar must not be treated as pinned merely because `position: sticky` is present; the sticky-safe fix and its test must fail on the pre-change setup."
+        },
+        {
+          "id": "task-3-test",
+          "role": "test_author",
+          "title": "00207-us-333-enhance-docs-sticky-constitution — Test Authoring (Task 3)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC7",
+            "AC8"
+          ],
+          "level": 4,
+          "parallelizable": false,
+          "dependencies": [
+            "task-2-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_site.test.cjs",
+            "tests/sdw_site_interactions.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Goal: Make the generated constitution page (`docs/constitution.html`) easier to navigate by keeping its left topic menu pinned while scrolling and adding a floating rounded \"go to top\" button in the bottom-right corner.",
+          "testPlan": "If an ancestor `html` or `body` overflow rule still creates a scroll container, then the sidebar must not be treated as pinned merely because `position: sticky` is present; the sticky-safe fix and its test must fail on the pre-change setup.",
+          "contextPrompt": "You are authoring tests for Task 3 of \"00207-us-333-enhance-docs-sticky-constitution\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC7: When `node scripts/build-site.cjs` runs, the system shall regenerate `docs/constitution.html` from constitution sources without hand edits and shall add no new runtime npm dependencies.\n- AC8: The system shall include tests in `tests/sdw_site.test.cjs` or `tests/sdw_site_interactions.test.cjs` covering the sticky menu constraints and the go-to-top control's presence, positioning, label, and top-navigation behavior.\n\nArchitectural Approach:\nGoal: Make the generated constitution page (`docs/constitution.html`) easier to navigate by keeping its left topic menu pinned while scrolling and adding a floating rounded \"go to top\" button in the bottom-right corner.\n\nTest Plan:\nIf an ancestor `html` or `body` overflow rule still creates a scroll container, then the sidebar must not be treated as pinned merely because `position: sticky` is present; the sticky-safe fix and its test must fail on the pre-change setup."
+        },
+        {
+          "id": "task-3-impl",
+          "role": "implementation",
+          "title": "00207-us-333-enhance-docs-sticky-constitution — Task 3",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC7",
+            "AC8"
+          ],
+          "level": 5,
+          "parallelizable": false,
+          "dependencies": [
+            "task-3-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "docs/index.html"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Goal: Make the generated constitution page (`docs/constitution.html`) easier to navigate by keeping its left topic menu pinned while scrolling and adding a floating rounded \"go to top\" button in the bottom-right corner.",
+          "testPlan": "If an ancestor `html` or `body` overflow rule still creates a scroll container, then the sidebar must not be treated as pinned merely because `position: sticky` is present; the sticky-safe fix and its test must fail on the pre-change setup.",
+          "contextPrompt": "You are implementing Task 3 for \"00207-us-333-enhance-docs-sticky-constitution\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC7: When `node scripts/build-site.cjs` runs, the system shall regenerate `docs/constitution.html` from constitution sources without hand edits and shall add no new runtime npm dependencies.\n- AC8: The system shall include tests in `tests/sdw_site.test.cjs` or `tests/sdw_site_interactions.test.cjs` covering the sticky menu constraints and the go-to-top control's presence, positioning, label, and top-navigation behavior.\n\nArchitectural Approach:\nGoal: Make the generated constitution page (`docs/constitution.html`) easier to navigate by keeping its left topic menu pinned while scrolling and adding a floating rounded \"go to top\" button in the bottom-right corner.\n\nTest Plan:\nIf an ancestor `html` or `body` overflow rule still creates a scroll container, then the sidebar must not be treated as pinned merely because `position: sticky` is present; the sticky-safe fix and its test must fail on the pre-change setup."
+        },
+        {
+          "id": "task-4-impl",
+          "role": "implementation",
+          "title": "00207-us-333-enhance-docs-sticky-constitution — Ordered Step 7",
+          "description": "Execute the ordered-step deliverable assigned to this task unit.",
+          "coveredAcs": [],
+          "orderedStepNumber": 7,
+          "level": 6,
+          "parallelizable": false,
+          "dependencies": [
+            "task-3-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "docs/constitution.html",
+            "docs/index.html"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Goal: Make the generated constitution page (`docs/constitution.html`) easier to navigate by keeping its left topic menu pinned while scrolling and adding a floating rounded \"go to top\" button in the bottom-right corner.",
+          "testPlan": "If an ancestor `html` or `body` overflow rule still creates a scroll container, then the sidebar must not be treated as pinned merely because `position: sticky` is present; the sticky-safe fix and its test must fail on the pre-change setup.",
+          "contextPrompt": "You are implementing ordered step 7 for \"00207-us-333-enhance-docs-sticky-constitution\". Satisfy the ordered-step deliverable without modifying test files:\n\nOrdered-step deliverable (step 7): **Regenerate and verify.** Run `node scripts/build-site.cjs` to refresh `docs/constitution.html`, then run the site tests, full suite, and authoring validation. Do not bypass or hand-edit generated output; do not add runtime npm dependencies. Done when: `node scripts/build-site.cjs` exits 0, `npm test` exits 0, and `node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring .sdw/specs/00207-us-333-enhance-docs-sticky-constitution.md` reports PASS. Exact files and symbols: `scripts/build-site.cjs` (`writeConstitutionPage()`, `markdownToHtml()`, `slugifyHeading()`, `main()`, the inline `<style>` block, and the `<aside class=\"constitution-sidebar\">` template); `docs/assets/css/style.css` (`html` and `body` `overflow-x: hidden`, `html { scroll-behavior: smooth; }`, and `@media (prefers-reduced-motion: reduce)`); generated `docs/constitution.html`; `tests/sdw_site.test.cjs` (00114 and 00198 assertions plus the horizontal-overflow check); `tests/sdw_site_interactions.test.cjs` (site guardrails).\n\nArchitectural Approach:\nGoal: Make the generated constitution page (`docs/constitution.html`) easier to navigate by keeping its left topic menu pinned while scrolling and adding a floating rounded \"go to top\" button in the bottom-right corner.\n\nTest Plan:\nIf an ancestor `html` or `body` overflow rule still creates a scroll container, then the sidebar must not be treated as pinned merely because `position: sticky` is present; the sticky-safe fix and its test must fail on the pre-change setup."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-23T04:39:27.770Z",
+      "output": {
+        "tasks": {
+          "task-1-test": {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00207-us-333-enhance-docs-sticky-constitution — Test Authoring (Core Logic & Foundation)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-1-test.prompt.md",
+            "evidencePath": ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-1-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-23T04:11:46.870Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/muse-ember-1.1",
+            "effort": "high",
+            "requestedEffort": "high",
+            "effectiveEffort": "high",
+            "commitSha": "42e9b72f72643d3f72a7c8b4d72eede26c5df45d",
+            "checkpointTag": "sdw-checkpoint-run-1797999088820-00207-us-333-enhance-docs-stic-task-1-test",
+            "filesChanged": [
+              "tests/sdw_site.test.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "summary": "Added five failing-first tests in tests/sdw_site.test.cjs pinning 00207 AC1 (sticky-safe effective html/body overflow cascade on committed and generator-emitted pages), AC2 (viewport-height bound plus internal scrolling with every topic link retained for a tall fixture menu), and AC3 (exactly one keyboard-focusable labeled back-to-top control with upward arrow, fixed bottom-right and rounded, sidebar/main clearance on desktop and mobile). All five fail on the pre-change page for the intended reasons; no production code was modified.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-23T04:13:24.628Z"
+          },
+          "task-1-impl": {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00207-us-333-enhance-docs-sticky-constitution — Core Logic & Foundation",
+            "status": "completed",
+            "promptPath": ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-1-impl.prompt.md",
+            "evidencePath": ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-1-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "sequence": 2,
+            "dispatchedAt": "2026-12-23T04:13:29.480Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/deepseek-v4.1-flash",
+            "effort": "high",
+            "requestedEffort": "high",
+            "effectiveEffort": "high",
+            "commitSha": "71579e807a8d97f4a5e81fc54763f389e1c3d9d0",
+            "checkpointTag": "sdw-checkpoint-run-1797999088820-00207-us-333-enhance-docs-stic-task-1-impl",
+            "filesChanged": [
+              "scripts/build-site.cjs",
+              "docs/constitution.html"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "summary": "Updated writeConstitutionPage() in scripts/build-site.cjs to override html/body overflow-x to clip inside the constitution page, bound .constitution-sidebar to calc(100vh - 2rem) with overflow-y:auto (reset on the existing max-width:768px block), and add a single fixed bottom-right rounded keyboard-focusable anchor control labeled Back to top with an upward arrow; regenerated docs/constitution.html via build-site. Invariants considered: writeConstitutionPage is the sole producer of docs/constitution.html and delivery-hook regeneration stays deterministic; heading ids/topics order and relative back links unchanged; shared docs/assets/css/style.css untouched so non-constitution pages keep their existing overflow rules; consumers checked were tests/sdw_site.test.cjs (00114, 00198, 00207) and tests/sdw_site_interactions.test.cjs; sibling writers checked were the delivery constitution hook and main() path in scripts/build-site.cjs; no parsing/classification logic changed so no differential corpus check applies.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-23T04:15:04.763Z"
+          },
+          "task-2-test": {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00207-us-333-enhance-docs-sticky-constitution — Test Authoring (Workflows & Integration)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-2-test.prompt.md",
+            "evidencePath": ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-2-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "sequence": 3,
+            "dispatchedAt": "2026-12-23T04:15:04.920Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/muse-ember-1.1",
+            "effort": "high",
+            "requestedEffort": "high",
+            "effectiveEffort": "high",
+            "commitSha": "53dedd0889a13980f6a82c4d4b5fb06b88c49fcb",
+            "checkpointTag": "sdw-checkpoint-run-1797999088820-00207-us-333-enhance-docs-stic-task-2-test",
+            "filesChanged": [
+              "tests/sdw_site.test.cjs",
+              "tests/sdw_site_interactions.test.cjs"
+            ],
+            "acIds": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "summary": "Added 00207 AC4-AC6 tests in tests/sdw_site.test.cjs (top navigation to exactly #top with exact reduced-motion auto fallback, threshold-or-always-visible branch with documented choice, exact anchor resolution/relative back link and repeated-build byte freshness via the writeConstitutionPage producer) and tests/sdw_site_interactions.test.cjs (docs/index.html consumer chain and shared-stylesheet reduced-motion fallback). AC4 and AC6 pass against the current producer; AC5 fails as intended only on the missing documentation of the always-visible choice. No production code was modified.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-23T04:19:01.565Z"
+          },
+          "task-2-impl": {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00207-us-333-enhance-docs-sticky-constitution — Workflows & Integration",
+            "status": "completed",
+            "promptPath": ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-2-impl.prompt.md",
+            "evidencePath": ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-2-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "dependencies": [
+              "task-2-test"
+            ],
+            "sequence": 4,
+            "dispatchedAt": "2026-12-23T04:19:01.734Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/deepseek-v4.1-flash",
+            "effort": "high",
+            "requestedEffort": "high",
+            "effectiveEffort": "high",
+            "commitSha": "02b4d5bfefa0a4fd418936bd46de45feb47a3ca8",
+            "checkpointTag": "sdw-checkpoint-run-1797999088820-00207-us-333-enhance-docs-stic-task-2-impl",
+            "filesChanged": [
+              "docs/assets/css/style.css"
+            ],
+            "acIds": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "summary": "Documented the always-visible back-to-top behavior (no scroll threshold, shared html smooth scroll with prefers-reduced-motion fallback) in a comment in docs/assets/css/style.css; AC4 and AC6 were already satisfied by the existing generator and shared stylesheet. Invariants considered: writeConstitutionPage() in scripts/build-site.cjs remains the sole producer of docs/constitution.html with deterministic byte-identical output; heading ids/topics order and relative ./index.html back link unchanged; the shared stylesheet change is comment-only so non-constitution pages keep identical rendering and existing overflow/smooth-scroll rules. Sibling writers/consumers checked: main() and the delivery constitution hook regenerating docs/constitution.html, docs/index.html linking ./constitution.html, tests/sdw_site.test.cjs, tests/sdw_site_interactions.test.cjs, and tests/sdw_ship_pr.test.cjs. No parsing/classification logic changed, so no differential corpus diff applies.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-23T04:20:59.876Z"
+          },
+          "task-3-test": {
+            "id": "task-3-test",
+            "role": "test_author",
+            "title": "00207-us-333-enhance-docs-sticky-constitution — Test Authoring (Task 3)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-3-test.prompt.md",
+            "evidencePath": ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-3-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC7",
+              "AC8"
+            ],
+            "dependencies": [
+              "task-2-impl"
+            ],
+            "sequence": 5,
+            "dispatchedAt": "2026-12-23T04:21:00.026Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/muse-ember-1.1",
+            "effort": "high",
+            "requestedEffort": "high",
+            "effectiveEffort": "high",
+            "commitSha": "49a21acabe01b8df0e0f068f4fffdc35bdb64151",
+            "checkpointTag": "sdw-checkpoint-run-1797999088820-00207-us-333-enhance-docs-stic-task-3-test",
+            "filesChanged": [
+              "tests/sdw_site.test.cjs",
+              "tests/sdw_site_interactions.test.cjs"
+            ],
+            "acIds": [
+              "AC7",
+              "AC8"
+            ],
+            "summary": "Added 00207 AC7 tests in tests/sdw_site.test.cjs (generator regenerates docs/constitution.html byte-for-byte from current constitution sources across repeated builds, a source-only mutation token propagates on regeneration, and package.json runtime dependency maps stay exactly {} with a stdlib-only generator and no external script/stylesheet/@import assets) and AC8 coverage guards in both declared files pinning the sticky constraints plus go-to-top presence, fixed bottom-right positioning, exact Back to top label with #top href, and top-navigation facets. Both AC7 and AC8 pass against the already-landed producer; the AC8 guards turn red if the named AC1-AC4 coverage is removed. No production code was modified.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-23T04:23:23.335Z"
+          },
+          "task-3-impl": {
+            "id": "task-3-impl",
+            "role": "implementation",
+            "title": "00207-us-333-enhance-docs-sticky-constitution — Task 3",
+            "status": "completed",
+            "promptPath": ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-3-impl.prompt.md",
+            "evidencePath": ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-3-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC7",
+              "AC8"
+            ],
+            "dependencies": [
+              "task-3-test"
+            ],
+            "sequence": 6,
+            "dispatchedAt": "2026-12-23T04:23:23.515Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/deepseek-v4.1-flash",
+            "effort": "high",
+            "requestedEffort": "high",
+            "effectiveEffort": "high",
+            "commitSha": "49a21acabe01b8df0e0f068f4fffdc35bdb64151",
+            "checkpointTag": null,
+            "filesChanged": [],
+            "acIds": [
+              "AC7",
+              "AC8"
+            ],
+            "summary": "No production change required: AC7 and AC8 are already satisfied by the landed generator and site test guards, and docs/index.html was left unchanged per spec step 3 (already links to ./constitution.html). Invariants considered: sole producer writeConstitutionPage() for docs/constitution.html, deterministic byte-for-byte repeated builds, shared style.css overflow-x/scroll-behavior cascade, and docs/index.html generated regions; sibling writers checked: scripts/build-site.cjs (only writer of docs/index.html and docs/constitution.html), sdw-ship-pr constitution regeneration hook, and site test consumers tests/sdw_site.test.cjs and tests/sdw_site_interactions.test.cjs; no inference/mapping logic changed, so no differential corpus diff applies.",
+            "evidenceStatus": "success",
+            "noChange": true,
+            "noChangeReason": "AC7 (generator regeneration of docs/constitution.html with no new runtime dependencies) and AC8 (site test coverage for sticky constraints and go-to-top behavior) already pass against the landed producer and task-3-test assertions; no production edit is needed.",
+            "completedAt": "2026-12-23T04:25:34.961Z"
+          },
+          "task-4-impl": {
+            "id": "task-4-impl",
+            "role": "implementation",
+            "title": "00207-us-333-enhance-docs-sticky-constitution — Ordered Step 7",
+            "status": "completed",
+            "promptPath": ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-4-impl.prompt.md",
+            "evidencePath": ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-4-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [],
+            "dependencies": [
+              "task-3-impl"
+            ],
+            "sequence": 8,
+            "dispatchedAt": "2026-12-23T04:34:02.253Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/deepseek-v4.1-flash",
+            "effort": "high",
+            "requestedEffort": "high",
+            "effectiveEffort": "high",
+            "abandonedAt": "2026-12-23T04:33:54.185Z",
+            "abandonmentReason": "blocked on repository test 00201 AC8 expecting refine effort high; maintainer-ordered config is max; host aligns pinned expectation then re-dispatches verification",
+            "commitSha": "575e5dcc57117440c460f060f97a4f6d5557de44",
+            "checkpointTag": null,
+            "filesChanged": [],
+            "acIds": [],
+            "orderedStepNumber": 7,
+            "summary": "Executed ordered step 7 for 00207: ran node scripts/build-site.cjs (exit 0, output byte-identical, no working-tree changes), site test files tests/sdw_site.test.cjs and tests/sdw_site_interactions.test.cjs (108 tests, 107 pass, 1 skipped), full npm test suite (2644 tests, 2643 pass, 1 skipped), authoring validation (PASS, 8 ACs), and sdw_rules audit-spec (exit 0, 4 advisory warnings). Invariants considered: scripts/build-site.cjs writeConstitutionPage() as sole producer of docs/constitution.html; markdownToHtml()/slugifyHeading()/usedIds/topics unchanged; deterministic byte-for-byte output and single go-to-top control in template; docs/index.html generated regions untouched; docs/assets/css/style.css overflow-x clip and reduced-motion rules intact; sibling writers checked: scripts/build-site.cjs, sdw-ship-pr constitution regeneration hook, and site test consumers; no inference/mapping logic changed, so no differential corpus diff applies.",
+            "evidenceStatus": "success",
+            "noChange": true,
+            "noChangeReason": "Ordered step 7 (regenerate and verify) needed no production edit: scripts/build-site.cjs and docs/constitution.html were already aligned by the prior tasks, node scripts/build-site.cjs exited 0 with no diff, and site tests, the full suite, and authoring validation all passed.",
+            "completedAt": "2026-12-23T04:39:22.766Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 4700,
+            "scope": "affected",
+            "fallbackReason": null,
+            "selected": [
+              {
+                "file": "tests/sdw_llm_profiles.test.cjs",
+                "reason": "changed-test-file"
+              },
+              {
+                "file": "tests/sdw_site_interactions.test.cjs",
+                "reason": "changed-test-file"
+              },
+              {
+                "file": "tests/sdw_site.test.cjs",
+                "reason": "changed-test-file"
+              }
+            ],
+            "total": 181,
+            "selectorMs": 265,
+            "treeFingerprint": "17ef2590020927d458780292c80a9ac141bba4ecd09879ca354fff6bd30c6488",
+            "treeHash": "ad355880b406bb825e9769f64ee0a318e34d2ead36e921766eeb352ba8376df3",
+            "head": "575e5dcc57117440c460f060f97a4f6d5557de44",
+            "recordedAt": "2026-12-23T04:39:27.763Z",
+            "gateRecordFile": ".sdw/state/00207-us-333-enhance-docs-sticky-constitution.gate-record.json"
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-1-test": {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00207-us-333-enhance-docs-sticky-constitution — Test Authoring (Core Logic & Foundation)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-1-test.prompt.md",
+          "evidencePath": ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-1-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-23T04:11:46.870Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/muse-ember-1.1",
+          "effort": "high",
+          "requestedEffort": "high",
+          "effectiveEffort": "high",
+          "commitSha": "42e9b72f72643d3f72a7c8b4d72eede26c5df45d",
+          "checkpointTag": "sdw-checkpoint-run-1797999088820-00207-us-333-enhance-docs-stic-task-1-test",
+          "filesChanged": [
+            "tests/sdw_site.test.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "summary": "Added five failing-first tests in tests/sdw_site.test.cjs pinning 00207 AC1 (sticky-safe effective html/body overflow cascade on committed and generator-emitted pages), AC2 (viewport-height bound plus internal scrolling with every topic link retained for a tall fixture menu), and AC3 (exactly one keyboard-focusable labeled back-to-top control with upward arrow, fixed bottom-right and rounded, sidebar/main clearance on desktop and mobile). All five fail on the pre-change page for the intended reasons; no production code was modified.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-23T04:13:24.628Z"
+        },
+        "task-1-impl": {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00207-us-333-enhance-docs-sticky-constitution — Core Logic & Foundation",
+          "status": "completed",
+          "promptPath": ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-1-impl.prompt.md",
+          "evidencePath": ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-1-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "sequence": 2,
+          "dispatchedAt": "2026-12-23T04:13:29.480Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/deepseek-v4.1-flash",
+          "effort": "high",
+          "requestedEffort": "high",
+          "effectiveEffort": "high",
+          "commitSha": "71579e807a8d97f4a5e81fc54763f389e1c3d9d0",
+          "checkpointTag": "sdw-checkpoint-run-1797999088820-00207-us-333-enhance-docs-stic-task-1-impl",
+          "filesChanged": [
+            "scripts/build-site.cjs",
+            "docs/constitution.html"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "summary": "Updated writeConstitutionPage() in scripts/build-site.cjs to override html/body overflow-x to clip inside the constitution page, bound .constitution-sidebar to calc(100vh - 2rem) with overflow-y:auto (reset on the existing max-width:768px block), and add a single fixed bottom-right rounded keyboard-focusable anchor control labeled Back to top with an upward arrow; regenerated docs/constitution.html via build-site. Invariants considered: writeConstitutionPage is the sole producer of docs/constitution.html and delivery-hook regeneration stays deterministic; heading ids/topics order and relative back links unchanged; shared docs/assets/css/style.css untouched so non-constitution pages keep their existing overflow rules; consumers checked were tests/sdw_site.test.cjs (00114, 00198, 00207) and tests/sdw_site_interactions.test.cjs; sibling writers checked were the delivery constitution hook and main() path in scripts/build-site.cjs; no parsing/classification logic changed so no differential corpus check applies.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-23T04:15:04.763Z"
+        },
+        "task-2-test": {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00207-us-333-enhance-docs-sticky-constitution — Test Authoring (Workflows & Integration)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-2-test.prompt.md",
+          "evidencePath": ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-2-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "sequence": 3,
+          "dispatchedAt": "2026-12-23T04:15:04.920Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/muse-ember-1.1",
+          "effort": "high",
+          "requestedEffort": "high",
+          "effectiveEffort": "high",
+          "commitSha": "53dedd0889a13980f6a82c4d4b5fb06b88c49fcb",
+          "checkpointTag": "sdw-checkpoint-run-1797999088820-00207-us-333-enhance-docs-stic-task-2-test",
+          "filesChanged": [
+            "tests/sdw_site.test.cjs",
+            "tests/sdw_site_interactions.test.cjs"
+          ],
+          "acIds": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "summary": "Added 00207 AC4-AC6 tests in tests/sdw_site.test.cjs (top navigation to exactly #top with exact reduced-motion auto fallback, threshold-or-always-visible branch with documented choice, exact anchor resolution/relative back link and repeated-build byte freshness via the writeConstitutionPage producer) and tests/sdw_site_interactions.test.cjs (docs/index.html consumer chain and shared-stylesheet reduced-motion fallback). AC4 and AC6 pass against the current producer; AC5 fails as intended only on the missing documentation of the always-visible choice. No production code was modified.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-23T04:19:01.565Z"
+        },
+        "task-2-impl": {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00207-us-333-enhance-docs-sticky-constitution — Workflows & Integration",
+          "status": "completed",
+          "promptPath": ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-2-impl.prompt.md",
+          "evidencePath": ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-2-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "dependencies": [
+            "task-2-test"
+          ],
+          "sequence": 4,
+          "dispatchedAt": "2026-12-23T04:19:01.734Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/deepseek-v4.1-flash",
+          "effort": "high",
+          "requestedEffort": "high",
+          "effectiveEffort": "high",
+          "commitSha": "02b4d5bfefa0a4fd418936bd46de45feb47a3ca8",
+          "checkpointTag": "sdw-checkpoint-run-1797999088820-00207-us-333-enhance-docs-stic-task-2-impl",
+          "filesChanged": [
+            "docs/assets/css/style.css"
+          ],
+          "acIds": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "summary": "Documented the always-visible back-to-top behavior (no scroll threshold, shared html smooth scroll with prefers-reduced-motion fallback) in a comment in docs/assets/css/style.css; AC4 and AC6 were already satisfied by the existing generator and shared stylesheet. Invariants considered: writeConstitutionPage() in scripts/build-site.cjs remains the sole producer of docs/constitution.html with deterministic byte-identical output; heading ids/topics order and relative ./index.html back link unchanged; the shared stylesheet change is comment-only so non-constitution pages keep identical rendering and existing overflow/smooth-scroll rules. Sibling writers/consumers checked: main() and the delivery constitution hook regenerating docs/constitution.html, docs/index.html linking ./constitution.html, tests/sdw_site.test.cjs, tests/sdw_site_interactions.test.cjs, and tests/sdw_ship_pr.test.cjs. No parsing/classification logic changed, so no differential corpus diff applies.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-23T04:20:59.876Z"
+        },
+        "task-3-test": {
+          "id": "task-3-test",
+          "role": "test_author",
+          "title": "00207-us-333-enhance-docs-sticky-constitution — Test Authoring (Task 3)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-3-test.prompt.md",
+          "evidencePath": ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-3-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC7",
+            "AC8"
+          ],
+          "dependencies": [
+            "task-2-impl"
+          ],
+          "sequence": 5,
+          "dispatchedAt": "2026-12-23T04:21:00.026Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/muse-ember-1.1",
+          "effort": "high",
+          "requestedEffort": "high",
+          "effectiveEffort": "high",
+          "commitSha": "49a21acabe01b8df0e0f068f4fffdc35bdb64151",
+          "checkpointTag": "sdw-checkpoint-run-1797999088820-00207-us-333-enhance-docs-stic-task-3-test",
+          "filesChanged": [
+            "tests/sdw_site.test.cjs",
+            "tests/sdw_site_interactions.test.cjs"
+          ],
+          "acIds": [
+            "AC7",
+            "AC8"
+          ],
+          "summary": "Added 00207 AC7 tests in tests/sdw_site.test.cjs (generator regenerates docs/constitution.html byte-for-byte from current constitution sources across repeated builds, a source-only mutation token propagates on regeneration, and package.json runtime dependency maps stay exactly {} with a stdlib-only generator and no external script/stylesheet/@import assets) and AC8 coverage guards in both declared files pinning the sticky constraints plus go-to-top presence, fixed bottom-right positioning, exact Back to top label with #top href, and top-navigation facets. Both AC7 and AC8 pass against the already-landed producer; the AC8 guards turn red if the named AC1-AC4 coverage is removed. No production code was modified.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-23T04:23:23.335Z"
+        },
+        "task-3-impl": {
+          "id": "task-3-impl",
+          "role": "implementation",
+          "title": "00207-us-333-enhance-docs-sticky-constitution — Task 3",
+          "status": "completed",
+          "promptPath": ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-3-impl.prompt.md",
+          "evidencePath": ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-3-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC7",
+            "AC8"
+          ],
+          "dependencies": [
+            "task-3-test"
+          ],
+          "sequence": 6,
+          "dispatchedAt": "2026-12-23T04:23:23.515Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/deepseek-v4.1-flash",
+          "effort": "high",
+          "requestedEffort": "high",
+          "effectiveEffort": "high",
+          "commitSha": "49a21acabe01b8df0e0f068f4fffdc35bdb64151",
+          "checkpointTag": null,
+          "filesChanged": [],
+          "acIds": [
+            "AC7",
+            "AC8"
+          ],
+          "summary": "No production change required: AC7 and AC8 are already satisfied by the landed generator and site test guards, and docs/index.html was left unchanged per spec step 3 (already links to ./constitution.html). Invariants considered: sole producer writeConstitutionPage() for docs/constitution.html, deterministic byte-for-byte repeated builds, shared style.css overflow-x/scroll-behavior cascade, and docs/index.html generated regions; sibling writers checked: scripts/build-site.cjs (only writer of docs/index.html and docs/constitution.html), sdw-ship-pr constitution regeneration hook, and site test consumers tests/sdw_site.test.cjs and tests/sdw_site_interactions.test.cjs; no inference/mapping logic changed, so no differential corpus diff applies.",
+          "evidenceStatus": "success",
+          "noChange": true,
+          "noChangeReason": "AC7 (generator regeneration of docs/constitution.html with no new runtime dependencies) and AC8 (site test coverage for sticky constraints and go-to-top behavior) already pass against the landed producer and task-3-test assertions; no production edit is needed.",
+          "completedAt": "2026-12-23T04:25:34.961Z"
+        },
+        "task-4-impl": {
+          "id": "task-4-impl",
+          "role": "implementation",
+          "title": "00207-us-333-enhance-docs-sticky-constitution — Ordered Step 7",
+          "status": "completed",
+          "promptPath": ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-4-impl.prompt.md",
+          "evidencePath": ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/task-task-4-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [],
+          "dependencies": [
+            "task-3-impl"
+          ],
+          "sequence": 8,
+          "dispatchedAt": "2026-12-23T04:34:02.253Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/deepseek-v4.1-flash",
+          "effort": "high",
+          "requestedEffort": "high",
+          "effectiveEffort": "high",
+          "abandonedAt": "2026-12-23T04:33:54.185Z",
+          "abandonmentReason": "blocked on repository test 00201 AC8 expecting refine effort high; maintainer-ordered config is max; host aligns pinned expectation then re-dispatches verification",
+          "commitSha": "575e5dcc57117440c460f060f97a4f6d5557de44",
+          "checkpointTag": null,
+          "filesChanged": [],
+          "acIds": [],
+          "orderedStepNumber": 7,
+          "summary": "Executed ordered step 7 for 00207: ran node scripts/build-site.cjs (exit 0, output byte-identical, no working-tree changes), site test files tests/sdw_site.test.cjs and tests/sdw_site_interactions.test.cjs (108 tests, 107 pass, 1 skipped), full npm test suite (2644 tests, 2643 pass, 1 skipped), authoring validation (PASS, 8 ACs), and sdw_rules audit-spec (exit 0, 4 advisory warnings). Invariants considered: scripts/build-site.cjs writeConstitutionPage() as sole producer of docs/constitution.html; markdownToHtml()/slugifyHeading()/usedIds/topics unchanged; deterministic byte-for-byte output and single go-to-top control in template; docs/index.html generated regions untouched; docs/assets/css/style.css overflow-x clip and reduced-motion rules intact; sibling writers checked: scripts/build-site.cjs, sdw-ship-pr constitution regeneration hook, and site test consumers; no inference/mapping logic changed, so no differential corpus diff applies.",
+          "evidenceStatus": "success",
+          "noChange": true,
+          "noChangeReason": "Ordered step 7 (regenerate and verify) needed no production edit: scripts/build-site.cjs and docs/constitution.html were already aligned by the prior tasks, node scripts/build-site.cjs exited 0 with no diff, and site tests, the full suite, and authoring validation all passed.",
+          "completedAt": "2026-12-23T04:39:22.766Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 4700,
+          "scope": "affected",
+          "fallbackReason": null,
+          "selected": [
+            {
+              "file": "tests/sdw_llm_profiles.test.cjs",
+              "reason": "changed-test-file"
+            },
+            {
+              "file": "tests/sdw_site_interactions.test.cjs",
+              "reason": "changed-test-file"
+            },
+            {
+              "file": "tests/sdw_site.test.cjs",
+              "reason": "changed-test-file"
+            }
+          ],
+          "total": 181,
+          "selectorMs": 265,
+          "treeFingerprint": "17ef2590020927d458780292c80a9ac141bba4ecd09879ca354fff6bd30c6488",
+          "treeHash": "ad355880b406bb825e9769f64ee0a318e34d2ead36e921766eeb352ba8376df3",
+          "head": "575e5dcc57117440c460f060f97a4f6d5557de44",
+          "recordedAt": "2026-12-23T04:39:27.763Z",
+          "gateRecordFile": ".sdw/state/00207-us-333-enhance-docs-sticky-constitution.gate-record.json"
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "activeTaskIds": [],
+        "sequence": 8,
+        "dispatchedAt": null,
+        "abandonments": [
+          {
+            "taskId": "task-4-impl",
+            "reason": "blocked on repository test 00201 AC8 expecting refine effort high; maintainer-ordered config is max; host aligns pinned expectation then re-dispatches verification",
+            "at": "2026-12-23T04:33:54.185Z"
+          }
+        ],
+        "baseline": {
+          "dirty": [],
+          "hashes": {},
+          "head": "575e5dcc57117440c460f060f97a4f6d5557de44"
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "completed",
+      "startedAt": "2026-12-23T04:39:28.029Z",
+      "completedAt": "2026-12-23T05:23:09.312Z",
+      "output": {
+        "score": 10,
+        "passed": true,
+        "minScore": 10,
+        "totalAcs": 8,
+        "verifiedCount": 8,
+        "failingCount": 0,
+        "verifiedAcs": [
+          {
+            "id": "AC1",
+            "text": "While scrolling the desktop constitution page, the system shall keep `.constitution-sidebar` pinned in view with its topic links reachable at any scroll position despite `overflow-x` rules on `html` and `body`.",
+            "evidence": "docs/constitution.html:9-11,14 sets `html, body { overflow-x: clip; }` (later inline rule overriding style.css `overflow-x: hidden`) and keeps `.constitution-sidebar { position: sticky; top: 1rem; align-self: start; }`; scripts/build-site.cjs:384-385 emits the same rules; targeted site tests 00207 AC1 pass."
+          },
+          {
+            "id": "AC2",
+            "text": "When the topic menu is taller than the viewport, the system shall constrain it to the viewport height and enable internal scrolling so all topic links remain reachable while pinned.",
+            "evidence": "docs/constitution.html:11 and scripts/build-site.cjs:385 set `.constitution-sidebar { max-height: calc(100vh - 2rem); overflow-y: auto; }`; docs/constitution.html:19 restores static/visible layout under 768px; tests 00207 AC2 pass."
+          },
+          {
+            "id": "AC3",
+            "text": "The system shall provide a keyboard-focusable floating rounded control (a `<button>` or an `<a>` targeting `#top`) with an upward arrow and an accessible label such as \"Back to top\", fixed at the bottom-right corner without covering the sidebar or main content on desktop or mobile.",
+            "evidence": "docs/constitution.html:14,409 and scripts/build-site.cjs:388,409 render `<a class=\"back-to-top\" href=\"#top\" aria-label=\"Back to top\">&uarr;</a>` fixed at bottom:1rem;right:1rem with border-radius:9999px; docs/constitution.html:10 reserves `padding-right: calc(2.75rem + 2rem)` gutter; tests 00207 AC3 pass."
+          },
+          {
+            "id": "AC4",
+            "text": "When the go-to-top control is activated, the system shall return the page to the top, and where smooth scrolling is used the system shall honor `prefers-reduced-motion`.",
+            "evidence": "docs/constitution.html:409 targets `#top` for top navigation; docs/assets/css/style.css:137 `scroll-behavior: smooth` and 1466-1469 `@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }`; tests 00207 AC4 pass."
+          },
+          {
+            "id": "AC5",
+            "text": "Where a scroll-threshold behavior is chosen, the system shall hide the go-to-top control at the top of the page and show it after the user scrolls down; otherwise the system shall keep the control always visible with that choice documented.",
+            "evidence": "Always-visible choice documented in docs/assets/css/style.css:4-6 (`Constitution page back-to-top control: always visible (no scroll threshold)`); docs/constitution.html:409 is only the single control; tests 00207 AC5 pass."
+          },
+          {
+            "id": "AC6",
+            "text": "The system shall keep existing left-menu anchor resolution, the back-to-main-page link, and byte-for-byte freshness checks from specs 00114 and 00198 passing.",
+            "evidence": "tests/sdw_site.test.cjs:2660-2717 covers left-menu anchor resolution, relative `./index.html` back link, and byte-for-byte generator freshness; tests/sdw_site_interactions.test.cjs:719 keeps consumer link/back link/anchors; targeted run passed 37/37 including 00114/00198 suites."
+          },
+          {
+            "id": "AC7",
+            "text": "When `node scripts/build-site.cjs` runs, the system shall regenerate `docs/constitution.html` from constitution sources without hand edits and shall add no new runtime npm dependencies.",
+            "evidence": "scripts/build-site.cjs:353-417 (writeConstitutionPage) regenerates docs/constitution.html from .sdw/specs/constitution.md and area files; scripts/build-site.cjs:388-409 emits the CSS/control; no package.json or dependency files in diff; tests 00207 AC7 pass."
+          },
+          {
+            "id": "AC8",
+            "text": "The system shall include tests in `tests/sdw_site.test.cjs` or `tests/sdw_site_interactions.test.cjs` covering the sticky menu constraints and the go-to-top control's presence, positioning, label, and top-navigation behavior.",
+            "evidence": "tests/sdw_site.test.cjs:2122-2815 includes 00207 AC1-AC8 tests covering sticky constraints, go-to-top presence/positioning/label, and top navigation; tests/sdw_site_interactions.test.cjs:719-800 adds interaction coverage; targeted run passed."
+          }
+        ],
+        "failingAcs": [],
+        "touchedFiles": [
+          ".sdw/config.json",
+          ".sdw/config.schema.json",
+          ".sdw/specs/00207-us-333-enhance-docs-sticky-constitution.md",
+          ".sdw/specs/constitution.md",
+          ".sdw/specs/constitution/area-general.md",
+          ".sdw/specs/index.specs.md",
+          "FEATURES.md",
+          "GLOSSARY.md",
+          "docs/assets/css/style.css",
+          "docs/constitution.html",
+          "scripts/build-site.cjs",
+          "skills/sdw-config/references/config.schema.json",
+          "skills/sdw-config/references/config_spec.md",
+          "skills/sdw-config/references/llm_config_migration.md",
+          "skills/sdw-config/scripts/llm_config.cjs",
+          "skills/sdw-config/scripts/sdw_config.cjs",
+          "tests/sdw_config.test.cjs",
+          "tests/sdw_llm_profiles.test.cjs",
+          "tests/sdw_review_loop_same_class_sweep.test.cjs",
+          "tests/sdw_site.test.cjs",
+          "tests/sdw_site_interactions.test.cjs"
+        ],
+        "evidenceLinks": {},
+        "judge": {
+          "mode": "submitted",
+          "criticity": "strict",
+          "model": "opencode-go/deepseek-v4.1-flash",
+          "provider": null,
+          "effort": "low",
+          "apiEndpoint": null,
+          "reportedScore": 10,
+          "scoreMismatch": false,
+          "notes": "Supplied prompt diff was truncated at 120000 bytes; verdicts cite concrete touched files in the workspace/diff and targeted test verification for truncated portions. Step 4 gate reuse unavailable (fingerprint-mismatch); ran targeted 00207/00114/00198 site tests on Node v22.23.5 with NODE_TEST_CONTEXT unset: 37 passed, 0 failed.",
+          "diffBytes": 233176,
+          "diffTruncated": true
+        },
+        "feedback": "Conformance score is 10/10 (meets or exceeds required threshold 10/10). 8/8 acceptance criteria judged verified against the diff.",
+        "verdict": {
+          "score": 10,
+          "verdicts": [
+            {
+              "id": "AC1",
+              "verdict": "verified",
+              "evidence": "docs/constitution.html:9-11,14 sets `html, body { overflow-x: clip; }` (later inline rule overriding style.css `overflow-x: hidden`) and keeps `.constitution-sidebar { position: sticky; top: 1rem; align-self: start; }`; scripts/build-site.cjs:384-385 emits the same rules; targeted site tests 00207 AC1 pass."
+            },
+            {
+              "id": "AC2",
+              "verdict": "verified",
+              "evidence": "docs/constitution.html:11 and scripts/build-site.cjs:385 set `.constitution-sidebar { max-height: calc(100vh - 2rem); overflow-y: auto; }`; docs/constitution.html:19 restores static/visible layout under 768px; tests 00207 AC2 pass."
+            },
+            {
+              "id": "AC3",
+              "verdict": "verified",
+              "evidence": "docs/constitution.html:14,409 and scripts/build-site.cjs:388,409 render `<a class=\"back-to-top\" href=\"#top\" aria-label=\"Back to top\">&uarr;</a>` fixed at bottom:1rem;right:1rem with border-radius:9999px; docs/constitution.html:10 reserves `padding-right: calc(2.75rem + 2rem)` gutter; tests 00207 AC3 pass."
+            },
+            {
+              "id": "AC4",
+              "verdict": "verified",
+              "evidence": "docs/constitution.html:409 targets `#top` for top navigation; docs/assets/css/style.css:137 `scroll-behavior: smooth` and 1466-1469 `@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }`; tests 00207 AC4 pass."
+            },
+            {
+              "id": "AC5",
+              "verdict": "verified",
+              "evidence": "Always-visible choice documented in docs/assets/css/style.css:4-6 (`Constitution page back-to-top control: always visible (no scroll threshold)`); docs/constitution.html:409 is only the single control; tests 00207 AC5 pass."
+            },
+            {
+              "id": "AC6",
+              "verdict": "verified",
+              "evidence": "tests/sdw_site.test.cjs:2660-2717 covers left-menu anchor resolution, relative `./index.html` back link, and byte-for-byte generator freshness; tests/sdw_site_interactions.test.cjs:719 keeps consumer link/back link/anchors; targeted run passed 37/37 including 00114/00198 suites."
+            },
+            {
+              "id": "AC7",
+              "verdict": "verified",
+              "evidence": "scripts/build-site.cjs:353-417 (writeConstitutionPage) regenerates docs/constitution.html from .sdw/specs/constitution.md and area files; scripts/build-site.cjs:388-409 emits the CSS/control; no package.json or dependency files in diff; tests 00207 AC7 pass."
+            },
+            {
+              "id": "AC8",
+              "verdict": "verified",
+              "evidence": "tests/sdw_site.test.cjs:2122-2815 includes 00207 AC1-AC8 tests covering sticky constraints, go-to-top presence/positioning/label, and top navigation; tests/sdw_site_interactions.test.cjs:719-800 adds interaction coverage; targeted run passed."
+            }
+          ],
+          "qualitativeFindings": {
+            "quality": "Implementation is correct and consistent: generator and committed page match, sticky-safe overflow-x:clip avoids breaking position:sticky, viewport-clamped sidebar scrolls internally, and the anchor control has accessible label, arrow, rounded fixed styling, and reduced-motion fallback via shared stylesheet. Targeted site tests (37/37) pass.",
+            "simplicity": "Minimal, YAGNI-compliant changes: inline CSS and template additions in writeConstitutionPage, no JS scroll handlers or extra abstractions, always-visible choice avoids threshold logic and is documented. Diff includes unrelated config/profile changes from other commits in range, but no overengineering in the feature itself.",
+            "performance": "No runtime overhead beyond native CSS sticky/fixed and pure anchor navigation; no scripts added, no external assets, no new dependencies."
+          },
+          "notes": "Supplied prompt diff was truncated at 120000 bytes; verdicts cite concrete touched files in the workspace/diff and targeted test verification for truncated portions. Step 4 gate reuse unavailable (fingerprint-mismatch); ran targeted 00207/00114/00198 site tests on Node v22.23.5 with NODE_TEST_CONTEXT unset: 37 passed, 0 failed."
+        },
+        "judgeResolution": "submitted",
+        "judgePromptPath": ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/step-5-judge.prompt.md",
+        "judgeVerdictPath": ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/step-5-judge.verdict.json",
+        "judgeUncappedDiffPath": ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/step-5-judge-uncapped.diff.txt",
+        "judgeAcIds": [
+          "AC1",
+          "AC2",
+          "AC3",
+          "AC4",
+          "AC5",
+          "AC6",
+          "AC7",
+          "AC8"
+        ],
+        "judgedAt": "2026-12-23T05:23:09.310Z"
+      },
+      "artifact": ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/00207-us-333-enhance-docs-sticky-constitution-step-5.md"
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-23T04:44:56.729Z",
+      "completedAt": "2026-12-23T04:44:57.048Z",
+      "output": {
+        "deliveryCommit": "80a935e774844384dacd1c080341e113b81e318c",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": null,
+      "output": {
+        "passed": true,
+        "blockingCount": 0,
+        "findings": [
+          {
+            "id": "CR-001",
+            "defectClass": "scope-creep-unrelated-config-changes-in-run-diff",
+            "file": ".sdw/config.json",
+            "line": 5,
+            "evidence": "Run diff includes maintainer chore(config) commits unrelated to spec 00207 Exact files (scripts/build-site.cjs, docs/assets/css/style.css, docs/constitution.html, site tests): scoreMin 9->10, judge effort/model changes, kimi-k3 model removal, explicit llmConfig role objects, plus matching sdw-config scripts/schemas/docs and test expectation updates. Sibling shapes probed: site sticky/back-to-top implementation and tests (clean, targeted site tests pass 108/109 with 1 skipped); config changes are internally consistent across both config.schema.json copies, llm_config.cjs, sdw_config.cjs DEFAULT_SCHEMA, FEATURES.md and GLOSSARY.md, so this is a delivery-hygiene issue, not a functional defect. Non-blocking because the changes land as separately messaged chore(config) commits on the feature branch, not as part of the 00207 implementation tasks.",
+            "suggestedFix": "Before shipping the 00207 PR, split or otherwise account for the chore(config) commits (scoreMin, kimi-k3 removal, llmConfig overrides) separately from the 00207 delivery; do not revert them as part of a 00207 fixer round. No code change to the sticky constitution implementation is needed.",
+            "otherLocations": [
+              ".sdw/config.json:262",
+              ".sdw/config.schema.json:759",
+              "skills/sdw-config/scripts/llm_config.cjs:33",
+              "skills/sdw-config/scripts/sdw_config.cjs:1244",
+              "skills/sdw-config/references/config_spec.md:317",
+              "tests/sdw_config.test.cjs:986",
+              "tests/sdw_llm_profiles.test.cjs:698",
+              "tests/sdw_review_loop_same_class_sweep.test.cjs:328"
+            ],
+            "severity": "info"
+          }
+        ],
+        "summary": "00207 sticky constitution implementation is clean: overflow-x clip on html/body preserves sticky sidebar, sidebar is viewport-bounded with internal scrolling, always-visible back-to-top anchor (#top, aria-label, fixed bottom-right with reserved right gutter on desktop and mobile) relies on shared smooth scroll with prefers-reduced-motion fallback, and anchor/src freshness contracts hold. Targeted verification: node --test tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs passed 108/109 (1 skipped). One non-blocking info finding: unrelated chore(config) commits (scoreMin 10, kimi-k3 removal, explicit llmConfig) are included in the run diff; split/account for them separately at ship time.",
+        "codeReview": {
+          "mode": "subagent",
+          "round": 1,
+          "maxIterations": 5,
+          "status": "completed",
+          "rounds": [
+            {
+              "round": 1,
+              "report": {
+                "passed": true,
+                "blockingCount": 0,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "scope-creep-unrelated-config-changes-in-run-diff",
+                    "file": ".sdw/config.json",
+                    "line": 5,
+                    "evidence": "Run diff includes maintainer chore(config) commits unrelated to spec 00207 Exact files (scripts/build-site.cjs, docs/assets/css/style.css, docs/constitution.html, site tests): scoreMin 9->10, judge effort/model changes, kimi-k3 model removal, explicit llmConfig role objects, plus matching sdw-config scripts/schemas/docs and test expectation updates. Sibling shapes probed: site sticky/back-to-top implementation and tests (clean, targeted site tests pass 108/109 with 1 skipped); config changes are internally consistent across both config.schema.json copies, llm_config.cjs, sdw_config.cjs DEFAULT_SCHEMA, FEATURES.md and GLOSSARY.md, so this is a delivery-hygiene issue, not a functional defect. Non-blocking because the changes land as separately messaged chore(config) commits on the feature branch, not as part of the 00207 implementation tasks.",
+                    "suggestedFix": "Before shipping the 00207 PR, split or otherwise account for the chore(config) commits (scoreMin, kimi-k3 removal, llmConfig overrides) separately from the 00207 delivery; do not revert them as part of a 00207 fixer round. No code change to the sticky constitution implementation is needed.",
+                    "otherLocations": [
+                      ".sdw/config.json:262",
+                      ".sdw/config.schema.json:759",
+                      "skills/sdw-config/scripts/llm_config.cjs:33",
+                      "skills/sdw-config/scripts/sdw_config.cjs:1244",
+                      "skills/sdw-config/references/config_spec.md:317",
+                      "tests/sdw_config.test.cjs:986",
+                      "tests/sdw_llm_profiles.test.cjs:698",
+                      "tests/sdw_review_loop_same_class_sweep.test.cjs:328"
+                    ],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "00207 sticky constitution implementation is clean: overflow-x clip on html/body preserves sticky sidebar, sidebar is viewport-bounded with internal scrolling, always-visible back-to-top anchor (#top, aria-label, fixed bottom-right with reserved right gutter on desktop and mobile) relies on shared smooth scroll with prefers-reduced-motion fallback, and anchor/src freshness contracts hold. Targeted verification: node --test tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs passed 108/109 (1 skipped). One non-blocking info finding: unrelated chore(config) commits (scoreMin 10, kimi-k3 removal, explicit llmConfig) are included in the run diff; split/account for them separately at ship time."
+              },
+              "reportFile": ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/step-7-review-round-1.report.json"
+            }
+          ],
+          "skillsRoot": "skills"
+        }
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-23T05:40:50.316Z",
+      "completedAt": "2026-12-23T05:40:50.460Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00207-us-333-enhance-docs-sticky-constitution): implement 00207-us-333-enhance-docs-sticky-constitution",
+        "specSlug": "00207-us-333-enhance-docs-sticky-constitution",
+        "head": "feature/00207-us-333-enhance-docs-sticky-constitution",
+        "base": "master",
+        "baseCommit": "c6c2854c025dccbe1e52b6e6c200dbbb19f677dc",
+        "deliveryCommit": "80a935e774844384dacd1c080341e113b81e318c",
+        "score": 10,
+        "mode": "full",
+        "completedAt": "2026-12-23T05:36:50.388Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "335",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/335",
+          "head": "feature/00207-us-333-enhance-docs-sticky-constitution",
+          "base": "develop",
+          "reused": true,
+          "dryRun": false
+        },
+        "shipStatus": "delivered",
+        "pushedBranch": "feature/00207-us-333-enhance-docs-sticky-constitution",
+        "branchingSync": {
+          "status": "synced",
+          "reason": null,
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-23T05:40:47.422Z"
+        },
+        "merge": {
+          "requested": true,
+          "attempted": true,
+          "ok": true,
+          "reason": null,
+          "settled": true,
+          "result": {
+            "merged": true,
+            "dryRun": false,
+            "prNumber": 335,
+            "method": "merge",
+            "auto": true
+          },
+          "status": "merged",
+          "durationMs": 6544,
+          "branchCleanup": {
+            "enabled": true,
+            "remoteDeleted": true,
+            "localDeleted": false,
+            "skippedReason": "local branch deletion failed: Command failed: git branch -D feature/00207-us-333-enhance-docs-sticky-constitution\nerror: branch 'feature/00207-us-333-enhance-docs-sticky-constitution' not found\n"
+          }
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": true,
+          "rounds": 1,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 786,
+            "polls": 1
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        }
+      }
+    }
+  },
+  "errors": [],
+  "enableParallelDAG": true,
+  "parallelDag": {
+    "enabled": true,
+    "execMode": "sequential",
+    "fallbackReason": "no-worktrees"
+  },
+  "worktreeDecision": {
+    "effective": false,
+    "source": "parallel-dag",
+    "fallbackReason": "no-worktrees"
+  },
+  "step2": {
+    "advisory": {
+      "signals": [
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "general",
+          "path": ".sdw/specs/constitution/area-general.md",
+          "specSlug": "00040-sdw-branching-strategy",
+          "snippet": "Current state general collects cross-cutting execution controls that no single sdw- skill token owns: branching, specification metadata, test discipline, quality evaluation, harness dispatch, and model configuration. Branching is configuration-driven: presets and lanes model trunk-based, Git Flow, and environment-lane"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "general",
+          "path": ".sdw/specs/constitution/area-general.md",
+          "specSlug": "00040-sdw-branching-strategy",
+          "snippet": "Prefix Feature --- --- 00027 LLM-Judge Conformance Scoring 00040 SDW Branching Strategy — Configurable Presets, Branch Lanes, and Post-Merge Sync 00041 Versioned spec files for creation, editing, and drift repair 00042 Reduce repeated full test suite runs during task implementation 00063 Orchestrator checkpoint commits"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-run",
+          "path": ".sdw/specs/constitution/area-sdw-run.md",
+          "specSlug": "00001-sdw-implement-initial-version",
+          "snippet": "Current state sdw-run executes exactly one specification through an eight-step, state-backed pipeline, from ingestion and refinement through implementation, scoring, delivery, review, and pull-request shipping. Step 1 resolves the project root, creates isolated run state under .sdw/state/{runId}.state.json , activates"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-run",
+          "path": ".sdw/specs/constitution/area-sdw-run.md",
+          "specSlug": "00001-sdw-implement-initial-version",
+          "snippet": "Prefix Feature --- --- 00001 SDW Implement Orchestrator Skill 00004 Rename sdw-implement to sdw-orch (sdw-orchestrator) 00005 SDW Orchestrator Multi-Spec Batch Execution 00010 SDW Orchestrator Branch & Worktree Strategy — Configurable Feature Branches and Per-Task Worktrees 00013 SDW Orchestrator Refinement Step & Pre-"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "scm",
+          "path": ".sdw/specs/constitution/area-scm.md",
+          "specSlug": "00011-github-actions-integration",
+          "snippet": "Current state scm is the explicit source-control surface: one configured provider drives GitHub or Azure DevOps operations, repository automation runs through GitHub Actions, and imported tracker items close through the delivering pull request. scmProvider in .sdw/config.json selects the active provider ( github or azu"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "scm",
+          "path": ".sdw/specs/constitution/area-scm.md",
+          "specSlug": "00011-github-actions-integration",
+          "snippet": "Prefix Feature --- --- 00011 GitHub Actions Integration — CI, Agentic Code Review, and Skills Distribution 00012 SCM Provider Selection — Explicit GitHub/Azure DevOps Routing with Safe Disable 00051 issue linkage: imported SCM issues close automatically when the implementing pull request references the source item id 0"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-ship-pr",
+          "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+          "specSlug": "00024-sdw-ship-pr",
+          "snippet": "Current state sdw-ship-pr owns the delivery tail: pre-PR verification gates, branch publishing, pull-request creation or reuse, check polling, review-thread convergence, and merge handoff. It runs standalone or as the sdw-run Step 8 delegate, carrying the active run id and specification slug into its gates and evidence"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-ship-pr",
+          "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+          "specSlug": "00024-sdw-ship-pr",
+          "snippet": "Prefix Feature --- --- 00024 SDW Ship PR Skill — Standalone Delivery, SCM Submission, and Review Convergence 00050 sdw-ship-pr native pre-PR enforcement: gate shipping on run-state evidence and discovered consumer prepare obligations 00059 SDW Review Thread Fidelity — Full Thread Content in list-threads and the Fixer I"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-spec",
+          "path": ".sdw/specs/constitution/area-sdw-spec.md",
+          "specSlug": "00002-sdw-spec-management",
+          "snippet": "Current state sdw-spec owns the specification lifecycle: authoring, validation, registry synchronization, status transitions, import, archival, and drift repair. init bootstraps {specsDir}/index.specs.md ; list shows registered specifications with statuses and validation health; sync reconciles the registry against on-"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-spec",
+          "path": ".sdw/specs/constitution/area-sdw-spec.md",
+          "specSlug": "00002-sdw-spec-management",
+          "snippet": "Prefix Feature --- --- 00002 SDW Spec Management Skill 00038 SDW Spec Drift Repair 00077 Bugfix Specification Type and Router Intent Support 00082 sdw-spec: index.specs.md round-trip corrupts rows when a spec title contains a pipe (parse ignores escaped pipes) 00131 sdw-spec import: synthesized acceptance criteria are"
+        }
+      ]
+    }
+  },
+  "exactFileCoverage": {
+    "exactFiles": [
+      "scripts/build-site.cjs",
+      "docs/constitution.html",
+      "tests/sdw_site.test.cjs",
+      "tests/sdw_site_interactions.test.cjs",
+      "docs/assets/css/style.css"
+    ],
+    "entries": [
+      {
+        "path": "scripts/build-site.cjs",
+        "tasks": [
+          "task-1-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "docs/constitution.html",
+        "tasks": [
+          "task-1-impl",
+          "task-4-impl"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "tests/sdw_site.test.cjs",
+        "tasks": [
+          "task-1-test",
+          "task-2-test",
+          "task-3-test"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "tests/sdw_site_interactions.test.cjs",
+        "tasks": [
+          "task-1-test",
+          "task-2-test",
+          "task-3-test"
+        ],
+        "status": "assigned"
+      },
+      {
+        "path": "docs/assets/css/style.css",
+        "tasks": [
+          "task-2-impl"
+        ],
+        "status": "assigned"
+      }
+    ],
+    "uncovered": []
+  },
+  "orderedStepCoverage": [
+    {
+      "step": 1,
+      "taskId": "task-1-impl",
+      "targetFiles": [
+        "docs/assets/css/style.css",
+        "scripts/build-site.cjs"
+      ]
+    },
+    {
+      "step": 2,
+      "taskId": "task-1-impl",
+      "targetFiles": []
+    },
+    {
+      "step": 3,
+      "taskId": "task-1-impl",
+      "targetFiles": []
+    },
+    {
+      "step": 4,
+      "taskId": "task-2-impl",
+      "targetFiles": [
+        "docs/assets/css/style.css"
+      ]
+    },
+    {
+      "step": 5,
+      "taskId": "task-1-impl",
+      "targetFiles": [
+        "docs/constitution.html"
+      ]
+    },
+    {
+      "step": 6,
+      "taskId": "task-1-test",
+      "targetFiles": [
+        "tests/sdw_site.test.cjs",
+        "tests/sdw_site_interactions.test.cjs"
+      ]
+    },
+    {
+      "step": 7,
+      "taskId": "task-4-impl",
+      "targetFiles": [
+        "docs/constitution.html",
+        "docs/index.html"
+      ]
+    }
+  ],
+  "codeReviewSkillsRoot": "skills",
+  "pullRequest": {
+    "number": "335",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/335",
+    "head": "feature/00207-us-333-enhance-docs-sticky-constitution",
+    "base": "develop",
+    "reused": true,
+    "dryRun": false
+  },
+  "shipStatus": "delivered",
+  "merge": {
+    "requested": true,
+    "attempted": true,
+    "ok": true,
+    "reason": null,
+    "settled": true,
+    "result": {
+      "merged": true,
+      "dryRun": false,
+      "prNumber": 335,
+      "method": "merge",
+      "auto": true
+    },
+    "status": "merged",
+    "durationMs": 6544,
+    "branchCleanup": {
+      "enabled": true,
+      "remoteDeleted": true,
+      "localDeleted": false,
+      "skippedReason": "local branch deletion failed: Command failed: git branch -D feature/00207-us-333-enhance-docs-sticky-constitution\nerror: branch 'feature/00207-us-333-enhance-docs-sticky-constitution' not found\n"
+    }
+  },
+  "retro": {
+    "status": "passed",
+    "reportMd": ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/run-1797999088820-00207-us-333-enhance-docs-stic.retro.md",
+    "reportJson": ".sdw/state/00207-us-333-enhance-docs-sticky-constitution/run-1797999088820-00207-us-333-enhance-docs-stic/run-1797999088820-00207-us-333-enhance-docs-stic.retro.json",
+    "error": null,
+    "ranAt": "2026-12-23T05:40:51.246Z"
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": true,
+    "rounds": 1,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": {
+      "detected": true,
+      "waitedMs": 786,
+      "polls": 1
+    },
+    "issuesFixed": [],
+    "preemptions": 0,
+    "supersededChecks": []
+  },
+  "pushedBranch": "develop",
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1797999088820-00207-us-333-enhance-docs-stic --root \"/home/jone/source/spec-driven-workflow\""
+}

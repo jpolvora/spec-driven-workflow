@@ -1,0 +1,27 @@
+{
+  "taskId": "task-2-test",
+  "status": "success",
+  "acIds": ["AC4", "AC5", "AC6"],
+  "filesChanged": ["tests/sdw_memory_history_workflows.test.cjs"],
+  "tests": [
+    {
+      "name": "Syntax check new test file",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --check tests/sdw_memory_history_workflows.test.cjs",
+      "result": "exit 0"
+    },
+    {
+      "name": "00136 history/workflows tests (TDD red, focused)",
+      "status": "failed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_memory_history_workflows.test.cjs",
+      "result": "exit 1; Node v22.23.5; 13 tests, 0 pass, 13 fail, 0 skipped. Expected red at test-authoring stage: AC4 fails on unknown backend \"history\"; AC5 dispatch harnesses succeed (dispatchNextTask ok, cmdReviewSubmit exit 0) then fail on the missing ## Project context (sdw-memory) section; AC6 fixer runs complete then fail on missing constitution/history entries in sourcesConsulted."
+    },
+    {
+      "name": "Full suite before reporting",
+      "status": "failed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; npm test",
+      "result": "exit 1; 1588 tests, 1574 pass, 13 fail, 1 skipped. The 13 failures are exactly the new red 00136 AC4-AC6 tests (644-656); no other test regressed versus the 1575-test/1574-pass baseline."
+    }
+  ],
+  "summary": "Authored 13 failing tests in tests/sdw_memory_history_workflows.test.cjs strictly asserting AC4 (history backend queried by spec slug, task id, and touched file returns asked/decided content with exact specSlug/taskId/artifact provenance and bounded excerpts, secrets redacted with an explicit marker, identical-content re-indexing and repeated queries produce no duplicates, legacy plain-text records remain queryable, and disabled/removed history reports exactly history:consult-skipped with exactly empty hints across a success-to-disabled-to-restored-to-removed sequence), AC5 (real dispatchNextTask implement and cmdReviewSubmit review-fix prompts carry a ## Project context (sdw-memory) section labeled with constitution and history provenance naming both artifacts, bounded at the pinned 4000 chars over an oversized corpus), and AC6 (sdw-fixer per-finding sourcesConsulted lists constitution:<n> hints and history:<n> hints when seeded, records the exact constitution:consult-skipped/history:consult-skipped entries when unavailable, and shows no stale counts after constitution removal). No production code modified."
+}

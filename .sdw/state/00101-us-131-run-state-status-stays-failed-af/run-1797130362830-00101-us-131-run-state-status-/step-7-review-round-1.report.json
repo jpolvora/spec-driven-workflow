@@ -1,0 +1,59 @@
+{
+  "passed": false,
+  "blockingCount": 2,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "stale-blocked-gate-on-reconciled-run",
+      "file": "skills/sdw-run/scripts/state_manager.cjs",
+      "line": 223,
+      "evidence": "reconcileCompletedState() flips a delivered run to status 'completed' and clears superseded errors but never clears state.blockedGate. In the exact #131 scenario (Step 8 ship failure recorded a blocking gate, then a direct ship/merge redelivery completed every step), the reconciled run still advertises the blocking gate: a probe run with status 'failed', all 8 steps completed, and blockedGate {gate:'convergence',step:8} persisted 'status: completed' plus the unchanged 'blockedGate: {gate:\"convergence\",...}' after `sdw_run status`. This violates the existing invariant documented at skills/sdw-run/scripts/sdw_run.cjs:602-608 ('blockedGate describes the CURRENT run state, not its history. A run that was blocked and later delivered must not keep reporting a blocking gate') and honored by the normal success path at skills/sdw-run/scripts/sdw_run.cjs:3173 (state = clearBlockedGate(...)). So the new delivered-transition path leaves a completed run telling its parent delivery is blocked.",
+      "suggestedFix": "   state.status = 'completed';\n+  if (state.blockedGate !== undefined) delete state.blockedGate;\n   for (let s = 1; s <= totalSteps; s++) {",
+      "otherLocations": [
+        "skills/sdw-run/scripts/sdw_run.cjs:3173",
+        "skills/sdw-run/scripts/sdw_run.cjs:607"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "display-command-mutates-latest-run-selection",
+      "file": "skills/sdw-run/scripts/sdw_run.cjs",
+      "line": 4232,
+      "evidence": "cmdStatus() now persists reconciled state (saveRunState) in what the product documents as a display command (skills/sdw-run/SKILL.md:35 'status: Displays current execution progress...'). saveRunState rewrites the file and bumps its mtime (skills/sdw-run/scripts/state_manager.cjs:163-168), and findLatestRunState orders runs by file mtime (state_manager.cjs:148-161), so inspecting one run silently reorders which run is 'latest'. Reproduced: with run-older-delivered-direct (completed, mtime backdated 1h) and run-newer-inprogress (in_progress), findLatestRunState returned run-newer-inprogress before and run-older-delivered-direct after a single `sdw_run status --run-id run-older-delivered-direct`. cmdResume with no --run-id uses findLatestRunState (skills/sdw-run/scripts/sdw_run.cjs:3959-3966), so a later plain `resume` targets the wrong (already-completed) run instead of the in-progress one. A read/inspect command must not change resume target selection or rewrite state as a side effect.",
+      "suggestedFix": "-    if (JSON.stringify(state) !== beforeReconcile) {\n-      state = stateManager.saveRunState(targetRoot, state);\n-    }\n+    // Reconcile the displayed view in memory only. Persistence belongs to the\n+    // writer paths (updateStepState / redelivery), which already save state.\n+    // Otherwise inspecting a run rewrites state.updatedAt and mtime, and\n+    // findLatestRunState then selects the inspected run for a later resume.",
+      "otherLocations": [
+        "skills/sdw-run/scripts/state_manager.cjs:163",
+        "skills/sdw-run/scripts/state_manager.cjs:148",
+        "skills/sdw-run/scripts/sdw_run.cjs:3959"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-003",
+      "defectClass": "superseded-step-error-partially-cleared",
+      "file": "skills/sdw-run/scripts/state_manager.cjs",
+      "line": 282,
+      "evidence": "The completion branch deletes stepObj.error but leaves the matching non-warning entry in state.errors unless every step is complete (the filter only runs inside reconcileCompletedState at state_manager.cjs:228). Reproduced: step 3 recordError('step 3 blew up'), then updateStepState(3,'completed'); persisted state is steps[3].status='completed' with steps[3].error removed, yet status remains 'failed' and `sdw_run status` prints '[Step 3] [PASS] dag_generation: completed' followed by 'Recorded Errors: [Step 3] step 3 blew up'. The same step is both PASS and failed in one report, which is the superseded-error inconsistency this spec exists to remove, left in place for every non-terminal redelivery (failed Step N redelivered, run still mid-flight).",
+      "suggestedFix": "     if ((status === 'completed' || status === 'skipped') && stepObj.error) {\n       delete stepObj.error;\n     }\n+    if ((status === 'completed' || status === 'skipped') && Array.isArray(state.errors)) {\n+      state.errors = state.errors.filter((entry) => !entry || entry.warning || entry.step !== stepNum);\n+    }",
+      "otherLocations": [
+        "skills/sdw-run/scripts/state_manager.cjs:228"
+      ],
+      "severity": "info"
+    },
+    {
+      "id": "CR-004",
+      "defectClass": "reconciled-run-auto-retro-not-executed",
+      "file": "skills/sdw-run/scripts/sdw_run.cjs",
+      "line": 4229,
+      "evidence": "The reconcile block claims 'auto-retro see the delivered outcome' (comment at lines 4221-4225) but only records state.retroCommand. Retro is executed exclusively by runRetroForCompletedRun on the cmdRun completion path (skills/sdw-run/scripts/sdw_run.cjs:3224), and nothing consumes state.retroCommand automatically, so a delivered-but-failed run reconciled by `status` never gets an auto-retro even when config.retro.enabled is true: state.retro stays absent (probe persisted retroCommand but no retro field). The issue's second observed symptom ('state retro stays null so the auto-retro at completion never fires') therefore remains open for these runs; the recorded retroCommand stays advisory-only.",
+      "suggestedFix": "-  // earlier Step 8 error is still recorded; persist the reconciled status,\n-  // cleared superseded errors, and retroCommand so resume guards and\n-  // auto-retro see the delivered outcome.\n+  // earlier Step 8 error is still recorded; persist the reconciled status,\n+  // cleared superseded errors, and retroCommand so resume guards see the\n+  // delivered outcome. Retro remains advisory here (run retroCommand\n+  // manually); execute it on the redelivery completion path when\n+  // config.retro.enabled, as cmdRun does.",
+      "otherLocations": [
+        "skills/sdw-run/scripts/sdw_run.cjs:3224",
+        "skills/sdw-run/scripts/sdw_run.cjs:376"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Scope is surgical (2 product files, spec/registry bookkeeping, 6 real integration tests; 988/988 pass locally on Node 22). The core fix works for the reported state: a run with all steps completed reconciles to 'completed', the superseded Step 8 error is cleared, retroCommand is recorded, and a genuine Step 8 failure still stays 'failed'. Two blocking gaps remain: (1) reconcileCompletedState leaves a stale blockedGate, so a reconciled delivered run still reports a blocking gate, violating the spec 00071 AC4 invariant that the normal success path honors; (2) cmdStatus now persists state from a display command, which bumps the state-file mtime and provably flips findLatestRunState, so a later plain `resume` can target the inspected completed run instead of the in-progress one. Two informational gaps: a non-terminal redelivery still shows a PASS step together with its old 'Recorded Errors' line, and reconciled runs still never execute auto-retro despite the claim in the new comment."
+}

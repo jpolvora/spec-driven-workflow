@@ -1,0 +1,46 @@
+{
+  "score": 10,
+  "verdicts": [
+    {
+      "id": "AC1",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/dag_planner.cjs:235-252 (DEFAULT_DAG_THRESHOLDS 5/5/3 and resolveDagThresholds fallback), skills/sdw-run/scripts/dag_planner.cjs:365-411 (unit count/refusal/chunking use resolved thresholds); skills/sdw-config/scripts/sdw_config.cjs:563-567 and .sdw/config.json:76-80 carry the same defaults."
+    },
+    {
+      "id": "AC2",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/dag_planner.cjs:373-390 (refuse only when unitCount > maxUnits; error/declaration/cap use maxUnits); skills/sdw-run/scripts/sdw_run.cjs:1846,2094,2118 (snapshot resolved dag thresholds and pass them into generateDagPlan)."
+    },
+    {
+      "id": "AC3",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/dag_planner.cjs:365-367 (acUnitCount/fileUnitCount use maxAcsPerUnit/maxFilesPerUnit), :397 (AC chunks by maxAcsPerUnit), :409 (file chunks capped by maxFilesPerUnit); skills/sdw-run/scripts/sdw_run.cjs:2094,2118 pass the resolved options."
+    },
+    {
+      "id": "AC4",
+      "verdict": "verified",
+      "evidence": "skills/sdw-config/scripts/sdw_config.cjs:1591-1601 (dag object and each dag.<key> positive-integer validation naming Property \"dag.<key>\"); .sdw/config.schema.json:474-499 and skills/sdw-config/references/config.schema.json:474-499 (integer minimum 1); validated in sdw-config check via validateConfigSchema (sdw_config.cjs:2582)."
+    },
+    {
+      "id": "AC5",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/state_manager.cjs:63-76,122 (resolveDagSnapshot merges per-key defaults 5/5/3 and persists state.dag at creation); skills/sdw-run/scripts/sdw_run.cjs:664-666 (recordedDagOf reads state.dag with defaults for legacy states), :1141-1146 (loadProjectConfig fallback defaults), :1846 (creation snapshot), :2094,2118 (resume passes snapshot ahead of live config)."
+    },
+    {
+      "id": "AC6",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/sdw_run.cjs:2004-2006 (turbo Step 3 guardrail branch; comment records dag thresholds intentionally not consulted), :2091-2094 (full-path DAG generation guarded by !turboMode); turbo path records skipped Step 3 and synthetic task-turbo without calling generateDagPlan."
+    },
+    {
+      "id": "AC7",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/SKILL.md:85, skills/sdw-run/references/orchestrator_protocol.md:71 (both name dag.maxUnits=5, dag.maxAcsPerUnit=5, dag.maxFilesPerUnit=3 defaults and state.dag snapshot/resume/legacy semantics), docs/index.html:751 (regenerated skills-data island embeds the sdw-run contract); remaining cap mention at orchestrator_protocol.md:151 lives in a document that carries the contract at line 71."
+    }
+  ],
+  "qualitativeFindings": {
+    "quality": "Core behavior is correct and empirically verified: the four new 00162 test files plus DAG and site suites pass (115 tests, 114 pass, 1 pre-existing manual skip); full `node --test tests/*.test.cjs` passes (1966 pass, 0 fail, 1 skip); `sdw-config check` exits 0 on the template config and `sdw-rules doctor` passes. Non-AC spec-scope omissions remain: skills/sdw-config/references/config_spec.md does not document the new dag keys/defaults (required by spec ordered step 1), and FEATURES.md / sdw-project scaffolding audit were not touched. Minor hardcoded fallback remains at sdw_run.cjs:1379 (`cap=5`) though the planner always supplies plan.error with the configured cap.",
+    "simplicity": "YAGNI-compliant: one shared resolveDagThresholds helper in the planner, straightforward per-key config merge and validation, no new abstractions or dependencies. Minor duplication: DEFAULT_DAG_THRESHOLDS {5,5,3} is declared separately in dag_planner.cjs:235 and state_manager.cjs:63 (and again structurally in sdw_config.cjs defaults); a single shared constant would be cleaner.",
+    "performance": "Negligible overhead: threshold resolution is O(3) key lookups at run creation and per DAG plan; validation adds one small object loop; no hot-path or algorithmic changes to the existing planner."
+  },
+  "notes": "Judged against the actual full diff (including gate-recovery commit c5d8968 adding dag template values to .sdw/config.json) and verified on repo-pinned Node v22.23.5 with NODE_TEST_CONTEXT unset. The prompt diff was TRUNCATED, so I inspected the full uncapped diff and repository files; this is the full primary judge covering all 7 criteria. memo CLI is present. 7/7 criteria verified; score 10."
+}

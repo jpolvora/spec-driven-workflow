@@ -1,0 +1,27 @@
+{
+  "modifiedFiles": [
+    "skills/sdw-spec/scripts/sdw_spec.cjs",
+    "skills/sdw-spec/scripts/spec_creator.cjs",
+    "skills/sdw-spec/references/scm_contract.md",
+    "skills/sdw-spec/SKILL.md",
+    "skills/sdw-spec/scripts/validate_spec.cjs",
+    "skills/sdw-rules/scripts/sdw_rules.cjs",
+    ".sdw/specs/00105-us-141-improve-spec-brief-quality-so-im.md",
+    "tests/sdw_fix_round1_cli_wiring.test.cjs"
+  ],
+  "findingsFixed": [
+    "CR-001",
+    "CR-002",
+    "CR-003"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; node --test tests/sdw_fix_round1_cli_wiring.test.cjs tests/sdw_invariants_brief_quality.test.cjs tests/sdw_fixer_reaudit_retro_hints.test.cjs tests/sdw_rules.test.cjs",
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring .sdw/specs/00105-us-141-improve-spec-brief-quality-so-im.md",
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; npm test"
+    ]
+  },
+  "summary": "CR-001 wired --candidate/--invariants-touched/--known-consumers through sdw_spec parseArgs/cmdImport into importRemoteSpec (candidate JSON, repeated flags, or fetched item all lift verbatim) with CLI-layer regression tests; CR-002 added a scaffold sentinel in spec_creator and an invariants-scaffold authoring warning in validate_spec so untouched prompts are flagged instead of counting as filled facts (filled and n/a-because sections are not flagged, existing scaffold tests unchanged); CR-003 extended sdw-rules audit-spec with the validate_spec applicability signal (github/azure-devops, draft/awaiting-approval, persisted/shared/contract signal) warning on missing or empty Invariants sections. Post-fix re-audit re-checked neighboring producers/consumers of the changed fields: retro validate_candidates hint producer and candidate_contract shape, importRemoteSpec dedupe of candidate/item/options hints, spec_creator hintLines/synthesize consumers, validateFile consumers in spec_sync/spec_index/spec_creator (ok-based) and sdw_spec/validate_spec warning printers, NormalizedWorkItem consumers in scm_contract, and audit-spec passed semantics (warnings keep passed true). Verification under Node 22: focused tests 46 pass 0 fail; doctor passed; spec 00105 authoring validation PASS; full npm test 1076 tests, 1075 pass, 1 skipped, 0 fail."
+}

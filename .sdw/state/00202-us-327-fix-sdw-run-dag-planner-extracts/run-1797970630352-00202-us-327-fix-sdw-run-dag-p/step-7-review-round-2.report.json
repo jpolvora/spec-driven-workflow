@@ -1,0 +1,49 @@
+{
+  "passed": false,
+  "blockingCount": 3,
+  "findings": [
+    {
+      "id": "CR-101",
+      "defectClass": "prose-only-filter-missing-in-ac-and-ordered-scanners",
+      "file": "skills/sdw-run/scripts/dag_planner.cjs",
+      "line": 118,
+      "evidence": "Round-1 CR-001 prose-only discrimination was added to the referenced scan (guard at dag_planner.cjs:349) and the fallback scan, but the two sibling scanners that also feed declared targets and task write sets apply only isProhibitedByClause, never isProseOnlyMentionClause. Probes on Node 22: (a) AC scan: AC text 'The system shall update `skills/sdw-config/scripts/sdw_config.cjs`. Prose-only mentions of `AGENTS.md` and `skills/sdw-rules/scripts/sdw_rules.cjs` stay out of write sets.' yields extractSpecNamedTargetFiles containing AGENTS.md and sdw_rules.cjs, resolveDeclaredTargetFiles containing both, and generateDagPlan write sets containing both (the 'shall not enter' phrasing is caught by the prohibited check, the 'stay out of write sets' phrasing used by the spec's own AC5 fixtures is not). (b) Ordered-step scan: step 'Update `skills/sdw-config/scripts/sdw_config.cjs`. Prose-only mentions of `README.md` and `skills/sdw-rules/scripts/sdw_rules.cjs` stay out of write sets.' yields extractOrderedStepFiles targetFiles [sdw_config.cjs, README.md, sdw_rules.cjs] and both prose-only paths land in task write sets via the ordered-step task at dag_planner.cjs:1232 and the declared union at :218. Sibling shapes probed in the same class: (c) bold evidence label: Notes line '**Evidence sources:** `skills/sdw-retro/scripts/find_session_transcript.cjs` informed this design.' leaks into extractSpecReferencedTargetFiles and into fallback write sets because isDescriptiveEvidenceLine (:279) anchors bare 'evidence sources:' at line start, while the plain form is correctly excluded; (d) fallback fence: a fenced 'node skills/sdw-rules/scripts/sdw_rules.cjs doctor' block under Notes leaks sdw_rules.cjs into fallback write sets because extractFallbackTargetFiles (:415) never strips fenced blocks, unlike the referenced scan (:337).",
+      "suggestedFix": "-      if (isProhibitedByClause(ac.text, match.index, match.index + match[0].length)) continue;\n+      if (isProhibitedByClause(ac.text, match.index, match.index + match[0].length)) continue;\n+      if (isProseOnlyMentionClause(ac.text, match.index, match.index + match[0].length)) continue;\n-    if (isProhibitedByClause(mainText, match.index, match.index + match[0].length)) continue;\n+    if (isProhibitedByClause(mainText, match.index, match.index + match[0].length)) continue;\n+    if (isProseOnlyMentionClause(mainText, match.index, match.index + match[0].length)) continue;\nAlso widen isDescriptiveEvidenceLine to allow an optional bold label (e.g. /^\\s*(?:[-*+]\\s+)?\\*{0,2}evidence sources?:\\*{0,2}/i) and strip fenced blocks in extractFallbackTargetFiles before the extractTargetFiles call, mirroring :337-338.",
+      "otherLocations": [
+        "skills/sdw-run/scripts/dag_planner.cjs:476",
+        "skills/sdw-run/scripts/dag_planner.cjs:279",
+        "skills/sdw-run/scripts/dag_planner.cjs:415",
+        "skills/sdw-run/scripts/dag_planner.cjs:349"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-102",
+      "defectClass": "prose-clause-comma-boundary-false-positive",
+      "file": "skills/sdw-run/scripts/dag_planner.cjs",
+      "line": 239,
+      "evidence": "Round-1 CR-003 fix complete for ';' and '.' boundaries but not for comma-joined mixed sentences. isProseOnlyMentionClause (:239-248) bounds clauses only by '.', ';', '\\n\\n', so one comma-spliced sentence is a single clause and the prose-only marker governs both sides. Probes on Node 22 (Notes section, referenced and declared sets agree): 'Update `README.md` with the guide, prose-only mentions of `AGENTS.md` stay out of write sets.' drops README.md (semicolon and period variants correctly keep it); reversed 'Prose-only mentions of `AGENTS.md` stay out of write sets, update `README.md` with the guide.' also drops README.md. The CR-003 regression test (tests/sdw_dag_review_fix_round1.test.cjs) covers only the semicolon shape, so this affirmative-declaration drop (the original CR-003 harm) persists for the comma shape.",
+      "suggestedFix": "-  for (const boundary of ['.', ';', '\\n\\n']) {\n+  // Split also at commas that open a prose-only segment or a fresh imperative\n+  // segment, so a marker governs only its own segment; plain list commas stay\n+  // inside the segment so a trailing 'are prose-only mentions' still governs\n+  // the whole fronted list.\n+  for (const boundary of ['.', ';', '\\n\\n']) { /* existing scans, plus masked-source matches of /,\\s+(?=(?:prose[- ]only|update|shall|must|will|should)\\b)/i as additional starts */ }",
+      "otherLocations": [
+        "skills/sdw-run/scripts/dag_planner.cjs:244",
+        "skills/sdw-run/scripts/dag_planner.cjs:246"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-103",
+      "defectClass": "h1-title-ancestor-poisoning",
+      "file": "skills/sdw-run/scripts/dag_planner.cjs",
+      "line": 322,
+      "evidence": "The round-1 CR-001 ancestor-heading fix records the H1 document title as an ancestor of every section (headingStack push at :323, ancestors captured at :322, applied at :331-332; same shape in the fallback scan at :394-398). In the canonical spec format the H1 is the feature title, not a section (skills/sdw-spec/references/spec_standard.md:59), and matchesExcludedHeading (:273-277) prefix-matches excluded titles such as 'why', 'evidence', 'description', 'model evaluation'. Probe on Node 22: a spec titled '# Why the widget planner drops files' with a Notes declaration 'Update `skills/sdw-rules/scripts/sdw_rules.cjs` with the widget guide.' yields extractSpecReferencedTargetFiles [] and resolveDeclaredTargetFiles [] (the H1 poisons every subsection), while the identical body under '# Specification' yields the path. Real 00199/00200 titles do not start with an excluded word, so current fixtures pass, but any imported spec whose title starts with Why/Evidence/Description/Model evaluation silently loses all referenced-only declared targets (Goal/Notes surfaces) from the fence.",
+      "suggestedFix": "-      headingStack.push({ level, title });\n+      if (level > 1) headingStack.push({ level, title });\nApply the same level>1 guard at the fallback scanner push (dag_planner.cjs:398): the H1 title is not a section and must never enter the ancestor chain.",
+      "otherLocations": [
+        "skills/sdw-run/scripts/dag_planner.cjs:323",
+        "skills/sdw-run/scripts/dag_planner.cjs:331",
+        "skills/sdw-run/scripts/dag_planner.cjs:398"
+      ],
+      "severity": "warning"
+    }
+  ],
+  "summary": "Not passed: 3 warnings block. Verified on Node v22.23.5 (NODE_TEST_CONTEXT unset): round-1 fix plus coverage suites 19/19 pass and full npm test passes (2541 pass, 1 skipped, 0 fail); CR-002 isolation re-probed including non-segregated standard units (only the AC6 task owns GLOSSARY.md); CR-004 mixed state-path-plus-overflow returns exact-files-uncovered naming the state path (overflow-only returns cap-exceeded); real 00199/00200 configured runs with the generated Step 2 blueprint produce zero undeclared write-set paths and preview parity holds for generated blueprints. Remaining defects are prose/mention discrimination gaps the round-1 fixes did not reach: CR-101 AC-named and ordered-step scanners lack the prose-only guard (plus bold evidence-label and fallback-fence siblings), CR-102 comma-joined mixed sentences still drop the affirmative declaration (CR-003 incomplete), CR-103 an H1 title starting with an excluded word poisons every section ancestor and empties the referenced scan. Memo step skipped and recorded here: memo is absent from PATH on this host."
+}

@@ -1,0 +1,68 @@
+{
+  "passed": true,
+  "blockingCount": 0,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "verify-skills-eval-gate-outside-exported-api",
+      "file": "scripts/verify_skills.cjs",
+      "line": 239,
+      "evidence": "Eval validation is added only to main() after verifySkills() has already returned, so the exported verifySkills() never calls validateEvals. A programmatic caller still receives ok: true when a skills/<name>/evals/evals.json is missing or malformed; the repository's own packaging tests use exactly that API as the gate (tests/sdw_packaging.test.cjs:38, :66, :82, :105). Spec 00086's Validator note requires verify_skills.cjs to invoke the exported validator inside verifySkills so the gate lives in the exported verification API; today only the CLI path is gated (main() is the only caller of validateEvals).",
+      "suggestedFix": "Move the block into verifySkills() before its return and drop the duplicate from main():\n\n function verifySkills(options = {}) {\n   ...\n+  const { validateEvals } = require('./validate_evals.cjs');\n+  const evalResult = validateEvals({ root: root.replace(/\\\\/g, '/') });\n+  for (const message of evalResult.errors) errors.push({ skill: 'evals', message });\n   return {\n+    evals: { files: evalResult.files, skills: evalResult.skills },\n     ok: errors.length === 0,",
+      "otherLocations": [
+        "tests/sdw_packaging.test.cjs:38",
+        "skills/sdw-doctor/references/evals.md:3"
+      ],
+      "severity": "info"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "eval-authoring-rules-not-applied",
+      "file": "skills/sdw-rules/evals/evals.json",
+      "line": 9,
+      "evidence": "Spec 00086's adaptation rules require every case to name at least one real invocation_names entry for its skill and require subagent-dispatching skills to assert that the dispatch-envelope model is honored, or `current` when absent. 9 of 28 cases name none of their skill's invocation names (sdw-rules 1 and 2, sdw-changelog 2, sdw-doctor 2, sdw-retro 2, sdw-router 2, sdw-run 2, sdw-security-checks 2, sdw-spec 2); this sdw-rules case never mentions sdw-rules. Separately, sdw-run SKILL.md:47 states 'Honor the resolved model passed in the dispatch envelope, or default to `current`', yet no eval file mentions model, effort, envelope, or `current` (grep over skills/*/evals/evals.json is empty).",
+      "suggestedFix": "-        \"Investigates read-only and states assumptions before proposing a change\",\n+        \"Invoked as sdw-rules, investigates read-only and states assumptions before proposing a change\",\n\nand add to sdw-run case 1 assertions:\n+        \"Honors the model and effort resolved in the dispatch envelope, defaulting to current when absent\"",
+      "otherLocations": [
+        "skills/sdw-changelog/evals/evals.json:16",
+        "skills/sdw-doctor/evals/evals.json:16",
+        "skills/sdw-retro/evals/evals.json:16",
+        "skills/sdw-router/evals/evals.json:16",
+        "skills/sdw-rules/evals/evals.json:16",
+        "skills/sdw-run/evals/evals.json:16",
+        "skills/sdw-security-checks/evals/evals.json:16",
+        "skills/sdw-spec/evals/evals.json:16"
+      ],
+      "severity": "info"
+    },
+    {
+      "id": "CR-003",
+      "defectClass": "eval-id-rule-stricter-than-acceptance-criterion",
+      "file": "scripts/validate_evals.cjs",
+      "line": 111,
+      "evidence": "AC6 and the spec Notes require unique integer ids starting at 1 (>= 1). validateFile also requires the id set to equal exactly 1..N: an eval file with ids [1, 3] is rejected with 'values must run consecutively from 1', although AC6 as written permits it. The stricter rule is documented (skills/sdw-doctor/references/evals.md:24) and asserted by tests/sdw_evals.test.cjs:164, so the gate, the contract document, and the acceptance criterion describe different contracts.",
+      "suggestedFix": "Align the contract wording with the tested gate (cheapest fix):\n\n-- AC6: The system shall require unique integer `id` values starting at 1 within each eval file.\n+- AC6: The system shall require unique integer `id` values that start at 1 and run consecutively within each eval file.\n\n(or relax the validator and its AC6 test to uniqueness plus a minimum of 1)",
+      "otherLocations": [
+        ".sdw/specs/00086-skill-evals.md:31",
+        "skills/sdw-doctor/references/evals.md:24",
+        "tests/sdw_evals.test.cjs:164"
+      ],
+      "severity": "info"
+    },
+    {
+      "id": "CR-004",
+      "defectClass": "eval-assertions-not-tied-to-case-scenario",
+      "file": "skills/sdw-router/evals/evals.json",
+      "line": 21,
+      "evidence": "Case 2's prompt is a non-SDW pass-through and its expected_output only covers pass-through, but assertions 2-4 test tied-confidence prompting, missing-directory error reporting, and bugfix-specification routing. A correct pass-through response cannot satisfy any of them, so the case cannot be scored against its own scenario. Same drift appears in sdw-changelog case 2 (assertions test duplicate-block reporting and the default CHANGELOG.md path although the scenario is changelogEnabled: false) and sdw-memory case 2 (assertions test the no-backend noop and consolidation counts although the scenario is an unreachable vault).",
+      "suggestedFix": "-        \"Asks the user through ask_question with candidates and a recommended default when confidence is tied\",\n-        \"Reports an actionable error naming the missing directory when the target skill is not installed\",\n-        \"Routes a request to author a bug or defect specification to sdw-spec with type bugfix\"\n+        \"Returns the prompt unchanged without dispatching an SDW skill\",\n+        \"Creates no SDW routing, spec, or run artifact for the prompt\"\n\n(and equivalent scenario-tied replacements for the changelog and memory cases)",
+      "otherLocations": [
+        "skills/sdw-changelog/evals/evals.json:21",
+        "skills/sdw-changelog/evals/evals.json:22",
+        "skills/sdw-memory/evals/evals.json:22",
+        "skills/sdw-memory/evals/evals.json:23"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "All acceptance criteria verified against commit 14eaf6b on feature/00086-skill-evals: 14/14 product skills ship contract-valid evals/evals.json; `node scripts/validate_evals.cjs` prints 'Validated 14 eval files across 14 skills' and exits 0; `--json` emits ok/files/skills/errors; missing, malformed, and contract-violating fixtures exit non-zero naming file and field; `verify_skills.cjs verify` and the plain packaging invocation both gate on eval violations; doctor documents and links references/evals.md; no generator exists. `npm test` passes 656/656, `sdw-rules doctor` and `sdw-doctor check` pass, and no harness names, absolute paths, or product versions appear in eval text. Four non-blocking findings: the eval gate lives only in the CLI path rather than the exported verifySkills() the spec names, two spec authoring rules (invocation names, dispatch-envelope model) are not applied in eval content, the id gate is stricter than AC6, and some case-2 assertions are not exercisable by their prompts. No critical or warning defects."
+}

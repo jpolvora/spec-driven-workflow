@@ -1,0 +1,49 @@
+{
+  "taskId": "task-2-impl",
+  "status": "success",
+  "acIds": ["AC3", "AC4"],
+  "filesChanged": [
+    "skills/sdw-config/scripts/sdw_config.cjs",
+    ".sdw/config.schema.json",
+    "skills/sdw-config/references/config.schema.json"
+  ],
+  "tests": [
+    {
+      "name": "tests/sdw_00162_dag_chunk_and_config_check.test.cjs (pre-fix TDD red)",
+      "status": "failed",
+      "command": "node --test tests/sdw_00162_dag_chunk_and_config_check.test.cjs",
+      "result": "exit non-zero: 6 pass / 4 fail (the 4 AC4 sdw-config check / validateConfigSchema reds; AC3 pins green)"
+    },
+    {
+      "name": "tests/sdw_00162_dag_chunk_and_config_check.test.cjs (post-fix)",
+      "status": "passed",
+      "command": "node --test tests/sdw_00162_dag_chunk_and_config_check.test.cjs",
+      "result": "exit 0: 10 pass / 0 fail"
+    },
+    {
+      "name": "tests/sdw_config.test.cjs",
+      "status": "passed",
+      "command": "node --test tests/sdw_config.test.cjs",
+      "result": "exit 0: 87 pass / 0 fail"
+    },
+    {
+      "name": "sdw-config check on repo template config",
+      "status": "passed",
+      "command": "node skills/sdw-config/scripts/sdw_config.cjs check --root . --skills-root ./skills",
+      "result": "exit 0: Status PASS (warning lists 6 absent schema-defaulted keys including the 3 new dag.* defaults; no writes)"
+    },
+    {
+      "name": "scaffold + loadConfig partial-dag merge probe (inline node -e)",
+      "status": "passed",
+      "command": "node -e probe: cmdInit temp root, inspect scaffold dag, partial loadConfig dag, validateConfigSchema valid partial and dag-as-string",
+      "result": "scaffold dag {maxUnits:5,maxAcsPerUnit:5,maxFilesPerUnit:3}; partial {maxAcsPerUnit:4} loads as {5,4,3}; valid partial passes; dag string rejected naming dag"
+    },
+    {
+      "name": "schema copies identical + JSON/syntax validity",
+      "status": "passed",
+      "command": "node --check skills/sdw-config/scripts/sdw_config.cjs && node -e deepEqual(.sdw/config.schema.json, skills/sdw-config/references/config.schema.json) && diff -q the two copies",
+      "result": "exit 0: node --check ok, parsed copies deep-equal, diff_exit=0"
+    }
+  ],
+  "summary": "AC4: validateConfigSchema now rejects any dag.maxUnits/maxAcsPerUnit/maxFilesPerUnit that is not a positive integer, naming the exact dag.<key>, so sdw-config check exits 1 fail-closed before a run starts; DEFAULT_CONFIG/DEFAULT_SCHEMA and both config.schema.json copies gained the dag object (defaults 5/5/3, integer minimum 1), and loadConfig deep-merges dag per key so partial objects keep sibling defaults. AC3 chunking was already landed by task-1-impl in dag_planner.cjs (untouched here); its pins stay green. Invariants considered: absent dag resolves 5/5/3; partial dag never erases sibling defaults (loadConfig merge plus planner resolveDagThresholds, both verified); fail-closed byte-identical config on rejection (pinned by test, cmdCheck only reads); both schema copies byte-identical and carrying the same dag block; cmdInit scaffold materializes dag defaults via configDefaults.fillDefaults over DEFAULT_SCHEMA. Sibling writers/consumers checked: sdw_config cmdInit/cmdSync (schema-driven writers, no change needed), sdw-doctor call site of validateConfigSchema (inherits the dag gate), dag_planner resolveDagThresholds (already tolerant), sdw_run loadProjectConfig/snapshot (outside this task fence, owned by sibling tasks). Differential diff count: 0 classification/inference changes (no planner or mapping logic altered; only a validation gate plus schema/default declarations)."
+}

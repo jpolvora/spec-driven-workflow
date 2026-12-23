@@ -1,0 +1,32 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": [
+    "AC1"
+  ],
+  "filesChanged": [
+    "skills/sdw-run/scripts/review_evaluator.cjs",
+    "skills/sdw-run/scripts/sdw_run.cjs"
+  ],
+  "tests": [
+    {
+      "name": "AC1 regression fence tests (red, before fix)",
+      "status": "failed",
+      "command": "node --test tests/sdw_review_fix_fence_regression_tests.test.cjs",
+      "result": "exit nonzero (pipeline tail reported): 0 pass, 5 fail of 5 tests"
+    },
+    {
+      "name": "AC1 regression fence tests (after fix) plus syntax check",
+      "status": "passed",
+      "command": "node --check skills/sdw-run/scripts/review_evaluator.cjs && node --check skills/sdw-run/scripts/sdw_run.cjs && node --test tests/sdw_review_fix_fence_regression_tests.test.cjs",
+      "result": "5 pass, 0 fail of 5 tests"
+    },
+    {
+      "name": "full test suite",
+      "status": "passed",
+      "command": "npm test",
+      "result": "966 pass, 0 fail, 1 skipped of 967 tests"
+    }
+  ],
+  "summary": "validateFixScope now permits regression test files omitted from the fixer envelope (configured test patterns plus test/**) while still rejecting non-test out-of-fence files; the fixer brief fence states the permitted test patterns, and sdw_run review submit/fix-finish thread config.implementation.testPatterns through."
+}

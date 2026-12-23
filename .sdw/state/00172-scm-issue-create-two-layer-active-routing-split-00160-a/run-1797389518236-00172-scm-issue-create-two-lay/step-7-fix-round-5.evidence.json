@@ -1,0 +1,23 @@
+{
+  "runId": "run-1797389518236-00172-scm-issue-create-two-lay",
+  "iteration": 5,
+  "modifiedFiles": [
+    "skills/sdw-router/scripts/sdw_router.cjs",
+    "tests/sdw_router_issue_default.test.cjs"
+  ],
+  "findingsFixed": [
+    "CR-R5-001",
+    "CR-R5-002",
+    "CR-R5-003",
+    "CR-R5-004"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --check skills/sdw-router/scripts/sdw_router.cjs",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_router_issue_default.test.cjs",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_spec_dual_layer_areas.test.cjs tests/sdw_spec_dual_layer_workflows.test.cjs tests/sdw_spec_issue_roundtrip.test.cjs tests/sdw_scm_provider.test.cjs tests/sdw_spec_bugfix_type_and_router_intent.test.cjs tests/sdw_router.test.cjs"
+    ]
+  },
+  "summary": "Fixed router criteria normalization so modal-less subject-led clauses route to ensure-form, quantifier-of subjects route to ensure-form verbatim, existential-relative modal clauses preserve modality under ensure, and wh-led clauses publish define-form; re-audited sibling writers/consumers in toEarsCriterion (conditional response path, modal path, ensureModalLessCriterion, ensureEarsSubject, isPluralQuantifierSubject, QUANTIFIER_SUBJECT_RE, QUANTIFIER_OF_SUBJECT_RE, WH/relative-pronoun handling) and updated pinned expectations plus added exact-text fake-provider coverage; shapes considered: subject+plain-verb with s-ending/pronoun/determiner/a-an subjects, imperative verb-led clauses, each/every/one/both/none/any/all-of + NP, existential that/which relatives with must/should/shall/can/may modals, who/whom/whose/which/what wh-subjects (top-level and conditional), plus plural irregular subject nouns; targeted suites passed (router_issue_default 17/17; combined dual-layer, roundtrip, scm_provider, router intent, router 94/94)."
+}

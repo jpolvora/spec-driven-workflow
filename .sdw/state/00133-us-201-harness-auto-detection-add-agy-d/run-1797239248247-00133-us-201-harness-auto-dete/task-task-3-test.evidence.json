@@ -1,0 +1,39 @@
+{
+  "taskId": "task-3-test",
+  "status": "success",
+  "acIds": ["AC5", "AC6"],
+  "filesChanged": ["tests/sdw_harness_adapters.test.cjs"],
+  "tests": [
+    {
+      "name": "syntax check of the authored test file",
+      "status": "passed",
+      "command": "node --check tests/sdw_harness_adapters.test.cjs",
+      "result": "exit 0, no syntax errors (Node v22.23.5 via nvm use)"
+    },
+    {
+      "name": "focused red-phase run: 00133 AC5/AC6 tests",
+      "status": "failed",
+      "command": "unset NODE_TEST_CONTEXT && node --test tests/sdw_harness_adapters.test.cjs",
+      "result": "exit 1; 45 tests, 39 passed, 6 failed. The 6 failures are the intended TDD red: 3 AC5 tests fail because diagnoseHarness(env, options) returns only {adapter, matches, inspectedMarkers} with no matched marker and no emitted dispatch envelope (e.g. 'Diagnostics must name the matched marker: {\"adapter\":\"antigravity\",...}'), and 3 AC6 tests fail because the harness.adapter enum is still the hand-kept 7-value list (auto, antigravity, claude-code, opencode, cursor, generic, dsh) in DEFAULT_SCHEMA and both config.schema.json copies and because validateConfigSchema rejects every alias, muse and cursor-sdk. The pre-existing AC1-AC4 tests and the reconciled legacy schema test pass."
+    },
+    {
+      "name": "full suite before reporting",
+      "status": "failed",
+      "command": "unset NODE_TEST_CONTEXT && npm test",
+      "result": "exit 1; 1462 tests, 1455 passed, 6 failed, 1 skipped. The total failure count equals the 6 intentional red tests in tests/sdw_harness_adapters.test.cjs, so no collateral regression exists in any other suite."
+    },
+    {
+      "name": "sdw-rules doctor (regression guard for the remaining AC7)",
+      "status": "passed",
+      "command": "node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "exit 0; 15 skills verified with 0 violations"
+    },
+    {
+      "name": "memo bootstrap (session memory recall)",
+      "status": "skipped",
+      "command": "command -v memo",
+      "result": "memo absent from PATH on this host, so the vault bootstrap/search step was skipped and reported here instead of being silently omitted"
+    }
+  ],
+  "summary": "Added red-phase tests for 00133 AC5 and AC6 in tests/sdw_harness_adapters.test.cjs against an extended diagnoseHarness(env, {taskContext}) contract that adds the matched marker (null when generic) and the emitted dispatch envelope, covering antigravity's exact emitted command, the generic instruction fallback, and every canonical adapter's dispatch; AC6 asserts one registry drives VALID_ADAPTERS, DEFAULT_SCHEMA, both config.schema.json copies and the config validator, including descriptive rejection of an unregistered adapter. Reconciled the superseded 00078 schema-enum exact-length assertions so only the legacy canonical values stay pinned, and production code was not modified."
+}

@@ -1,0 +1,22 @@
+{
+  "modifiedFiles": [
+    "skills/sdw-run/scripts/score_evaluator.cjs",
+    "skills/sdw-run/references/orchestrator_protocol.md",
+    "tests/sdw_split_judge_truncated_diff.test.cjs"
+  ],
+  "findingsFixed": [
+    "CR-001",
+    "CR-002",
+    "CR-003"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; node --check skills/sdw-run/scripts/score_evaluator.cjs",
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; unset NODE_TEST_CONTEXT; node --test tests/sdw_split_judge_truncated_diff.test.cjs",
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; unset NODE_TEST_CONTEXT; npm test"
+    ]
+  },
+  "summary": "CR-001 fixed by capping the carved subset at 120000 bytes with the explicit truncation marker, truncated flag, true pre-cap diffBytes, and visible-only diffFiles in buildSplitSubsetArtifacts (emitted diffText and prompt now agree), with the same cap applied to over-cap diffs handed directly to buildSupplementaryJudgePrompt/buildJudgePrompt and collectDiff refactored onto the shared capSubsetDiff helper. CR-002 fixed by removing the judge-written step-5-judge-subset-<label>.verdict.json on any rejected subset re-emit and invalidating it on a successful re-emit. CR-003 fixed in orchestrator_protocol.md by naming the sliced primary part's --diffs entry (capped step-5-judge.diff.txt for option (a), re-emitted head carve for option (b)) and scoping the capped-diff prohibition to carving supplementary subsets, not attesting primary provenance. Post-fix re-audit re-checked neighboring writers/consumers: collectDiff/collectUncappedDiff (identical pre-cap bytes semantics, existing round-2 test passes), carveSubsetDiff (left as the uncapped carve; capping happens at the emission boundary), buildJudgePrompt consumers in sdw_run.cjs and sandbox.cjs (collectDiff marker-present diffs pass through unchanged), the subset/merge/slice CLI stale-output cleanup paths including aliased-input preservation, mergeSplitVerdicts provenance consumers (CLI --diffs files and programmatic visibleDiffs), and the Step 5 judgeUncappedDiffPath stale-artifact handling in sdw_run.cjs (out of fence, unchanged, round-3 test passes). Shapes considered in the same-class sweep: single oversized file section past the cap; many files whose sections sum past the cap; whole-uncapped subset emitted without --files; directly supplied over-cap diffs to the supplementary and primary prompt builders; subset prompt/bundle completeness claims (byte count, TRUNCATED header, touched-files list) versus the actual visible window; provenance acceptance of verified citations past the declared hunk range, past the actually-present lines inside a partially shown hunk, in a file whose header survives but no hunks are visible, and to beyond-cap files of a many-files carve (visible ranges now count actually-present new-side lines and missing ranges reject); three-part splits containing an oversized middle part (rejected beyond-visible, accepted within-visible); stale subset verdict files surviving rejected re-emits and successful re-emits; sliced-primary --diffs naming (capped file attestation versus uncapped diff versus head carve); stale merged --out and stale sliced --out on rejected re-merge/re-slice (already covered, unchanged). Memo bootstrap/search skipped and recorded here as an explicit skip: memo is missing from PATH on this host. Focused split-judge file 31/31 pass and sdw-rules doctor pass under Node v22.23.5; full suite 1286 pass, 1 skipped, 0 fail."
+}

@@ -1,0 +1,83 @@
+{
+  "passed": false,
+  "blockingCount": 4,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "unreachable-acceptance-criteria-default-configuration",
+      "file": "skills/sdw-run/scripts/sandbox.cjs",
+      "line": 793,
+      "evidence": "Post-merge review is implemented only for codeReview.mode === 'command' (sandbox.cjs:793-807). Any other mode, including the repository default 'subagent' (.sdw/config.json:18, review_evaluator.cjs DEFAULT_MODE), throws promoteEvalError(..., exit 5) with 'Step 7 post-merge review is incomplete ... blocking findings unknown'. That is not a pause with a completion path: no reviewer envelope, no report file, and no verdict artifact is ever produced for promote-eval, so the resent 'resume' branch (sandbox.cjs:1138) re-enters evaluatePromotedResult and throws the identical exit-5 error forever. Empirically reproduced with the canonical config shape (codeReview.mode subagent, scoring.judgeMode subagent, verification.testCommand 'true', valid pre-supplied judge verdict): first promote exits 5 with pending-eval; the resume promote exits 5 again with promoteStatus still pending-eval. AC14 (record ship-ready when merge, gates, judge, and review pass), AC16 (run delegated code review and refuse only on incomplete review or blocking findings), and AC17 (resume evaluation without re-merging) can therefore never complete under the project's own default configuration; exit code 5 also violates the spec's exit-code contract, which reserves 5 for 'paused pending a subagent judge verdict'. The spec (Notes, line 70) requires delegation to sdw-code-review with the same report and fixer loops Step 7 uses, and the command path is a bare spawnSync that never validates a review report, so a command exiting 0 marks blockingCount 0 with no review evidence.",
+      "suggestedFix": "-    const reviewConfig = reviewEvaluator.resolveReviewConfig(config || {}, {});\n-    if (reviewConfig.mode !== 'command') {\n-      facts.review = { status: 'incomplete', mode: reviewConfig.mode };\n-      throw promoteEvalError(`Step 7 post-merge review is incomplete ...`, facts, 5);\n-    }\n+    const reviewConfig = reviewEvaluator.resolveReviewConfig(config || {}, {});\n+    const reviewReportFile = path.join(evalDir, 'promote-review.report.json');\n+    if (reviewConfig.mode !== 'command') {\n+      // same contract as Step 7: build the reviewer envelope/report paths on the real-root delta\n+      reviewEvaluator.buildReviewerEnvelope({ slug, runId, targetRoot: sourceRoot, ... });\n+      if (!fs.existsSync(reviewReportFile)) throw promoteEvalError(`Step 7 post-merge review is pending: write the review report to ${reviewReportFile}`, facts, 5);\n+      const parsed = JSON.parse(fs.readFileSync(reviewReportFile, 'utf8'));\n+      const rv = reviewEvaluator.validateReviewReport(parsed);\n+      if (!rv.valid || rv.data.passed === false || rv.data.blockingCount > 0) throw promoteEvalError(`Step 7 post-merge review refused (blocking findings: ${rv.data && rv.data.blockingCount})`, facts);\n+      reviewFacts = { mode: reviewConfig.mode, status: 'completed', passed: true, blockingCount: rv.data.blockingCount };\n+    }",
+      "otherLocations": [
+        "skills/sdw-run/scripts/sandbox.cjs:1138",
+        ".sdw/config.json:18",
+        "skills/sdw-run/references/orchestrator_protocol.md:299"
+      ],
+      "severity": "critical"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "documentation-sync-missing",
+      "file": "README.md",
+      "line": 426,
+      "evidence": "Spec 00093 Notes (implementation surfaces) require `README.md`, `FEATURES.md`, and `.sdw/directory-structure.md` to mention `sandbox promote` next to the existing sandbox lifecycle entries, and AGENTS.md §7 requires README/FEATURES sync when a feature changes. `.sdw/directory-structure.md` and the skill docs were updated, but README.md still lists only `sandbox list`, `sandbox report`, and `sandbox clean` (README.md:426-429), FEATURES.md:75 describes the sandbox lifecycle with no promote or fence mention, and the FEATURES.md test inventory (FEATURES.md:185) does not reflect the new promote coverage in tests/sdw_sandbox.test.cjs.",
+      "suggestedFix": "-node skills/sdw-run/scripts/sdw_run.cjs sandbox clean --run-id <runId>\n+node skills/sdw-run/scripts/sdw_run.cjs sandbox promote --run-id <runId> [--dry-run]\n+node skills/sdw-run/scripts/sdw_run.cjs sandbox clean --run-id <runId>",
+      "otherLocations": [
+        "FEATURES.md:75",
+        "FEATURES.md:185"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-003",
+      "defectClass": "stale-verdict-and-missing-judge-envelope",
+      "file": "skills/sdw-run/scripts/sandbox.cjs",
+      "line": 765,
+      "evidence": "In non-command judge mode the promotion writes the judge prompt, diff, and criteria but never emits the fresh-context judge envelope the spec requires (Notes line 70: 'subagent mode emits the fresh-context envelope for the real-root delta, pauses with exit 5'), so the operator must invent the envelope from an error string. The same branch also silently reuses any pre-existing promote-judge.verdict.json: in the retry loop (sandbox.cjs:716-816) a review command that commits code moves the tip, but attempt 2 re-reads the identical verdict file, so the judge is not repeated on the new tip despite the spec requirement that 'the judge evaluation repeats on the new tip, because the judged diff changed'. In command mode the command is re-run, so the defect is confined to subagent/host modes.",
+      "suggestedFix": "-    } else if (fs.existsSync(verdictFileAbs)) {\n+    } else if (fs.existsSync(verdictFileAbs) && verdictBoundTip === tipBeforeJudge) {\n       const judgeRead = scoreEvaluator.readVerdictFile(verdictFileAbs);\n@@\n     } else {\n+      const judgeEnvelope = scoreEvaluator.buildJudgeEnvelope({ slug, runId, targetRoot: sourceRoot, acs, diff: judgeDiff, judge: judgeConfig, ... });\n+      fs.writeFileSync(path.join(evalDir, 'promote-judge.envelope.json'), JSON.stringify(judgeEnvelope, null, 2));\n       facts.judge = { status: 'awaiting_judgment', verdictFile: normalizePath(verdictFileAbs), envelope: 'promote-judge.envelope.json' };",
+      "otherLocations": [
+        "skills/sdw-run/scripts/sandbox.cjs:771",
+        "skills/sdw-run/scripts/sandbox.cjs:809"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-004",
+      "defectClass": "dry-run-plan-misreports-resume",
+      "file": "skills/sdw-run/scripts/sandbox.cjs",
+      "line": 1138,
+      "evidence": "The pending-evaluation resume branch is guarded by `!options.dryRun`, so `sandbox promote --run-id <id> --dry-run` on a run whose metadata is already `promoteStatus: pending-eval` falls through to the fresh-promotion plan and prints 'Merge mode: fast-forward/merge of sdw-sandbox/<runId> into <featureBranch>', the fetch, and the base-commit commit list (sandbox.cjs:1027-1045), although the real invocation would perform no fetch and no merge and only resume gates/judge/review on the existing feature-branch tip. Additional mutations would also run again on resume (gates re-execute), which the plan does not state. AC2 requires the plan to print the promotion plan (branch mode, commits, and the evaluations that would run); on a pending-eval run it reports a merge that will not happen.",
+      "suggestedFix": "-  if (!options.dryRun && metadata.promoteStatus === 'pending-eval') {\n+  if (metadata.promoteStatus === 'pending-eval') {\n+    if (options.dryRun) {\n+      return { dryRun: true, status: 'dry-run', resume: true, featureBranch, prePromoteTip: metadata.prePromoteTip, plan: `[sandbox] Dry-run promotion plan for run \"${runId}\" (resume pending evaluation, no merge):\\n- Feature branch: ${featureBranch}\\n- Pre-merge tip: ${metadata.prePromoteTip}\\n- Merge mode: none (already merged)\\n- Evaluations that would resume: ${plannedGates.join('; ') || 'none configured'}, Step 5 judge, Step 7 review` };\n+    }",
+      "otherLocations": [
+        "skills/sdw-run/scripts/sandbox.cjs:1027"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-005",
+      "defectClass": "speculative-fallback-metadata-scan",
+      "file": "skills/sdw-run/scripts/sandbox.cjs",
+      "line": 629,
+      "evidence": "`findSandboxMetadata` is used whenever the configured sandboxDir lookup misses (sandbox.cjs:831). It reads `{projectRoot}/.sdw/sandbox/{runId}/sandbox.json` and then enumerates every directory under `os.tmpdir()` looking for a matching `sandbox.json`. The configured sandboxDir is already resolved through `.sdw/config.json` and the default is the in-project path, so this third lookup adds a filesystem sweep of unrelated temp trees on every unknown run id and can bind promotion to a sandbox tree the operator never configured for this workspace. AC3 only requires failing closed with a message naming the run id, which the two configured lookups already provide.",
+      "suggestedFix": "-function findSandboxMetadata(sourceRoot, runId) {\n-  ... readdirSync(os.tmpdir()) loop ...\n-}\n+// rely on readMetadata(sourceRoot, runId, sandboxDir); the configured dir already\n+// covers the in-project default. Unknown id -> refuse naming the run id (AC3).",
+      "otherLocations": [
+        "skills/sdw-run/scripts/sandbox.cjs:831"
+      ],
+      "severity": "info"
+    },
+    {
+      "id": "CR-006",
+      "defectClass": "report-gate-sentinel-rendering",
+      "file": "skills/sdw-run/scripts/sandbox.cjs",
+      "line": 707,
+      "evidence": "When no verification gate is configured, evaluatePromotedResult sets `facts.gates = { status: 'none configured' }`. renderReport treats any non-empty gates object as a gate map and prints `- Post-merge gates: status: none configured` (sandbox.cjs:484), so the dedicated 'none configured' branch at sandbox.cjs:486 is unreachable and the report shows a gate entry literally named 'status'.",
+      "suggestedFix": "-    facts.gates = { status: 'none configured' };\n+    facts.gates = {};",
+      "otherLocations": [
+        "skills/sdw-run/scripts/sandbox.cjs:486"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Promote preflight, fetch/merge, pending-eval recording, conflict abort, fence wrapping, and fence-escape evidence rejection are implemented and covered by 57 passing tests in tests/sdw_sandbox.test.cjs. The blocking defect is the post-merge review phase: it exists only for codeReview.mode 'command', so under this repository's default 'subagent' configuration promotion can never reach ship-ready (first promote and every resume exit 5 with 'review incomplete', reproduced against the canonical config) and AC14/AC16/AC17 cannot complete; the spec's delegated sdw-code-review plus fixer reuse is absent. Also blocking: README/FEATURES were not updated as the spec's implementation surfaces require, the subagent judge phase never emits the required fresh-context envelope and reuses a stale verdict after a tip move, and --dry-run on a pending-eval run prints a merge plan for a resume that will not merge. Two informational items cover the os.tmpdir metadata scan and a report gate-sentinel rendering nit."
+}

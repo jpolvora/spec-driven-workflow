@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "gate": "test",
+  "status": "passed",
+  "runId": "run-1797477251621-00178-us-273-perf-sdw-run-ship",
+  "specSlug": "00178-us-273-perf-sdw-run-ship-pr-dedupe-test-gates",
+  "treeHash": "ce37d8390fd035d282316fe10891512843dd43d6db498bdda71bc6844c1cd942",
+  "head": "42d5071fabf216cbf9dca1b45162acd226b1a451",
+  "generatedAt": "2026-12-17T03:31:07.568Z",
+  "evidence": {
+    "scope": "affected",
+    "fallbackReason": "shared-delta",
+    "selected": [],
+    "total": 163,
+    "durationMs": 224187,
+    "selectorMs": 240
+  }
+}

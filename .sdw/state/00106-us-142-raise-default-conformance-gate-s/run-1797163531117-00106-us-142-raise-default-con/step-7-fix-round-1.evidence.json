@@ -1,0 +1,53 @@
+{
+  "modifiedFiles": [
+    "skills/sdw-run/scripts/score_evaluator.cjs",
+    "skills/sdw-run/scripts/artifact_writer.cjs",
+    "tests/sdw_doctor.test.cjs",
+    "tests/sdw_run_scoring.test.cjs",
+    "tests/sdw_step_artifacts.test.cjs"
+  ],
+  "findingsFixed": [
+    "CR-001",
+    "CR-002"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; node --test --test-name-pattern=\"CR-001 regression\" tests/sdw_run_scoring.test.cjs tests/sdw_step_artifacts.test.cjs",
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; node --test --test-name-pattern=\"CR-002 regression\" tests/sdw_doctor.test.cjs",
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; node --test tests/sdw_doctor.test.cjs tests/sdw_run_scoring.test.cjs tests/sdw_step_artifacts.test.cjs",
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; node -v; npm test",
+      "repo-wide python grep sweep under skills/ (scripts, SKILL.md, references, json/md templates) for scoreMin/minScore/conformance-threshold defaults of 8 across all shapesConsidered below, run before and after the fix"
+    ]
+  },
+  "summary": "CR-001: changed absent-minScore fallbacks from 8 to 9 in score_evaluator.applyVerdict and artifact_writer.writeStep5Artifact Required Score rendering, with regression tests proving absent/undefined resolves to 9 (score 8 fails) while explicit 8 is preserved. CR-002: replaced the brittle sdw_doctor source-grep test with a behavioral test that runs runSmokeTest({keep:true}), reads the emitted .sdw/config.json, and asserts scoreMin 9 (not 8), guarded cleanup outside the repo root. Post-fix re-audit re-checked sibling producers/consumers: sdw_run.cjs settings/effective/score-submit fallbacks (already 9), sandbox.cjs firstFiniteNumber threshold (already 9, passed as minScore to applyVerdict), sdw-ship-pr run-state gate (already 9), sdw-config seed/schema defaults (already 9), sdw-doctor smoke fixture (already 9, now behaviorally asserted), all applyVerdict callers (sdw_run Step 5/score-submit and sandbox promote, all pass explicit minScore), both writeStep5Artifact callers in sdw_run.cjs (scoreReport and fail-closed failedReport carry effectiveMinScore), and sdw-retro minScore recording (null when absent, no 8 default). Proactive sweep under skills/ found no remaining scoreMin/minScore/conformance-threshold default of 8 outside historical spec records and explicit-value test fixtures; out-of-fence suspicions: none for score defaults (non-score false positives reviewed and left untouched are listed in outOfFenceSuspicions).",
+  "shapesConsidered": [
+    "ternary fallback ': 8' after minScore/scoreMin (e.g. minScore !== undefined ? minScore : 8)",
+    "'|| 8' logical-or fallback on scoreMin/minScore/threshold lines",
+    "'?? 8' nullish fallback on scoreMin/minScore/threshold lines",
+    "'default 8', 'default `8`', 'default 8/10', and '(default 8)' prose/schema wording",
+    "'8/10' in prose, templates, and rendered markdown near score/default/gate wording",
+    "'\"scoreMin\": 8' JSON literals in production code/templates",
+    "'scoreMin: 8' and 'minScore: 8' object-literal seeds/defaults",
+    "'\"default\": 8' schema-fragment defaults for scoreMin",
+    "variadic fallback arguments 'firstFiniteNumber(..., 8)' and generic ', 8)' / ', 8]' near score/threshold wording",
+    "named constants 'MIN_SCORE = 8' / threshold assignments '= 8;' near score wording",
+    "gate comparisons '>= 8', '< 8', '> 8' near score/scoreMin/minScore/threshold",
+    "proximity phrasing: minimum/required/conformance/default within 30-40 chars of a standalone 8",
+    "broad catch-all: any standalone \\b8\\b on a line containing scoreMin, minScore, threshold, or default under skills/"
+  ],
+  "outOfFenceSuspicions": [
+    "none for scoreMin/minScore/conformance-threshold defaults of 8 under skills/ after the fix",
+    "reviewed false positives, not score defaults and not edited: skills/sdw-run/scripts/sandbox.cjs:401 'state.totalSteps || 8' (step count)",
+    "reviewed false positives, not score defaults and not edited: skills/sdw-run/scripts/state_manager.cjs:216 'state.totalSteps || 8' (step count)",
+    "reviewed false positives, not score defaults and not edited: 'step: 8' gate records in skills/sdw-run/scripts/sdw_run.cjs and skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs, '\"totalSteps\": 8' and steps[8] references in skills/sdw-run/references/orchestrator_protocol.md and scripts",
+    "explicit-value test fixtures using 8 (e.g. minScore: 8 / scoreMin: 8 as deliberate custom values in tests) were excluded per instructions and left unchanged"
+  ],
+  "verificationEvidence": {
+    "nodeVersion": "v22.23.5 (via nvm use, .nvmrc <22>)",
+    "focusedCr001": "2 pass, 0 fail (applyVerdict absent/undefined -> 9 with score 8 failing and explicit 8 passing; Step 5 artifact absent -> Required Score 9/10 and explicit 8 -> 8/10)",
+    "focusedCr002": "1 pass, 0 fail (runSmokeTest keep:true emitted config scoreMin 9, not 8)",
+    "focusedFiles": "node --test tests/sdw_doctor.test.cjs tests/sdw_run_scoring.test.cjs tests/sdw_step_artifacts.test.cjs: 27 pass, 0 fail",
+    "fullSuite": "npm test under Node v22.23.5: 1219 tests, 1218 pass, 1 skipped, 0 fail"
+  }
+}

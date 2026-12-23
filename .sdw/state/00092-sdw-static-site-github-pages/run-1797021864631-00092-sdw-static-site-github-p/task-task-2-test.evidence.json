@@ -1,0 +1,27 @@
+{
+  "taskId": "task-2-test",
+  "status": "success",
+  "acIds": ["AC9", "AC10", "AC11", "AC12", "AC13", "AC14", "AC15"],
+  "filesChanged": ["tests/sdw_site_interactions.test.cjs"],
+  "tests": [
+    {
+      "name": "syntax check for new test file",
+      "command": "node --check tests/sdw_site_interactions.test.cjs",
+      "status": "passed",
+      "detail": "File parses under Node v22.23.5 (PATH prefixed with $HOME/.nvm/versions/node/v22.23.5/bin)."
+    },
+    {
+      "name": "focused AC9-AC15 interactions suite",
+      "command": "node --test tests/sdw_site_interactions.test.cjs",
+      "status": "passed",
+      "detail": "15 tests: 14 pass, 0 fail, 1 skipped. AC9 (4 tests), AC10 (2), AC11 (4, incl. missing-description/missing-SKILL.md/ungrouped fail-closed fixtures and workflow gating), AC12 (2), AC13 (1), and AC15 (1) all pass against the task-1 implementation. AC14 is a deliberately skipped test: manual post-deploy verification only (orchestrator sets repo homepage after live deploy), not CI-assertable and not faked."
+    },
+    {
+      "name": "full suite",
+      "command": "npm test",
+      "status": "passed",
+      "detail": "813 tests, 812 pass, 0 fail, 1 skipped (the AC14 manual-only test). Run once before reporting per Test Discipline; focused file was run first while iterating."
+    }
+  ],
+  "summary": "Created tests/sdw_site_interactions.test.cjs asserting AC9-AC15 offline and deterministically with tmp fixture roots (never mutating real skills/, docs/, or package.json): AC9 dialog markup/wiring plus embedded 15-key skills-data island (sdw-run verbatim) and a fixture generator island; AC10 search-input and group-pill filtering with data-name/data-group cards; AC11 fail-closed generator exits naming the skill for missing description, missing SKILL.md, and ungrouped skill, plus workflow no-deploy gating; AC12 committed and fixture-stamped footer version equals package.json and the deploy workflow exits 1 on mismatch before upload; AC13 README-matching project/global npx skills commands each with a data-copy button; AC15 byte-identical output across two generator runs. AC14 homepage setting is manual post-deploy only and is declared as a skipped test, not an executable assertion. No production files were modified; all executable AC9-AC13/AC15 assertions pass against task-1, so no genuine failures remain to report."
+}

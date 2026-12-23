@@ -1,0 +1,47 @@
+{
+  "taskId": "task-turbo",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3"],
+  "filesChanged": [
+    "skills/sdw-run/scripts/evidence_validator.cjs",
+    "skills/sdw-run/scripts/sdw_run.cjs"
+  ],
+  "acEvidence": {
+    "AC1": "skills/sdw-run/scripts/sdw_run.cjs::cmdTaskFinish accepts empty acIds and records orderedStepNumber",
+    "AC2": "skills/sdw-run/scripts/evidence_validator.cjs::validateEvidence rejects empty acIds for AC-assigned tasks",
+    "AC3": "tests/sdw_dag_ordered_steps.test.cjs::AC3: the Step 3 state output carries one coverage entry per ordered step"
+  },
+  "tests": [
+    {
+      "name": "Syntax check changed scripts",
+      "status": "passed",
+      "command": "node --check skills/sdw-run/scripts/evidence_validator.cjs && node --check skills/sdw-run/scripts/sdw_run.cjs",
+      "result": "exit 0; SYNTAX OK (Node v22.23.5)"
+    },
+    {
+      "name": "Ordered-step and judge/review focused suites",
+      "status": "passed",
+      "command": "node --test tests/sdw_dag_ordered_steps.test.cjs tests/sdw_00177_judge_review_slim.test.cjs",
+      "result": "exit 0; 35 tests, 35 pass, 0 fail, 0 skipped"
+    },
+    {
+      "name": "Ad-hoc AC1/AC2/AC3 end-to-end verification",
+      "status": "passed",
+      "command": "node /tmp/opencode/verify-00182.cjs",
+      "result": "exit 0; ALL AC1/AC2/AC3 CHECKS PASSED (ordered task finished with empty acIds and recorded orderedStepNumber=1; AC-assigned empty acIds rejected with unchanged state)"
+    },
+    {
+      "name": "Full repository test suite",
+      "status": "passed",
+      "command": "npm test",
+      "result": "exit 0; 2375 tests, 2374 pass, 0 fail, 1 skipped"
+    },
+    {
+      "name": "Specification authoring validation",
+      "status": "passed",
+      "command": "node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring .sdw/specs/00182-us-282-fix-sdw-run-ordered-step-tasks-w.md",
+      "result": "exit 0; PASS: .sdw/specs/00182-us-282-fix-sdw-run-ordered-step-tasks-w.md (3 ACs)"
+    }
+  ],
+  "summary": "Ordered-step task units now finish with empty acIds: validateEvidence accepts empty acIds when orderedStepNumber is set, and cmdTaskFinish records that number in the completion record. AC-assigned tasks still fail closed on empty acIds, and ordered-step coverage accounting remains unchanged."
+}

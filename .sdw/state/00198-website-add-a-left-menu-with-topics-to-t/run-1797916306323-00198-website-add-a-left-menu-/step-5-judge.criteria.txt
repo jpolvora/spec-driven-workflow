@@ -1,0 +1,6 @@
+- AC1: When `node scripts/build-site.cjs` runs with constitution sources present, the system shall generate `docs/constitution.html` containing a left navigation menu listing constitution topics as in-page anchor links.
+- AC2: The system shall assign a stable `id` attribute to each heading rendered from the constitution sources so that every topic link resolves to an existing element on the page.
+- AC3: When a topic link is followed, the system shall target the heading whose `id` matches the link fragment, with no broken or duplicate anchors.
+- AC4: The system shall keep the existing back-to-main-page links and main-page constitution link working with relative URLs.
+- AC5: The system shall add no new runtime npm dependencies and shall pass the full test suite (`npm test` on Node 22).
+- AC6: The system shall keep the committed page byte-identical to a fresh render of the current sources, so the freshness and equality site tests pass.

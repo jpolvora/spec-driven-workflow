@@ -1,0 +1,56 @@
+{
+  "score": 10,
+  "verdicts": [
+    {
+      "id": "AC1",
+      "verdict": "verified",
+      "evidence": "skills/sdw-memory/scripts/sdw_memory.cjs:281 queryConstitution returns hints carrying area (line 328) and provenance/path/file (line 331) for the constitution backend and via queryMemory auto merge (line 610); tests/sdw_memory_constitution_query.test.cjs:134 explicit-backend and :150 auto-discovery tests pass"
+    },
+    {
+      "id": "AC2",
+      "verdict": "verified",
+      "evidence": "skills/sdw-memory/scripts/sdw_memory.cjs:286-289 disabled or missing/unreadable router returns {hints:[],skipped:true}, reported as constitution:consult-skipped at line 614; tests/sdw_memory_constitution_query.test.cjs:176/:190/:204 assert exact skipped source, empty hints, CLI exit 0"
+    },
+    {
+      "id": "AC3",
+      "verdict": "verified",
+      "evidence": "skills/sdw-spec/SKILL.md:63 Step 2 instructs consulting sdw-memory before finalizing so constitution current-state and related history surface to the author, with constitution:consult-skipped never blocking; tests/sdw_memory_constitution_query.test.cjs:238 (auto query surfaces area current-state plus history) and :260 (consult placed before Done-when gate) pass"
+    },
+    {
+      "id": "AC4",
+      "verdict": "verified",
+      "evidence": "skills/sdw-memory/scripts/sdw_memory.cjs:467 queryHistory parses dispatch prompt/evidence, fix-round, and run-state artifacts with specSlug/taskId/path provenance; redactHistorySecrets at :376 redacts secrets before snippet extraction; content-hash dedup at :493-496 collapses re-indexed identical records; tests/sdw_memory_history_workflows.test.cjs:232/:255/:263/:273/:284/:299 cover slug, task id, touched file, fix round, redaction, and no-duplicate re-indexing"
+    },
+    {
+      "id": "AC5",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/sdw_run.cjs:3643 PROJECT_CONTEXT_BUDGET=4000 and :3653 buildProjectContextSection emits provenance-labelled entries ([artifact] area:<slug>) via constitution/history consultMemory, wired into implement dispatch at sdw_run.cjs:2039/:3753 and review-fix dispatch at :5169, rendered by implementation_runner.cjs:169 and review_evaluator.cjs:523; tests assert section presence and <=4000 chars for both dispatch kinds"
+    },
+    {
+      "id": "AC6",
+      "verdict": "verified",
+      "evidence": "skills/sdw-fixer/scripts/sdw_fixer.cjs:361-362 per-finding sourcesConsulted lists constitution:<n> hints / history:<n> hints or exact constitution:consult-skipped / history:consult-skipped, with constitutionHints/historyHints detail at :379; tests/sdw_memory_history_workflows.test.cjs:484/:495/:506 cover counts, exact skipped entries, and failure-after-success"
+    },
+    {
+      "id": "AC7",
+      "verdict": "verified",
+      "evidence": "skills/sdw-memory/scripts/sdw_memory.cjs:539 consultMemory guards constitution and history consults in try/catch degrading to {hints:[],skipped:true} and pre-existing traps/files/vault sections degrade identically; tests/sdw_memory_degradation_and_judge_fencing.test.cjs:101-231 cover all-disabled, all-missing, unreadable, broken, malformed-config, and CLI exit-0 degradation for every backend"
+    },
+    {
+      "id": "AC8",
+      "verdict": "verified",
+      "evidence": "skills/sdw-run/scripts/sdw_run.cjs:2436 buildJudgePrompt is called with slug/acs/diff/criticity/judge/skillsRoot only (no projectContext or memory consult), and score_evaluator.cjs never references projectContext/consultMemory/queryMemory; tests/sdw_memory_degradation_and_judge_fencing.test.cjs:262/:287/:317/:331 assert primary prompt, split subset artifacts, dispatch envelope, and producer source fencing exclude supplied memory context"
+    },
+    {
+      "id": "AC9",
+      "verdict": "verified",
+      "evidence": "skills/sdw-rules/SKILL.md:45 MEMORY-FIRST names spec/issue authoring and task/fix dispatch consult points plus constitution current-state and execution history sources; file is 79 lines (within 80), mechanism tokens (consult-skipped, consultMemory, --backend, .sdw/state) appear only in skills/sdw-memory/references/memory_protocol.md:70-114; sdw-rules doctor passes (15 skills, 0 violations) and tests/sdw_memory_degradation_and_judge_fencing.test.cjs:366/:379/:387 pass"
+    }
+  ],
+  "qualitativeFindings": {
+    "quality": "Sound additive extension of the existing backend contract: per-backend {hints,skipped} sections, fresh per-call reads so missing/present/removed sequences never serve stale hints, deterministic scoring with path/area matches ranked first, and secret redaction applied before snippet extraction. All 38 focused tests across the three new suites pass on pinned Node v22.23.5 with NODE_TEST_CONTEXT unset, and sdw-rules doctor passes. Residual non-blocking risks: queryMemory auto merge is capped at --limit after traps/files/vault (per memory_protocol.md merge order), so at the default limit constitution/history hints can be squeezed in busy workspaces even though sources report pre-slice counts; memory.backends constitution/history keys are read from raw config but are not yet in config.schema.json (additionalProperties:false), so sdw-config check would flag the documented keys; fixer consult-skipped entries are exact tokens without a free-text reason suffix, matching the pre-existing fixer convention.",
+    "simplicity": "Good YAGNI discipline: no new dependencies (Node 22 stdlib only, crypto added to core list for history hashing), no new store or in-repo memory files, constitution resolution delegates to sdw-project instead of a third resolver copy, and Tier-1 obligations stay one-line with mechanism confined to memory_protocol.md. The history walker caps (600 files, 256KB/file, 1000-char snippets) and the 4000-char dispatch budget keep the surface bounded without new abstractions.",
+    "performance": "Bounded and deterministic: history indexing is capped and hashes each file once per query, constitution reads are limited to router plus matched area files, fixer consults cached per rule+file, and dispatch context is hard-capped at 4000 chars. No repeated per-finding full-corpus scans beyond the capped history walk."
+  },
+  "notes": "Prompt diff was truncated at 120000 bytes; judged from the uncapped step-5-judge-uncapped.diff.txt beside it plus the touched files on disk, and independently ran the three new suites (38/38 pass, Node v22.23.5, NODE_TEST_CONTEXT unset) and sdw-rules doctor (pass). All 9 criteria verified including their failure paths; residual risks noted in qualitativeFindings are outside the literal AC text and non-blocking."
+}

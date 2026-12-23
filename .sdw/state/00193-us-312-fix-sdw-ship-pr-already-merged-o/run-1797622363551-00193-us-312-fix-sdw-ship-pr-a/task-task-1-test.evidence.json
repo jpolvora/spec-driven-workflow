@@ -1,0 +1,44 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3"],
+  "filesChanged": ["tests/sdw_ship_pr.test.cjs"],
+  "exactFileWaivers": [
+    {
+      "path": "tests/sdw_scm_provider.test.cjs",
+      "reason": "AC4 (GitHub adapter headRefOid passthrough and latest-merged selection among multiple MERGED rows) is explicitly a remaining criterion owned by a different task. Assigned AC1-AC3 concern only the sdw-ship-pr observation block, so adding adapter assertions here would claim another task's criterion."
+    },
+    {
+      "path": "tests/sdw_ship_pr_merge_settle.test.cjs",
+      "reason": "This suite owns spec 00108 merge-settlement behavior (auto-merge, check rollup settle, awaiting_merge); it contains no spec 00180 already-merged observation cases. Refinement places the new AC1-AC3 observation tests in tests/sdw_ship_pr.test.cjs, so no change is needed here."
+    }
+  ],
+  "noChange": false,
+  "tests": [
+    {
+      "name": "syntax check: tests/sdw_ship_pr.test.cjs",
+      "status": "passed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use 22; unset NODE_TEST_CONTEXT; node --check tests/sdw_ship_pr.test.cjs",
+      "result": "exit 0: SYNTAX_OK on Node v22.23.5, NODE_TEST_CONTEXT unset"
+    },
+    {
+      "name": "memo bootstrap and targeted recall (sdw-memory)",
+      "status": "passed",
+      "command": "memo bootstrap; memo search \"sdw-ship-pr merged pull request observation precedence open PR\"",
+      "result": "bootstrap exit 0 (brief rendered, 4 active decisions, 0 active traps); search exit 0 with 'No matching records found'. No skip needed: memo is present on PATH."
+    },
+    {
+      "name": "00193 focused tests (TDD red)",
+      "status": "failed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use 22; unset NODE_TEST_CONTEXT; node --test --test-name-pattern='00193' tests/sdw_ship_pr.test.cjs",
+      "result": "exit 1 (TDD red): 5 tests, 2 pass, 3 fail. Intended reds: AC1 (mergedPrObserved=true while OPEN PR #311 exists), AC3 (stale merged #306 reported delivered despite advanced HEAD), and the multi-attempt sequence (second attempt still reports the stale merged delivery). Passing regression pins: AC2 (matching head reports delivered, no gate, no createPullRequest) and legacy merged row without headRefOid (00180 early exit preserved). Baseline log confirms '#306 is already MERGED; reporting it without pre-PR gates or createPullRequest' on all six observation reads."
+    },
+    {
+      "name": "sdw_ship_pr full suite after authoring",
+      "status": "failed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use 22; unset NODE_TEST_CONTEXT; node --test tests/sdw_ship_pr.test.cjs",
+      "result": "exit 1 (TDD red): 101 tests, 98 pass, 3 fail. The only failures are the three intended 00193 red assertions; all 96 pre-existing tests plus the two new regression pins pass, confirming no assertion was weakened."
+    }
+  ],
+  "summary": "Appended five tests to tests/sdw_ship_pr.test.cjs that pin AC1 active-over-merged precedence, AC2 preserved merged delivery with matching head, AC3 stale-merged head guard, plus a legacy-row and a multi-attempt sequence regression pin. No production file was modified. AC1, AC3, and the sequence test are honest TDD reds against baseline; AC2 and legacy tests pass as regression pins. The two other exact-file paths are waived with reasons because they target criteria owned elsewhere."
+}

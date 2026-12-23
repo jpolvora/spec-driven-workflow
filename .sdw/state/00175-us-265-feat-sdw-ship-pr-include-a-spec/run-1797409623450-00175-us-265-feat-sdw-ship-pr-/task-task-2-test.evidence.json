@@ -1,0 +1,39 @@
+{
+  "taskId": "task-2-test",
+  "status": "success",
+  "acIds": ["AC4", "AC5", "AC6"],
+  "filesChanged": ["tests/sdw_ship_pr_delivery_summary_integration.test.cjs"],
+  "tests": [
+    {
+      "name": "focused run against unmodified production code",
+      "status": "failed",
+      "command": "node --test tests/sdw_ship_pr_delivery_summary_integration.test.cjs",
+      "result": "exit 1; 8 pass, 1 fail. The AC5 oversized-spec test fails (delivery content 2013 chars > 800) because buildDeliverySummaryLines/buildPrBody apply no line or character bound. AC4 degradation and AC6 verbatim tests pass, confirming those criteria are already satisfied; they assert deeper dry-run and GitHub-create integration."
+    },
+    {
+      "name": "syntax check",
+      "status": "passed",
+      "command": "node --check tests/sdw_ship_pr_delivery_summary_integration.test.cjs",
+      "result": "exit 0; no syntax errors."
+    },
+    {
+      "name": "existing AC1-AC3 suite baseline",
+      "status": "passed",
+      "command": "node --test tests/sdw_ship_pr_delivery_summary.test.cjs",
+      "result": "exit 0; 5 pass, 0 fail. Confirms the task-1 implementation is intact and not regressed."
+    },
+    {
+      "name": "broader ship-pr suite",
+      "status": "failed",
+      "command": "node --test tests/sdw_ship_pr*.test.cjs",
+      "result": "exit 1; 140 pass, 1 fail. The only failure is the intended AC5 red test; all pre-existing ship-pr tests pass."
+    },
+    {
+      "name": "scratch satisfiability check (outside repo)",
+      "status": "passed",
+      "command": "cd /tmp/opencode/sim && node --test tests/sdw_ship_pr_delivery_summary_integration.test.cjs",
+      "result": "exit 0; 9 pass, 0 fail. A minimal 800-char/12-line truncation added to a scratch copy of sdw_ship_pr.cjs satisfies all nine tests, confirming the red AC5 test is implementable and not over-specified. Repo production code was not modified."
+    }
+  ],
+  "summary": "Added tests/sdw_ship_pr_delivery_summary_integration.test.cjs with nine AC4-AC6 tests exercised through dry-run and GitHub create paths. AC4 (missing, legacy, unreadable and partial-section specs; exact degradation body) and AC6 (byte-identical explicit body; closing keyword and turbo disclosure as the only additions) pass against the landed code. The AC5 test is intentionally red because the 800-character/12-line bound is not implemented, and was proven satisfiable against a scratch patch."
+}

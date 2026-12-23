@@ -1,0 +1,35 @@
+{
+  "passed": false,
+  "blockingCount": 2,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "status-write-failure-aborts-diagnostics",
+      "file": "skills/sdw-run/scripts/sdw_run.cjs",
+      "line": 4243,
+      "evidence": "The round-2 CR-001 fix made `sdw_run status` persist the reconciled state, but the write is the only fs call in the block without a guard: fs.statSync (4240) and fs.utimesSync (4246) are both wrapped in try/catch, while `state = stateManager.saveRunState(targetRoot, state)` (4243) is not. Reproduced on Node 22.23.5: a fixture matching the issue evidence (status 'failed', all 8 steps completed, superseded Step 8 gate error pinned) with the state file chmod 0444, invoked through the real CLI (`node skills/sdw-run/scripts/sdw_run.cjs status --run-id cli-readonly --root <tmp>`), exits 1 with empty stdout and a raw stack trace (`node:fs:2430 ... return binding.writeFileUtf8(...)` -> EACCES). The pre-change command at least printed the status; it now prints nothing and reports a Node internal stack instead of the run. The in-process call `sdwRun.cmdStatus({ root, runId })` throws `EACCES: permission denied, open '<root>/.sdw/state/<runId>.state.json'` before any output line is emitted (checked at skills/sdw-run/scripts/sdw_run.cjs:4252). Any read-only or full state location (read-only checkout, archived repo mounted ro, ENOSPC, foreign-owned state file) turns the diagnostic command into a hard failure, and the two adjacent try/catch guards show the intent was to tolerate exactly this. No test covers the path: tests/sdw_run_status_reconcile.test.cjs only exercises writable temp dirs.",
+      "suggestedFix": "-      state = stateManager.saveRunState(targetRoot, state);\n+      let persisted = null;\n+      try {\n+        persisted = stateManager.saveRunState(targetRoot, state);\n+      } catch (e) {\n+        console.warn(`[sdw-run] status: reconciled state not persisted: ${e.message}`);\n+      }\n+      state = persisted || state;",
+      "otherLocations": [
+        "tests/sdw_run_status_reconcile.test.cjs:589",
+        "skills/sdw-run/scripts/state_manager.cjs:163"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "superseded-error-clearing-misses-earlier-attempts",
+      "file": "skills/sdw-run/scripts/state_manager.cjs",
+      "line": 225,
+      "evidence": "Both supersede filters identify a superseded error by comparing entry text against the single error still pinned on the step (`stepObj.error`), which only holds the most recent recordError for that step. Step 8 records errors from several gates across resume attempts (sdw_run.cjs:2895 pre-PR command, 2931 build, 2983 test, 3154 ship); each overwrites steps[8].error and appends a new state.errors entry, so after a later successful attempt only the last text is cleared. Reproduced on Node 22.23.5 through the product API: complete steps 1-7, recordError(8, 'Step 8 gate failed: ack-prepare forwarding unavailable'), recordError(8, 'git push failed: remote rejected'), then updateStepState(8, 'completed', { shipStatus: 'merged' }). Persisted state is status 'completed', steps[8].error undefined, but `errors` still holds the earlier gate error ('Step 8 gate failed: ...'); `sdw_run status --run-id` then prints 'Status: completed' together with that stale entry under 'Recorded Errors' (sdw_run.cjs:4315), and `status --json` carries it in `errors`. The reconcile contract documented at state_manager.cjs:210-215 ('clear the superseded errors ... for completed/skipped steps') is therefore only partially honoured for the multi-attempt redelivery the spec describes, and an operator reading status sees a gate failure that says delivery did not happen. Round-2 CR-002's requirement (keep genuinely non-superseded errors such as a push failure) is still met by the current text match, so the discriminator must change rather than the filter be widened by step status alone.",
+      "suggestedFix": "# state_manager.cjs recordError: tag step failures as such\n-  state.errors.push({ step: stepNum, timestamp: now, error: String(errorMessage) });\n+  state.errors.push({ step: stepNum, timestamp: now, error: String(errorMessage), stepFailure: true });\n\n# updateStepState (completing/skipping a step): drop every step failure of that step\n       state.errors = state.errors.filter((entry) => {\n         if (!entry || entry.warning || entry.step !== stepNum) return true;\n+        if (entry.stepFailure) return false;\n         return supersededError === null || String(entry.error) !== supersededError;\n       });\n\n# reconcileCompletedState: drop tagged step failures of completed/skipped steps\n       if (!stepObj || (stepObj.status !== 'completed' && stepObj.status !== 'skipped')) return true;\n-      return !superseded.has(String(entry.error));\n+      return !entry.stepFailure && !superseded.has(String(entry.error));",
+      "otherLocations": [
+        "skills/sdw-run/scripts/state_manager.cjs:291",
+        "skills/sdw-run/scripts/state_manager.cjs:236",
+        "skills/sdw-run/scripts/sdw_run.cjs:4315",
+        "tests/sdw_run_status_reconcile.test.cjs:635"
+      ],
+      "severity": "warning"
+    }
+  ],
+  "summary": "Round-2 findings are addressed: cmdStatus now persists the reconciled terminal state and restores atime/mtime (verified idempotent: second status call rewrites neither content nor mtime, and an older delivered run does not become the findLatestRunState resume target), non-superseded errors survive both the display and writer paths, blockedGate is cleared, and retroCommand is persisted. Full suite is green on Node 22.23.5 (994 tests, 993 pass, 1 skipped, 0 fail; 11/11 in tests/sdw_run_status_reconcile.test.cjs). Two defects remain, both in the persistence/cleanup logic just added: (1) the new state write is the only unguarded fs call in cmdStatus, so a non-writable state location makes `sdw_run status` exit 1 with a raw stack trace and no output instead of displaying the reconciled run; (2) superseded-error clearing matches text against the last pinned step error only, so earlier Step 8 gate errors from prior resume attempts stay in state.errors and are still reported under 'Recorded Errors' on a completed run. Scope stays surgical (2 product files, spec/registry bookkeeping, 1 test file); both fixes are localized to the reconcile block and the two filters."
+}

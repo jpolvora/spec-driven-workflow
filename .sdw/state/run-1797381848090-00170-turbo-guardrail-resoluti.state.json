@@ -1,0 +1,1125 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1797381848090-00170-turbo-guardrail-resoluti",
+  "specSlug": "00170-turbo-guardrail-resolution-split-00159-a",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00170-turbo-guardrail-resolution-split-00159-a.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-16T00:44:09.008Z",
+  "updatedAt": "2026-12-16T01:20:11.230Z",
+  "baseCommit": "c6fe00a25f6d54132e53838910041fdcf8135ec9",
+  "refineMode": false,
+  "mode": "full",
+  "turboForced": false,
+  "turboAuto": false,
+  "turboFallback": null,
+  "verification": {
+    "testScope": "affected",
+    "affectedTestCommandPresent": true,
+    "fullTests": false
+  },
+  "dag": {
+    "maxUnits": 5,
+    "maxAcsPerUnit": 5,
+    "maxFilesPerUnit": 3
+  },
+  "deliveryCommitCreated": true,
+  "branch": "feature/00170-turbo-guardrail-resolution-split-00159-a",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00170-turbo-guardrail-resolution-split-00159-a",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "synced",
+    "reason": null,
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-16T01:20:10.306Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": null,
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "c60b7bf50bb326b866c55e41f83b4c70d8564a9e",
+  "reviewCommit": "c1645a451e3631ffc38c1e0dafbe0bb0773dec4a",
+  "score": 10,
+  "scoreIteration": 2,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-1-test",
+      "role": "test_author",
+      "title": "Author Tests for 00170-turbo-guardrail-resolution-split-00159-a",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3",
+        "AC4"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_batch_turbo.test.cjs",
+        "tests/sdw_run_turbo.test.cjs",
+        "tests/sdw_config.test.cjs",
+        "tests/sdw_config_defaults.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Make the turbo size guardrail limits configurable as `turboGuardrailMaxAcs` (default 15) and `turboGuardrailMaxTargetFiles` (default 6), resolve them from one authority, validate them, and enforce them in batch `auto` selection and single-run `--turbo`, so a consumer can tune when turbo applies without editing skill scripts while absent keys keep today's behavior exactly. This split (00159-a) delivers parent 00159 AC1-AC4; companion 00171-b delivers the snapshot, recording, documentation, and their tests.",
+      "testPlan": "`turboGuardrailMaxAcs: -1` (or `turboGuardrailMaxTargetFiles: -1`): expect `sdw-config check` to exit non-zero naming the key, and batch start to fail closed naming the key with nothing delegated.",
+      "contextPrompt": "You are authoring tests for the feature \"00170-turbo-guardrail-resolution-split-00159-a\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall resolve absent `turboGuardrailMaxAcs` and `turboGuardrailMaxTargetFiles` to 15 and 6, so batch `auto` and single-run `--turbo` keep today's behavior.\n- AC2: When `turboGuardrailMaxAcs` and `turboGuardrailMaxTargetFiles` are configured, the system shall delegate batch `auto` items within the configured limits to turbo, fall back to full beyond them, and refuse unforced single-run `--turbo` beyond them with a remedy message naming the configured values.\n- AC3: While a forced turbo path is active (`turboBatch: on`, batch `--turbo`, or `--turbo-forced`), the system shall bypass the guardrail and record the counts and configured limits as a bypassed warning.\n- AC4: If a guardrail limit is not a non-negative integer, then the system shall fail `sdw-config check` and batch start with an error naming the offending key and delegate nothing.\n\nArchitectural Approach:\nMake the turbo size guardrail limits configurable as `turboGuardrailMaxAcs` (default 15) and `turboGuardrailMaxTargetFiles` (default 6), resolve them from one authority, validate them, and enforce them in batch `auto` selection and single-run `--turbo`, so a consumer can tune when turbo applies without editing skill scripts while absent keys keep today's behavior exactly. This split (00159-a) delivers parent 00159 AC1-AC4; companion 00171-b delivers the snapshot, recording, documentation, and their tests.\n\nTest Plan:\n`turboGuardrailMaxAcs: -1` (or `turboGuardrailMaxTargetFiles: -1`): expect `sdw-config check` to exit non-zero naming the key, and batch start to fail closed naming the key with nothing delegated."
+    },
+    {
+      "id": "task-1-impl",
+      "role": "implementation",
+      "title": "Implement 00170-turbo-guardrail-resolution-split-00159-a",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3",
+        "AC4"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-batch/scripts/batch_queue.cjs",
+        "skills/sdw-run/scripts/sdw_run.cjs",
+        ".sdw/config.json",
+        "skills/sdw-config/scripts/sdw_config.cjs",
+        "skills/sdw-config/references/config_spec.md",
+        "skills/sdw-batch/SKILL.md",
+        "docs/index.html",
+        ".sdw/config.schema.json",
+        "skills/sdw-config/references/config.schema.json",
+        "skills/sdw-batch/references/batch_protocol.md",
+        "skills/sdw-spec/scripts/validate_spec.cjs",
+        ".sdw/specs/00170-turbo-guardrail-resolution-split-00159-a.md",
+        "skills/sdw-rules/scripts/sdw_rules.cjs",
+        "skills/sdw-memory/scripts/sdw_memory.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Make the turbo size guardrail limits configurable as `turboGuardrailMaxAcs` (default 15) and `turboGuardrailMaxTargetFiles` (default 6), resolve them from one authority, validate them, and enforce them in batch `auto` selection and single-run `--turbo`, so a consumer can tune when turbo applies without editing skill scripts while absent keys keep today's behavior exactly. This split (00159-a) delivers parent 00159 AC1-AC4; companion 00171-b delivers the snapshot, recording, documentation, and their tests.",
+      "testPlan": "`turboGuardrailMaxAcs: -1` (or `turboGuardrailMaxTargetFiles: -1`): expect `sdw-config check` to exit non-zero naming the key, and batch start to fail closed naming the key with nothing delegated.",
+      "contextPrompt": "You are implementing the feature \"00170-turbo-guardrail-resolution-split-00159-a\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: The system shall resolve absent `turboGuardrailMaxAcs` and `turboGuardrailMaxTargetFiles` to 15 and 6, so batch `auto` and single-run `--turbo` keep today's behavior.\n- AC2: When `turboGuardrailMaxAcs` and `turboGuardrailMaxTargetFiles` are configured, the system shall delegate batch `auto` items within the configured limits to turbo, fall back to full beyond them, and refuse unforced single-run `--turbo` beyond them with a remedy message naming the configured values.\n- AC3: While a forced turbo path is active (`turboBatch: on`, batch `--turbo`, or `--turbo-forced`), the system shall bypass the guardrail and record the counts and configured limits as a bypassed warning.\n- AC4: If a guardrail limit is not a non-negative integer, then the system shall fail `sdw-config check` and batch start with an error naming the offending key and delegate nothing.\n\nArchitectural Approach:\nMake the turbo size guardrail limits configurable as `turboGuardrailMaxAcs` (default 15) and `turboGuardrailMaxTargetFiles` (default 6), resolve them from one authority, validate them, and enforce them in batch `auto` selection and single-run `--turbo`, so a consumer can tune when turbo applies without editing skill scripts while absent keys keep today's behavior exactly. This split (00159-a) delivers parent 00159 AC1-AC4; companion 00171-b delivers the snapshot, recording, documentation, and their tests.\n\nTest Plan:\n`turboGuardrailMaxAcs: -1` (or `turboGuardrailMaxTargetFiles: -1`): expect `sdw-config check` to exit non-zero naming the key, and batch start to fail closed naming the key with nothing delegated."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00170-turbo-guardrail-resolution-split-00159-a/run-1797381848090-00170-turbo-guardrail-resoluti",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-16T00:44:09.015Z",
+      "completedAt": "2026-12-16T00:44:09.018Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-16T00:44:09.020Z",
+      "completedAt": "2026-12-16T00:44:09.032Z",
+      "output": {
+        "hasGaps": true,
+        "gaps": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "options": [
+              "(Recommended) Persist to .sdw/state/{runId}.state.json",
+              "Store ephemeral state in memory without writing to disk",
+              "Persist state to repo root .state.json"
+            ],
+            "defaultChoice": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "gapsResolved": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "chosenOption": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "blueprint": {
+          "targetFiles": [
+            "skills/sdw-batch/scripts/batch_queue.cjs",
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            ".sdw/config.json",
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            "skills/sdw-config/references/config_spec.md",
+            "skills/sdw-batch/SKILL.md",
+            "docs/index.html",
+            ".sdw/config.schema.json",
+            "skills/sdw-config/references/config.schema.json",
+            "tests/sdw_batch_turbo.test.cjs",
+            "tests/sdw_run_turbo.test.cjs",
+            "tests/sdw_config.test.cjs",
+            "tests/sdw_config_defaults.test.cjs",
+            "skills/sdw-batch/references/batch_protocol.md",
+            "skills/sdw-spec/scripts/validate_spec.cjs",
+            ".sdw/specs/00170-turbo-guardrail-resolution-split-00159-a.md",
+            "skills/sdw-rules/scripts/sdw_rules.cjs",
+            "skills/sdw-memory/scripts/sdw_memory.cjs"
+          ],
+          "architecturalApproach": "Make the turbo size guardrail limits configurable as `turboGuardrailMaxAcs` (default 15) and `turboGuardrailMaxTargetFiles` (default 6), resolve them from one authority, validate them, and enforce them in batch `auto` selection and single-run `--turbo`, so a consumer can tune when turbo applies without editing skill scripts while absent keys keep today's behavior exactly. This split (00159-a) delivers parent 00159 AC1-AC4; companion 00171-b delivers the snapshot, recording, documentation, and their tests.",
+          "testPlan": "`turboGuardrailMaxAcs: -1` (or `turboGuardrailMaxTargetFiles: -1`): expect `sdw-config check` to exit non-zero naming the key, and batch start to fail closed naming the key with nothing delegated."
+        }
+      },
+      "artifact": ".sdw/state/00170-turbo-guardrail-resolution-split-00159-a/run-1797381848090-00170-turbo-guardrail-resoluti/00170-turbo-guardrail-resolution-split-00159-a-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "completed",
+      "startedAt": "2026-12-16T00:44:09.034Z",
+      "completedAt": "2026-12-16T00:44:09.051Z",
+      "output": {
+        "complexity": {
+          "acCount": 4,
+          "touchpoints": [
+            "cli",
+            "state",
+            "vcs",
+            "pr",
+            "ui"
+          ],
+          "level": "low",
+          "isComplex": false
+        },
+        "execMode": "sequential",
+        "taskCount": 1,
+        "totalTasks": 2,
+        "levels": [
+          [
+            "task-1-test",
+            "task-1-impl"
+          ]
+        ],
+        "fileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [],
+          "overlappingPairs": []
+        },
+        "taskFileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ]
+          ],
+          "overlappingPairs": []
+        },
+        "tasks": [
+          {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "Author Tests for 00170-turbo-guardrail-resolution-split-00159-a",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_batch_turbo.test.cjs",
+              "tests/sdw_run_turbo.test.cjs",
+              "tests/sdw_config.test.cjs",
+              "tests/sdw_config_defaults.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Make the turbo size guardrail limits configurable as `turboGuardrailMaxAcs` (default 15) and `turboGuardrailMaxTargetFiles` (default 6), resolve them from one authority, validate them, and enforce them in batch `auto` selection and single-run `--turbo`, so a consumer can tune when turbo applies without editing skill scripts while absent keys keep today's behavior exactly. This split (00159-a) delivers parent 00159 AC1-AC4; companion 00171-b delivers the snapshot, recording, documentation, and their tests.",
+            "testPlan": "`turboGuardrailMaxAcs: -1` (or `turboGuardrailMaxTargetFiles: -1`): expect `sdw-config check` to exit non-zero naming the key, and batch start to fail closed naming the key with nothing delegated.",
+            "contextPrompt": "You are authoring tests for the feature \"00170-turbo-guardrail-resolution-split-00159-a\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall resolve absent `turboGuardrailMaxAcs` and `turboGuardrailMaxTargetFiles` to 15 and 6, so batch `auto` and single-run `--turbo` keep today's behavior.\n- AC2: When `turboGuardrailMaxAcs` and `turboGuardrailMaxTargetFiles` are configured, the system shall delegate batch `auto` items within the configured limits to turbo, fall back to full beyond them, and refuse unforced single-run `--turbo` beyond them with a remedy message naming the configured values.\n- AC3: While a forced turbo path is active (`turboBatch: on`, batch `--turbo`, or `--turbo-forced`), the system shall bypass the guardrail and record the counts and configured limits as a bypassed warning.\n- AC4: If a guardrail limit is not a non-negative integer, then the system shall fail `sdw-config check` and batch start with an error naming the offending key and delegate nothing.\n\nArchitectural Approach:\nMake the turbo size guardrail limits configurable as `turboGuardrailMaxAcs` (default 15) and `turboGuardrailMaxTargetFiles` (default 6), resolve them from one authority, validate them, and enforce them in batch `auto` selection and single-run `--turbo`, so a consumer can tune when turbo applies without editing skill scripts while absent keys keep today's behavior exactly. This split (00159-a) delivers parent 00159 AC1-AC4; companion 00171-b delivers the snapshot, recording, documentation, and their tests.\n\nTest Plan:\n`turboGuardrailMaxAcs: -1` (or `turboGuardrailMaxTargetFiles: -1`): expect `sdw-config check` to exit non-zero naming the key, and batch start to fail closed naming the key with nothing delegated."
+          },
+          {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "Implement 00170-turbo-guardrail-resolution-split-00159-a",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-batch/scripts/batch_queue.cjs",
+              "skills/sdw-run/scripts/sdw_run.cjs",
+              ".sdw/config.json",
+              "skills/sdw-config/scripts/sdw_config.cjs",
+              "skills/sdw-config/references/config_spec.md",
+              "skills/sdw-batch/SKILL.md",
+              "docs/index.html",
+              ".sdw/config.schema.json",
+              "skills/sdw-config/references/config.schema.json",
+              "skills/sdw-batch/references/batch_protocol.md",
+              "skills/sdw-spec/scripts/validate_spec.cjs",
+              ".sdw/specs/00170-turbo-guardrail-resolution-split-00159-a.md",
+              "skills/sdw-rules/scripts/sdw_rules.cjs",
+              "skills/sdw-memory/scripts/sdw_memory.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Make the turbo size guardrail limits configurable as `turboGuardrailMaxAcs` (default 15) and `turboGuardrailMaxTargetFiles` (default 6), resolve them from one authority, validate them, and enforce them in batch `auto` selection and single-run `--turbo`, so a consumer can tune when turbo applies without editing skill scripts while absent keys keep today's behavior exactly. This split (00159-a) delivers parent 00159 AC1-AC4; companion 00171-b delivers the snapshot, recording, documentation, and their tests.",
+            "testPlan": "`turboGuardrailMaxAcs: -1` (or `turboGuardrailMaxTargetFiles: -1`): expect `sdw-config check` to exit non-zero naming the key, and batch start to fail closed naming the key with nothing delegated.",
+            "contextPrompt": "You are implementing the feature \"00170-turbo-guardrail-resolution-split-00159-a\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: The system shall resolve absent `turboGuardrailMaxAcs` and `turboGuardrailMaxTargetFiles` to 15 and 6, so batch `auto` and single-run `--turbo` keep today's behavior.\n- AC2: When `turboGuardrailMaxAcs` and `turboGuardrailMaxTargetFiles` are configured, the system shall delegate batch `auto` items within the configured limits to turbo, fall back to full beyond them, and refuse unforced single-run `--turbo` beyond them with a remedy message naming the configured values.\n- AC3: While a forced turbo path is active (`turboBatch: on`, batch `--turbo`, or `--turbo-forced`), the system shall bypass the guardrail and record the counts and configured limits as a bypassed warning.\n- AC4: If a guardrail limit is not a non-negative integer, then the system shall fail `sdw-config check` and batch start with an error naming the offending key and delegate nothing.\n\nArchitectural Approach:\nMake the turbo size guardrail limits configurable as `turboGuardrailMaxAcs` (default 15) and `turboGuardrailMaxTargetFiles` (default 6), resolve them from one authority, validate them, and enforce them in batch `auto` selection and single-run `--turbo`, so a consumer can tune when turbo applies without editing skill scripts while absent keys keep today's behavior exactly. This split (00159-a) delivers parent 00159 AC1-AC4; companion 00171-b delivers the snapshot, recording, documentation, and their tests.\n\nTest Plan:\n`turboGuardrailMaxAcs: -1` (or `turboGuardrailMaxTargetFiles: -1`): expect `sdw-config check` to exit non-zero naming the key, and batch start to fail closed naming the key with nothing delegated."
+          }
+        ]
+      },
+      "artifact": ".sdw/state/00170-turbo-guardrail-resolution-split-00159-a/run-1797381848090-00170-turbo-guardrail-resoluti/00170-turbo-guardrail-resolution-split-00159-a-step-3.md",
+      "tasks": [
+        {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "Author Tests for 00170-turbo-guardrail-resolution-split-00159-a",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_batch_turbo.test.cjs",
+            "tests/sdw_run_turbo.test.cjs",
+            "tests/sdw_config.test.cjs",
+            "tests/sdw_config_defaults.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Make the turbo size guardrail limits configurable as `turboGuardrailMaxAcs` (default 15) and `turboGuardrailMaxTargetFiles` (default 6), resolve them from one authority, validate them, and enforce them in batch `auto` selection and single-run `--turbo`, so a consumer can tune when turbo applies without editing skill scripts while absent keys keep today's behavior exactly. This split (00159-a) delivers parent 00159 AC1-AC4; companion 00171-b delivers the snapshot, recording, documentation, and their tests.",
+          "testPlan": "`turboGuardrailMaxAcs: -1` (or `turboGuardrailMaxTargetFiles: -1`): expect `sdw-config check` to exit non-zero naming the key, and batch start to fail closed naming the key with nothing delegated.",
+          "contextPrompt": "You are authoring tests for the feature \"00170-turbo-guardrail-resolution-split-00159-a\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall resolve absent `turboGuardrailMaxAcs` and `turboGuardrailMaxTargetFiles` to 15 and 6, so batch `auto` and single-run `--turbo` keep today's behavior.\n- AC2: When `turboGuardrailMaxAcs` and `turboGuardrailMaxTargetFiles` are configured, the system shall delegate batch `auto` items within the configured limits to turbo, fall back to full beyond them, and refuse unforced single-run `--turbo` beyond them with a remedy message naming the configured values.\n- AC3: While a forced turbo path is active (`turboBatch: on`, batch `--turbo`, or `--turbo-forced`), the system shall bypass the guardrail and record the counts and configured limits as a bypassed warning.\n- AC4: If a guardrail limit is not a non-negative integer, then the system shall fail `sdw-config check` and batch start with an error naming the offending key and delegate nothing.\n\nArchitectural Approach:\nMake the turbo size guardrail limits configurable as `turboGuardrailMaxAcs` (default 15) and `turboGuardrailMaxTargetFiles` (default 6), resolve them from one authority, validate them, and enforce them in batch `auto` selection and single-run `--turbo`, so a consumer can tune when turbo applies without editing skill scripts while absent keys keep today's behavior exactly. This split (00159-a) delivers parent 00159 AC1-AC4; companion 00171-b delivers the snapshot, recording, documentation, and their tests.\n\nTest Plan:\n`turboGuardrailMaxAcs: -1` (or `turboGuardrailMaxTargetFiles: -1`): expect `sdw-config check` to exit non-zero naming the key, and batch start to fail closed naming the key with nothing delegated."
+        },
+        {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "Implement 00170-turbo-guardrail-resolution-split-00159-a",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-batch/scripts/batch_queue.cjs",
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            ".sdw/config.json",
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            "skills/sdw-config/references/config_spec.md",
+            "skills/sdw-batch/SKILL.md",
+            "docs/index.html",
+            ".sdw/config.schema.json",
+            "skills/sdw-config/references/config.schema.json",
+            "skills/sdw-batch/references/batch_protocol.md",
+            "skills/sdw-spec/scripts/validate_spec.cjs",
+            ".sdw/specs/00170-turbo-guardrail-resolution-split-00159-a.md",
+            "skills/sdw-rules/scripts/sdw_rules.cjs",
+            "skills/sdw-memory/scripts/sdw_memory.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Make the turbo size guardrail limits configurable as `turboGuardrailMaxAcs` (default 15) and `turboGuardrailMaxTargetFiles` (default 6), resolve them from one authority, validate them, and enforce them in batch `auto` selection and single-run `--turbo`, so a consumer can tune when turbo applies without editing skill scripts while absent keys keep today's behavior exactly. This split (00159-a) delivers parent 00159 AC1-AC4; companion 00171-b delivers the snapshot, recording, documentation, and their tests.",
+          "testPlan": "`turboGuardrailMaxAcs: -1` (or `turboGuardrailMaxTargetFiles: -1`): expect `sdw-config check` to exit non-zero naming the key, and batch start to fail closed naming the key with nothing delegated.",
+          "contextPrompt": "You are implementing the feature \"00170-turbo-guardrail-resolution-split-00159-a\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: The system shall resolve absent `turboGuardrailMaxAcs` and `turboGuardrailMaxTargetFiles` to 15 and 6, so batch `auto` and single-run `--turbo` keep today's behavior.\n- AC2: When `turboGuardrailMaxAcs` and `turboGuardrailMaxTargetFiles` are configured, the system shall delegate batch `auto` items within the configured limits to turbo, fall back to full beyond them, and refuse unforced single-run `--turbo` beyond them with a remedy message naming the configured values.\n- AC3: While a forced turbo path is active (`turboBatch: on`, batch `--turbo`, or `--turbo-forced`), the system shall bypass the guardrail and record the counts and configured limits as a bypassed warning.\n- AC4: If a guardrail limit is not a non-negative integer, then the system shall fail `sdw-config check` and batch start with an error naming the offending key and delegate nothing.\n\nArchitectural Approach:\nMake the turbo size guardrail limits configurable as `turboGuardrailMaxAcs` (default 15) and `turboGuardrailMaxTargetFiles` (default 6), resolve them from one authority, validate them, and enforce them in batch `auto` selection and single-run `--turbo`, so a consumer can tune when turbo applies without editing skill scripts while absent keys keep today's behavior exactly. This split (00159-a) delivers parent 00159 AC1-AC4; companion 00171-b delivers the snapshot, recording, documentation, and their tests.\n\nTest Plan:\n`turboGuardrailMaxAcs: -1` (or `turboGuardrailMaxTargetFiles: -1`): expect `sdw-config check` to exit non-zero naming the key, and batch start to fail closed naming the key with nothing delegated."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-16T00:54:19.956Z",
+      "output": {
+        "tasks": {
+          "task-1-test": {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "Author Tests for 00170-turbo-guardrail-resolution-split-00159-a",
+            "status": "completed",
+            "promptPath": ".sdw/state/00170-turbo-guardrail-resolution-split-00159-a/run-1797381848090-00170-turbo-guardrail-resoluti/task-task-1-test.prompt.md",
+            "evidencePath": ".sdw/state/00170-turbo-guardrail-resolution-split-00159-a/run-1797381848090-00170-turbo-guardrail-resoluti/task-task-1-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-16T00:44:17.365Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/hy4-flash",
+            "effort": "low",
+            "commitSha": "3828c987e6510bf671edb8d019c5aad8c97856c5",
+            "checkpointTag": "sdw-checkpoint-run-1797381848090-00170-turbo-guardrail-resoluti-task-1-test",
+            "filesChanged": [
+              "tests/sdw_batch_turbo.test.cjs",
+              "tests/sdw_run_turbo.test.cjs",
+              "tests/sdw_config.test.cjs",
+              "tests/sdw_config_defaults.test.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "summary": "Added 19 TDD-red tests across the four assigned test files covering AC1-AC4: guardrail defaults/schema materialization, one shared resolver, batch auto selection, single-run refusal and forced bypass messages, dry-run limit, and fail-closed validation. Against the current hardcoded 15/6 implementation 17 new tests fail as intended and 2 non-regression pins pass; all pre-existing tests remain green. No production code was modified.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-16T00:48:38.831Z"
+          },
+          "task-1-impl": {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "Implement 00170-turbo-guardrail-resolution-split-00159-a",
+            "status": "completed",
+            "promptPath": ".sdw/state/00170-turbo-guardrail-resolution-split-00159-a/run-1797381848090-00170-turbo-guardrail-resoluti/task-task-1-impl.prompt.md",
+            "evidencePath": ".sdw/state/00170-turbo-guardrail-resolution-split-00159-a/run-1797381848090-00170-turbo-guardrail-resoluti/task-task-1-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "sequence": 2,
+            "dispatchedAt": "2026-12-16T00:48:51.137Z",
+            "harnessAdapter": "dsh",
+            "model": "current",
+            "effort": "high",
+            "commitSha": "63d241222d1a3d23a98154d16f0d298ae719a475",
+            "checkpointTag": "sdw-checkpoint-run-1797381848090-00170-turbo-guardrail-resoluti-task-1-impl",
+            "filesChanged": [
+              "skills/sdw-config/scripts/sdw_config.cjs",
+              "skills/sdw-config/references/config.schema.json",
+              "skills/sdw-config/references/config_spec.md",
+              ".sdw/config.schema.json",
+              ".sdw/config.json",
+              "skills/sdw-batch/scripts/batch_queue.cjs",
+              "skills/sdw-run/scripts/sdw_run.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4"
+            ],
+            "summary": "Added turboGuardrailMaxAcs (15) / turboGuardrailMaxTargetFiles (6) to DEFAULT_CONFIG, DEFAULT_SCHEMA, both published config.schema.json copies, config_spec.md, and the .sdw/config.json template (explicit 15/6 beside turboBatch); exported one shared resolveTurboGuardrailLimits(config) resolver (absent/null fall back to DEFAULT_CONFIG, 0 allowed and fits nothing positive, invalid values throw naming the key) plus validateConfigSchema rejection naming the key. Batch loadConfig now resolves and validates both limits fail-closed at batch start (before delegation, even under --turbo) and resolveBatchTurboDecision uses the resolved limits for auto fits; sdw_run turboGuardrailVerdict takes resolved limits (2-arg pin keeps 15/6 defaults via the resolver), dry-run plan, Step 3 auto-fallback, unforced refusal remedy, and forced bypassedWarning all print/record resolved limits, TURBO_AC_LIMIT/TURBO_FILE_LIMIT constants and exports deleted, and the loadProjectConfig degraded-branch fallback literal mirrors the two keys. Invariants considered: producers are DEFAULT_CONFIG/DEFAULT_SCHEMA (single default authority), init/sync materialization (schema-driven, sibling writers checked and passing in sdw_config_defaults tests), .sdw/config.json (human/template), batch loadConfig reader, and sdw_run loadProjectConfig fallback mirror; consumers are resolveBatchTurboDecision, turboGuardrailVerdict, dry-run preliminary plan, Step 3 guardrail block, and sdw-config check; ordering unchanged (CLI --turbo over turboBatch snapshot over absent default; limits config-only this split, manifest policy snapshotting and run-state recording left to companion 00171-b per spec); legacy configs without the keys (or null) resolve to 15/6 and state.mode turbo locking untouched. Differential diff count: 0 across 286 ac/file combinations for absent-key defaults.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-16T00:51:28.313Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 171629,
+            "scope": "affected",
+            "fallbackReason": "shared-delta",
+            "selected": [],
+            "total": 124,
+            "selectorMs": 122
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-1-test": {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "Author Tests for 00170-turbo-guardrail-resolution-split-00159-a",
+          "status": "completed",
+          "promptPath": ".sdw/state/00170-turbo-guardrail-resolution-split-00159-a/run-1797381848090-00170-turbo-guardrail-resoluti/task-task-1-test.prompt.md",
+          "evidencePath": ".sdw/state/00170-turbo-guardrail-resolution-split-00159-a/run-1797381848090-00170-turbo-guardrail-resoluti/task-task-1-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-16T00:44:17.365Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/hy4-flash",
+          "effort": "low",
+          "commitSha": "3828c987e6510bf671edb8d019c5aad8c97856c5",
+          "checkpointTag": "sdw-checkpoint-run-1797381848090-00170-turbo-guardrail-resoluti-task-1-test",
+          "filesChanged": [
+            "tests/sdw_batch_turbo.test.cjs",
+            "tests/sdw_run_turbo.test.cjs",
+            "tests/sdw_config.test.cjs",
+            "tests/sdw_config_defaults.test.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "summary": "Added 19 TDD-red tests across the four assigned test files covering AC1-AC4: guardrail defaults/schema materialization, one shared resolver, batch auto selection, single-run refusal and forced bypass messages, dry-run limit, and fail-closed validation. Against the current hardcoded 15/6 implementation 17 new tests fail as intended and 2 non-regression pins pass; all pre-existing tests remain green. No production code was modified.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-16T00:48:38.831Z"
+        },
+        "task-1-impl": {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "Implement 00170-turbo-guardrail-resolution-split-00159-a",
+          "status": "completed",
+          "promptPath": ".sdw/state/00170-turbo-guardrail-resolution-split-00159-a/run-1797381848090-00170-turbo-guardrail-resoluti/task-task-1-impl.prompt.md",
+          "evidencePath": ".sdw/state/00170-turbo-guardrail-resolution-split-00159-a/run-1797381848090-00170-turbo-guardrail-resoluti/task-task-1-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "sequence": 2,
+          "dispatchedAt": "2026-12-16T00:48:51.137Z",
+          "harnessAdapter": "dsh",
+          "model": "current",
+          "effort": "high",
+          "commitSha": "63d241222d1a3d23a98154d16f0d298ae719a475",
+          "checkpointTag": "sdw-checkpoint-run-1797381848090-00170-turbo-guardrail-resoluti-task-1-impl",
+          "filesChanged": [
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            "skills/sdw-config/references/config.schema.json",
+            "skills/sdw-config/references/config_spec.md",
+            ".sdw/config.schema.json",
+            ".sdw/config.json",
+            "skills/sdw-batch/scripts/batch_queue.cjs",
+            "skills/sdw-run/scripts/sdw_run.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4"
+          ],
+          "summary": "Added turboGuardrailMaxAcs (15) / turboGuardrailMaxTargetFiles (6) to DEFAULT_CONFIG, DEFAULT_SCHEMA, both published config.schema.json copies, config_spec.md, and the .sdw/config.json template (explicit 15/6 beside turboBatch); exported one shared resolveTurboGuardrailLimits(config) resolver (absent/null fall back to DEFAULT_CONFIG, 0 allowed and fits nothing positive, invalid values throw naming the key) plus validateConfigSchema rejection naming the key. Batch loadConfig now resolves and validates both limits fail-closed at batch start (before delegation, even under --turbo) and resolveBatchTurboDecision uses the resolved limits for auto fits; sdw_run turboGuardrailVerdict takes resolved limits (2-arg pin keeps 15/6 defaults via the resolver), dry-run plan, Step 3 auto-fallback, unforced refusal remedy, and forced bypassedWarning all print/record resolved limits, TURBO_AC_LIMIT/TURBO_FILE_LIMIT constants and exports deleted, and the loadProjectConfig degraded-branch fallback literal mirrors the two keys. Invariants considered: producers are DEFAULT_CONFIG/DEFAULT_SCHEMA (single default authority), init/sync materialization (schema-driven, sibling writers checked and passing in sdw_config_defaults tests), .sdw/config.json (human/template), batch loadConfig reader, and sdw_run loadProjectConfig fallback mirror; consumers are resolveBatchTurboDecision, turboGuardrailVerdict, dry-run preliminary plan, Step 3 guardrail block, and sdw-config check; ordering unchanged (CLI --turbo over turboBatch snapshot over absent default; limits config-only this split, manifest policy snapshotting and run-state recording left to companion 00171-b per spec); legacy configs without the keys (or null) resolve to 15/6 and state.mode turbo locking untouched. Differential diff count: 0 across 286 ac/file combinations for absent-key defaults.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-16T00:51:28.313Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 171629,
+          "scope": "affected",
+          "fallbackReason": "shared-delta",
+          "selected": [],
+          "total": 124,
+          "selectorMs": 122
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "sequence": 2,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [],
+          "hashes": {},
+          "head": "3828c987e6510bf671edb8d019c5aad8c97856c5"
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "completed",
+      "startedAt": "2026-12-16T00:54:22.838Z",
+      "completedAt": "2026-12-16T00:55:56.113Z",
+      "output": {
+        "score": 10,
+        "passed": true,
+        "minScore": 9,
+        "totalAcs": 4,
+        "verifiedCount": 4,
+        "failingCount": 0,
+        "verifiedAcs": [
+          {
+            "id": "AC1",
+            "text": "The system shall resolve absent `turboGuardrailMaxAcs` and `turboGuardrailMaxTargetFiles` to 15 and 6, so batch `auto` and single-run `--turbo` keep today's behavior.",
+            "evidence": "skills/sdw-config/scripts/sdw_config.cjs:537-538,1316-1345; skills/sdw-batch/scripts/batch_queue.cjs:94-96,175-179; skills/sdw-run/scripts/sdw_run.cjs:715-731,1139-1142"
+          },
+          {
+            "id": "AC2",
+            "text": "When `turboGuardrailMaxAcs` and `turboGuardrailMaxTargetFiles` are configured, the system shall delegate batch `auto` items within the configured limits to turbo, fall back to full beyond them, and refuse unforced single-run `--turbo` beyond them with a remedy message naming the configured values.",
+            "evidence": "skills/sdw-batch/scripts/batch_queue.cjs:175-178; skills/sdw-run/scripts/sdw_run.cjs:2030-2038"
+          },
+          {
+            "id": "AC3",
+            "text": "While a forced turbo path is active (`turboBatch: on`, batch `--turbo`, or `--turbo-forced`), the system shall bypass the guardrail and record the counts and configured limits as a bypassed warning.",
+            "evidence": "skills/sdw-run/scripts/sdw_run.cjs:2031-2048,2081; skills/sdw-batch/scripts/batch_queue.cjs:600-603"
+          },
+          {
+            "id": "AC4",
+            "text": "If a guardrail limit is not a non-negative integer, then the system shall fail `sdw-config check` and batch start with an error naming the offending key and delegate nothing.",
+            "evidence": "skills/sdw-config/scripts/sdw_config.cjs:1340-1342,1514-1524; skills/sdw-batch/scripts/batch_queue.cjs:81-83"
+          }
+        ],
+        "failingAcs": [],
+        "touchedFiles": [
+          ".sdw/config.json",
+          ".sdw/config.schema.json",
+          "skills/sdw-batch/scripts/batch_queue.cjs",
+          "skills/sdw-config/references/config.schema.json",
+          "skills/sdw-config/references/config_spec.md",
+          "skills/sdw-config/scripts/sdw_config.cjs",
+          "skills/sdw-run/scripts/sdw_run.cjs",
+          "tests/sdw_batch_turbo.test.cjs",
+          "tests/sdw_config.test.cjs",
+          "tests/sdw_config_defaults.test.cjs",
+          "tests/sdw_run_turbo.test.cjs"
+        ],
+        "evidenceLinks": {},
+        "judge": {
+          "mode": "submitted",
+          "criticity": "strict",
+          "model": "opencode-go/deepseek-v4.1-flash",
+          "provider": null,
+          "effort": "high",
+          "apiEndpoint": null,
+          "reportedScore": 10,
+          "scoreMismatch": false,
+          "notes": "Judged AC1-AC4 only per split scope; companion 00171-b manifest snapshot/docs out of scope. All 4 criteria verified against the diff and live test run.",
+          "diffBytes": 44425,
+          "diffTruncated": false
+        },
+        "feedback": "Conformance score is 10/10 (meets or exceeds required threshold 9/10). 4/4 acceptance criteria judged verified against the diff.",
+        "verdict": {
+          "score": 10,
+          "verdicts": [
+            {
+              "id": "AC1",
+              "verdict": "verified",
+              "evidence": "skills/sdw-config/scripts/sdw_config.cjs:537-538,1316-1345; skills/sdw-batch/scripts/batch_queue.cjs:94-96,175-179; skills/sdw-run/scripts/sdw_run.cjs:715-731,1139-1142"
+            },
+            {
+              "id": "AC2",
+              "verdict": "verified",
+              "evidence": "skills/sdw-batch/scripts/batch_queue.cjs:175-178; skills/sdw-run/scripts/sdw_run.cjs:2030-2038"
+            },
+            {
+              "id": "AC3",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sdw_run.cjs:2031-2048,2081; skills/sdw-batch/scripts/batch_queue.cjs:600-603"
+            },
+            {
+              "id": "AC4",
+              "verdict": "verified",
+              "evidence": "skills/sdw-config/scripts/sdw_config.cjs:1340-1342,1514-1524; skills/sdw-batch/scripts/batch_queue.cjs:81-83"
+            }
+          ],
+          "qualitativeFindings": {
+            "quality": "Correct and fail-closed. Needed tests pass on Node 22.23.5 (132/132), sdw-config check passes template config and rejects invalid values per tests, sdw-rules doctor passes. Minor: the spec's negative scenario asks for a test pinning the chosen zero policy; zero is documented in schema/config_spec and accepted by validation/resolver but not directly tested.",
+            "simplicity": "Single resolver in sdw-config is the right shape and the TURBO_* constant pairs are removed. Mild overengineering: resolveTurboGuardrailLimits accepts four key spellings (flat/nested, canonical/acLimit,targetFileLimit) only to support passing an already-resolved limits object back through itself; sdw_run's turboGuardrailLimitsOf re-resolves its own output at Step 3. Simplifying to flat config keys would remove the alias branches.",
+            "performance": "No meaningful overhead; resolver is O(1), batch caches the require once."
+          },
+          "notes": "Judged AC1-AC4 only per split scope; companion 00171-b manifest snapshot/docs out of scope. All 4 criteria verified against the diff and live test run."
+        },
+        "judgeResolution": "submitted",
+        "judgePromptPath": ".sdw/state/00170-turbo-guardrail-resolution-split-00159-a/run-1797381848090-00170-turbo-guardrail-resoluti/step-5-judge.prompt.md",
+        "judgeVerdictPath": ".sdw/state/00170-turbo-guardrail-resolution-split-00159-a/run-1797381848090-00170-turbo-guardrail-resoluti/step-5-judge.verdict.json",
+        "judgeAcIds": [
+          "AC1",
+          "AC2",
+          "AC3",
+          "AC4"
+        ],
+        "judgedAt": "2026-12-16T00:55:56.111Z"
+      },
+      "artifact": ".sdw/state/00170-turbo-guardrail-resolution-split-00159-a/run-1797381848090-00170-turbo-guardrail-resoluti/00170-turbo-guardrail-resolution-split-00159-a-step-5.md"
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-16T00:55:56.593Z",
+      "completedAt": "2026-12-16T00:55:56.919Z",
+      "output": {
+        "deliveryCommit": "c60b7bf50bb326b866c55e41f83b4c70d8564a9e",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": null,
+      "output": {
+        "passed": true,
+        "blockingCount": 0,
+        "findings": [
+          {
+            "id": "CR-004",
+            "defectClass": "stale-test-comment",
+            "file": "tests/sdw_batch_turbo.test.cjs",
+            "line": 243,
+            "evidence": "Round-3 CR-004 is still open. The 00170 test blocks still carry TDD-red banners that claim the tests fail today: tests/sdw_batch_turbo.test.cjs:243-245 says the batch reader 'still uses the hardcoded 15/6 constants', tests/sdw_run_turbo.test.cjs:398-400 says sdw-run 'still uses the hardcoded 15/6 constants', tests/sdw_config.test.cjs:2408-2411 says the resolver 'does not exist yet', and tests/sdw_config_defaults.test.cjs:367-368 says 'TDD-red until those schema entries land'. All 137 targeted tests now pass, so these banners are false and mislead the next reader. Non-blocking.",
+            "suggestedFix": "- // TDD-red: the batch config reader still uses the hardcoded 15/6 constants and never validates the\n- // new keys, so the configured-limit and invalid-limit cases below fail today.\n+ // Pins the configured-limit, invalid-limit, and zero-limit behavior of batch auto selection.",
+            "otherLocations": [
+              "tests/sdw_run_turbo.test.cjs:398",
+              "tests/sdw_config.test.cjs:2408",
+              "tests/sdw_config_defaults.test.cjs:367"
+            ],
+            "severity": "info"
+          },
+          {
+            "id": "CR-005",
+            "defectClass": "spec-internal-contradiction",
+            "file": ".sdw/specs/00170-turbo-guardrail-resolution-split-00159-a.md",
+            "line": 74,
+            "evidence": "The spec asks twice for a degraded-branch mirror: line 74 says to mirror the two keys in the loadProjectConfig fallback literal, and line 89 lists 'the loadProjectConfig fallback mirror' as in scope. Its Done-when at line 78 and its Shared resolution path at line 77 require that no second default literal survives. The implementation follows the Done-when: the mirror is removed, and absent keys resolve through resolveTurboGuardrailLimits to 15/6 (verified by the CR-003 pin in tests/sdw_run_turbo.test.cjs:1266). The behavior is correct, but the spec still instructs the removed mirror, so a future reader can take the opposite instruction as authoritative. Non-blocking; reconcile the spec text.",
+            "suggestedFix": "- In `sdw_run.cjs` `loadProjectConfig`, mirror the two keys in the fallback literal beside the verification block (lines 1136-1139) ...\n+ In `sdw_run.cjs` `loadProjectConfig`, add no guardrail literal; the degraded fallback resolves absent keys through resolveTurboGuardrailLimits.",
+            "otherLocations": [
+              ".sdw/specs/00170-turbo-guardrail-resolution-split-00159-a.md:86",
+              ".sdw/specs/00170-turbo-guardrail-resolution-split-00159-a.md:89"
+            ],
+            "severity": "info"
+          },
+          {
+            "id": "CR-006",
+            "defectClass": "stale-doc-fixed-limit",
+            "file": "skills/sdw-run/SKILL.md",
+            "line": 60,
+            "evidence": "Turbo docs still describe the limits as fixed: skills/sdw-run/SKILL.md:60 says turbo refuses 'above 15 ACs or 6 resolved target files', README.md:170 and FEATURES.md:149 say 'at most 15 acceptance criteria and 6 resolved target files', skills/sdw-batch/SKILL.md:37 and skills/sdw-batch/references/batch_protocol.md:154 say 'auto' delegates 'at most 15 ACs and 6 named target files', and docs/constitution.html:1683 and :1694 repeat the fixed values. All of these are now configurable through turboGuardrailMaxAcs / turboGuardrailMaxTargetFiles. The spec (Out of scope, AC7) defers this documentation to companion 00171-b, so this is informational for this round and must be covered there.",
+            "suggestedFix": "- at most 15 acceptance criteria and 6 resolved target files\n+ at most turboGuardrailMaxAcs (default 15) acceptance criteria and turboGuardrailMaxTargetFiles (default 6) resolved target files",
+            "otherLocations": [
+              "README.md:170",
+              "FEATURES.md:149",
+              "skills/sdw-batch/SKILL.md:37",
+              "skills/sdw-batch/references/batch_protocol.md:154",
+              "docs/constitution.html:1683"
+            ],
+            "severity": "info"
+          }
+        ],
+        "summary": "Round 4: CR-003 is resolved. The degraded loadProjectConfig fallback no longer carries 15/6 literals, the CR-003 pin in tests/sdw_run_turbo.test.cjs passes, and all callers of turboGuardrailVerdict pass resolved limits. Targeted run under pinned Node 22.23.5 with NODE_TEST_CONTEXT unset: 137 tests, 137 pass, 0 fail. CR-002 stays resolved. Remaining items are informational only: stale TDD-red comments, a spec that still instructs the removed mirror, and turbo docs still describing fixed 15/6 limits (deferred to 00171-b). No critical or warning findings. Memo step: not run (read-only review; memo presence not verified in this subagent).",
+        "codeReview": {
+          "mode": "subagent",
+          "round": 4,
+          "maxIterations": 5,
+          "status": "completed",
+          "rounds": [
+            {
+              "round": 1,
+              "report": {
+                "passed": false,
+                "blockingCount": 1,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "missing-test-pin-zero-limit-policy",
+                    "file": "tests/sdw_batch_turbo.test.cjs",
+                    "line": 803,
+                    "evidence": "Spec 00170 Human-owned decisions and Negative scenarios require the zero-limit policy (turboGuardrailMaxAcs: 0) to be chosen, documented, and pinned by a test. The schema and config_spec.md document 0 as allowed (no positive-AC spec fits). Behavior verified: resolveTurboGuardrailLimits({turboGuardrailMaxAcs:0,turboGuardrailMaxTargetFiles:0}) returns {acLimit:0,targetFileLimit:0}. No test in tests/sdw_batch_turbo.test.cjs, tests/sdw_run_turbo.test.cjs, tests/sdw_config.test.cjs, or tests/sdw_config_defaults.test.cjs asserts batch auto ineligibility or unforced --turbo refusal at 0. The policy is therefore unpinned and a future clamp to 1 would pass the suite.",
+                    "suggestedFix": "+ test('00170 zero limit: 0 ACs admit no positive-AC spec under auto and refuse unforced --turbo', ...) in tests/sdw_batch_turbo.test.cjs asserting resolveBatchTurboDecision mode 'full' for a 1-AC item with turboGuardrailMaxAcs: 0, and in tests/sdw_run_turbo.test.cjs asserting the unforced refusal with 'limit 0'.",
+                    "otherLocations": [
+                      "tests/sdw_run_turbo.test.cjs:1136",
+                      "tests/sdw_config.test.cjs:2411",
+                      "skills/sdw-config/references/config_spec.md:543"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-002",
+                    "defectClass": "overengineered-resolver-redundant-key-aliases",
+                    "file": "skills/sdw-config/scripts/sdw_config.cjs",
+                    "line": 598,
+                    "evidence": "resolveTurboGuardrailLimits accepts four key sources per limit: flat key, a nested turboGuardrailLimits object (no producer writes it), and bare acLimit / targetFileLimit aliases. The aliases are load-bearing: sdw_run.cjs turboGuardrailVerdict (line 705-708) calls turboGuardrailLimitsOf(limitsOrConfig) on an already-resolved {acLimit, targetFileLimit} object, and the resolver only returns 20/4 for that object because of the nestedKey alias branch. Verified: resolver({acLimit:20,targetFileLimit:4}) returns {20,4}. The same limits are resolved twice on the single-run path. This is speculative generality that the spec's YAGNI rule forbids and makes the resolution path harder to reason about.",
+                    "suggestedFix": "- turboGuardrailVerdict(acCount, targetFileCount, limitsOrConfig) { const limits = turboGuardrailLimitsOf(limitsOrConfig); ...\n+ turboGuardrailVerdict(acCount, targetFileCount, limits) { const { acLimit, targetFileLimit } = limits; ...\n  and drop the nested turboGuardrailLimits and bare acLimit/targetFileLimit branches from resolveTurboGuardrailLimits.",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/sdw_run.cjs:705",
+                      "skills/sdw-run/scripts/sdw_run.cjs:692"
+                    ],
+                    "severity": "info"
+                  },
+                  {
+                    "id": "CR-003",
+                    "defectClass": "stale-tdd-red-comments-after-green",
+                    "file": "tests/sdw_batch_turbo.test.cjs",
+                    "line": 803,
+                    "evidence": "Four new test blocks still say they are TDD-red and fail today (for example 'the configured-limit and invalid-limit cases below fail today'). All 132 tests in the four target files pass after this change, so the comments now describe a state that no longer exists and mislead future readers.",
+                    "suggestedFix": "- // TDD-red: the batch config reader still uses the hardcoded 15/6 constants and never validates the new keys, so the configured-limit and invalid-limit cases below fail today.\n+ // Spec 00170 AC1-AC4: guardrail limits resolve through the shared sdw-config resolver.",
+                    "otherLocations": [
+                      "tests/sdw_run_turbo.test.cjs:1121",
+                      "tests/sdw_config.test.cjs:2403",
+                      "tests/sdw_config_defaults.test.cjs:1059"
+                    ],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "Targeted suite is green (132/132 across the four target test files under pinned Node 22.23.5 with NODE_TEST_CONTEXT unset). The AC1-AC4 behavior is implemented: the hardcoded TURBO_AC_LIMIT and TURBO_FILE_LIMIT constants are gone from skills/, the schema copies agree, and the shared resolver feeds batch auto selection, the single-run guardrail, the forced bypassed warning, and the dry-run plan. One blocking gap: the zero-limit policy the spec requires to be pinned by a test has no test. Two non-blocking notes: resolver key aliases are redundant and make the single-run path resolve twice, and the new test blocks carry stale TDD-red comments."
+              },
+              "reportFile": ".sdw/state/00170-turbo-guardrail-resolution-split-00159-a/run-1797381848090-00170-turbo-guardrail-resoluti/step-7-review-round-1.report.json"
+            },
+            {
+              "round": 2,
+              "report": {
+                "passed": false,
+                "blockingCount": 1,
+                "findings": [
+                  {
+                    "id": "CR-002",
+                    "defectClass": "speculative-abstraction",
+                    "file": "skills/sdw-config/scripts/sdw_config.cjs",
+                    "line": 1321,
+                    "evidence": "resolveTurboGuardrailLimits adds a nested alias surface that no spec AC, schema property, or doc requires: it reads source.turboGuardrailLimits and accepts nested keys acLimit/targetFileLimit as fallbacks (pick() branches at lines 1321-1331). batch_queue.cjs loadConfig (lines 83, 94-96) then re-exports the resolved object as a new turboGuardrailLimits field, and sdw_run.cjs turboGuardrailLimitsOf (lines 692-703) accepts a limits-or-config union to serve the same purpose. The undeclared nested keys bypass validateConfigSchema, which only checks top-level keys, and no test pins them. Under the strict-YAGNI rule this is speculative generality; the flat turboGuardrailMaxAcs/turboGuardrailMaxTargetFiles keys alone satisfy AC1-AC4. The zero-limit fix itself is verified correct: resolver keeps acLimit 0 without clamping, and the 134 turbo/config tests pass under Node 22.23.5.",
+                    "suggestedFix": "- const nested = source.turboGuardrailLimits && typeof source.turboGuardrailLimits === 'object' && !Array.isArray(source.turboGuardrailLimits)\n-   ? source.turboGuardrailLimits\n-   : {};\n- ...nested-key fallback branches (lines 1328-1331)...\n+ // pick(key) reads only the flat top-level key, falling back to DEFAULT_CONFIG[key]\n  (and drop turboGuardrailLimits from batch_queue loadConfig and the limits-or-config union in sdw_run turboGuardrailLimitsOf)",
+                    "otherLocations": [
+                      "skills/sdw-batch/scripts/batch_queue.cjs:96",
+                      "skills/sdw-run/scripts/sdw_run.cjs:692",
+                      "skills/sdw-config/scripts/sdw_config.cjs:1330"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-003",
+                    "defectClass": "duplicated-default-literal",
+                    "file": "skills/sdw-run/scripts/sdw_run.cjs",
+                    "line": 1142,
+                    "evidence": "The degraded-branch fallback in loadProjectConfig hardcodes turboGuardrailMaxAcs: 15 and turboGuardrailMaxTargetFiles: 6, a second copy of the default that sdw_config.cjs DEFAULT_CONFIG (lines 537-538) owns. The comment at lines 1140-1141 and the test at tests/sdw_config_defaults.test.cjs pin the mirror values, so the current values agree and behavior is 15/6. This is an intentional, documented mirror, so it is informational only, but it departs from the 'no second default literal lives here' claim made at sdw_run.cjs lines 688-690 and batch_queue.cjs lines 41-43.",
+                    "suggestedFix": "No change required for this spec. Optionally, when the degraded branch is next touched, drop the mirror and let the degraded path omit these keys so that resolveTurboGuardrailLimits fills defaults from DEFAULT_CONFIG.",
+                    "otherLocations": [
+                      "skills/sdw-config/scripts/sdw_config.cjs:537",
+                      "skills/sdw-config/scripts/sdw_config.cjs:538"
+                    ],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "Round 2 re-review: CR-001 (zero-limit test pin) is resolved. The new zero-limit tests in sdw_batch_turbo and sdw_run_turbo pin batch-auto exclusion and unforced refusal at limit 0, and the resolver keeps acLimit 0 without clamping. Node 22.23.5 run: node --test over sdw_batch_turbo, sdw_run_turbo, sdw_config, and sdw_config_defaults passes 134/134 with no failures. One warning blocks: the nested turboGuardrailLimits alias surface is unrequested by any AC and violates the strict-YAGNI rule. One info finding is non-blocking."
+              },
+              "reportFile": ".sdw/state/00170-turbo-guardrail-resolution-split-00159-a/run-1797381848090-00170-turbo-guardrail-resoluti/step-7-review-round-2.report.json"
+            },
+            {
+              "round": 3,
+              "report": {
+                "passed": false,
+                "blockingCount": 1,
+                "findings": [
+                  {
+                    "id": "CR-003",
+                    "defectClass": "duplicated-default-literal",
+                    "file": "skills/sdw-run/scripts/sdw_run.cjs",
+                    "line": 1141,
+                    "evidence": "The spec (00170 Shared resolution path) requires that no second default literal or constant pair survives, so both consumers resolve through the single sdw-config resolver. loadProjectConfig's degraded fallback re-declares the defaults as literals (turboGuardrailMaxAcs: 15, turboGuardrailMaxTargetFiles: 6, lines 1139-1142) with a comment calling them a mirror. The grep Done-when (TURBO_AC_LIMIT|TURBO_FILE_LIMIT) passes only because the names changed, so the literal pair survives under a new shape. The mirror is also redundant: when the keys are absent, turboGuardrailLimitsOf(config) already reaches resolveTurboGuardrailLimits, which applies DEFAULT_CONFIG 15/6. Verified: all 136 targeted tests pass on Node 22.23.5 with the current HEAD (58f7d61).",
+                    "suggestedFix": "- turboGuardrailMaxAcs: 15,\n- turboGuardrailMaxTargetFiles: 6,\n(and remove the 2-line 'Degraded-branch mirror' comment above them; absent keys then resolve through resolveTurboGuardrailLimits)",
+                    "otherLocations": [
+                      "skills/sdw-config/scripts/sdw_config.cjs:1332",
+                      "skills/sdw-config/scripts/sdw_config.cjs:534-535"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-004",
+                    "defectClass": "stale-tdd-red-comment",
+                    "file": "tests/sdw_batch_turbo.test.cjs",
+                    "line": 243,
+                    "evidence": "The 00170 test blocks still say TDD-red and 'fails today' / 'fails until the implementation lands'. The implementation is in place and all 136 targeted tests pass, so these comments now describe the wrong state. Same stale wording in the other 00170 blocks: tests/sdw_config.test.cjs:2408, tests/sdw_config_defaults.test.cjs:367, tests/sdw_run_turbo.test.cjs:397.",
+                    "suggestedFix": "- // 00170-turbo-guardrail-resolution-split-00159-a (AC1-AC4). TDD-red: the batch\n+ // 00170-turbo-guardrail-resolution-split-00159-a (AC1-AC4).",
+                    "otherLocations": [
+                      "tests/sdw_config.test.cjs:2408",
+                      "tests/sdw_config_defaults.test.cjs:367",
+                      "tests/sdw_run_turbo.test.cjs:397"
+                    ],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "Round 3 check of CR-002 (speculative resolver aliases): resolved. resolveTurboGuardrailLimits reads only the canonical flat keys, turboGuardrailVerdict consumes { acLimit, targetFileLimit } directly, and the canonical-only regression pins (CR-002 tests in sdw_config, sdw_batch_turbo) pass. Targeted run: 136 tests, 136 pass, 0 fail (Node 22.23.5, NODE_TEST_CONTEXT unset). TURBO_AC_LIMIT/TURBO_FILE_LIMIT no longer appear under skills/. One blocking warning remains: CR-003, a duplicated 15/6 default literal in the sdw_run.cjs degraded config fallback, which contradicts the spec's no-second-literal requirement. CR-004 is informational (stale TDD-red comments). Memo step: not run (read-only review; memo presence not verified in this subagent)."
+              },
+              "reportFile": ".sdw/state/00170-turbo-guardrail-resolution-split-00159-a/run-1797381848090-00170-turbo-guardrail-resoluti/step-7-review-round-3.report.json"
+            },
+            {
+              "round": 4,
+              "report": {
+                "passed": true,
+                "blockingCount": 0,
+                "findings": [
+                  {
+                    "id": "CR-004",
+                    "defectClass": "stale-test-comment",
+                    "file": "tests/sdw_batch_turbo.test.cjs",
+                    "line": 243,
+                    "evidence": "Round-3 CR-004 is still open. The 00170 test blocks still carry TDD-red banners that claim the tests fail today: tests/sdw_batch_turbo.test.cjs:243-245 says the batch reader 'still uses the hardcoded 15/6 constants', tests/sdw_run_turbo.test.cjs:398-400 says sdw-run 'still uses the hardcoded 15/6 constants', tests/sdw_config.test.cjs:2408-2411 says the resolver 'does not exist yet', and tests/sdw_config_defaults.test.cjs:367-368 says 'TDD-red until those schema entries land'. All 137 targeted tests now pass, so these banners are false and mislead the next reader. Non-blocking.",
+                    "suggestedFix": "- // TDD-red: the batch config reader still uses the hardcoded 15/6 constants and never validates the\n- // new keys, so the configured-limit and invalid-limit cases below fail today.\n+ // Pins the configured-limit, invalid-limit, and zero-limit behavior of batch auto selection.",
+                    "otherLocations": [
+                      "tests/sdw_run_turbo.test.cjs:398",
+                      "tests/sdw_config.test.cjs:2408",
+                      "tests/sdw_config_defaults.test.cjs:367"
+                    ],
+                    "severity": "info"
+                  },
+                  {
+                    "id": "CR-005",
+                    "defectClass": "spec-internal-contradiction",
+                    "file": ".sdw/specs/00170-turbo-guardrail-resolution-split-00159-a.md",
+                    "line": 74,
+                    "evidence": "The spec asks twice for a degraded-branch mirror: line 74 says to mirror the two keys in the loadProjectConfig fallback literal, and line 89 lists 'the loadProjectConfig fallback mirror' as in scope. Its Done-when at line 78 and its Shared resolution path at line 77 require that no second default literal survives. The implementation follows the Done-when: the mirror is removed, and absent keys resolve through resolveTurboGuardrailLimits to 15/6 (verified by the CR-003 pin in tests/sdw_run_turbo.test.cjs:1266). The behavior is correct, but the spec still instructs the removed mirror, so a future reader can take the opposite instruction as authoritative. Non-blocking; reconcile the spec text.",
+                    "suggestedFix": "- In `sdw_run.cjs` `loadProjectConfig`, mirror the two keys in the fallback literal beside the verification block (lines 1136-1139) ...\n+ In `sdw_run.cjs` `loadProjectConfig`, add no guardrail literal; the degraded fallback resolves absent keys through resolveTurboGuardrailLimits.",
+                    "otherLocations": [
+                      ".sdw/specs/00170-turbo-guardrail-resolution-split-00159-a.md:86",
+                      ".sdw/specs/00170-turbo-guardrail-resolution-split-00159-a.md:89"
+                    ],
+                    "severity": "info"
+                  },
+                  {
+                    "id": "CR-006",
+                    "defectClass": "stale-doc-fixed-limit",
+                    "file": "skills/sdw-run/SKILL.md",
+                    "line": 60,
+                    "evidence": "Turbo docs still describe the limits as fixed: skills/sdw-run/SKILL.md:60 says turbo refuses 'above 15 ACs or 6 resolved target files', README.md:170 and FEATURES.md:149 say 'at most 15 acceptance criteria and 6 resolved target files', skills/sdw-batch/SKILL.md:37 and skills/sdw-batch/references/batch_protocol.md:154 say 'auto' delegates 'at most 15 ACs and 6 named target files', and docs/constitution.html:1683 and :1694 repeat the fixed values. All of these are now configurable through turboGuardrailMaxAcs / turboGuardrailMaxTargetFiles. The spec (Out of scope, AC7) defers this documentation to companion 00171-b, so this is informational for this round and must be covered there.",
+                    "suggestedFix": "- at most 15 acceptance criteria and 6 resolved target files\n+ at most turboGuardrailMaxAcs (default 15) acceptance criteria and turboGuardrailMaxTargetFiles (default 6) resolved target files",
+                    "otherLocations": [
+                      "README.md:170",
+                      "FEATURES.md:149",
+                      "skills/sdw-batch/SKILL.md:37",
+                      "skills/sdw-batch/references/batch_protocol.md:154",
+                      "docs/constitution.html:1683"
+                    ],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "Round 4: CR-003 is resolved. The degraded loadProjectConfig fallback no longer carries 15/6 literals, the CR-003 pin in tests/sdw_run_turbo.test.cjs passes, and all callers of turboGuardrailVerdict pass resolved limits. Targeted run under pinned Node 22.23.5 with NODE_TEST_CONTEXT unset: 137 tests, 137 pass, 0 fail. CR-002 stays resolved. Remaining items are informational only: stale TDD-red comments, a spec that still instructs the removed mirror, and turbo docs still describing fixed 15/6 limits (deferred to 00171-b). No critical or warning findings. Memo step: not run (read-only review; memo presence not verified in this subagent)."
+              },
+              "reportFile": ".sdw/state/00170-turbo-guardrail-resolution-split-00159-a/run-1797381848090-00170-turbo-guardrail-resoluti/step-7-review-round-4.report.json"
+            }
+          ],
+          "skillsRoot": "skills"
+        }
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-16T01:20:10.943Z",
+      "completedAt": "2026-12-16T01:20:11.050Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00170-turbo-guardrail-resolution-split-00159-a): implement 00170-turbo-guardrail-resolution-split-00159-a",
+        "specSlug": "00170-turbo-guardrail-resolution-split-00159-a",
+        "head": "feature/00170-turbo-guardrail-resolution-split-00159-a",
+        "base": "master",
+        "baseCommit": "c6fe00a25f6d54132e53838910041fdcf8135ec9",
+        "deliveryCommit": "c60b7bf50bb326b866c55e41f83b4c70d8564a9e",
+        "score": 10,
+        "mode": "full",
+        "completedAt": "2026-12-16T01:12:25.190Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "256",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/256",
+          "head": "feature/00170-turbo-guardrail-resolution-split-00159-a",
+          "base": "develop",
+          "reused": false,
+          "dryRun": false
+        },
+        "shipStatus": "delivered",
+        "pushedBranch": "feature/00170-turbo-guardrail-resolution-split-00159-a",
+        "branchingSync": {
+          "status": "synced",
+          "reason": null,
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-16T01:20:10.306Z"
+        },
+        "merge": {
+          "requested": true,
+          "attempted": true,
+          "ok": true,
+          "reason": null,
+          "settled": true,
+          "result": {
+            "merged": true,
+            "dryRun": false,
+            "prNumber": 256,
+            "method": "merge",
+            "auto": true
+          },
+          "status": "merged",
+          "durationMs": 6252,
+          "branchCleanup": {
+            "enabled": true,
+            "remoteDeleted": true,
+            "localDeleted": false,
+            "skippedReason": "local branch deletion failed: Command failed: git branch -D feature/00170-turbo-guardrail-resolution-split-00159-a\nerror: branch 'feature/00170-turbo-guardrail-resolution-split-00159-a' not found\n"
+          }
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": true,
+          "rounds": 2,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 6245,
+            "polls": 2
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        }
+      }
+    }
+  },
+  "errors": [],
+  "harnessReload": {
+    "previousSlug": "00162-us-237-feat-config-sdw-run-configurable",
+    "changedFiles": [
+      "skills/sdw-config/references/config.schema.json",
+      "skills/sdw-config/references/config_spec.md",
+      "skills/sdw-config/scripts/sdw_config.cjs",
+      "skills/sdw-run/SKILL.md",
+      "skills/sdw-run/references/orchestrator_protocol.md",
+      "skills/sdw-run/scripts/dag_planner.cjs",
+      "skills/sdw-run/scripts/sdw_run.cjs",
+      "skills/sdw-run/scripts/state_manager.cjs"
+    ],
+    "atHead": "c6fe00a25f6d54132e53838910041fdcf8135ec9"
+  },
+  "codeReviewSkillsRoot": "skills",
+  "pullRequest": {
+    "number": "256",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/256",
+    "head": "feature/00170-turbo-guardrail-resolution-split-00159-a",
+    "base": "develop",
+    "reused": false,
+    "dryRun": false
+  },
+  "shipStatus": "delivered",
+  "merge": {
+    "requested": true,
+    "attempted": true,
+    "ok": true,
+    "reason": null,
+    "settled": true,
+    "result": {
+      "merged": true,
+      "dryRun": false,
+      "prNumber": 256,
+      "method": "merge",
+      "auto": true
+    },
+    "status": "merged",
+    "durationMs": 6252,
+    "branchCleanup": {
+      "enabled": true,
+      "remoteDeleted": true,
+      "localDeleted": false,
+      "skippedReason": "local branch deletion failed: Command failed: git branch -D feature/00170-turbo-guardrail-resolution-split-00159-a\nerror: branch 'feature/00170-turbo-guardrail-resolution-split-00159-a' not found\n"
+    }
+  },
+  "retro": {
+    "status": "passed",
+    "reportMd": ".sdw/state/00170-turbo-guardrail-resolution-split-00159-a/run-1797381848090-00170-turbo-guardrail-resoluti/run-1797381848090-00170-turbo-guardrail-resoluti.retro.md",
+    "reportJson": ".sdw/state/00170-turbo-guardrail-resolution-split-00159-a/run-1797381848090-00170-turbo-guardrail-resoluti/run-1797381848090-00170-turbo-guardrail-resoluti.retro.json",
+    "error": null,
+    "ranAt": "2026-12-16T01:20:11.063Z"
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": true,
+    "rounds": 2,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": {
+      "detected": true,
+      "waitedMs": 6245,
+      "polls": 2
+    },
+    "issuesFixed": [],
+    "preemptions": 0,
+    "supersededChecks": []
+  },
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1797381848090-00170-turbo-guardrail-resoluti --root \"/home/jone/source/spec-driven-workflow\""
+}

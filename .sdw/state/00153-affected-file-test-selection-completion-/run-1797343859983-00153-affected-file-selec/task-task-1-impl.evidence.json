@@ -1,0 +1,69 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3", "AC4"],
+  "filesChanged": [
+    "skills/sdw-run/scripts/sdw_run.cjs",
+    "skills/sdw-run/scripts/state_manager.cjs",
+    "skills/sdw-run/templates/test-discipline.md",
+    "skills/sdw-run/templates/fixer-instructions.md",
+    "skills/sdw-run/references/orchestrator_protocol.md",
+    "skills/sdw-run/SKILL.md",
+    "skills/sdw-ship-pr/references/ship_protocol.md",
+    "skills/sdw-config/references/config_spec.md",
+    "README.md",
+    "FEATURES.md",
+    "docs/index.html"
+  ],
+  "tests": [
+    {
+      "name": "syntax check edited scripts",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --check skills/sdw-run/scripts/sdw_run.cjs && node --check skills/sdw-run/scripts/state_manager.cjs",
+      "result": "exit 0"
+    },
+    {
+      "name": "00153 focused AC tests (sdw_run, turbo, enable_testing_features, prompt_templates, site)",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test --test-name-pattern=\"00153\" tests/sdw_run.test.cjs tests/sdw_run_turbo.test.cjs tests/sdw_enable_testing_features.test.cjs tests/sdw_run_prompt_templates.test.cjs tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs",
+      "result": "exit 0 after site regen: 19/19 new 00153 tests pass (initial run before docs regen: 18 pass, 1 site fail, fixed by docs copy + build-site regen)"
+    },
+    {
+      "name": "touched-area files: prompt_templates + sdw_run + turbo",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_run_prompt_templates.test.cjs tests/sdw_run.test.cjs tests/sdw_run_turbo.test.cjs",
+      "result": "exit 0: 60 pass, 0 fail"
+    },
+    {
+      "name": "touched-area files: enable_testing_features + site + site_interactions",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_enable_testing_features.test.cjs tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs",
+      "result": "exit 0: 72 pass, 0 fail, 1 skipped"
+    },
+    {
+      "name": "touched-area files: sandbox + refinement_gates + worker_environment",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_sandbox.test.cjs tests/sdw_refinement_gates.test.cjs tests/sdw_worker_environment.test.cjs",
+      "result": "exit 0: 131 pass, 0 fail"
+    },
+    {
+      "name": "fixer prompt consumer files",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_fixer_reaudit_retro_hints.test.cjs tests/sdw_fixer_brief_evidence_schema.test.cjs tests/sdw_review_loop_same_class_sweep.test.cjs tests/sdw_review_fix_fence_regression_tests.test.cjs tests/sdw_fresh_context_code_review.test.cjs",
+      "result": "exit 0: 52 pass, 0 fail"
+    },
+    {
+      "name": "sdw-rules doctor and spec validation",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node skills/sdw-rules/scripts/sdw_rules.cjs doctor; node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring .sdw/specs/00153-affected-file-test-selection-completion-.md",
+      "result": "exit 0 both: doctor 15 skills 0 violations; spec PASS (4 ACs)"
+    },
+    {
+      "name": "full suite before reporting",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; npm test",
+      "result": "exit 0: 1771 tests, 1770 pass, 0 fail, 1 skipped (baseline 1754 pass/16 fail/1 skipped; all 16 former reds now pass)"
+    }
+  ],
+  "summary": "AC1-AC4 implemented: --full-tests parsing (default false), state.verification snapshot in createRunState via options.verification {testScope, affectedTestCommandPresent, fullTests} with legacy/read defaults, absent-testScope announcement at gate/dry-run/banner, fullTests forcing full at Step 4 (options or recorded snapshot, fallbackReason full-mode), resume/run --run-id mismatch refusal naming recorded false before mutation (turbo lock checked first), disabled-testing gate short-circuit before any selector call, worker/fixer prompts rewritten to focused checks only, orchestrator protocol + SKILL + ship protocol + config_spec + README/FEATURES + site copy updated and island regenerated via node scripts/build-site.cjs. Invariants considered: runVerificationGates single producer with 3 call sites (command mode, task finish, resume) all covered via options spread plus recorded-snapshot load by runId; createRunState single production caller (cmdRun, incl. sandbox reload path) and existing consumer sandbox.cjs reading state.verification.fullTests; ship-pr review-fix selector use untouched; state.mode turbo lock precedence preserved in cmdRun/cmdResume; dry-run JSON settings shape unchanged (verification added top-level); SKILL.md line budget kept (edits within existing lines, doctor passes). Sibling writers checked: state_manager.createRunState/saveRunState/updateStepState (snapshot written only at creation, legacy missing verification reads affected/false), sdw_run cmdRun/cmdResume refusals mutate no state before return, test_selection resolveTestScope/selectAffectedTests/computeChangedFiles not invoked on disabled path (spy-verified by AC4 test). Differential check: scope-resolution mirror in sdw_run.cjs compared case-by-case against test_selection.resolveTestScope (full->full, affected/absent->affected, other->full), diff count 0. Disclosure: the deliberate prompt-text change required regoldening the two SHA-256 pins in tests/sdw_run_prompt_templates.test.cjs (implementation 5cd3cc41..., fixer f7a4b13f..., per that file's header instruction to update pins on deliberate prompt change); that test file is modified in the working tree but deliberately NOT listed in filesChanged per the segregated production-only evidence contract, so the parent must ensure the pin update lands in delivery (the test-task file list already covers that path at Step 6) or regolden via fixer if it prefers to revert it."
+}

@@ -1,0 +1,68 @@
+{
+  "passed": false,
+  "blockingCount": 4,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "classifier-touchpoint-threshold-overtrigger",
+      "file": "skills/sdw-run/scripts/dag_planner.cjs",
+      "line": 111,
+      "evidence": "AC4 requires standard for 5-10 criteria and AC6 escalates to complex at 3 touchpoints with 7 or more criteria; docs at skills/sdw-run/SKILL.md:71 and orchestrator_protocol.md:69 state the same 7-criterion floor. Code uses acs.length > 5, and the comment at lines 105-110 admits the deviation from the spec seven-criterion floor. Reproduced directly: a 6-criterion spec carrying cli/state/git touchpoint phrases (the shape at tests/sdw_run.test.cjs:110-116) returns level complex with touchpoints cli,state,vcs, and planFor gives AC chunks 5+1 across 2 units. A 6-criterion three-touchpoint spec must stay standard under AC4.",
+      "suggestedFix": "-  const isComplex = acs.length > 10 || (acs.length > 5 && touchpoints.length >= 3);\n+  const isComplex = acs.length > 10 || (acs.length >= 7 && touchpoints.length >= 3);\nRemove the deviation comment at lines 105-110. Update the legacy fixture at tests/sdw_run.test.cjs:119 (add a seventh criterion to the multi-touchpoint spec, or expect standard for six) so the suite pins the AC4/AC6 boundary instead of the old >5 rule.",
+      "otherLocations": [
+        "skills/sdw-run/scripts/dag_planner.cjs:105",
+        "tests/sdw_run.test.cjs:119"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "complex-unit-count-below-minimum",
+      "file": "skills/sdw-run/scripts/dag_planner.cjs",
+      "line": 223,
+      "evidence": "AC9 requires complex plans to emit between three and five execution units. unitCount = max(ceil(acs/5), ceil(prodFiles/3)) has no minimum of three for touchpoint-escalated complexity. Reproduced directly: 7 criteria with 3 touchpoints and 0 files returns complex with 2 units (AC chunks 5+2); with 3 files still 2 units (slices 3+0); 10 criteria with 3 touchpoints returns 2 units (5+5). The AC9 test at tests/sdw_dag_micro.test.cjs:193 masks this by pairing the touchpoint case with 9 files, which forces three units via file count.",
+      "suggestedFix": "-    const unitCount = Math.max(acUnitCount, fileUnitCount);\n+    const unitCount = Math.max(3, acUnitCount, fileUnitCount);\nKeep the clamp before the unitCount > 5 cap check so over-cap plans (for example 26 criteria, tasks-needed=6) still refuse with split-required. Add a touchpoint-complex case with 7 criteria and 0-3 files expecting 3 units.",
+      "otherLocations": [
+        "tests/sdw_dag_micro.test.cjs:193"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-003",
+      "defectClass": "evidence-ac-fence-allows-out-of-assigned-scope",
+      "file": "skills/sdw-run/scripts/sdw_run.cjs",
+      "line": 3700,
+      "evidence": "AC22 requires rejecting out-of-scope acceptance evidence, and orchestrator_protocol.md:165 states acIds must be a subset of the dispatched task assigned ACs. cmdTaskFinish builds assignedAcIds as baseAssignedAcIds plus completedAcIds (lines 3700-3703), so task-2 (assigned AC6-AC10) can claim AC1 from already-completed task-1 and pass the fence at evidence_validator.cjs:136. The parenthetical at orchestrator_protocol.md:165 codifies the re-cite allowance against its own headline rule. Second hole in the same fence: evidence_validator.cjs:124-126 maps an explicitly empty assignedAcIds array to null, disabling the assigned-set check entirely instead of rejecting every claim (fail-open when a stored task carries no coveredAcs).",
+      "suggestedFix": "-  const completedAcIds = dagTasks\n-    .filter((task) => ((state.steps[4].tasks[task.id] || {}).status === 'completed'))\n-    .flatMap((task) => task.coveredAcs || []);\n-  const assignedAcIds = [...new Set([...baseAssignedAcIds, ...completedAcIds])];\n+  const assignedAcIds = [...new Set([...baseAssignedAcIds])];\n-  const assignedSet = Array.isArray(assignedAcIds) && assignedAcIds.length > 0\n+  const assignedSet = Array.isArray(assignedAcIds)   // empty array is an explicit empty fence; only undefined legacy callers skip it\n     ? new Set(assignedAcIds.map((a) => String(a).trim()))\n     : null;\nUpdate orchestrator_protocol.md:165 to drop the completed re-cite parenthetical, and fix the dispatch fixture default at tests/sdw_run_dispatch.test.cjs:72 to claim the target task coveredAcs instead of dagTasks[0].coveredAcs[0] for every task.",
+      "otherLocations": [
+        "skills/sdw-run/scripts/evidence_validator.cjs:124",
+        "skills/sdw-run/references/orchestrator_protocol.md:165",
+        "tests/sdw_run_dispatch.test.cjs:72"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-004",
+      "defectClass": "complex-file-slice-remainder-not-to-last-unit",
+      "file": "skills/sdw-run/scripts/dag_planner.cjs",
+      "line": 258,
+      "evidence": "AC11 requires production files sliced in blueprint order, at most three per unit, with any remainder assigned to the last unit; the spec example at .sdw/specs/00097-us-47-00030-sdw-complexity-gated-dag-pl.md:75-77 distributes six files over three units as 3,2,1. Code slices by fixed offset prodTargetFiles.slice(u*3, u*3+3) (line 258). Reproduced directly: 11 criteria with 6 files gives slices 3,3,0 (last unit empty, remainder in unit 2); 11 criteria with 4 files gives 3,1,0; 25 criteria with 7 files gives 3,3,1,0,0. Trailing complex units therefore dispatch with an empty production file fence whenever AC-driven unit count exceeds file-chunk count.",
+      "suggestedFix": "-    for (let u = 0; u < unitCount; u += 1) {\n-      units.push({ acs: acChunks[u] || [], prodFiles: prodTargetFiles.slice(u * 3, u * 3 + 3) });\n-    }\n+    let fileOffset = 0;\n+    for (let u = 0; u < unitCount; u += 1) {\n+      const remaining = prodTargetFiles.slice(fileOffset);\n+      const take = remaining.length === 0 ? 0 : Math.min(3, Math.max(1, remaining.length - (unitCount - u - 1)));\n+      units.push({ acs: acChunks[u] || [], prodFiles: remaining.slice(0, take) });\n+      fileOffset += take;\n+    }\nThis keeps at most three per unit, preserves the existing 7-files/3-units expectation 3,3,1, yields the spec example 3,2,1 for 6 files over 3 units, and avoids empty trailing units when files exist. Add cases for 11 criteria/6 files and 25 criteria/7 files.",
+      "otherLocations": [],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-005",
+      "defectClass": "segregated-disjointness-ignores-shared-test-files",
+      "file": "skills/sdw-run/scripts/dag_planner.cjs",
+      "line": 356,
+      "evidence": "AC15 requires file disjointness across task pairs. In segregated plans every test-author task carries the same testTargetFiles (line 300, targetFiles: testTargetFiles), so task-1-test and task-2-test overlap on shared test files. Reproduced directly: an 11-criterion segregated plan with six production files plus tests/x.test.cjs records fileDisjointness disjoint=true with pairs task-1/task-2, task-1/task-3, task-2/task-3 and no overlaps, computed only from unit prodFiles at lines 356-362. The record overstates disjointness at task level in segregated mode; the unit-level production record is the useful part, but the claim does not cover the test-author tasks it names as pairs.",
+      "suggestedFix": "Compute and record task-level pairs over each task targetFiles (including test-author tasks) alongside the unit production pairs, or rename the field to make clear it covers production files at unit level only. No dispatch change needed while execMode stays sequential; this is informational accuracy for the recorded plan.",
+      "otherLocations": [
+        "skills/sdw-run/scripts/dag_planner.cjs:300"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Blocking (4 warnings): CR-001 classifier escalates at >5 criteria with 3 touchpoints instead of the AC6 floor of 7, misclassifying 6-criterion specs as complex against AC4 (acknowledged in code comment). CR-002 touchpoint-complex specs with 7-10 criteria emit 2 units, below the AC9 minimum of 3. CR-003 task finish accepts ACs of already-completed tasks and the validator disables its fence on an empty assigned list, weakening the AC22 assigned-scope rejection. CR-004 complex file slicing by fixed offset leaves trailing units with empty file fences and puts the remainder outside the last unit, against AC11 and the spec example. Info (1): segregated disjointness ignores shared test-author files. Verification: targeted suites pass (tests/sdw_dag_micro.test.cjs, tests/sdw_dag_workflows.test.cjs, tests/sdw_run_dispatch.test.cjs: 43 pass, 0 fail), but direct planner reproductions above show the uncovered cases each criterion requires; existing tests mask CR-001 (no 6-criterion touchpoint case), CR-002 (9-file touchpoint case) and CR-004 (file count equal to AC unit count)."
+}

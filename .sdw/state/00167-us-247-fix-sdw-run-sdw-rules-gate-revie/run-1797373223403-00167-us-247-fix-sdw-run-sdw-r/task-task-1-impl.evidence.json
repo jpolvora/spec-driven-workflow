@@ -1,0 +1,54 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3"],
+  "filesChanged": [
+    "skills/sdw-run/scripts/sdw_run.cjs",
+    "skills/sdw-rules/scripts/sdw_rules.cjs"
+  ],
+  "tests": [
+    {
+      "name": "baseline focused run: tests/sdw_rules.test.cjs + tests/sdw_review_fix_fence_regression_tests.test.cjs (TDD red)",
+      "status": "failed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_rules.test.cjs tests/sdw_review_fix_fence_regression_tests.test.cjs",
+      "result": "exit 1; 32 tests, 21 passed, 11 failed (the 11 deliberate 00167 AC1/AC2/AC3 reds)"
+    },
+    {
+      "name": "syntax check + doctor on current tree",
+      "status": "passed",
+      "command": "node --check skills/sdw-run/scripts/sdw_run.cjs && node --check skills/sdw-rules/scripts/sdw_rules.cjs && node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "exit 0; doctor passed: 15 skills verified with 0 violations"
+    },
+    {
+      "name": "focused run: tests/sdw_review_fix_fence_regression_tests.test.cjs (first implementation)",
+      "status": "failed",
+      "command": "node --test tests/sdw_review_fix_fence_regression_tests.test.cjs",
+      "result": "exit 1; 12 passed, 1 failed (AC2 narrow case fell back to full via selector selection-too-broad on a 1-test fixture repo; fixed by honoring a non-empty selected subset)"
+    },
+    {
+      "name": "00167 AC2 narrow case in isolation (argv position)",
+      "status": "failed",
+      "command": "node --test --test-name-pattern \"unrelated fix delta\" tests/sdw_review_fix_fence_regression_tests.test.cjs",
+      "result": "exit 1; affected marker written but empty: node -e templates place first positional at argv[1] while the fixture (like pre-existing 00152/00153 fixtures) reads argv.slice(2); fixed with a placeholder argv slot for eval templates only"
+    },
+    {
+      "name": "final focused run: tests/sdw_rules.test.cjs + tests/sdw_review_fix_fence_regression_tests.test.cjs",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_rules.test.cjs tests/sdw_review_fix_fence_regression_tests.test.cjs",
+      "result": "exit 0; 32 tests, 32 passed, 0 failed (re-run after final tightening also 32/32)"
+    },
+    {
+      "name": "sibling regression: tests/sdw_fresh_context_code_review.test.cjs + tests/sdw_fixer_brief_evidence_schema.test.cjs",
+      "status": "passed",
+      "command": "node --test tests/sdw_fresh_context_code_review.test.cjs tests/sdw_fixer_brief_evidence_schema.test.cjs",
+      "result": "exit 0; 17 tests, 17 passed, 0 failed (fix-finish early guards verification.passed/awaiting_review_fix still behave; fixer brief surface untouched for AC4)"
+    },
+    {
+      "name": "sibling regression: 00152/00153 selector and gate suites",
+      "status": "passed",
+      "command": "node --test tests/sdw_00152_review_fix_round1.test.cjs tests/sdw_00152_review_fix_round2.test.cjs tests/sdw_00152_step8_thread_fix.test.cjs tests/sdw_00153_review_fix_round1.test.cjs tests/sdw_00153_review_fix_round2.test.cjs",
+      "result": "exit 0; 19 tests, 19 passed, 0 failed (testSelection and runVerificationGates untouched)"
+    }
+  ],
+  "summary": "AC3: cmdDoctor in skills/sdw-rules/scripts/sdw_rules.cjs now scans each SKILL.md with the producer regex /\\b(AGENTS|README|GLOSSARY|FEATURES)\\.md\\b/i and pushes one harness_document_reference violation per match carrying skill, 1-based line, and file path. AC1: cmdReviewFixFinish in skills/sdw-run/scripts/sdw_run.cjs rejects evidence whose runId/iteration do not match state.runId/codeReviewState.round (||1 fallback preserved; legacy unbound evidence refused naming the field) and whose findingsFixed is not a subset of current-round finding ids, before scope validation. AC1/AC2: new runReviewFixVerification executes the configured verification itself after scope+security checks and before committing, printing captured stdout/stderr (naming failing tests) and refusing on non-zero exit leaving the round at awaiting_review_fix; scope resolution reuses resolveVerificationTestScope/recordedVerificationOf/testSelection.selectAffectedTests, widens to full testCommand for shared deltas via isReviewFixSharedDeltaFile (skills/**, .agents/skills/**, any templates/ segment, docs/** island inputs incl. docs/index.html, scripts/build-site.cjs), --full-tests/recorded full override, or fail-closed fallbacks (no-affected-command/empty-selection/selector-error/shared-delta), honors a non-empty selected subset even when the selector reports selection-too-broad (AC2 narrow case; selector itself untouched), skips only when enableTestingFeatures is false mirroring runVerificationGates, and inserts one placeholder argv slot only for node -e/--eval affected templates so {files} keeps the standard argv.slice(2) position (non-eval templates such as node --test {files} unchanged). Invariants/sibling writers checked by grep: cmdReviewSubmit is the sole writer of priorOutput.findings and codeReviewState.round consumed here (finding ids collected from production priorOutput.findings and fixture codeReviewState.findings, not historical rounds); reviewEvaluator.validateFixScope/formatFixCommitMessage, stageAndCommitOnly, runVerificationGates, and testSelection.selectAffectedTests/resolveTestScope unchanged; cmdReviewFixFinish remains sole producer of the fix commit and round advance; existing early guards (verification.passed, awaiting_review_fix) still precede binding so sdw_fresh_context_code_review cases hold; AC5 stageAndCommitOnly result check and AC4 prompt-template wording deliberately untouched per task boundary. Differential/corpus check: doctor regex is the identical expression to tests/sdw_rules.test.cjs producer, diff count 0 over the current 15-skill tree (doctor exits 0, purity test passes); AC2 fixture corpus matched expectation (3 wide deltas ran full, 1 narrow delta ran affected with tests/alpha.test.cjs, 0 mismatches). memo is present on PATH; memory hints were supplied in the task prompt context."
+}

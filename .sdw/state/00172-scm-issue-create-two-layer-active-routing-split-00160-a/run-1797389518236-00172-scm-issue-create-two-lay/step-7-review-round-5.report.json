@@ -1,0 +1,61 @@
+{
+  "passed": false,
+  "blockingCount": 4,
+  "findings": [
+    {
+      "id": "CR-R5-001",
+      "defectClass": "modal-less-subject-clause-garbled-ensure",
+      "file": "skills/sdw-router/scripts/sdw_router.cjs",
+      "line": 519,
+      "evidence": "ensureModalLessCriterion() only uses ensure-form when hasLeadingSubjectAux() finds an auxiliary after the subject. Subject+plain-verb clauses (bare noun or pronoun) fall through to `The system shall ${clause}`. Probed via remoteIssueInputFromPrompt(): 'Users log in.' -> 'The system shall users log in.'; 'Tokens expire after 5 minutes.' -> 'The system shall tokens expire after 5 minutes.'; 'Sessions time out daily.' -> 'The system shall sessions time out daily.'; 'Admins approve requests.' -> 'The system shall admins approve requests.'; 'This keeps the badge current.' -> 'The system shall this keeps the badge current.'. These pass the EARS regex, so the validator accepts the garbled criterion. The host's round-6 generalization (bare-noun subjects) covers only the aux-bearing shapes.",
+      "suggestedFix": "- return `The system shall ${lowercaseFirst(clause)}`;\n+ if (PRONOUN_SUBJECT_RE.test(clause) || /^[A-Za-z][\\w'-]*s\\b/.test(clause)) return `The system shall ensure ${lowercaseFirst(clause)}`;\n+ return `The system shall ${lowercaseFirst(clause)}`;\n(Heuristic: a third-person-looking or pronoun first word is a subject, not an imperative; add tests for 'Users log in.', 'Tokens expire after 5 minutes.', 'This keeps the badge current.')",
+      "otherLocations": [
+        "skills/sdw-router/scripts/sdw_router.cjs:588-589 (toEarsCriterion call path for modal-less clauses)",
+        "skills/sdw-router/scripts/sdw_router.cjs:471 (ensureEarsSubject bare-noun fallback)"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-R5-002",
+      "defectClass": "quantifier-of-phrase-agreement-and-subject",
+      "file": "skills/sdw-router/scripts/sdw_router.cjs",
+      "line": 401,
+      "evidence": "isPluralQuantifierSubject() decides plurality from the last word ending in -s, so 'each/every/one of the rows' is treated as plural, and 'one' is not in QUANTIFIER_SUBJECT_RE (line 382) so 'One of the users' falls to the bare-noun branch. Probed: 'Each of the rows must be validated.' -> 'The system shall ensure each of the rows are validated.' (agreement error); 'Each of the users must see alerts.' -> 'ensure each of the users see alerts.'; 'Every one of the rows must be logged.' -> 'ensure every one of the rows are logged.'; 'One of the users must approve it.' -> 'The one of the users shall approve it.' (garbled subject). Validator accepts all of them.",
+      "suggestedFix": "- return /s$/.test(last) && !/(?:ss|us)$/.test(last);\n+ if (/^(?:each|every|one|either|neither)\\b/.test(words[0])) return false;\n+ return /s$/.test(last) && !/(?:ss|us)$/.test(last);\n(and add 'one' to QUANTIFIER_SUBJECT_RE so 'One of the users must approve it.' takes ensure-form; add tests for each/every/one-of shapes)",
+      "otherLocations": [
+        "skills/sdw-router/scripts/sdw_router.cjs:382 (QUANTIFIER_SUBJECT_RE lacks 'one')",
+        "skills/sdw-router/scripts/sdw_router.cjs:395-401 (isPluralQuantifierSubject)",
+        "skills/sdw-router/scripts/sdw_router.cjs:471 (bare-noun fallback producing 'The one of the users shall')"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-R5-003",
+      "defectClass": "requirement-modality-dropped-in-existential-relative",
+      "file": "skills/sdw-router/scripts/sdw_router.cjs",
+      "line": 445,
+      "evidence": "In the existential relative branch the requirement modal is rewritten to 'shall' (toEarsCriterion, line 551/582) and then predicateForEnsuredSubject() turns 'be X' into 'is X', so the published criterion states a fact instead of a requirement. Probed: 'There is no bug that must be fixed.' -> 'The system shall ensure no bug is fixed.'; 'There is a row which must be validated.' -> 'The system shall ensure a row is validated.'; 'There are two rows that must match.' -> 'The system shall ensure two rows match.' The round-6 test at tests/sdw_router_issue_default.test.cjs:2540-2587 and the R5-001 test (lines 2427-2454) pin this modal loss, so the tests encode the defect and must change with the code.",
+      "suggestedFix": "- const predicate = predicateForEnsuredSubject(after, plural);\n+ const predicate = predicateForEnsuredSubject(after, plural, modal);\n(carry the original requirement modal ('must'/'should') into the ensure-form predicate, e.g. 'The system shall ensure a row must be validated.', and update the pinned expectations)",
+      "otherLocations": [
+        "skills/sdw-router/scripts/sdw_router.cjs:459 and 467 (same predicate call in the other existential branches)",
+        "skills/sdw-router/scripts/sdw_router.cjs:551 and 582 (modal rewrite to 'shall' before ensure-form)",
+        "tests/sdw_router_issue_default.test.cjs:2427-2454 and 2540-2587 (pinned modal-less expectations)"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-R5-004",
+      "defectClass": "wh-subject-ensure-form-ungrammatical",
+      "file": "skills/sdw-router/scripts/sdw_router.cjs",
+      "line": 434,
+      "evidence": "Wh-words (who/which) are routed to ensure-form with the clause kept verbatim, producing criteria that are not grammatical English. Probed: 'Who must approve the request.' -> 'The system shall ensure who must approve the request.'; 'Which rows must match.' -> 'The system shall ensure which rows must match.'; 'Which rows that match must be exported.' -> 'ensure which rows that match must be exported.'. The R6 test at tests/sdw_router_issue_default.test.cjs:2569-2570 pins the ungrammatical output. Content is kept, but the criterion does not read as a requirement.",
+      "suggestedFix": "- if (RELATIVE_PRONOUN_SUBJECT_RE.test(subject)) {\n+ if (RELATIVE_PRONOUN_SUBJECT_RE.test(subject)) {\n+   // wh-subject: publish a nominal head, e.g. 'The system shall ensure the person who must approve the request is identified.' (or flag for human refinement instead of publishing)\n(choose a nominalizing rewrite or refuse the clause for refinement; update R6 expectations)",
+      "otherLocations": [
+        "skills/sdw-router/scripts/sdw_router.cjs:516-518 (requiresEnsureVerbatim / RELATIVE_PRONOUN_SUBJECT_RE path in toEarsCriterion)",
+        "tests/sdw_router_issue_default.test.cjs:2569-2570"
+      ],
+      "severity": "warning"
+    }
+  ],
+  "summary": "Round 5 reopened review: targeted suites are green (90/90 across router, dual-layer, roundtrip, and provider tests) and the host's named shapes (existential NP, mixed-modal ensure-form, descriptive existential, double directive-colon) publish content-preserving criteria. Four blocking warnings remain in the same criteria normalization surface: modal-less subject+verb clauses still publish 'The system shall <subject> <verb>' (CR-R5-001); each/every/one-of quantifier agreement and 'The one of the users' (CR-R5-002); requirement modality dropped in existential relative ensure-form (CR-R5-003); and wh-subject criteria that are ungrammatical (CR-R5-004). The validator accepts all of them because they match the EARS regex. Verdict: failed, 4 blocking warnings."
+}

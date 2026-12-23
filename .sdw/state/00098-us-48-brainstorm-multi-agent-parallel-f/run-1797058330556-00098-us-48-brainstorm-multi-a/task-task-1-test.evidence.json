@@ -1,0 +1,45 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": [
+    "AC1",
+    "AC2",
+    "AC3"
+  ],
+  "filesChanged": [
+    "tests/sdw_sandbox.test.cjs"
+  ],
+  "tests": [
+    {
+      "name": "syntax check of modified test file",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; node --check tests/sdw_sandbox.test.cjs",
+      "result": "exit 0"
+    },
+    {
+      "name": "00098 AC1 focused (repeated --run-id order and --run-ids list order)",
+      "status": "failed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; node --test --test-name-pattern \"00098 AC1\" tests/sdw_sandbox.test.cjs",
+      "result": "exit 1, 0 pass / 2 fail, expected TDD red: repeated --run-id kept only the last value (gate order ['work-a.txt'] vs expected ['work-b.txt','work-a.txt']); --run-ids unsupported ('Error: --run-id is required for \"sandbox promote\"', exit 1)"
+    },
+    {
+      "name": "00098 AC1-AC3 focused (all six new multi-promote tests)",
+      "status": "failed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; node --test --test-name-pattern \"00098\" tests/sdw_sandbox.test.cjs",
+      "result": "exit 1, 0 pass / 6 fail, expected TDD red: parser keeps only the last --run-id so only the final given run promotes and the sequence exits 0 instead of stopping with the earlier promotions in place"
+    },
+    {
+      "name": "existing sandbox test file regression check",
+      "status": "failed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; node --test tests/sdw_sandbox.test.cjs",
+      "result": "exit 1, 63 pass / 6 fail of 69; all 63 pre-existing tests pass, the 6 failures are exactly the new intentional 00098 tests"
+    },
+    {
+      "name": "full suite before reporting",
+      "status": "failed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; npm test",
+      "result": "exit 1, 935 pass / 6 fail / 1 skipped of 942; the only failures are the six new 00098 TDD-red tests, no other regressions"
+    }
+  ],
+  "summary": "Appended six spec-00098 tests plus a multi-sandbox promotable fixture (distinct slugs/feature branches, marker-recording command gate/judge/review scripts) to tests/sdw_sandbox.test.cjs: AC1 repeated --run-id and comma-separated --run-ids promotion in given order, AC2 stop-on-refusal, stop-on-failed-post-merge-gate, and stop-on-conflict with earlier promotions intact, no later attempt, and non-zero exit, AC3 per-run single-promote eligibility (paused state, below-threshold score) and per-run post-merge gate/judge/review reuse. All six fail red against current code for the expected reason (only the last --run-id is kept; --run-ids is unsupported) while all pre-existing tests still pass, so this test-authoring task is complete pending implementation."
+}

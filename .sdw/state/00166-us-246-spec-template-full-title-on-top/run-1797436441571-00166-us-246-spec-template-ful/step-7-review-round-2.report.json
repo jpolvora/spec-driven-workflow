@@ -1,0 +1,19 @@
+{
+  "passed": true,
+  "blockingCount": 0,
+  "findings": [
+    {
+      "id": "CR-005",
+      "defectClass": "duplicated-section",
+      "file": "skills/sdw-spec/scripts/spec_creator.cjs",
+      "line": 287,
+      "evidence": "The structured remote scaffold (hasStructuredRemoteContent branch) still emits `## Invariants & Edge Cases` twice: once inside the Implementation Plan area at line 263 and again after `## Assumptions & Open Questions` at line 287, both followed by the same `${remoteInvariantsBody}`. CR-002 aligned line 263 from `###` to `##`, so the two occurrences are now identical H2 headings with duplicated body text. Authoring validation passes because headingPresent/sectionBody only require one match, but every remote issue body produced with `remoteIssue: true` or structured fields carries a duplicated closure section.",
+      "suggestedFix": "- ## Invariants & Edge Cases\n-\n- ${remoteInvariantsBody}\n-\n- ## Definition of Ready (DoR)\n+ ## Definition of Ready (DoR)\n(remove the second `## Invariants & Edge Cases` heading and `${remoteInvariantsBody}` block at lines 287-289, keeping the canonical section inside the Implementation Plan area)",
+      "otherLocations": [
+        "skills/sdw-spec/scripts/spec_creator.cjs:263"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Round-1 findings verified resolved. CR-001: cmdRun Step 1 wraps deriveAgentSpec in try/catch, marks Step 1 failed, persists failed run state, returns controlled exit 1 with readable rewrite error; missing-EARS and missing-frontmatter regression tests pass with no stack trace. CR-002: spec_standard.md lines 74-75, structured remote scaffold line 263, and validate_spec.cjs INVARIANTS_HEADING all align on `## Invariants & Edge Cases`; validator file unchanged in fix commit; scaffold/validate regression tests pass. CR-003: retired Part 1/Part 2 and deterministic-fold wording removed from FEATURES.md, README.md, and routing_table.md; remaining 'two-layer' labels describe the canonical format and are asserted by existing site tests. CR-004: sandbox runs check canonicalFormatError before clone creation, returning 1 with no clone or state side effect; original gate retained for non-sandbox preflight order and 00168 batch-delegated exit 6 tests pass. One non-blocking info finding remains: the structured remote scaffold emits a duplicate `## Invariants & Edge Cases` section at spec_creator.cjs:287. Checks run: tests/sdw_00166_fix_round1.test.cjs + tests/sdw_00166_run.test.cjs (17/17), tests/sdw_00166_*.test.cjs (78/78), tests/sdw_00168_batch_continuation.test.cjs + tests/sdw_00166_project/consumers/validator/scaffold + site tests (118 pass, 1 skip), tests/sdw_spec_dual_layer* + sdw_spec + sdw_run (113/113), node --check on sdw_run.cjs and spec_creator.cjs, sdw-rules doctor (0 violations), validate_spec authoring PASS on spec 00166."
+}

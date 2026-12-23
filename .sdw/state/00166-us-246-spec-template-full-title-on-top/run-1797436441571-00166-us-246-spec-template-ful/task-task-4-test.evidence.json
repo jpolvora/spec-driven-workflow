@@ -1,0 +1,21 @@
+{
+  "taskId": "task-4-test",
+  "status": "success",
+  "acIds": ["AC25"],
+  "filesChanged": ["tests/sdw_00166_ac25_format_independence.test.cjs"],
+  "tests": [
+    {
+      "name": "AC25 format-independence focused tests",
+      "status": "passed",
+      "command": "node --test tests/sdw_00166_ac25_format_independence.test.cjs",
+      "result": "exit 0; 2 tests, 2 pass, 0 fail. Both CLI-level cases pass: canonical vs pre-change body shapes fold to byte-identical constitutions (ledger rows, area assignments, Delivered features rows), and re-running update after a body-shape swap leaves the fold unchanged."
+    },
+    {
+      "name": "Full 00166 test set (no interaction with existing tests)",
+      "status": "passed",
+      "command": "node --test tests/sdw_00166_*.test.cjs",
+      "result": "exit 0; 62 tests, 62 pass, 0 fail (60 pre-existing green plus the 2 new AC25 tests)."
+    }
+  ],
+  "summary": "Added tests/sdw_00166_ac25_format_independence.test.cjs with two hermetic CLI-level tests that run sdw-project update on temp project copies differing only in specification body heading shape (canonical H1 + ## Implementation Plan vs retired Part 1 / Part 2 + Summary/Description). They assert identical ledger rows, area assignments, and Delivered features rows (plus byte-identical output and no body-prose leakage); current behavior already satisfies AC25, so the assertions are green and pin the invariant against regression. Ran on pinned Node v22.23.5 with NODE_TEST_CONTEXT unset; memo was present and a pre-work search returned no matching records."
+}

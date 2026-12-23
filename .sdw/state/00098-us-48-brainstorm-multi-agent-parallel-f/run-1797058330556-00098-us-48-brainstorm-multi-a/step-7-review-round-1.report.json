@@ -1,0 +1,36 @@
+{
+  "passed": false,
+  "blockingCount": 1,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "dry-run-plan-suppressed-on-refusal",
+      "file": "skills/sdw-run/scripts/sdw_run.cjs",
+      "line": 4905,
+      "evidence": "AC4 violated in the refused dry-run path. promoteSandbox runs all eligibility checks before building any plan (sandbox.cjs:1007-1135 refuse, e.g. paused state at 1008-1010; plan built only at 1155), so a refused run throws with no plan. The multi-promote catch at sdw_run.cjs:4905-4911 then prints a refused outcome for that run, marks every later given run not-attempted (4908-4910) and returns 4911 without ever calling promoteSandbox for them, so later eligible runs get no plan either. Reproduced empirically (temp fixture, paused run A then eligible run B, --dry-run): exit 1, Dry-run promotion plan count 0, B reported only as not-attempted. This contradicts spec 00098 AC4 (print the promotion plan for every given run; dry-run merges nothing, so the AC2 stop rationale does not apply) and orchestrator_protocol.md:302 (under --dry-run, one plan per given occurrence). Existing AC4 tests (tests/sdw_sandbox.test.cjs:2158, 2190) cover only eligible runs, so the gap is untested (AC7).",
+      "suggestedFix": "--- a/skills/sdw-run/scripts/sdw_run.cjs\n+++ b/skills/sdw-run/scripts/sdw_run.cjs\n@@ catch (err) in cmdSandbox promote loop @@\n       } catch (err) {\n         console.error(`[sandbox] ${err.message}`);\n+        if (options.dryRun) {\n+          console.log(`[sandbox] Dry-run promotion plan for run \"${runId}\" (dry run, refused, no mutations): ${err.message}`);\n+          printOutcome(runId, /pending[- ]eval/i.test(String((err && err.message) || '')) ? 'pending-eval' : 'refused');\n+          dryRunFailed = true;\n+          continue;\n+        }\n         printOutcome(runId, /pending[- ]eval/i.test(String((err && err.message) || '')) ? 'pending-eval' : 'refused');\n         for (const laterRunId of runIds.slice(index + 1)) {\n           printOutcome(laterRunId, 'not-attempted');\n         }\n         return err && err.exitCode ? err.exitCode : 1;\n       }\n     }\n-    return 0;\n+    return dryRunFailed ? 1 : 0;\n(with `let dryRunFailed = false;` declared before the loop, plus a test: --dry-run with a refused first run and an eligible second run prints a plan for both, merges nothing, exits non-zero)",
+      "otherLocations": [
+        "skills/sdw-run/scripts/sandbox.cjs:1009",
+        "skills/sdw-run/scripts/sandbox.cjs:1155",
+        "skills/sdw-run/scripts/sdw_run.cjs:4908",
+        "skills/sdw-run/references/orchestrator_protocol.md:302",
+        "tests/sdw_sandbox.test.cjs:2158"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "stale-promote-usage-text",
+      "file": "skills/sdw-run/scripts/sdw_run.cjs",
+      "line": 4938,
+      "evidence": "CLI help and usage text were not updated for the new multi-promote flags: showHelp line 4938 still says sandbox promote takes only (--run-id, --dry-run for plan only), the unknown-action message at 4917 shows only --run-id <id>, and the --run-id option line at 4942 omits --run-ids. The sdw-run SKILL.md and orchestrator_protocol.md were updated correctly, so this is discoverability only.",
+      "suggestedFix": "-  sandbox promote        Promote a successful sandbox run to its feature branch (--run-id, --dry-run for plan only)\n+  sandbox promote        Promote a successful sandbox run to its feature branch (--run-id/--run-ids for multi-promote, --dry-run for plan only)\n(same update for the unknown-action usage string at line 4917 and the --run-id option line at 4942)",
+      "otherLocations": [
+        "skills/sdw-run/scripts/sdw_run.cjs:4917",
+        "skills/sdw-run/scripts/sdw_run.cjs:4942"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Not passed: 1 blocking warning, 1 info. AC1, AC2, AC3, AC5 and AC6 hold on the reviewed paths and all 17 existing 00098 tests pass on Node 22, but AC4 fails when a --dry-run multi-promote includes a refused/ineligible run: no plan is printed for that run and every later given run (including eligible ones) is marked not-attempted with no plan, contradicting the every-given-run wording of spec 00098 AC4 and orchestrator_protocol.md:302 (CR-001, sdw_run.cjs:4905, reproduced empirically). Dry-run still merges nothing and exits non-zero, hence warning rather than critical. CR-002 is non-blocking stale CLI usage text."
+}

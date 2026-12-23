@@ -1,0 +1,26 @@
+{
+  "passed": true,
+  "blockingCount": 0,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "scope-creep-unrelated-config-changes-in-run-diff",
+      "file": ".sdw/config.json",
+      "line": 5,
+      "evidence": "Run diff includes maintainer chore(config) commits unrelated to spec 00207 Exact files (scripts/build-site.cjs, docs/assets/css/style.css, docs/constitution.html, site tests): scoreMin 9->10, judge effort/model changes, kimi-k3 model removal, explicit llmConfig role objects, plus matching sdw-config scripts/schemas/docs and test expectation updates. Sibling shapes probed: site sticky/back-to-top implementation and tests (clean, targeted site tests pass 108/109 with 1 skipped); config changes are internally consistent across both config.schema.json copies, llm_config.cjs, sdw_config.cjs DEFAULT_SCHEMA, FEATURES.md and GLOSSARY.md, so this is a delivery-hygiene issue, not a functional defect. Non-blocking because the changes land as separately messaged chore(config) commits on the feature branch, not as part of the 00207 implementation tasks.",
+      "suggestedFix": "Before shipping the 00207 PR, split or otherwise account for the chore(config) commits (scoreMin, kimi-k3 removal, llmConfig overrides) separately from the 00207 delivery; do not revert them as part of a 00207 fixer round. No code change to the sticky constitution implementation is needed.",
+      "otherLocations": [
+        ".sdw/config.json:262",
+        ".sdw/config.schema.json:759",
+        "skills/sdw-config/scripts/llm_config.cjs:33",
+        "skills/sdw-config/scripts/sdw_config.cjs:1244",
+        "skills/sdw-config/references/config_spec.md:317",
+        "tests/sdw_config.test.cjs:986",
+        "tests/sdw_llm_profiles.test.cjs:698",
+        "tests/sdw_review_loop_same_class_sweep.test.cjs:328"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "00207 sticky constitution implementation is clean: overflow-x clip on html/body preserves sticky sidebar, sidebar is viewport-bounded with internal scrolling, always-visible back-to-top anchor (#top, aria-label, fixed bottom-right with reserved right gutter on desktop and mobile) relies on shared smooth scroll with prefers-reduced-motion fallback, and anchor/src freshness contracts hold. Targeted verification: node --test tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs passed 108/109 (1 skipped). One non-blocking info finding: unrelated chore(config) commits (scoreMin 10, kimi-k3 removal, explicit llmConfig) are included in the run diff; split/account for them separately at ship time."
+}

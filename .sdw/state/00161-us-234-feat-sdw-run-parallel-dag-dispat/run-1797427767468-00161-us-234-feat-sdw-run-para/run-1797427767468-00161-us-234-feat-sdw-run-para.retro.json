@@ -1,0 +1,520 @@
+{
+  "runId": "run-1797427767468-00161-us-234-feat-sdw-run-para",
+  "specSlug": "00161-us-234-feat-sdw-run-parallel-dag-dispat",
+  "status": "completed",
+  "statePath": ".sdw/state/run-1797427767468-00161-us-234-feat-sdw-run-para.state.json",
+  "artifactsDir": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para",
+  "generatedAt": "2026-12-16T15:53:49.371Z",
+  "transcriptMode": "host",
+  "inputs": [
+    ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/00161-us-234-feat-sdw-run-parallel-dag-dispat-step-2.md",
+    ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/00161-us-234-feat-sdw-run-parallel-dag-dispat-step-3.md",
+    ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/00161-us-234-feat-sdw-run-parallel-dag-dispat-step-5.md",
+    ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-1-test.prompt.md",
+    ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-1-test.evidence.json",
+    ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-1-impl.prompt.md",
+    ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-1-impl.evidence.json",
+    ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-2-test.prompt.md",
+    ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-2-test.evidence.json",
+    ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-2-impl.prompt.md",
+    ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-2-impl.evidence.json",
+    ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-3-test.prompt.md",
+    ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-3-test.evidence.json",
+    ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-3-impl.prompt.md",
+    ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-3-impl.evidence.json",
+    ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-4-test.prompt.md",
+    ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-4-test.evidence.json",
+    ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-4-impl.prompt.md",
+    ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-4-impl.evidence.json",
+    ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/step-5-judge.prompt.md",
+    ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/step-5-judge.verdict.json"
+  ],
+  "transcripts": [],
+  "excludedInputs": [],
+  "artifacts": [
+    {
+      "path": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/00161-us-234-feat-sdw-run-parallel-dag-dispat-step-2.md",
+      "expectedBy": "steps.2.artifact",
+      "exists": true,
+      "bytes": 30481,
+      "lines": 223
+    },
+    {
+      "path": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/00161-us-234-feat-sdw-run-parallel-dag-dispat-step-3.md",
+      "expectedBy": "steps.3.artifact",
+      "exists": true,
+      "bytes": 14952,
+      "lines": 154
+    },
+    {
+      "path": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/00161-us-234-feat-sdw-run-parallel-dag-dispat-step-5.md",
+      "expectedBy": "steps.5.artifact",
+      "exists": true,
+      "bytes": 5599,
+      "lines": 75
+    },
+    {
+      "path": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-1-test.prompt.md",
+      "expectedBy": "steps.4.tasks.task-1-test.promptPath",
+      "exists": true,
+      "bytes": 13241,
+      "lines": 151
+    },
+    {
+      "path": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-1-test.evidence.json",
+      "expectedBy": "steps.4.tasks.task-1-test.evidencePath",
+      "exists": true,
+      "bytes": 2060,
+      "lines": 35
+    },
+    {
+      "path": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-1-impl.prompt.md",
+      "expectedBy": "steps.4.tasks.task-1-impl.promptPath",
+      "exists": true,
+      "bytes": 14121,
+      "lines": 160
+    },
+    {
+      "path": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-1-impl.evidence.json",
+      "expectedBy": "steps.4.tasks.task-1-impl.evidencePath",
+      "exists": true,
+      "bytes": 5457,
+      "lines": 61
+    },
+    {
+      "path": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-2-test.prompt.md",
+      "expectedBy": "steps.4.tasks.task-2-test.promptPath",
+      "exists": true,
+      "bytes": 14819,
+      "lines": 155
+    },
+    {
+      "path": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-2-test.evidence.json",
+      "expectedBy": "steps.4.tasks.task-2-test.evidencePath",
+      "exists": true,
+      "bytes": 3112,
+      "lines": 56
+    },
+    {
+      "path": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-2-impl.prompt.md",
+      "expectedBy": "steps.4.tasks.task-2-impl.promptPath",
+      "exists": true,
+      "bytes": 14221,
+      "lines": 160
+    },
+    {
+      "path": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-2-impl.evidence.json",
+      "expectedBy": "steps.4.tasks.task-2-impl.evidencePath",
+      "exists": true,
+      "bytes": 3797,
+      "lines": 54
+    },
+    {
+      "path": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-3-test.prompt.md",
+      "expectedBy": "steps.4.tasks.task-3-test.promptPath",
+      "exists": true,
+      "bytes": 14778,
+      "lines": 155
+    },
+    {
+      "path": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-3-test.evidence.json",
+      "expectedBy": "steps.4.tasks.task-3-test.evidencePath",
+      "exists": true,
+      "bytes": 5279,
+      "lines": 56
+    },
+    {
+      "path": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-3-impl.prompt.md",
+      "expectedBy": "steps.4.tasks.task-3-impl.promptPath",
+      "exists": true,
+      "bytes": 15732,
+      "lines": 173
+    },
+    {
+      "path": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-3-impl.evidence.json",
+      "expectedBy": "steps.4.tasks.task-3-impl.evidencePath",
+      "exists": true,
+      "bytes": 4287,
+      "lines": 52
+    },
+    {
+      "path": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-4-test.prompt.md",
+      "expectedBy": "steps.4.tasks.task-4-test.promptPath",
+      "exists": true,
+      "bytes": 15556,
+      "lines": 155
+    },
+    {
+      "path": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-4-test.evidence.json",
+      "expectedBy": "steps.4.tasks.task-4-test.evidencePath",
+      "exists": true,
+      "bytes": 4374,
+      "lines": 68
+    },
+    {
+      "path": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-4-impl.prompt.md",
+      "expectedBy": "steps.4.tasks.task-4-impl.promptPath",
+      "exists": true,
+      "bytes": 16277,
+      "lines": 178
+    },
+    {
+      "path": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-4-impl.evidence.json",
+      "expectedBy": "steps.4.tasks.task-4-impl.evidencePath",
+      "exists": true,
+      "bytes": 4919,
+      "lines": 76
+    },
+    {
+      "path": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/step-5-judge.prompt.md",
+      "expectedBy": "steps.5.output.judgePromptPath",
+      "exists": true,
+      "bytes": 128383,
+      "lines": 2643
+    },
+    {
+      "path": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/step-5-judge.verdict.json",
+      "expectedBy": "steps.5.output.judgeVerdictPath",
+      "exists": true,
+      "bytes": 9706,
+      "lines": 72
+    }
+  ],
+  "inspection": {
+    "artifacts": [
+      {
+        "path": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/00161-us-234-feat-sdw-run-parallel-dag-dispat-step-2.md",
+        "expectedBy": "steps.2.artifact",
+        "exists": true,
+        "bytes": 30481,
+        "lines": 223
+      },
+      {
+        "path": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/00161-us-234-feat-sdw-run-parallel-dag-dispat-step-3.md",
+        "expectedBy": "steps.3.artifact",
+        "exists": true,
+        "bytes": 14952,
+        "lines": 154
+      },
+      {
+        "path": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/00161-us-234-feat-sdw-run-parallel-dag-dispat-step-5.md",
+        "expectedBy": "steps.5.artifact",
+        "exists": true,
+        "bytes": 5599,
+        "lines": 75
+      },
+      {
+        "path": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-1-test.prompt.md",
+        "expectedBy": "steps.4.tasks.task-1-test.promptPath",
+        "exists": true,
+        "bytes": 13241,
+        "lines": 151
+      },
+      {
+        "path": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-1-test.evidence.json",
+        "expectedBy": "steps.4.tasks.task-1-test.evidencePath",
+        "exists": true,
+        "bytes": 2060,
+        "lines": 35
+      },
+      {
+        "path": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-1-impl.prompt.md",
+        "expectedBy": "steps.4.tasks.task-1-impl.promptPath",
+        "exists": true,
+        "bytes": 14121,
+        "lines": 160
+      },
+      {
+        "path": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-1-impl.evidence.json",
+        "expectedBy": "steps.4.tasks.task-1-impl.evidencePath",
+        "exists": true,
+        "bytes": 5457,
+        "lines": 61
+      },
+      {
+        "path": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-2-test.prompt.md",
+        "expectedBy": "steps.4.tasks.task-2-test.promptPath",
+        "exists": true,
+        "bytes": 14819,
+        "lines": 155
+      },
+      {
+        "path": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-2-test.evidence.json",
+        "expectedBy": "steps.4.tasks.task-2-test.evidencePath",
+        "exists": true,
+        "bytes": 3112,
+        "lines": 56
+      },
+      {
+        "path": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-2-impl.prompt.md",
+        "expectedBy": "steps.4.tasks.task-2-impl.promptPath",
+        "exists": true,
+        "bytes": 14221,
+        "lines": 160
+      },
+      {
+        "path": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-2-impl.evidence.json",
+        "expectedBy": "steps.4.tasks.task-2-impl.evidencePath",
+        "exists": true,
+        "bytes": 3797,
+        "lines": 54
+      },
+      {
+        "path": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-3-test.prompt.md",
+        "expectedBy": "steps.4.tasks.task-3-test.promptPath",
+        "exists": true,
+        "bytes": 14778,
+        "lines": 155
+      },
+      {
+        "path": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-3-test.evidence.json",
+        "expectedBy": "steps.4.tasks.task-3-test.evidencePath",
+        "exists": true,
+        "bytes": 5279,
+        "lines": 56
+      },
+      {
+        "path": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-3-impl.prompt.md",
+        "expectedBy": "steps.4.tasks.task-3-impl.promptPath",
+        "exists": true,
+        "bytes": 15732,
+        "lines": 173
+      },
+      {
+        "path": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-3-impl.evidence.json",
+        "expectedBy": "steps.4.tasks.task-3-impl.evidencePath",
+        "exists": true,
+        "bytes": 4287,
+        "lines": 52
+      },
+      {
+        "path": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-4-test.prompt.md",
+        "expectedBy": "steps.4.tasks.task-4-test.promptPath",
+        "exists": true,
+        "bytes": 15556,
+        "lines": 155
+      },
+      {
+        "path": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-4-test.evidence.json",
+        "expectedBy": "steps.4.tasks.task-4-test.evidencePath",
+        "exists": true,
+        "bytes": 4374,
+        "lines": 68
+      },
+      {
+        "path": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-4-impl.prompt.md",
+        "expectedBy": "steps.4.tasks.task-4-impl.promptPath",
+        "exists": true,
+        "bytes": 16277,
+        "lines": 178
+      },
+      {
+        "path": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-4-impl.evidence.json",
+        "expectedBy": "steps.4.tasks.task-4-impl.evidencePath",
+        "exists": true,
+        "bytes": 4919,
+        "lines": 76
+      },
+      {
+        "path": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/step-5-judge.prompt.md",
+        "expectedBy": "steps.5.output.judgePromptPath",
+        "exists": true,
+        "bytes": 128383,
+        "lines": 2643
+      },
+      {
+        "path": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/step-5-judge.verdict.json",
+        "expectedBy": "steps.5.output.judgeVerdictPath",
+        "exists": true,
+        "bytes": 9706,
+        "lines": 72
+      }
+    ],
+    "missingArtifacts": [],
+    "excludedInputs": [],
+    "inputs": [
+      ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/00161-us-234-feat-sdw-run-parallel-dag-dispat-step-2.md",
+      ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/00161-us-234-feat-sdw-run-parallel-dag-dispat-step-3.md",
+      ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/00161-us-234-feat-sdw-run-parallel-dag-dispat-step-5.md",
+      ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-1-test.prompt.md",
+      ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-1-test.evidence.json",
+      ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-1-impl.prompt.md",
+      ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-1-impl.evidence.json",
+      ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-2-test.prompt.md",
+      ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-2-test.evidence.json",
+      ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-2-impl.prompt.md",
+      ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-2-impl.evidence.json",
+      ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-3-test.prompt.md",
+      ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-3-test.evidence.json",
+      ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-3-impl.prompt.md",
+      ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-3-impl.evidence.json",
+      ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-4-test.prompt.md",
+      ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-4-test.evidence.json",
+      ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-4-impl.prompt.md",
+      ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/task-task-4-impl.evidence.json",
+      ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/step-5-judge.prompt.md",
+      ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/step-5-judge.verdict.json"
+    ]
+  },
+  "signals": {
+    "runId": "run-1797427767468-00161-us-234-feat-sdw-run-para",
+    "timestamps": {
+      "createdAt": "2026-12-16T13:29:28.455Z",
+      "updatedAt": "2026-12-16T15:53:49.180Z",
+      "durationMs": 8660725,
+      "steps": [
+        {
+          "step": 1,
+          "name": "derivation",
+          "status": "skipped",
+          "startedAt": "2026-12-16T13:29:28.460Z",
+          "completedAt": "2026-12-16T13:29:28.464Z"
+        },
+        {
+          "step": 2,
+          "name": "refinement",
+          "status": "completed",
+          "startedAt": "2026-12-16T13:29:28.466Z",
+          "completedAt": "2026-12-16T13:29:37.440Z"
+        },
+        {
+          "step": 3,
+          "name": "dag_generation",
+          "status": "completed",
+          "startedAt": "2026-12-16T13:29:37.448Z",
+          "completedAt": "2026-12-16T13:29:37.465Z"
+        },
+        {
+          "step": 4,
+          "name": "implementation",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": "2026-12-16T14:33:13.852Z"
+        },
+        {
+          "step": 5,
+          "name": "scoring",
+          "status": "completed",
+          "startedAt": "2026-12-16T14:33:19.498Z",
+          "completedAt": "2026-12-16T14:42:52.881Z"
+        },
+        {
+          "step": 6,
+          "name": "delivery_commit",
+          "status": "completed",
+          "startedAt": "2026-12-16T14:42:53.366Z",
+          "completedAt": "2026-12-16T14:42:53.584Z"
+        },
+        {
+          "step": 7,
+          "name": "code_review",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": null
+        },
+        {
+          "step": 8,
+          "name": "pr_preparation",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": "2026-12-16T15:53:49.162Z"
+        }
+      ]
+    },
+    "retries": {
+      "scoreIterations": 2,
+      "reviewIterations": 0,
+      "reviewRounds": 2,
+      "dispatchAbandonments": 2,
+      "total": 6
+    },
+    "abandonedDispatches": [
+      {
+        "taskId": "task-3-impl",
+        "reason": "DAG target-file extraction assigned docs/site files; AC7-AC9 require sdw-run scripts; re-dispatch with corrected production write set",
+        "at": "2026-12-16T14:01:50.938Z",
+        "ref": "#steps.4.dispatch.abandonments[0]"
+      },
+      {
+        "taskId": "task-4-impl",
+        "reason": "DAG target-file extraction assigned sandbox/validate_spec/spec/sdw_memory; AC10-AC12 require config/planner/run/artifact scripts; re-dispatch with corrected write set",
+        "at": "2026-12-16T14:20:36.845Z",
+        "ref": "#steps.4.dispatch.abandonments[1]"
+      }
+    ],
+    "scoreIterations": {
+      "score": 10,
+      "minScore": 9,
+      "passed": true,
+      "judgeScore": 10,
+      "iteration": 2,
+      "ref": "#steps.5.output"
+    },
+    "gateRepairs": [],
+    "reviewFindings": {
+      "total": 1,
+      "open": 0,
+      "bySeverity": {
+        "info": 1
+      },
+      "blockingCount": 0,
+      "findings": [
+        {
+          "id": "CR-005",
+          "severity": "info",
+          "path": null,
+          "line": 117,
+          "status": null,
+          "ref": "#steps.7.output.findings[0]"
+        }
+      ]
+    },
+    "unresolvedThreads": {
+      "available": true,
+      "active": 0,
+      "resolved": 0,
+      "pending": []
+    },
+    "missingArtifacts": [],
+    "leftover_run": [],
+    "repeated_run_invocation": [],
+    "transcript_unreadable": []
+  },
+  "candidates": [],
+  "candidateContract": {
+    "fields": [
+      "id",
+      "title",
+      "severity",
+      "category",
+      "evidence",
+      "proposedChange"
+    ],
+    "severity": [
+      "critical",
+      "high",
+      "medium",
+      "low"
+    ],
+    "category": [
+      "memory",
+      "harness-directive",
+      "reviewer-standard",
+      "automated-check",
+      "navigation-pointer",
+      "no-op-deletion"
+    ],
+    "targetScope": [
+      "upstream",
+      "consumer"
+    ]
+  },
+  "candidateMode": null,
+  "suggestedSpecifications": [],
+  "upstreamIssues": [],
+  "warnings": [],
+  "outputs": {
+    "markdown": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/run-1797427767468-00161-us-234-feat-sdw-run-para.retro.md",
+    "json": ".sdw/state/00161-us-234-feat-sdw-run-parallel-dag-dispat/run-1797427767468-00161-us-234-feat-sdw-run-para/run-1797427767468-00161-us-234-feat-sdw-run-para.retro.json"
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3"],
+  "filesChanged": [
+    "tests/sdw_run_implementation.test.cjs",
+    "tests/sdw_step_artifacts.test.cjs"
+  ],
+  "exactFileWaivers": [],
+  "noChange": false,
+  "tests": [
+    {
+      "name": "syntax check both touched test files (Node 22)",
+      "status": "passed",
+      "command": "node --check tests/sdw_run_implementation.test.cjs && node --check tests/sdw_step_artifacts.test.cjs",
+      "result": "exit 0; both files parse cleanly"
+    },
+    {
+      "name": "TDD red: focused 00192 tests in sdw_run_implementation.test.cjs",
+      "status": "failed",
+      "command": "node --test --test-name-pattern='00192' tests/sdw_run_implementation.test.cjs",
+      "result": "exit 1; 7 fail / 0 pass. AC1 tests fail with 'selector helper must be exported' (sdwRun.selectOutOfFenceTestCandidates undefined); AC2/AC3 fail with 'the dispatch envelope carries outOfFenceTestReferences' (field absent). Intended red phase: production helper/probe not implemented yet."
+    },
+    {
+      "name": "TDD red: focused 00192 test in sdw_step_artifacts.test.cjs",
+      "status": "failed",
+      "command": "node --test --test-name-pattern='00192' tests/sdw_step_artifacts.test.cjs",
+      "result": "exit 1; 1 fail / 0 pass. Fails with 'sdw_run must export selectOutOfFenceTestCandidates' (undefined). Intended red phase."
+    },
+    {
+      "name": "regression guard: full touched test files",
+      "status": "failed",
+      "command": "node --test tests/sdw_run_implementation.test.cjs tests/sdw_step_artifacts.test.cjs",
+      "result": "exit 1; 49 tests total, 41 pass / 8 fail. The only failures are the 8 newly authored 00192 tests; all 41 pre-existing tests pass unchanged."
+    }
+  ],
+  "summary": "Authored 8 failing-first tests pinning AC1 (pure selectOutOfFenceTestCandidates selector: basename match, fence exclusion, already-changed exclusion, non-test-only basename sources, sorted/deduped output) and AC2/AC3 (dispatch envelope outOfFenceTestReferences: failed candidate records file + failing test name without blocking; >10 candidates recorded skipped-too-many and not run). Only the two in-fence test files were changed; both exact-file paths are modified, so no waivers and no no-change completion apply. All new tests are red for the intended reason (helper/field not implemented yet); the implementer must turn them green via production code."
+}

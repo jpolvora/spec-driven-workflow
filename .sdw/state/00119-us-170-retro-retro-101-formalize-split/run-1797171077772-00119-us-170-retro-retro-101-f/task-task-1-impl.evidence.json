@@ -1,0 +1,54 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": ["AC1"],
+  "filesChanged": [
+    "skills/sdw-run/scripts/score_evaluator.cjs",
+    "skills/sdw-run/references/orchestrator_protocol.md"
+  ],
+  "tests": [
+    {
+      "name": "TDD red: split-judge truncated diff suite before implementation",
+      "status": "failed",
+      "command": "nvm use (Node v22.23.5); unset NODE_TEST_CONTEXT; node --test tests/sdw_split_judge_truncated_diff.test.cjs",
+      "result": "exit non-zero; 1 pass, 8 fail as intended (mergeSplitVerdicts undefined, missing split-judge guidance in protocol and prompts)"
+    },
+    {
+      "name": "memo search for related traps",
+      "status": "passed",
+      "command": "memo search \"split-judge truncated diff Step 5 judge\"",
+      "result": "exit 0; No matching records found (memo present on default PATH; under pinned Node 22 nvm PATH memo is absent, so the search was run with the default PATH rather than silently skipped)"
+    },
+    {
+      "name": "syntax check score_evaluator.cjs",
+      "status": "passed",
+      "command": "nvm use; node --check skills/sdw-run/scripts/score_evaluator.cjs",
+      "result": "exit 0; node --check OK"
+    },
+    {
+      "name": "focused split-judge truncated diff suite",
+      "status": "passed",
+      "command": "nvm use (Node v22.23.5); unset NODE_TEST_CONTEXT; node --test tests/sdw_split_judge_truncated_diff.test.cjs",
+      "result": "exit 0; 9 pass, 0 fail"
+    },
+    {
+      "name": "related scoring consumer suites",
+      "status": "passed",
+      "command": "nvm use; unset NODE_TEST_CONTEXT; node --test tests/sdw_run_scoring.test.cjs tests/sdw_fresh_context_judge.test.cjs tests/sdw_worker_environment.test.cjs",
+      "result": "exit 0; 29 pass, 0 fail"
+    },
+    {
+      "name": "differential prompt check small vs truncated diff",
+      "status": "passed",
+      "command": "nvm use; unset NODE_TEST_CONTEXT; node -e \"buildJudgePrompt small/truncated differential probe\"",
+      "result": "exit 0; small prompt: no Split-judge section and no TRUNCATED header; truncated prompt: Split-judge section present; single-criterion merge derived score 10"
+    },
+    {
+      "name": "full test suite",
+      "status": "passed",
+      "command": "nvm use (Node v22.23.5); unset NODE_TEST_CONTEXT; npm test",
+      "result": "exit 0; 1264 pass, 1 skipped, 0 fail (1265 tests). Full suite run once before reporting because score_evaluator.cjs is a shared helper consumed by sdw_run Step 5, score submit, and the sandbox judge path"
+    }
+  ],
+  "summary": "Formalized split-judge completion for truncated Step 5 diffs: score_evaluator.cjs now emits split-judge guidance in the judge prompt only when diff.truncated (supplementary fresh-context judges fenced to disjoint subsets with subset diffs, mechanical merge before score submit, each criterion judged exactly once, no host-judging, split recorded in notes) and exports mergeSplitVerdicts(parts,{acs}) which merges disjoint subset verdicts in criterion order, derives score as round(verified/total*10) ignoring subset scores, records the split in notes, accepts legacy parts without score/notes, and fails closed with data:null and descriptive errors naming the criterion on overlap/duplicates, missing coverage, unknown ids, malformed entries, or malformed parts/options including re-judging an already merged criterion; orchestrator_protocol.md Step 5 documents the same procedure. Invariants considered: the 120000-byte DIFF_BYTE_LIMIT cap and diffTruncated/diffBytes recording are unchanged, per-criterion coverage and exactly-once judging, derived-score contract shared with validateVerdict/applyVerdict, legacy part shapes, and failure-after-success re-judge rejection; sibling writers/consumers checked: sdw_run.cjs Step 5 buildJudgePrompt plus score-submit validateVerdict/applyVerdict, sandbox.cjs judge path reusing buildJudgePrompt, index.cjs re-export of the scoreEvaluator module object, sdw-batch via single sdw-run loops, and the .sdw/faults.json anchor 'score >= minScore' which remains unique (count 1); no ordering keys (timestamps/mtimes) are consulted, merged verdicts follow acs order regardless of part order; differential check: non-truncated prompt diff count 0 (no split section, no TRUNCATED header), truncated prompt gains the split-judge section."
+}

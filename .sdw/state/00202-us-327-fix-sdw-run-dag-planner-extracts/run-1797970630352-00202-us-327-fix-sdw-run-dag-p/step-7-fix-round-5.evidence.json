@@ -1,0 +1,26 @@
+{
+  "runId": "run-1797970630352-00202-us-327-fix-sdw-run-dag-p",
+  "iteration": 5,
+  "modifiedFiles": [
+    "skills/sdw-run/scripts/spec_grilling.cjs",
+    "tests/sdw_dag_review_fix_round6.test.cjs"
+  ],
+  "findingsFixed": [
+    "CR-601",
+    "CR-602",
+    "CR-603",
+    "CR-604"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; hash -r; unset NODE_TEST_CONTEXT; node --check skills/sdw-run/scripts/spec_grilling.cjs && node --check skills/sdw-run/scripts/dag_planner.cjs",
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; hash -r; unset NODE_TEST_CONTEXT; node --test tests/sdw_dag_review_fix_round6.test.cjs",
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; hash -r; unset NODE_TEST_CONTEXT; node --test tests/sdw_dag_review_fix_round6.test.cjs tests/sdw_dag_review_fix_round5.test.cjs tests/sdw_dag_review_fix_round4.test.cjs tests/sdw_dag_review_fix_round3.test.cjs tests/sdw_dag_review_fix_round2.test.cjs tests/sdw_dag_review_fix_round1.test.cjs",
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; hash -r; unset NODE_TEST_CONTEXT; node --test tests/sdw_dag_target_files.test.cjs tests/sdw_dag_spec_named_target_files.test.cjs tests/sdw_dag_exact_files_coverage.test.cjs tests/sdw_dag_ordered_steps.test.cjs tests/sdw_dag_workflows.test.cjs tests/sdw_dag_micro.test.cjs",
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; hash -r; unset NODE_TEST_CONTEXT; node --test tests/sdw_refinement_gates.test.cjs tests/sdw_enable_testing_features.test.cjs tests/sdw_spec_dual_layer_consumers.test.cjs tests/sdw_00166_consumers.test.cjs tests/sdw_00162_dag_chunk_and_config_check.test.cjs tests/sdw_00162_dag_max_units.test.cjs tests/sdw_00169_write_set_coverage.test.cjs tests/sdw_315_write_set_extension.test.cjs",
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; hash -r; unset NODE_TEST_CONTEXT; node --test tests/*.test.cjs"
+    ]
+  },
+  "summary": "Round 5 fixes align both clause guards in spec_grilling.cjs on newline/blank-line/list-item and newline-starter boundaries (continuation-aware via isLineContinuationBefore so comma/preposition-wrapped shared lists stay in one clause), guard every after-token prose predicate with a governing affirmative-edit check that a directly governing mention verb cancels, add a separate PROHIBITION_VERB_PATTERN (mention/reference/list/include/quote/cite/describe/name/discuss, with replace/overwrite/insert/append added to EDIT_VERB_PATTERN and clause starters) so mention-type verbs negate without counting as affirmative edits, cover straight/curly contractions (don't/shouldn't/mustn't/isn't and negated exclusions), instead-of/rather-than with gerund, base, or no verb, ignore as an exclusion verb with do-not-ignore/never-skip kept, avoid/refrain-from changes-to, be-left/left/stays-as-is and out-of-scope/outside-scope fronted predicates, and extend clause fillers (simply/just/now/actually/directly/additionally/finally/next/however/yet/so) plus yet/so conjunction openers while keeping review/check/inspect/confirm-of inside a shared noun phrase and fixing the comma boundary to case-insensitive; post-fix re-audit re-checked the neighboring writers/consumers of the shared guards (dag_planner.cjs extractSpecNamedTargetFiles, extractSpecReferencedTargetFiles over multi-line sectionText, extractFallbackTargetFiles over multi-line keptText, and extractOrderedStepFiles, plus spec_grilling.cjs extractDeclaredNewFiles and the generateRefinementBlueprint/resolveDeclaredTargetFiles/generateDagPlan declared-ingress union that consumes them, needing no dag_planner.cjs change) and the bounded same-class sweep considered numbered/star/plus/bullet lists, CRLF, multiple and whitespace blank lines, newline then/The-system shall/fronted-token/Please starters, same-line and comma-wrapped shared prohibition lists, prose markers wrapped after of, affirmative objects with only-as-context/for-context/in-passing/incidentally/for-reference-only tails, mention-governed tokens after a prior edit verb, curly and modal/passive contractions, quote/cite/describe/name/include/replace/overwrite negations, ignore-updating/ignoring-gerund and refrain-from shapes, negated-exclusion keeps, instead-of mentioning and verb-less instead-of, hyphenated out-of-scope and as-is forms, just/actually/directly/additionally fillers, yet/so with a second modal, plural reviews-of and check-of shared phrases, and direct-object review as a fresh clause, with no out-of-fence suspicions found; memo was absent from PATH under pinned Node 22 (skip recorded); Node 22 full suite passed 2570 tests with 0 failures and 1 skip."
+}

@@ -1,0 +1,27 @@
+{
+  "passed": true,
+  "blockingCount": 0,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "hardcoded-configured-cap-literal",
+      "file": "skills/sdw-run/scripts/sdw_run.cjs",
+      "line": 1379,
+      "evidence": "refuseDagPlan builds the cap-refusal message as `plan.error || \"split-required tasks-needed=${plan.tasksNeeded} cap=5\"`. The planner always sets plan.error with the configured cap (dag_planner.cjs:384), so the literal fallback is unreachable today, but it still hardcodes the pre-00162 cap that AC2 and AC13 require to be replaced by the configured value.",
+      "suggestedFix": "- ? (plan.error || `split-required tasks-needed=${plan.tasksNeeded} cap=5`)\n+ ? (plan.error || `split-required tasks-needed=${plan.tasksNeeded} cap=${plan.cap}`)",
+      "otherLocations": ["skills/sdw-run/scripts/dag_planner.cjs:384", "skills/sdw-run/scripts/dag_planner.cjs:389"],
+      "severity": "info"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "duplicated-default-literal",
+      "file": "skills/sdw-run/scripts/sdw_run.cjs",
+      "line": 1142,
+      "evidence": "The 5 / 5 / 3 dag defaults are written as literals in four places: loadProjectConfig (sdw_run.cjs:1142), DEFAULT_DAG_THRESHOLDS in dag_planner.cjs:235, a second DEFAULT_DAG_THRESHOLDS in state_manager.cjs:63, and DEFAULT_CONFIG in sdw_config.cjs:564. The values agree today, but a future default change must be edited in four files, and the duplicate in state_manager.cjs could drift from the planner resolver that AC5 relies on. This is a simplicity concern, not a behavior defect.",
+      "suggestedFix": "- const DEFAULT_DAG_THRESHOLDS = { maxUnits: 5, maxAcsPerUnit: 5, maxFilesPerUnit: 3 };  // state_manager.cjs\n+ const { DEFAULT_DAG_THRESHOLDS } = require('./dag_planner.cjs');  // or resolve via dagPlanner.resolveDagThresholds({})",
+      "otherLocations": ["skills/sdw-run/scripts/dag_planner.cjs:235", "skills/sdw-run/scripts/state_manager.cjs:63", "skills/sdw-config/scripts/sdw_config.cjs:564"],
+      "severity": "info"
+    }
+  ],
+  "summary": "Round 2 verification: the round-1 blocker is fixed. The area-general constitution AC9, AC11, and AC13 lines and docs/constitution.html now name the dag keys, defaults, and snapshot semantics. The 00162 implementation (dag_planner, state_manager snapshot, sdw_config check and schema, turbo skip, sdw_run wiring) matches AC1-AC7. Node 22.23.5 with NODE_TEST_CONTEXT unset: tests/sdw_00162_*, sdw_dag_micro, sdw_dag_workflows, sdw_site, and sdw_site_interactions give 114 pass, 0 fail, 1 skipped. `sdw_config.cjs check` exits 0. No blocking findings; two info-level simplicity and latent-literal notes."
+}

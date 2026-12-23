@@ -1,0 +1,23 @@
+{
+  "modifiedFiles": [
+    "skills/sdw-spec/scripts/spec_creator.cjs",
+    "tests/sdw_spec_import_synthesized_ac.test.cjs"
+  ],
+  "findingsFixed": [
+    "CR-001",
+    "CR-002",
+    "CR-003"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "node --check skills/sdw-spec/scripts/spec_creator.cjs",
+      "node --check tests/sdw_spec_import_synthesized_ac.test.cjs",
+      "node --test tests/sdw_spec_import_synthesized_ac.test.cjs",
+      "npm test",
+      "node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring .sdw/specs/00131-us-194-sdw-spec-import-synthesized-acce.md",
+      "node /tmp/opencode/probe/probe.cjs"
+    ]
+  },
+  "summary": "CR-001: normalizeEarsCriterion no longer runs authored EARS responses through classifySketchItem; it repairs only deterministic noun-phrase responses (determiner/quantifier lead, possessive, \"<word> of\", hyphenated adjectival compound, participle-led/trailing-participle reduced relatives via new isNounPhraseResponse) and never appends the scaffold suffix to authored criteria, so unlisted-verb responses (\"shall mirror remote tracker state into the index\", \"shall never regress existing imports\", \"shall drop new items\") stay verbatim; corpus probe over 1267 AC lines drops rewrites from 656 to 11 with zero suffix-only changes (all 11 are noun/participle fragments such as \"existing tests pass\" and \"new version writes ...\"). CR-002: ambiguous verb-led sketch items now emit the flagged form 'The system shall ensure the scaffold item \"<item>\" is grilled before implementation (scaffold: ambiguous sketch item, grilling required before implementation)' instead of a double-verb 'shall ensure validate ...'. CR-003: removed orphan hasOperativeVerb and the duplicate 'apply'/'preserve' entries in SHALL_RESPONSE_OPENERS. Post-fix re-audit: re-checked every consumer of the changed seam (toEarsCriterion call sites in synthesizeCanonicalSpec/createNewSpec/importRemoteSpec, asShallResponse when/if and bare branches, isAmbiguousSketchItem, classifySketchItem, isVerbFirstOutcome/isParticipleWord reading SHALL_RESPONSE_OPENERS, and validate_spec.earsViolation as the downstream gate); pinned contracts still pass (empty-checklist fallback 'The system shall deliver requirements for remote work item #195: <title>' and the exact --id rejection error). Shapes considered in the same-class sweep: determiner/quantifier lead (repaired), possessive (repaired), '<word> of' (repaired), hyphenated adjectival compound read-only/fail-safe (repaired), leading participle 'existing import tests' (repaired), trailing participle 'baseline table reproduced' (repaired), lead-adverb + verb 'never regress' (preserved), listed verb + determiner object 'record the finding' (preserved), listed verb + trailing participle 'keep untracked files unchanged' (preserved), unlisted verb + prepositional complement 'mirror ... into the index' (preserved), authored EARS bare compound 'support matrix with documented mappings' and adverb-led 'still exit 0.' (preserved, no suffix); noted in-fence residual not fixed because AC1/AC2 permit the wrap: a bare non-EARS sketch item led by an unlisted verb ('Mirror remote tracker state into the index') still takes the noun reading and is wrapped with 'ensure' on the sketch path only. Full npm test: 1426 pass, 1 skip, 1 pre-existing unrelated failure (tests/sdw_github_actions.test.cjs expects SDW_CODE_REVIEW_MODEL default 'opencode-go/beam-contributor' while .github/workflows/agentic-code-review.yml pins 'opencode-go/deepseek-v4.1-flash'; unreachable from this scope fence and reproducible when the file runs alone). memo present; 'memo search \"spec_creator toEarsCriterion EARS rewrite verb lexicon\"' returned no matching records, and the prompt-supplied trap spec-import-ac-noun-phrase-wrap was applied. Run under repo-pinned Node 22.23.5 via nvm with NODE_TEST_CONTEXT unset; probe kept in /tmp/opencode."
+}

@@ -1,0 +1,80 @@
+[sdw-ship-pr] progress log: /home/jone/source/spec-driven-workflow/.sdw/state/ship-pr-run-1797999088820-00207-us-333-enhance-docs-stic.log
+[sdw-ship-pr] Evaluating pre-PR requirements...
+[sdw-ship-pr] Running runAllTests test gate (npm test); expected duration up to 600000ms (timeout budget); gate record: tree-hash-mismatch.
+[sdw-ship-pr] runAllTests test gate failed after 204053ms: Command failed: npm test
+[sdw-ship-pr] Evaluating security leak checks...
+[sdw-ship-pr] Run-state gate passed: step 4, step 6 and step 7 completed, score 10 >= scoreMin 10.
+[sdw-ship-pr] No prepare obligations discovered.
+[sdw-ship-pr] progress log: /home/jone/source/spec-driven-workflow/.sdw/state/ship-pr-run-1797999088820-00207-us-333-enhance-docs-stic.log
+[sdw-ship-pr] Evaluating pre-PR requirements...
+[sdw-ship-pr] Running runAllTests test gate (npm test); expected duration up to 600000ms (timeout budget); gate record: tree-hash-mismatch.
+[sdw-ship-pr] progress log: /home/jone/source/spec-driven-workflow/.sdw/state/ship-pr-run-1797999088820-00207-us-333-enhance-docs-stic.log
+[sdw-ship-pr] Evaluating pre-PR requirements...
+[sdw-ship-pr] Running runAllTests test gate (npm test); expected duration up to 600000ms (timeout budget); gate record: tree-hash-mismatch.
+[sdw-ship-pr] runAllTests test gate finished after 200531ms.
+[sdw-ship-pr] Evaluating security leak checks...
+[sdw-ship-pr] Run-state gate passed: step 4, step 6 and step 7 completed, score 10 >= scoreMin 10.
+[sdw-ship-pr] No prepare obligations discovered.
+[sdw-ship-pr] Committed 3 run-scope file(s) as ef46793 before pushing.
+[sdw-ship-pr] Pushing branch feature/00207-us-333-enhance-docs-sticky-constitution to remote origin...
+[sdw-ship-pr] Preparing pull request via github...
+[sdw-ship-pr] Pull request created: https://github.com/jpolvora/spec-driven-workflow/pull/335
+[sdw-ship-pr] SCM review convergence enabled for PR #335.
+[sdw-ship-pr] Native check watch budget: if supported, watching until checks settle (refresh every 20s); otherwise the bounded poll interval (20000ms) applies.
+[sdw-ship-pr] Convergence round 1/3...
+[sdw-ship-pr] Waiting for checks to start: elapsed 611ms; attempt 1; no checks reported yet (checks-start timeout 30000ms).
+[sdw-ship-pr] Waiting for checks to start: elapsed 6328ms; attempt 2; 4 checks (pass: 0, pending: 4, fail: 0) (checks-start timeout 30000ms).
+[sdw-ship-pr] 4 check(s) reported after 6328ms; watching the pipeline.
+[sdw-ship-pr] Waiting with native check watch (github PR #335). Expected wait budget: watching until checks settle, refreshed every 20s.
+[sdw-ship-pr] Waiting for checks: elapsed 0ms; 4 checks (pass: 0, pending: 4, fail: 0) (native check watch, PR #335; poll interval 20000ms).
+[sdw-ship-pr] Waiting for checks: elapsed 41371ms; 4 checks (pass: 0, pending: 4, fail: 0) (native check watch, PR #335; poll interval 20000ms).
+[sdw-ship-pr] Waiting for checks: elapsed 82688ms; 4 checks (pass: 0, pending: 4, fail: 0) (native check watch, PR #335; poll interval 20000ms).
+[sdw-ship-pr] Waiting for checks: elapsed 124136ms; 4 checks (pass: 0, pending: 3, fail: 1) (native check watch, PR #335; poll interval 20000ms).
+[sdw-ship-pr] Native check watch reported no successful run watch; falling back to the poll interval.
+[sdw-ship-pr] Waiting for checks: elapsed 0ms; 4 checks (pass: 0, pending: 3, fail: 1) (poll interval 20000ms).
+[sdw-ship-pr] Waiting for checks: elapsed 20019ms; 4 checks (pass: 0, pending: 3, fail: 1) (poll interval 20000ms).
+[sdw-ship-pr] Convergence round 2/3...
+[sdw-ship-pr] Detected 2 active review thread(s).
+[sdw-ship-pr] reviewFixCommand unset; delegating to sdw-fixer: node "/home/jone/source/spec-driven-workflow/skills/sdw-fixer/scripts/sdw_fixer.cjs" run --findings "/tmp/sdw-fixer-U7clGE/findings.json" --report "/tmp/sdw-fixer-U7clGE/result.json"
+[sdw-ship-pr] Applying review fixes via review fix command: node "/home/jone/source/spec-driven-workflow/skills/sdw-fixer/scripts/sdw_fixer.cjs" run --findings "/tmp/sdw-fixer-U7clGE/findings.json" --report "/tmp/sdw-fixer-U7clGE/result.json"
+[sdw-ship-pr] review fix command finished after 75425ms.
+[sdw-ship-pr] Verifying review fixes with test command: node --test 
+[sdw-ship-pr] review-fix test command finished after 199130ms.
+[sdw-ship-pr] sdw-fixer reported no-op: no deterministic fix applies to these threads; manual agent remediation required (see cooperative protocol above).
+[sdw-ship-pr] sdw-fixer recorded 2 amendment(s) while applying the batch.
+[sdw-ship-pr] reviewFixCommand produced no changes; refusing to resolve review threads.
+[sdw-ship-pr] Pull request did not converge: 1 failing check(s), 2 active thread(s) remain.
+[sdw-ship-pr] Merge skipped: review did not converge.
+[Branch Sync] skipped: the pull request is not MERGED yet.
+[Branch Cleanup] pull request not observed as MERGED
+[sdw-ship-pr] Updated run state at /home/jone/source/spec-driven-workflow/.sdw/state/run-1797999088820-00207-us-333-enhance-docs-stic.state.json
+[sdw-ship-pr] progress log: /home/jone/source/spec-driven-workflow/.sdw/state/ship-pr-run-1797999088820-00207-us-333-enhance-docs-stic.log
+[sdw-ship-pr] Active pull request #335 exists for feature/00207-us-333-enhance-docs-sticky-constitution -> develop; converging the open PR instead of reporting a historical MERGED delivery.
+[sdw-ship-pr] Evaluating pre-PR requirements...
+[sdw-ship-pr] Running runAllTests test gate (npm test); expected duration up to 600000ms (timeout budget); gate record: tree-hash-mismatch.
+[sdw-ship-pr] runAllTests test gate finished after 199698ms.
+[sdw-ship-pr] Evaluating security leak checks...
+[sdw-ship-pr] Run-state gate passed: step 4, step 6 and step 7 completed, score 10 >= scoreMin 10.
+[sdw-ship-pr] No prepare obligations discovered.
+[sdw-ship-pr] Active PR #335 detected (https://github.com/jpolvora/spec-driven-workflow/pull/335). Notice: Amending an active pull request while review/approval is pending is not a recommended practice, but adapting as a non-blocking operation: complementing PR with new commits and delivery details.
+[sdw-ship-pr] Pushing branch feature/00207-us-333-enhance-docs-sticky-constitution to remote origin (complementing active PR #335)...
+[sdw-ship-pr] Preparing pull request via github...
+[sdw-ship-pr] Pull request reused: https://github.com/jpolvora/spec-driven-workflow/pull/335
+[sdw-ship-pr] Notice: Amending an active pull request while review/approval is pending is not a recommended practice, but adapting as a non-blocking operation: updating PR #335 description with the current head summary...
+[sdw-ship-pr] Successfully updated PR description for PR #335.
+[sdw-ship-pr] SCM review convergence enabled for PR #335.
+[sdw-ship-pr] Native check watch budget: if supported, watching until checks settle (refresh every 20s); otherwise the bounded poll interval (20000ms) applies.
+[sdw-ship-pr] Convergence round 1/3...
+[sdw-ship-pr] All checks passed and 0 active review threads detected; confirming stability before declaring convergence.
+[sdw-ship-pr] Waiting for checks to start: elapsed 786ms; attempt 1; 4 checks (pass: 4, pending: 0, fail: 0) (checks-start timeout 30000ms).
+[sdw-ship-pr] Waiting with native check watch (github PR #335). Expected wait budget: watching until checks settle, refreshed every 20s.
+[sdw-ship-pr] Waiting for checks: elapsed 0ms; 4 checks (pass: 4, pending: 0, fail: 0) (native check watch, PR #335; poll interval 20000ms).
+[sdw-ship-pr] Waiting for checks: elapsed 3099ms; 4 checks (pass: 4, pending: 0, fail: 0) (poll interval 20000ms).
+[sdw-ship-pr] Waiting for checks: elapsed 20018ms; 4 checks (pass: 4, pending: 0, fail: 0) (poll interval 20000ms).
+[sdw-ship-pr] All checks passed and 0 active review threads detected. Review converged successfully.
+[sdw-ship-pr] Merge observed MERGED for PR #335.
+[Branch Sync] gitflow: fast-forwarded develop to develop at ae56f21.
+[Branch Cleanup] local branch deletion failed: Command failed: git branch -D feature/00207-us-333-enhance-docs-sticky-constitution
+error: branch 'feature/00207-us-333-enhance-docs-sticky-constitution' not found
+
+[sdw-ship-pr] Updated run state at /home/jone/source/spec-driven-workflow/.sdw/state/run-1797999088820-00207-us-333-enhance-docs-stic.state.json

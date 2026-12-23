@@ -1,0 +1,1617 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1797037340880-00093-sdw-run-sandbox-promote",
+  "specSlug": "00093-sdw-run-sandbox-promote",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00093-sdw-run-sandbox-promote.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-12T01:02:21.664Z",
+  "updatedAt": "2026-12-12T01:53:52.877Z",
+  "baseCommit": "e2fecd5fe85ade904a715dfc0072b6a5716b0c54",
+  "refineMode": false,
+  "deliveryCommitCreated": true,
+  "branch": "feature/00093-sdw-run-sandbox-promote",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00093-sdw-run-sandbox-promote",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "skipped",
+    "reason": "pull request not observed as MERGED",
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-12T01:53:52.728Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": null,
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "71770d1ccc0468c00f8c7aba79edb3e4eaf1f59c",
+  "reviewCommit": "b5679c9cb81de58c347c0cbe4fd12aa77c2505af",
+  "score": 10,
+  "scoreIteration": 2,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-1-test",
+      "role": "test_author",
+      "title": "00093-sdw-run-sandbox-promote — Test Authoring (Core Logic & Foundation)",
+      "description": "Author failing tests strictly asserting core logic acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3",
+        "AC4",
+        "AC5",
+        "AC6",
+        "AC7",
+        "AC8",
+        "AC9",
+        "AC10"
+      ],
+      "dependencies": [],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_sandbox.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Reuse the git object model instead of inventing a copy mechanism. The sandbox branch already contains the accepted task commits, checkpoint tags referenced by SHA, and the Step 6 delivery commit, all descending from `baseCommit`, which the real repository already has. Fetching and merging that branch therefore preserves provenance, keeps one history, and needs no new file-sync code that could leak the sandbox marker, linked `node_modules`, or clone `.sdw/state` into the real tree. The sandbox Step 5 and Step 7 verdicts gate entry (unapproved work never lands), but the landed verdict comes from re-evaluating the merged feature branch in the real workspace: the feature branch may pre-exist with its own commits, may have been created from a lane tip ahead of `baseCommit`, and always sits in the real environment whose gates can differ from the clone's. Only a machine-clean merge is evaluated this way; the moment a human edits the result to resolve a conflict, the landed diff is no longer the evaluated diff, so promotion must stop instead of blessing it. Fail-closed preflight (dirty tree, detached `HEAD`, rewritten history, excluded paths in the range, unknown run id) follows the zero-work-loss rule: promote never discards, cleans, resets, or checks out over operator work in the real workspace. The same zero-work-loss rule applies during the sandbox run itself: the clone root passed as `--root` and working directory is an exclusive fence, every sandbox-mode prompt is wrapped to say so before any task content, and evidence that records a change outside the fence is rejected instead of committed, so a fence escape can never become part of the promotable history.",
+      "testPlan": "Unknown or cleaned run id: `sandbox promote --run-id missing` exits non-zero naming `missing`; a cleaned sandbox (clone deleted, metadata kept) is refused the same way.",
+      "contextPrompt": "You are authoring tests for Task 1 (Core Logic) of \"00093-sdw-run-sandbox-promote\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall provide a `sandbox promote --run-id <runId>` subcommand in the `sdw-run` CLI.\n- AC2: When `sandbox promote` is invoked with `--dry-run`, the system shall print the promotion plan (exclusive fence root, feature branch to create or check out, fast-forward or merge mode, commits and changed files in `baseCommit..HEAD`, verification gates and judge and review evaluations that would run) and shall mutate nothing in the real workspace or the clone.\n- AC3: If `sandbox promote` names an unknown run id, a missing clone, or a cleaned sandbox, then the system shall exit non-zero with a message naming the run id.\n- AC4: If the sandbox run state is not `completed`, any Step 4 task is not accepted, or any Step 4 verification gate is not passed, then the system shall refuse promotion with a non-zero exit code naming the incomplete step, task, or gate.\n- AC5: If the Step 5 conformance score is missing or below the run threshold, then the system shall refuse promotion with a non-zero exit code naming the score and threshold.\n- AC6: If the Step 7 review is not completed or recorded more than zero blocking findings, then the system shall refuse promotion with a non-zero exit code naming the review state.\n- AC7: If the commit range `baseCommit..HEAD` in the sandbox clone is empty, then the system shall refuse promotion with a non-zero exit code stating that there is nothing to promote.\n- AC8: If the real workspace is dirty (tracked or untracked changes) or `HEAD` is detached, then the system shall refuse promotion with a non-zero exit code naming the dirty files or the detached state and shall mutate nothing.\n- AC9: If `baseCommit` is not an ancestor of the feature branch tip (existing branch) or of the creation source tip (branch absent), then the system shall refuse promotion with a non-zero exit code naming the manual fetch rescue command from the sandbox report.\n- AC10: If the sandbox commit range contains a path under `.sdw/state/`, `.sdw/sandbox/`, a `.sandbox-marker.json` file, or a `node_modules` entry, then the system shall refuse promotion with a non-zero exit code naming the excluded path.\n\nArchitectural Approach:\nReuse the git object model instead of inventing a copy mechanism. The sandbox branch already contains the accepted task commits, checkpoint tags referenced by SHA, and the Step 6 delivery commit, all descending from `baseCommit`, which the real repository already has. Fetching and merging that branch therefore preserves provenance, keeps one history, and needs no new file-sync code that could leak the sandbox marker, linked `node_modules`, or clone `.sdw/state` into the real tree. The sandbox Step 5 and Step 7 verdicts gate entry (unapproved work never lands), but the landed verdict comes from re-evaluating the merged feature branch in the real workspace: the feature branch may pre-exist with its own commits, may have been created from a lane tip ahead of `baseCommit`, and always sits in the real environment whose gates can differ from the clone's. Only a machine-clean merge is evaluated this way; the moment a human edits the result to resolve a conflict, the landed diff is no longer the evaluated diff, so promotion must stop instead of blessing it. Fail-closed preflight (dirty tree, detached `HEAD`, rewritten history, excluded paths in the range, unknown run id) follows the zero-work-loss rule: promote never discards, cleans, resets, or checks out over operator work in the real workspace. The same zero-work-loss rule applies during the sandbox run itself: the clone root passed as `--root` and working directory is an exclusive fence, every sandbox-mode prompt is wrapped to say so before any task content, and evidence that records a change outside the fence is rejected instead of committed, so a fence escape can never become part of the promotable history.\n\nTest Plan:\nUnknown or cleaned run id: `sandbox promote --run-id missing` exits non-zero naming `missing`; a cleaned sandbox (clone deleted, metadata kept) is refused the same way."
+    },
+    {
+      "id": "task-1-impl",
+      "role": "implementation",
+      "title": "00093-sdw-run-sandbox-promote — Core Logic & Foundation",
+      "description": "Implement core modules, state management, and baseline logic to satisfy test suite without modifying test files.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3",
+        "AC4",
+        "AC5",
+        "AC6",
+        "AC7",
+        "AC8",
+        "AC9",
+        "AC10"
+      ],
+      "dependencies": [
+        "task-1-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-run/scripts/sandbox.cjs",
+        "skills/sdw-run/scripts/sdw_run.cjs",
+        "skills/sdw-run/SKILL.md",
+        "skills/sdw-run/references/orchestrator_protocol.md",
+        ".sdw/directory-structure.md",
+        "skills/sdw-spec/scripts/sdw_spec.cjs",
+        ".sdw/specs/00093-sdw-run-sandbox-promote.md",
+        ".sdw/specs/index.specs.md",
+        ".sdw/specs/00029-sdw-orch-sandboxed-execution.md",
+        "skills/sdw-config/scripts/sdw_config.cjs",
+        "skills/sdw-run/scripts/score_evaluator.cjs",
+        "skills/sdw-run/scripts/review_evaluator.cjs",
+        ".sdw/state/x.json"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Reuse the git object model instead of inventing a copy mechanism. The sandbox branch already contains the accepted task commits, checkpoint tags referenced by SHA, and the Step 6 delivery commit, all descending from `baseCommit`, which the real repository already has. Fetching and merging that branch therefore preserves provenance, keeps one history, and needs no new file-sync code that could leak the sandbox marker, linked `node_modules`, or clone `.sdw/state` into the real tree. The sandbox Step 5 and Step 7 verdicts gate entry (unapproved work never lands), but the landed verdict comes from re-evaluating the merged feature branch in the real workspace: the feature branch may pre-exist with its own commits, may have been created from a lane tip ahead of `baseCommit`, and always sits in the real environment whose gates can differ from the clone's. Only a machine-clean merge is evaluated this way; the moment a human edits the result to resolve a conflict, the landed diff is no longer the evaluated diff, so promotion must stop instead of blessing it. Fail-closed preflight (dirty tree, detached `HEAD`, rewritten history, excluded paths in the range, unknown run id) follows the zero-work-loss rule: promote never discards, cleans, resets, or checks out over operator work in the real workspace. The same zero-work-loss rule applies during the sandbox run itself: the clone root passed as `--root` and working directory is an exclusive fence, every sandbox-mode prompt is wrapped to say so before any task content, and evidence that records a change outside the fence is rejected instead of committed, so a fence escape can never become part of the promotable history.",
+      "testPlan": "Unknown or cleaned run id: `sandbox promote --run-id missing` exits non-zero naming `missing`; a cleaned sandbox (clone deleted, metadata kept) is refused the same way.",
+      "contextPrompt": "You are implementing Task 1 (Core Logic) for \"00093-sdw-run-sandbox-promote\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: The system shall provide a `sandbox promote --run-id <runId>` subcommand in the `sdw-run` CLI.\n- AC2: When `sandbox promote` is invoked with `--dry-run`, the system shall print the promotion plan (exclusive fence root, feature branch to create or check out, fast-forward or merge mode, commits and changed files in `baseCommit..HEAD`, verification gates and judge and review evaluations that would run) and shall mutate nothing in the real workspace or the clone.\n- AC3: If `sandbox promote` names an unknown run id, a missing clone, or a cleaned sandbox, then the system shall exit non-zero with a message naming the run id.\n- AC4: If the sandbox run state is not `completed`, any Step 4 task is not accepted, or any Step 4 verification gate is not passed, then the system shall refuse promotion with a non-zero exit code naming the incomplete step, task, or gate.\n- AC5: If the Step 5 conformance score is missing or below the run threshold, then the system shall refuse promotion with a non-zero exit code naming the score and threshold.\n- AC6: If the Step 7 review is not completed or recorded more than zero blocking findings, then the system shall refuse promotion with a non-zero exit code naming the review state.\n- AC7: If the commit range `baseCommit..HEAD` in the sandbox clone is empty, then the system shall refuse promotion with a non-zero exit code stating that there is nothing to promote.\n- AC8: If the real workspace is dirty (tracked or untracked changes) or `HEAD` is detached, then the system shall refuse promotion with a non-zero exit code naming the dirty files or the detached state and shall mutate nothing.\n- AC9: If `baseCommit` is not an ancestor of the feature branch tip (existing branch) or of the creation source tip (branch absent), then the system shall refuse promotion with a non-zero exit code naming the manual fetch rescue command from the sandbox report.\n- AC10: If the sandbox commit range contains a path under `.sdw/state/`, `.sdw/sandbox/`, a `.sandbox-marker.json` file, or a `node_modules` entry, then the system shall refuse promotion with a non-zero exit code naming the excluded path.\n\nArchitectural Approach:\nReuse the git object model instead of inventing a copy mechanism. The sandbox branch already contains the accepted task commits, checkpoint tags referenced by SHA, and the Step 6 delivery commit, all descending from `baseCommit`, which the real repository already has. Fetching and merging that branch therefore preserves provenance, keeps one history, and needs no new file-sync code that could leak the sandbox marker, linked `node_modules`, or clone `.sdw/state` into the real tree. The sandbox Step 5 and Step 7 verdicts gate entry (unapproved work never lands), but the landed verdict comes from re-evaluating the merged feature branch in the real workspace: the feature branch may pre-exist with its own commits, may have been created from a lane tip ahead of `baseCommit`, and always sits in the real environment whose gates can differ from the clone's. Only a machine-clean merge is evaluated this way; the moment a human edits the result to resolve a conflict, the landed diff is no longer the evaluated diff, so promotion must stop instead of blessing it. Fail-closed preflight (dirty tree, detached `HEAD`, rewritten history, excluded paths in the range, unknown run id) follows the zero-work-loss rule: promote never discards, cleans, resets, or checks out over operator work in the real workspace. The same zero-work-loss rule applies during the sandbox run itself: the clone root passed as `--root` and working directory is an exclusive fence, every sandbox-mode prompt is wrapped to say so before any task content, and evidence that records a change outside the fence is rejected instead of committed, so a fence escape can never become part of the promotable history."
+    },
+    {
+      "id": "task-2-test",
+      "role": "test_author",
+      "title": "00093-sdw-run-sandbox-promote — Test Authoring (Workflows & Integration)",
+      "description": "Author failing tests strictly asserting downstream workflow and integration criteria without modifying production code.",
+      "coveredAcs": [
+        "AC11",
+        "AC12",
+        "AC13",
+        "AC14",
+        "AC15",
+        "AC16",
+        "AC17",
+        "AC18",
+        "AC19"
+      ],
+      "dependencies": [
+        "task-1-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_sandbox.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Reuse the git object model instead of inventing a copy mechanism. The sandbox branch already contains the accepted task commits, checkpoint tags referenced by SHA, and the Step 6 delivery commit, all descending from `baseCommit`, which the real repository already has. Fetching and merging that branch therefore preserves provenance, keeps one history, and needs no new file-sync code that could leak the sandbox marker, linked `node_modules`, or clone `.sdw/state` into the real tree. The sandbox Step 5 and Step 7 verdicts gate entry (unapproved work never lands), but the landed verdict comes from re-evaluating the merged feature branch in the real workspace: the feature branch may pre-exist with its own commits, may have been created from a lane tip ahead of `baseCommit`, and always sits in the real environment whose gates can differ from the clone's. Only a machine-clean merge is evaluated this way; the moment a human edits the result to resolve a conflict, the landed diff is no longer the evaluated diff, so promotion must stop instead of blessing it. Fail-closed preflight (dirty tree, detached `HEAD`, rewritten history, excluded paths in the range, unknown run id) follows the zero-work-loss rule: promote never discards, cleans, resets, or checks out over operator work in the real workspace. The same zero-work-loss rule applies during the sandbox run itself: the clone root passed as `--root` and working directory is an exclusive fence, every sandbox-mode prompt is wrapped to say so before any task content, and evidence that records a change outside the fence is rejected instead of committed, so a fence escape can never become part of the promotable history.",
+      "testPlan": "Unknown or cleaned run id: `sandbox promote --run-id missing` exits non-zero naming `missing`; a cleaned sandbox (clone deleted, metadata kept) is refused the same way.",
+      "contextPrompt": "You are authoring tests for Task 2 (Workflows & Integration) of \"00093-sdw-run-sandbox-promote\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC11: When promotion is eligible, the system shall resolve the corresponding feature branch (`<featurePrefix><specSlug>`) from branching configuration, create it from the configured local work lane or current `HEAD` when absent, check it out, fetch `sdw-sandbox/{runId}` without overwriting a divergent branch of that name, and merge it into the feature branch.\n- AC12: If the merge conflicts, then the system shall abort the merge, exit non-zero naming the conflicting files, leave the feature branch at its pre-promote tip, switch the workspace back to its original branch, and keep the sandbox clone untouched.\n- AC13: When the merge succeeds, the system shall run the configured verification gates on the feature branch in the real workspace, and if a gate fails then the system shall exit non-zero naming the failed gate, record the promotion as pending evaluation, and not revert the merge automatically.\n- AC14: When the merge, real verification gates, post-merge judge, and post-merge review pass, the system shall record the promotion as ship-ready in the sandbox metadata and report (feature branch, pre- and post-merge tips, promote commit, scores, verdicts, gate results), shall keep the clone, shall propose `sandbox clean`, and shall not push or open a pull request.\n- AC15: When the merge lands on the feature branch, the system shall evaluate the merged feature-branch result against the specification acceptance criteria with the configured judge, and shall refuse the ship-ready marking when the post-merge score is missing or below threshold.\n- AC16: The system shall run delegated code review on the merged feature-branch result, and shall refuse the ship-ready marking when post-merge review is incomplete or records any blocking finding.\n- AC17: If the promotion is fully recorded as ship-ready, then the system shall report the existing promotion and exit `0` without merging again; if the promotion is pending evaluation, then the system shall resume evaluation on the feature branch without merging again.\n- AC18: The system shall wrap every sandbox-mode dispatch prompt (task, judge, reviewer, fixer, envelope brief) with a fence naming the absolute clone root passed by `--root` as the exclusive write directory and working directory, prohibiting writes outside that fence including the source workspace, OS locations, and linked `node_modules`.\n- AC19: If sandbox-mode evidence records a changed path that resolves outside the clone fence (an absolute path outside the root, a `..` traversal, or a path through the linked `node_modules` junction into the real tree), then the system shall reject the evidence with a non-zero exit code naming the escaping path and shall not commit it as a task checkpoint.\n\nTest Plan:\nUnknown or cleaned run id: `sandbox promote --run-id missing` exits non-zero naming `missing`; a cleaned sandbox (clone deleted, metadata kept) is refused the same way."
+    },
+    {
+      "id": "task-2-impl",
+      "role": "implementation",
+      "title": "00093-sdw-run-sandbox-promote — Workflows, Verification & PR Integration",
+      "description": "Implement downstream workflow loops, reviews, and integrations to satisfy test suite without modifying test files.",
+      "coveredAcs": [
+        "AC11",
+        "AC12",
+        "AC13",
+        "AC14",
+        "AC15",
+        "AC16",
+        "AC17",
+        "AC18",
+        "AC19"
+      ],
+      "dependencies": [
+        "task-2-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-run/scripts/sandbox.cjs",
+        "skills/sdw-run/scripts/sdw_run.cjs",
+        "skills/sdw-run/SKILL.md",
+        "skills/sdw-run/references/orchestrator_protocol.md",
+        ".sdw/directory-structure.md",
+        "skills/sdw-spec/scripts/sdw_spec.cjs",
+        ".sdw/specs/00093-sdw-run-sandbox-promote.md",
+        ".sdw/specs/index.specs.md",
+        ".sdw/specs/00029-sdw-orch-sandboxed-execution.md",
+        "skills/sdw-config/scripts/sdw_config.cjs",
+        "skills/sdw-run/scripts/score_evaluator.cjs",
+        "skills/sdw-run/scripts/review_evaluator.cjs",
+        ".sdw/state/x.json"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Reuse the git object model instead of inventing a copy mechanism. The sandbox branch already contains the accepted task commits, checkpoint tags referenced by SHA, and the Step 6 delivery commit, all descending from `baseCommit`, which the real repository already has. Fetching and merging that branch therefore preserves provenance, keeps one history, and needs no new file-sync code that could leak the sandbox marker, linked `node_modules`, or clone `.sdw/state` into the real tree. The sandbox Step 5 and Step 7 verdicts gate entry (unapproved work never lands), but the landed verdict comes from re-evaluating the merged feature branch in the real workspace: the feature branch may pre-exist with its own commits, may have been created from a lane tip ahead of `baseCommit`, and always sits in the real environment whose gates can differ from the clone's. Only a machine-clean merge is evaluated this way; the moment a human edits the result to resolve a conflict, the landed diff is no longer the evaluated diff, so promotion must stop instead of blessing it. Fail-closed preflight (dirty tree, detached `HEAD`, rewritten history, excluded paths in the range, unknown run id) follows the zero-work-loss rule: promote never discards, cleans, resets, or checks out over operator work in the real workspace. The same zero-work-loss rule applies during the sandbox run itself: the clone root passed as `--root` and working directory is an exclusive fence, every sandbox-mode prompt is wrapped to say so before any task content, and evidence that records a change outside the fence is rejected instead of committed, so a fence escape can never become part of the promotable history.",
+      "testPlan": "Unknown or cleaned run id: `sandbox promote --run-id missing` exits non-zero naming `missing`; a cleaned sandbox (clone deleted, metadata kept) is refused the same way.",
+      "contextPrompt": "You are implementing Task 2 (Workflows & Integration) for \"00093-sdw-run-sandbox-promote\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC11: When promotion is eligible, the system shall resolve the corresponding feature branch (`<featurePrefix><specSlug>`) from branching configuration, create it from the configured local work lane or current `HEAD` when absent, check it out, fetch `sdw-sandbox/{runId}` without overwriting a divergent branch of that name, and merge it into the feature branch.\n- AC12: If the merge conflicts, then the system shall abort the merge, exit non-zero naming the conflicting files, leave the feature branch at its pre-promote tip, switch the workspace back to its original branch, and keep the sandbox clone untouched.\n- AC13: When the merge succeeds, the system shall run the configured verification gates on the feature branch in the real workspace, and if a gate fails then the system shall exit non-zero naming the failed gate, record the promotion as pending evaluation, and not revert the merge automatically.\n- AC14: When the merge, real verification gates, post-merge judge, and post-merge review pass, the system shall record the promotion as ship-ready in the sandbox metadata and report (feature branch, pre- and post-merge tips, promote commit, scores, verdicts, gate results), shall keep the clone, shall propose `sandbox clean`, and shall not push or open a pull request.\n- AC15: When the merge lands on the feature branch, the system shall evaluate the merged feature-branch result against the specification acceptance criteria with the configured judge, and shall refuse the ship-ready marking when the post-merge score is missing or below threshold.\n- AC16: The system shall run delegated code review on the merged feature-branch result, and shall refuse the ship-ready marking when post-merge review is incomplete or records any blocking finding.\n- AC17: If the promotion is fully recorded as ship-ready, then the system shall report the existing promotion and exit `0` without merging again; if the promotion is pending evaluation, then the system shall resume evaluation on the feature branch without merging again.\n- AC18: The system shall wrap every sandbox-mode dispatch prompt (task, judge, reviewer, fixer, envelope brief) with a fence naming the absolute clone root passed by `--root` as the exclusive write directory and working directory, prohibiting writes outside that fence including the source workspace, OS locations, and linked `node_modules`.\n- AC19: If sandbox-mode evidence records a changed path that resolves outside the clone fence (an absolute path outside the root, a `..` traversal, or a path through the linked `node_modules` junction into the real tree), then the system shall reject the evidence with a non-zero exit code naming the escaping path and shall not commit it as a task checkpoint.\n\nTest Plan:\nUnknown or cleaned run id: `sandbox promote --run-id missing` exits non-zero naming `missing`; a cleaned sandbox (clone deleted, metadata kept) is refused the same way."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00093-sdw-run-sandbox-promote/run-1797037340880-00093-sdw-run-sandbox-promote",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-12T01:02:21.667Z",
+      "completedAt": "2026-12-12T01:02:21.669Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-12T01:02:21.671Z",
+      "completedAt": "2026-12-12T01:02:21.681Z",
+      "output": {
+        "hasGaps": true,
+        "gaps": [
+          {
+            "dimension": "concurrency_and_ordering",
+            "question": "How should task execution ordering be scheduled?",
+            "options": [
+              "(Recommended) Execute sequentially by default, parallelizing only independent DAG tasks",
+              "Execute all tasks sequentially without parallelization",
+              "Execute all tasks concurrently with independent workers"
+            ],
+            "defaultChoice": "(Recommended) Execute sequentially by default, parallelizing only independent DAG tasks"
+          }
+        ],
+        "gapsResolved": [
+          {
+            "dimension": "concurrency_and_ordering",
+            "question": "How should task execution ordering be scheduled?",
+            "chosenOption": "(Recommended) Execute sequentially by default, parallelizing only independent DAG tasks"
+          }
+        ],
+        "blueprint": {
+          "targetFiles": [
+            "skills/sdw-run/scripts/sandbox.cjs",
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-run/SKILL.md",
+            "skills/sdw-run/references/orchestrator_protocol.md",
+            ".sdw/directory-structure.md",
+            "tests/sdw_sandbox.test.cjs",
+            "skills/sdw-spec/scripts/sdw_spec.cjs",
+            ".sdw/specs/00093-sdw-run-sandbox-promote.md",
+            ".sdw/specs/index.specs.md",
+            ".sdw/specs/00029-sdw-orch-sandboxed-execution.md",
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            "skills/sdw-run/scripts/score_evaluator.cjs",
+            "skills/sdw-run/scripts/review_evaluator.cjs",
+            ".sdw/state/x.json"
+          ],
+          "architecturalApproach": "Reuse the git object model instead of inventing a copy mechanism. The sandbox branch already contains the accepted task commits, checkpoint tags referenced by SHA, and the Step 6 delivery commit, all descending from `baseCommit`, which the real repository already has. Fetching and merging that branch therefore preserves provenance, keeps one history, and needs no new file-sync code that could leak the sandbox marker, linked `node_modules`, or clone `.sdw/state` into the real tree. The sandbox Step 5 and Step 7 verdicts gate entry (unapproved work never lands), but the landed verdict comes from re-evaluating the merged feature branch in the real workspace: the feature branch may pre-exist with its own commits, may have been created from a lane tip ahead of `baseCommit`, and always sits in the real environment whose gates can differ from the clone's. Only a machine-clean merge is evaluated this way; the moment a human edits the result to resolve a conflict, the landed diff is no longer the evaluated diff, so promotion must stop instead of blessing it. Fail-closed preflight (dirty tree, detached `HEAD`, rewritten history, excluded paths in the range, unknown run id) follows the zero-work-loss rule: promote never discards, cleans, resets, or checks out over operator work in the real workspace. The same zero-work-loss rule applies during the sandbox run itself: the clone root passed as `--root` and working directory is an exclusive fence, every sandbox-mode prompt is wrapped to say so before any task content, and evidence that records a change outside the fence is rejected instead of committed, so a fence escape can never become part of the promotable history.",
+          "testPlan": "Unknown or cleaned run id: `sandbox promote --run-id missing` exits non-zero naming `missing`; a cleaned sandbox (clone deleted, metadata kept) is refused the same way."
+        }
+      },
+      "artifact": ".sdw/state/00093-sdw-run-sandbox-promote/run-1797037340880-00093-sdw-run-sandbox-promote/00093-sdw-run-sandbox-promote-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "completed",
+      "startedAt": "2026-12-12T01:02:21.683Z",
+      "completedAt": "2026-12-12T01:02:21.695Z",
+      "output": {
+        "complexity": {
+          "acCount": 19,
+          "touchpoints": [
+            "cli",
+            "state",
+            "vcs",
+            "pr",
+            "ui"
+          ],
+          "level": "complex",
+          "isComplex": true
+        },
+        "totalTasks": 4,
+        "tasks": [
+          {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00093-sdw-run-sandbox-promote — Test Authoring (Core Logic & Foundation)",
+            "description": "Author failing tests strictly asserting core logic acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5",
+              "AC6",
+              "AC7",
+              "AC8",
+              "AC9",
+              "AC10"
+            ],
+            "dependencies": [],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_sandbox.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Reuse the git object model instead of inventing a copy mechanism. The sandbox branch already contains the accepted task commits, checkpoint tags referenced by SHA, and the Step 6 delivery commit, all descending from `baseCommit`, which the real repository already has. Fetching and merging that branch therefore preserves provenance, keeps one history, and needs no new file-sync code that could leak the sandbox marker, linked `node_modules`, or clone `.sdw/state` into the real tree. The sandbox Step 5 and Step 7 verdicts gate entry (unapproved work never lands), but the landed verdict comes from re-evaluating the merged feature branch in the real workspace: the feature branch may pre-exist with its own commits, may have been created from a lane tip ahead of `baseCommit`, and always sits in the real environment whose gates can differ from the clone's. Only a machine-clean merge is evaluated this way; the moment a human edits the result to resolve a conflict, the landed diff is no longer the evaluated diff, so promotion must stop instead of blessing it. Fail-closed preflight (dirty tree, detached `HEAD`, rewritten history, excluded paths in the range, unknown run id) follows the zero-work-loss rule: promote never discards, cleans, resets, or checks out over operator work in the real workspace. The same zero-work-loss rule applies during the sandbox run itself: the clone root passed as `--root` and working directory is an exclusive fence, every sandbox-mode prompt is wrapped to say so before any task content, and evidence that records a change outside the fence is rejected instead of committed, so a fence escape can never become part of the promotable history.",
+            "testPlan": "Unknown or cleaned run id: `sandbox promote --run-id missing` exits non-zero naming `missing`; a cleaned sandbox (clone deleted, metadata kept) is refused the same way.",
+            "contextPrompt": "You are authoring tests for Task 1 (Core Logic) of \"00093-sdw-run-sandbox-promote\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall provide a `sandbox promote --run-id <runId>` subcommand in the `sdw-run` CLI.\n- AC2: When `sandbox promote` is invoked with `--dry-run`, the system shall print the promotion plan (exclusive fence root, feature branch to create or check out, fast-forward or merge mode, commits and changed files in `baseCommit..HEAD`, verification gates and judge and review evaluations that would run) and shall mutate nothing in the real workspace or the clone.\n- AC3: If `sandbox promote` names an unknown run id, a missing clone, or a cleaned sandbox, then the system shall exit non-zero with a message naming the run id.\n- AC4: If the sandbox run state is not `completed`, any Step 4 task is not accepted, or any Step 4 verification gate is not passed, then the system shall refuse promotion with a non-zero exit code naming the incomplete step, task, or gate.\n- AC5: If the Step 5 conformance score is missing or below the run threshold, then the system shall refuse promotion with a non-zero exit code naming the score and threshold.\n- AC6: If the Step 7 review is not completed or recorded more than zero blocking findings, then the system shall refuse promotion with a non-zero exit code naming the review state.\n- AC7: If the commit range `baseCommit..HEAD` in the sandbox clone is empty, then the system shall refuse promotion with a non-zero exit code stating that there is nothing to promote.\n- AC8: If the real workspace is dirty (tracked or untracked changes) or `HEAD` is detached, then the system shall refuse promotion with a non-zero exit code naming the dirty files or the detached state and shall mutate nothing.\n- AC9: If `baseCommit` is not an ancestor of the feature branch tip (existing branch) or of the creation source tip (branch absent), then the system shall refuse promotion with a non-zero exit code naming the manual fetch rescue command from the sandbox report.\n- AC10: If the sandbox commit range contains a path under `.sdw/state/`, `.sdw/sandbox/`, a `.sandbox-marker.json` file, or a `node_modules` entry, then the system shall refuse promotion with a non-zero exit code naming the excluded path.\n\nArchitectural Approach:\nReuse the git object model instead of inventing a copy mechanism. The sandbox branch already contains the accepted task commits, checkpoint tags referenced by SHA, and the Step 6 delivery commit, all descending from `baseCommit`, which the real repository already has. Fetching and merging that branch therefore preserves provenance, keeps one history, and needs no new file-sync code that could leak the sandbox marker, linked `node_modules`, or clone `.sdw/state` into the real tree. The sandbox Step 5 and Step 7 verdicts gate entry (unapproved work never lands), but the landed verdict comes from re-evaluating the merged feature branch in the real workspace: the feature branch may pre-exist with its own commits, may have been created from a lane tip ahead of `baseCommit`, and always sits in the real environment whose gates can differ from the clone's. Only a machine-clean merge is evaluated this way; the moment a human edits the result to resolve a conflict, the landed diff is no longer the evaluated diff, so promotion must stop instead of blessing it. Fail-closed preflight (dirty tree, detached `HEAD`, rewritten history, excluded paths in the range, unknown run id) follows the zero-work-loss rule: promote never discards, cleans, resets, or checks out over operator work in the real workspace. The same zero-work-loss rule applies during the sandbox run itself: the clone root passed as `--root` and working directory is an exclusive fence, every sandbox-mode prompt is wrapped to say so before any task content, and evidence that records a change outside the fence is rejected instead of committed, so a fence escape can never become part of the promotable history.\n\nTest Plan:\nUnknown or cleaned run id: `sandbox promote --run-id missing` exits non-zero naming `missing`; a cleaned sandbox (clone deleted, metadata kept) is refused the same way."
+          },
+          {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00093-sdw-run-sandbox-promote — Core Logic & Foundation",
+            "description": "Implement core modules, state management, and baseline logic to satisfy test suite without modifying test files.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5",
+              "AC6",
+              "AC7",
+              "AC8",
+              "AC9",
+              "AC10"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-run/scripts/sandbox.cjs",
+              "skills/sdw-run/scripts/sdw_run.cjs",
+              "skills/sdw-run/SKILL.md",
+              "skills/sdw-run/references/orchestrator_protocol.md",
+              ".sdw/directory-structure.md",
+              "skills/sdw-spec/scripts/sdw_spec.cjs",
+              ".sdw/specs/00093-sdw-run-sandbox-promote.md",
+              ".sdw/specs/index.specs.md",
+              ".sdw/specs/00029-sdw-orch-sandboxed-execution.md",
+              "skills/sdw-config/scripts/sdw_config.cjs",
+              "skills/sdw-run/scripts/score_evaluator.cjs",
+              "skills/sdw-run/scripts/review_evaluator.cjs",
+              ".sdw/state/x.json"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Reuse the git object model instead of inventing a copy mechanism. The sandbox branch already contains the accepted task commits, checkpoint tags referenced by SHA, and the Step 6 delivery commit, all descending from `baseCommit`, which the real repository already has. Fetching and merging that branch therefore preserves provenance, keeps one history, and needs no new file-sync code that could leak the sandbox marker, linked `node_modules`, or clone `.sdw/state` into the real tree. The sandbox Step 5 and Step 7 verdicts gate entry (unapproved work never lands), but the landed verdict comes from re-evaluating the merged feature branch in the real workspace: the feature branch may pre-exist with its own commits, may have been created from a lane tip ahead of `baseCommit`, and always sits in the real environment whose gates can differ from the clone's. Only a machine-clean merge is evaluated this way; the moment a human edits the result to resolve a conflict, the landed diff is no longer the evaluated diff, so promotion must stop instead of blessing it. Fail-closed preflight (dirty tree, detached `HEAD`, rewritten history, excluded paths in the range, unknown run id) follows the zero-work-loss rule: promote never discards, cleans, resets, or checks out over operator work in the real workspace. The same zero-work-loss rule applies during the sandbox run itself: the clone root passed as `--root` and working directory is an exclusive fence, every sandbox-mode prompt is wrapped to say so before any task content, and evidence that records a change outside the fence is rejected instead of committed, so a fence escape can never become part of the promotable history.",
+            "testPlan": "Unknown or cleaned run id: `sandbox promote --run-id missing` exits non-zero naming `missing`; a cleaned sandbox (clone deleted, metadata kept) is refused the same way.",
+            "contextPrompt": "You are implementing Task 1 (Core Logic) for \"00093-sdw-run-sandbox-promote\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: The system shall provide a `sandbox promote --run-id <runId>` subcommand in the `sdw-run` CLI.\n- AC2: When `sandbox promote` is invoked with `--dry-run`, the system shall print the promotion plan (exclusive fence root, feature branch to create or check out, fast-forward or merge mode, commits and changed files in `baseCommit..HEAD`, verification gates and judge and review evaluations that would run) and shall mutate nothing in the real workspace or the clone.\n- AC3: If `sandbox promote` names an unknown run id, a missing clone, or a cleaned sandbox, then the system shall exit non-zero with a message naming the run id.\n- AC4: If the sandbox run state is not `completed`, any Step 4 task is not accepted, or any Step 4 verification gate is not passed, then the system shall refuse promotion with a non-zero exit code naming the incomplete step, task, or gate.\n- AC5: If the Step 5 conformance score is missing or below the run threshold, then the system shall refuse promotion with a non-zero exit code naming the score and threshold.\n- AC6: If the Step 7 review is not completed or recorded more than zero blocking findings, then the system shall refuse promotion with a non-zero exit code naming the review state.\n- AC7: If the commit range `baseCommit..HEAD` in the sandbox clone is empty, then the system shall refuse promotion with a non-zero exit code stating that there is nothing to promote.\n- AC8: If the real workspace is dirty (tracked or untracked changes) or `HEAD` is detached, then the system shall refuse promotion with a non-zero exit code naming the dirty files or the detached state and shall mutate nothing.\n- AC9: If `baseCommit` is not an ancestor of the feature branch tip (existing branch) or of the creation source tip (branch absent), then the system shall refuse promotion with a non-zero exit code naming the manual fetch rescue command from the sandbox report.\n- AC10: If the sandbox commit range contains a path under `.sdw/state/`, `.sdw/sandbox/`, a `.sandbox-marker.json` file, or a `node_modules` entry, then the system shall refuse promotion with a non-zero exit code naming the excluded path.\n\nArchitectural Approach:\nReuse the git object model instead of inventing a copy mechanism. The sandbox branch already contains the accepted task commits, checkpoint tags referenced by SHA, and the Step 6 delivery commit, all descending from `baseCommit`, which the real repository already has. Fetching and merging that branch therefore preserves provenance, keeps one history, and needs no new file-sync code that could leak the sandbox marker, linked `node_modules`, or clone `.sdw/state` into the real tree. The sandbox Step 5 and Step 7 verdicts gate entry (unapproved work never lands), but the landed verdict comes from re-evaluating the merged feature branch in the real workspace: the feature branch may pre-exist with its own commits, may have been created from a lane tip ahead of `baseCommit`, and always sits in the real environment whose gates can differ from the clone's. Only a machine-clean merge is evaluated this way; the moment a human edits the result to resolve a conflict, the landed diff is no longer the evaluated diff, so promotion must stop instead of blessing it. Fail-closed preflight (dirty tree, detached `HEAD`, rewritten history, excluded paths in the range, unknown run id) follows the zero-work-loss rule: promote never discards, cleans, resets, or checks out over operator work in the real workspace. The same zero-work-loss rule applies during the sandbox run itself: the clone root passed as `--root` and working directory is an exclusive fence, every sandbox-mode prompt is wrapped to say so before any task content, and evidence that records a change outside the fence is rejected instead of committed, so a fence escape can never become part of the promotable history."
+          },
+          {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00093-sdw-run-sandbox-promote — Test Authoring (Workflows & Integration)",
+            "description": "Author failing tests strictly asserting downstream workflow and integration criteria without modifying production code.",
+            "coveredAcs": [
+              "AC11",
+              "AC12",
+              "AC13",
+              "AC14",
+              "AC15",
+              "AC16",
+              "AC17",
+              "AC18",
+              "AC19"
+            ],
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_sandbox.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Reuse the git object model instead of inventing a copy mechanism. The sandbox branch already contains the accepted task commits, checkpoint tags referenced by SHA, and the Step 6 delivery commit, all descending from `baseCommit`, which the real repository already has. Fetching and merging that branch therefore preserves provenance, keeps one history, and needs no new file-sync code that could leak the sandbox marker, linked `node_modules`, or clone `.sdw/state` into the real tree. The sandbox Step 5 and Step 7 verdicts gate entry (unapproved work never lands), but the landed verdict comes from re-evaluating the merged feature branch in the real workspace: the feature branch may pre-exist with its own commits, may have been created from a lane tip ahead of `baseCommit`, and always sits in the real environment whose gates can differ from the clone's. Only a machine-clean merge is evaluated this way; the moment a human edits the result to resolve a conflict, the landed diff is no longer the evaluated diff, so promotion must stop instead of blessing it. Fail-closed preflight (dirty tree, detached `HEAD`, rewritten history, excluded paths in the range, unknown run id) follows the zero-work-loss rule: promote never discards, cleans, resets, or checks out over operator work in the real workspace. The same zero-work-loss rule applies during the sandbox run itself: the clone root passed as `--root` and working directory is an exclusive fence, every sandbox-mode prompt is wrapped to say so before any task content, and evidence that records a change outside the fence is rejected instead of committed, so a fence escape can never become part of the promotable history.",
+            "testPlan": "Unknown or cleaned run id: `sandbox promote --run-id missing` exits non-zero naming `missing`; a cleaned sandbox (clone deleted, metadata kept) is refused the same way.",
+            "contextPrompt": "You are authoring tests for Task 2 (Workflows & Integration) of \"00093-sdw-run-sandbox-promote\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC11: When promotion is eligible, the system shall resolve the corresponding feature branch (`<featurePrefix><specSlug>`) from branching configuration, create it from the configured local work lane or current `HEAD` when absent, check it out, fetch `sdw-sandbox/{runId}` without overwriting a divergent branch of that name, and merge it into the feature branch.\n- AC12: If the merge conflicts, then the system shall abort the merge, exit non-zero naming the conflicting files, leave the feature branch at its pre-promote tip, switch the workspace back to its original branch, and keep the sandbox clone untouched.\n- AC13: When the merge succeeds, the system shall run the configured verification gates on the feature branch in the real workspace, and if a gate fails then the system shall exit non-zero naming the failed gate, record the promotion as pending evaluation, and not revert the merge automatically.\n- AC14: When the merge, real verification gates, post-merge judge, and post-merge review pass, the system shall record the promotion as ship-ready in the sandbox metadata and report (feature branch, pre- and post-merge tips, promote commit, scores, verdicts, gate results), shall keep the clone, shall propose `sandbox clean`, and shall not push or open a pull request.\n- AC15: When the merge lands on the feature branch, the system shall evaluate the merged feature-branch result against the specification acceptance criteria with the configured judge, and shall refuse the ship-ready marking when the post-merge score is missing or below threshold.\n- AC16: The system shall run delegated code review on the merged feature-branch result, and shall refuse the ship-ready marking when post-merge review is incomplete or records any blocking finding.\n- AC17: If the promotion is fully recorded as ship-ready, then the system shall report the existing promotion and exit `0` without merging again; if the promotion is pending evaluation, then the system shall resume evaluation on the feature branch without merging again.\n- AC18: The system shall wrap every sandbox-mode dispatch prompt (task, judge, reviewer, fixer, envelope brief) with a fence naming the absolute clone root passed by `--root` as the exclusive write directory and working directory, prohibiting writes outside that fence including the source workspace, OS locations, and linked `node_modules`.\n- AC19: If sandbox-mode evidence records a changed path that resolves outside the clone fence (an absolute path outside the root, a `..` traversal, or a path through the linked `node_modules` junction into the real tree), then the system shall reject the evidence with a non-zero exit code naming the escaping path and shall not commit it as a task checkpoint.\n\nTest Plan:\nUnknown or cleaned run id: `sandbox promote --run-id missing` exits non-zero naming `missing`; a cleaned sandbox (clone deleted, metadata kept) is refused the same way."
+          },
+          {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00093-sdw-run-sandbox-promote — Workflows, Verification & PR Integration",
+            "description": "Implement downstream workflow loops, reviews, and integrations to satisfy test suite without modifying test files.",
+            "coveredAcs": [
+              "AC11",
+              "AC12",
+              "AC13",
+              "AC14",
+              "AC15",
+              "AC16",
+              "AC17",
+              "AC18",
+              "AC19"
+            ],
+            "dependencies": [
+              "task-2-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-run/scripts/sandbox.cjs",
+              "skills/sdw-run/scripts/sdw_run.cjs",
+              "skills/sdw-run/SKILL.md",
+              "skills/sdw-run/references/orchestrator_protocol.md",
+              ".sdw/directory-structure.md",
+              "skills/sdw-spec/scripts/sdw_spec.cjs",
+              ".sdw/specs/00093-sdw-run-sandbox-promote.md",
+              ".sdw/specs/index.specs.md",
+              ".sdw/specs/00029-sdw-orch-sandboxed-execution.md",
+              "skills/sdw-config/scripts/sdw_config.cjs",
+              "skills/sdw-run/scripts/score_evaluator.cjs",
+              "skills/sdw-run/scripts/review_evaluator.cjs",
+              ".sdw/state/x.json"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Reuse the git object model instead of inventing a copy mechanism. The sandbox branch already contains the accepted task commits, checkpoint tags referenced by SHA, and the Step 6 delivery commit, all descending from `baseCommit`, which the real repository already has. Fetching and merging that branch therefore preserves provenance, keeps one history, and needs no new file-sync code that could leak the sandbox marker, linked `node_modules`, or clone `.sdw/state` into the real tree. The sandbox Step 5 and Step 7 verdicts gate entry (unapproved work never lands), but the landed verdict comes from re-evaluating the merged feature branch in the real workspace: the feature branch may pre-exist with its own commits, may have been created from a lane tip ahead of `baseCommit`, and always sits in the real environment whose gates can differ from the clone's. Only a machine-clean merge is evaluated this way; the moment a human edits the result to resolve a conflict, the landed diff is no longer the evaluated diff, so promotion must stop instead of blessing it. Fail-closed preflight (dirty tree, detached `HEAD`, rewritten history, excluded paths in the range, unknown run id) follows the zero-work-loss rule: promote never discards, cleans, resets, or checks out over operator work in the real workspace. The same zero-work-loss rule applies during the sandbox run itself: the clone root passed as `--root` and working directory is an exclusive fence, every sandbox-mode prompt is wrapped to say so before any task content, and evidence that records a change outside the fence is rejected instead of committed, so a fence escape can never become part of the promotable history.",
+            "testPlan": "Unknown or cleaned run id: `sandbox promote --run-id missing` exits non-zero naming `missing`; a cleaned sandbox (clone deleted, metadata kept) is refused the same way.",
+            "contextPrompt": "You are implementing Task 2 (Workflows & Integration) for \"00093-sdw-run-sandbox-promote\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC11: When promotion is eligible, the system shall resolve the corresponding feature branch (`<featurePrefix><specSlug>`) from branching configuration, create it from the configured local work lane or current `HEAD` when absent, check it out, fetch `sdw-sandbox/{runId}` without overwriting a divergent branch of that name, and merge it into the feature branch.\n- AC12: If the merge conflicts, then the system shall abort the merge, exit non-zero naming the conflicting files, leave the feature branch at its pre-promote tip, switch the workspace back to its original branch, and keep the sandbox clone untouched.\n- AC13: When the merge succeeds, the system shall run the configured verification gates on the feature branch in the real workspace, and if a gate fails then the system shall exit non-zero naming the failed gate, record the promotion as pending evaluation, and not revert the merge automatically.\n- AC14: When the merge, real verification gates, post-merge judge, and post-merge review pass, the system shall record the promotion as ship-ready in the sandbox metadata and report (feature branch, pre- and post-merge tips, promote commit, scores, verdicts, gate results), shall keep the clone, shall propose `sandbox clean`, and shall not push or open a pull request.\n- AC15: When the merge lands on the feature branch, the system shall evaluate the merged feature-branch result against the specification acceptance criteria with the configured judge, and shall refuse the ship-ready marking when the post-merge score is missing or below threshold.\n- AC16: The system shall run delegated code review on the merged feature-branch result, and shall refuse the ship-ready marking when post-merge review is incomplete or records any blocking finding.\n- AC17: If the promotion is fully recorded as ship-ready, then the system shall report the existing promotion and exit `0` without merging again; if the promotion is pending evaluation, then the system shall resume evaluation on the feature branch without merging again.\n- AC18: The system shall wrap every sandbox-mode dispatch prompt (task, judge, reviewer, fixer, envelope brief) with a fence naming the absolute clone root passed by `--root` as the exclusive write directory and working directory, prohibiting writes outside that fence including the source workspace, OS locations, and linked `node_modules`.\n- AC19: If sandbox-mode evidence records a changed path that resolves outside the clone fence (an absolute path outside the root, a `..` traversal, or a path through the linked `node_modules` junction into the real tree), then the system shall reject the evidence with a non-zero exit code naming the escaping path and shall not commit it as a task checkpoint.\n\nTest Plan:\nUnknown or cleaned run id: `sandbox promote --run-id missing` exits non-zero naming `missing`; a cleaned sandbox (clone deleted, metadata kept) is refused the same way."
+          }
+        ]
+      },
+      "artifact": ".sdw/state/00093-sdw-run-sandbox-promote/run-1797037340880-00093-sdw-run-sandbox-promote/00093-sdw-run-sandbox-promote-step-3.md",
+      "tasks": [
+        {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00093-sdw-run-sandbox-promote — Test Authoring (Core Logic & Foundation)",
+          "description": "Author failing tests strictly asserting core logic acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5",
+            "AC6",
+            "AC7",
+            "AC8",
+            "AC9",
+            "AC10"
+          ],
+          "dependencies": [],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_sandbox.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Reuse the git object model instead of inventing a copy mechanism. The sandbox branch already contains the accepted task commits, checkpoint tags referenced by SHA, and the Step 6 delivery commit, all descending from `baseCommit`, which the real repository already has. Fetching and merging that branch therefore preserves provenance, keeps one history, and needs no new file-sync code that could leak the sandbox marker, linked `node_modules`, or clone `.sdw/state` into the real tree. The sandbox Step 5 and Step 7 verdicts gate entry (unapproved work never lands), but the landed verdict comes from re-evaluating the merged feature branch in the real workspace: the feature branch may pre-exist with its own commits, may have been created from a lane tip ahead of `baseCommit`, and always sits in the real environment whose gates can differ from the clone's. Only a machine-clean merge is evaluated this way; the moment a human edits the result to resolve a conflict, the landed diff is no longer the evaluated diff, so promotion must stop instead of blessing it. Fail-closed preflight (dirty tree, detached `HEAD`, rewritten history, excluded paths in the range, unknown run id) follows the zero-work-loss rule: promote never discards, cleans, resets, or checks out over operator work in the real workspace. The same zero-work-loss rule applies during the sandbox run itself: the clone root passed as `--root` and working directory is an exclusive fence, every sandbox-mode prompt is wrapped to say so before any task content, and evidence that records a change outside the fence is rejected instead of committed, so a fence escape can never become part of the promotable history.",
+          "testPlan": "Unknown or cleaned run id: `sandbox promote --run-id missing` exits non-zero naming `missing`; a cleaned sandbox (clone deleted, metadata kept) is refused the same way.",
+          "contextPrompt": "You are authoring tests for Task 1 (Core Logic) of \"00093-sdw-run-sandbox-promote\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall provide a `sandbox promote --run-id <runId>` subcommand in the `sdw-run` CLI.\n- AC2: When `sandbox promote` is invoked with `--dry-run`, the system shall print the promotion plan (exclusive fence root, feature branch to create or check out, fast-forward or merge mode, commits and changed files in `baseCommit..HEAD`, verification gates and judge and review evaluations that would run) and shall mutate nothing in the real workspace or the clone.\n- AC3: If `sandbox promote` names an unknown run id, a missing clone, or a cleaned sandbox, then the system shall exit non-zero with a message naming the run id.\n- AC4: If the sandbox run state is not `completed`, any Step 4 task is not accepted, or any Step 4 verification gate is not passed, then the system shall refuse promotion with a non-zero exit code naming the incomplete step, task, or gate.\n- AC5: If the Step 5 conformance score is missing or below the run threshold, then the system shall refuse promotion with a non-zero exit code naming the score and threshold.\n- AC6: If the Step 7 review is not completed or recorded more than zero blocking findings, then the system shall refuse promotion with a non-zero exit code naming the review state.\n- AC7: If the commit range `baseCommit..HEAD` in the sandbox clone is empty, then the system shall refuse promotion with a non-zero exit code stating that there is nothing to promote.\n- AC8: If the real workspace is dirty (tracked or untracked changes) or `HEAD` is detached, then the system shall refuse promotion with a non-zero exit code naming the dirty files or the detached state and shall mutate nothing.\n- AC9: If `baseCommit` is not an ancestor of the feature branch tip (existing branch) or of the creation source tip (branch absent), then the system shall refuse promotion with a non-zero exit code naming the manual fetch rescue command from the sandbox report.\n- AC10: If the sandbox commit range contains a path under `.sdw/state/`, `.sdw/sandbox/`, a `.sandbox-marker.json` file, or a `node_modules` entry, then the system shall refuse promotion with a non-zero exit code naming the excluded path.\n\nArchitectural Approach:\nReuse the git object model instead of inventing a copy mechanism. The sandbox branch already contains the accepted task commits, checkpoint tags referenced by SHA, and the Step 6 delivery commit, all descending from `baseCommit`, which the real repository already has. Fetching and merging that branch therefore preserves provenance, keeps one history, and needs no new file-sync code that could leak the sandbox marker, linked `node_modules`, or clone `.sdw/state` into the real tree. The sandbox Step 5 and Step 7 verdicts gate entry (unapproved work never lands), but the landed verdict comes from re-evaluating the merged feature branch in the real workspace: the feature branch may pre-exist with its own commits, may have been created from a lane tip ahead of `baseCommit`, and always sits in the real environment whose gates can differ from the clone's. Only a machine-clean merge is evaluated this way; the moment a human edits the result to resolve a conflict, the landed diff is no longer the evaluated diff, so promotion must stop instead of blessing it. Fail-closed preflight (dirty tree, detached `HEAD`, rewritten history, excluded paths in the range, unknown run id) follows the zero-work-loss rule: promote never discards, cleans, resets, or checks out over operator work in the real workspace. The same zero-work-loss rule applies during the sandbox run itself: the clone root passed as `--root` and working directory is an exclusive fence, every sandbox-mode prompt is wrapped to say so before any task content, and evidence that records a change outside the fence is rejected instead of committed, so a fence escape can never become part of the promotable history.\n\nTest Plan:\nUnknown or cleaned run id: `sandbox promote --run-id missing` exits non-zero naming `missing`; a cleaned sandbox (clone deleted, metadata kept) is refused the same way."
+        },
+        {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00093-sdw-run-sandbox-promote — Core Logic & Foundation",
+          "description": "Implement core modules, state management, and baseline logic to satisfy test suite without modifying test files.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5",
+            "AC6",
+            "AC7",
+            "AC8",
+            "AC9",
+            "AC10"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-run/scripts/sandbox.cjs",
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-run/SKILL.md",
+            "skills/sdw-run/references/orchestrator_protocol.md",
+            ".sdw/directory-structure.md",
+            "skills/sdw-spec/scripts/sdw_spec.cjs",
+            ".sdw/specs/00093-sdw-run-sandbox-promote.md",
+            ".sdw/specs/index.specs.md",
+            ".sdw/specs/00029-sdw-orch-sandboxed-execution.md",
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            "skills/sdw-run/scripts/score_evaluator.cjs",
+            "skills/sdw-run/scripts/review_evaluator.cjs",
+            ".sdw/state/x.json"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Reuse the git object model instead of inventing a copy mechanism. The sandbox branch already contains the accepted task commits, checkpoint tags referenced by SHA, and the Step 6 delivery commit, all descending from `baseCommit`, which the real repository already has. Fetching and merging that branch therefore preserves provenance, keeps one history, and needs no new file-sync code that could leak the sandbox marker, linked `node_modules`, or clone `.sdw/state` into the real tree. The sandbox Step 5 and Step 7 verdicts gate entry (unapproved work never lands), but the landed verdict comes from re-evaluating the merged feature branch in the real workspace: the feature branch may pre-exist with its own commits, may have been created from a lane tip ahead of `baseCommit`, and always sits in the real environment whose gates can differ from the clone's. Only a machine-clean merge is evaluated this way; the moment a human edits the result to resolve a conflict, the landed diff is no longer the evaluated diff, so promotion must stop instead of blessing it. Fail-closed preflight (dirty tree, detached `HEAD`, rewritten history, excluded paths in the range, unknown run id) follows the zero-work-loss rule: promote never discards, cleans, resets, or checks out over operator work in the real workspace. The same zero-work-loss rule applies during the sandbox run itself: the clone root passed as `--root` and working directory is an exclusive fence, every sandbox-mode prompt is wrapped to say so before any task content, and evidence that records a change outside the fence is rejected instead of committed, so a fence escape can never become part of the promotable history.",
+          "testPlan": "Unknown or cleaned run id: `sandbox promote --run-id missing` exits non-zero naming `missing`; a cleaned sandbox (clone deleted, metadata kept) is refused the same way.",
+          "contextPrompt": "You are implementing Task 1 (Core Logic) for \"00093-sdw-run-sandbox-promote\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: The system shall provide a `sandbox promote --run-id <runId>` subcommand in the `sdw-run` CLI.\n- AC2: When `sandbox promote` is invoked with `--dry-run`, the system shall print the promotion plan (exclusive fence root, feature branch to create or check out, fast-forward or merge mode, commits and changed files in `baseCommit..HEAD`, verification gates and judge and review evaluations that would run) and shall mutate nothing in the real workspace or the clone.\n- AC3: If `sandbox promote` names an unknown run id, a missing clone, or a cleaned sandbox, then the system shall exit non-zero with a message naming the run id.\n- AC4: If the sandbox run state is not `completed`, any Step 4 task is not accepted, or any Step 4 verification gate is not passed, then the system shall refuse promotion with a non-zero exit code naming the incomplete step, task, or gate.\n- AC5: If the Step 5 conformance score is missing or below the run threshold, then the system shall refuse promotion with a non-zero exit code naming the score and threshold.\n- AC6: If the Step 7 review is not completed or recorded more than zero blocking findings, then the system shall refuse promotion with a non-zero exit code naming the review state.\n- AC7: If the commit range `baseCommit..HEAD` in the sandbox clone is empty, then the system shall refuse promotion with a non-zero exit code stating that there is nothing to promote.\n- AC8: If the real workspace is dirty (tracked or untracked changes) or `HEAD` is detached, then the system shall refuse promotion with a non-zero exit code naming the dirty files or the detached state and shall mutate nothing.\n- AC9: If `baseCommit` is not an ancestor of the feature branch tip (existing branch) or of the creation source tip (branch absent), then the system shall refuse promotion with a non-zero exit code naming the manual fetch rescue command from the sandbox report.\n- AC10: If the sandbox commit range contains a path under `.sdw/state/`, `.sdw/sandbox/`, a `.sandbox-marker.json` file, or a `node_modules` entry, then the system shall refuse promotion with a non-zero exit code naming the excluded path.\n\nArchitectural Approach:\nReuse the git object model instead of inventing a copy mechanism. The sandbox branch already contains the accepted task commits, checkpoint tags referenced by SHA, and the Step 6 delivery commit, all descending from `baseCommit`, which the real repository already has. Fetching and merging that branch therefore preserves provenance, keeps one history, and needs no new file-sync code that could leak the sandbox marker, linked `node_modules`, or clone `.sdw/state` into the real tree. The sandbox Step 5 and Step 7 verdicts gate entry (unapproved work never lands), but the landed verdict comes from re-evaluating the merged feature branch in the real workspace: the feature branch may pre-exist with its own commits, may have been created from a lane tip ahead of `baseCommit`, and always sits in the real environment whose gates can differ from the clone's. Only a machine-clean merge is evaluated this way; the moment a human edits the result to resolve a conflict, the landed diff is no longer the evaluated diff, so promotion must stop instead of blessing it. Fail-closed preflight (dirty tree, detached `HEAD`, rewritten history, excluded paths in the range, unknown run id) follows the zero-work-loss rule: promote never discards, cleans, resets, or checks out over operator work in the real workspace. The same zero-work-loss rule applies during the sandbox run itself: the clone root passed as `--root` and working directory is an exclusive fence, every sandbox-mode prompt is wrapped to say so before any task content, and evidence that records a change outside the fence is rejected instead of committed, so a fence escape can never become part of the promotable history."
+        },
+        {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00093-sdw-run-sandbox-promote — Test Authoring (Workflows & Integration)",
+          "description": "Author failing tests strictly asserting downstream workflow and integration criteria without modifying production code.",
+          "coveredAcs": [
+            "AC11",
+            "AC12",
+            "AC13",
+            "AC14",
+            "AC15",
+            "AC16",
+            "AC17",
+            "AC18",
+            "AC19"
+          ],
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_sandbox.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Reuse the git object model instead of inventing a copy mechanism. The sandbox branch already contains the accepted task commits, checkpoint tags referenced by SHA, and the Step 6 delivery commit, all descending from `baseCommit`, which the real repository already has. Fetching and merging that branch therefore preserves provenance, keeps one history, and needs no new file-sync code that could leak the sandbox marker, linked `node_modules`, or clone `.sdw/state` into the real tree. The sandbox Step 5 and Step 7 verdicts gate entry (unapproved work never lands), but the landed verdict comes from re-evaluating the merged feature branch in the real workspace: the feature branch may pre-exist with its own commits, may have been created from a lane tip ahead of `baseCommit`, and always sits in the real environment whose gates can differ from the clone's. Only a machine-clean merge is evaluated this way; the moment a human edits the result to resolve a conflict, the landed diff is no longer the evaluated diff, so promotion must stop instead of blessing it. Fail-closed preflight (dirty tree, detached `HEAD`, rewritten history, excluded paths in the range, unknown run id) follows the zero-work-loss rule: promote never discards, cleans, resets, or checks out over operator work in the real workspace. The same zero-work-loss rule applies during the sandbox run itself: the clone root passed as `--root` and working directory is an exclusive fence, every sandbox-mode prompt is wrapped to say so before any task content, and evidence that records a change outside the fence is rejected instead of committed, so a fence escape can never become part of the promotable history.",
+          "testPlan": "Unknown or cleaned run id: `sandbox promote --run-id missing` exits non-zero naming `missing`; a cleaned sandbox (clone deleted, metadata kept) is refused the same way.",
+          "contextPrompt": "You are authoring tests for Task 2 (Workflows & Integration) of \"00093-sdw-run-sandbox-promote\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC11: When promotion is eligible, the system shall resolve the corresponding feature branch (`<featurePrefix><specSlug>`) from branching configuration, create it from the configured local work lane or current `HEAD` when absent, check it out, fetch `sdw-sandbox/{runId}` without overwriting a divergent branch of that name, and merge it into the feature branch.\n- AC12: If the merge conflicts, then the system shall abort the merge, exit non-zero naming the conflicting files, leave the feature branch at its pre-promote tip, switch the workspace back to its original branch, and keep the sandbox clone untouched.\n- AC13: When the merge succeeds, the system shall run the configured verification gates on the feature branch in the real workspace, and if a gate fails then the system shall exit non-zero naming the failed gate, record the promotion as pending evaluation, and not revert the merge automatically.\n- AC14: When the merge, real verification gates, post-merge judge, and post-merge review pass, the system shall record the promotion as ship-ready in the sandbox metadata and report (feature branch, pre- and post-merge tips, promote commit, scores, verdicts, gate results), shall keep the clone, shall propose `sandbox clean`, and shall not push or open a pull request.\n- AC15: When the merge lands on the feature branch, the system shall evaluate the merged feature-branch result against the specification acceptance criteria with the configured judge, and shall refuse the ship-ready marking when the post-merge score is missing or below threshold.\n- AC16: The system shall run delegated code review on the merged feature-branch result, and shall refuse the ship-ready marking when post-merge review is incomplete or records any blocking finding.\n- AC17: If the promotion is fully recorded as ship-ready, then the system shall report the existing promotion and exit `0` without merging again; if the promotion is pending evaluation, then the system shall resume evaluation on the feature branch without merging again.\n- AC18: The system shall wrap every sandbox-mode dispatch prompt (task, judge, reviewer, fixer, envelope brief) with a fence naming the absolute clone root passed by `--root` as the exclusive write directory and working directory, prohibiting writes outside that fence including the source workspace, OS locations, and linked `node_modules`.\n- AC19: If sandbox-mode evidence records a changed path that resolves outside the clone fence (an absolute path outside the root, a `..` traversal, or a path through the linked `node_modules` junction into the real tree), then the system shall reject the evidence with a non-zero exit code naming the escaping path and shall not commit it as a task checkpoint.\n\nTest Plan:\nUnknown or cleaned run id: `sandbox promote --run-id missing` exits non-zero naming `missing`; a cleaned sandbox (clone deleted, metadata kept) is refused the same way."
+        },
+        {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00093-sdw-run-sandbox-promote — Workflows, Verification & PR Integration",
+          "description": "Implement downstream workflow loops, reviews, and integrations to satisfy test suite without modifying test files.",
+          "coveredAcs": [
+            "AC11",
+            "AC12",
+            "AC13",
+            "AC14",
+            "AC15",
+            "AC16",
+            "AC17",
+            "AC18",
+            "AC19"
+          ],
+          "dependencies": [
+            "task-2-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-run/scripts/sandbox.cjs",
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-run/SKILL.md",
+            "skills/sdw-run/references/orchestrator_protocol.md",
+            ".sdw/directory-structure.md",
+            "skills/sdw-spec/scripts/sdw_spec.cjs",
+            ".sdw/specs/00093-sdw-run-sandbox-promote.md",
+            ".sdw/specs/index.specs.md",
+            ".sdw/specs/00029-sdw-orch-sandboxed-execution.md",
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            "skills/sdw-run/scripts/score_evaluator.cjs",
+            "skills/sdw-run/scripts/review_evaluator.cjs",
+            ".sdw/state/x.json"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Reuse the git object model instead of inventing a copy mechanism. The sandbox branch already contains the accepted task commits, checkpoint tags referenced by SHA, and the Step 6 delivery commit, all descending from `baseCommit`, which the real repository already has. Fetching and merging that branch therefore preserves provenance, keeps one history, and needs no new file-sync code that could leak the sandbox marker, linked `node_modules`, or clone `.sdw/state` into the real tree. The sandbox Step 5 and Step 7 verdicts gate entry (unapproved work never lands), but the landed verdict comes from re-evaluating the merged feature branch in the real workspace: the feature branch may pre-exist with its own commits, may have been created from a lane tip ahead of `baseCommit`, and always sits in the real environment whose gates can differ from the clone's. Only a machine-clean merge is evaluated this way; the moment a human edits the result to resolve a conflict, the landed diff is no longer the evaluated diff, so promotion must stop instead of blessing it. Fail-closed preflight (dirty tree, detached `HEAD`, rewritten history, excluded paths in the range, unknown run id) follows the zero-work-loss rule: promote never discards, cleans, resets, or checks out over operator work in the real workspace. The same zero-work-loss rule applies during the sandbox run itself: the clone root passed as `--root` and working directory is an exclusive fence, every sandbox-mode prompt is wrapped to say so before any task content, and evidence that records a change outside the fence is rejected instead of committed, so a fence escape can never become part of the promotable history.",
+          "testPlan": "Unknown or cleaned run id: `sandbox promote --run-id missing` exits non-zero naming `missing`; a cleaned sandbox (clone deleted, metadata kept) is refused the same way.",
+          "contextPrompt": "You are implementing Task 2 (Workflows & Integration) for \"00093-sdw-run-sandbox-promote\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC11: When promotion is eligible, the system shall resolve the corresponding feature branch (`<featurePrefix><specSlug>`) from branching configuration, create it from the configured local work lane or current `HEAD` when absent, check it out, fetch `sdw-sandbox/{runId}` without overwriting a divergent branch of that name, and merge it into the feature branch.\n- AC12: If the merge conflicts, then the system shall abort the merge, exit non-zero naming the conflicting files, leave the feature branch at its pre-promote tip, switch the workspace back to its original branch, and keep the sandbox clone untouched.\n- AC13: When the merge succeeds, the system shall run the configured verification gates on the feature branch in the real workspace, and if a gate fails then the system shall exit non-zero naming the failed gate, record the promotion as pending evaluation, and not revert the merge automatically.\n- AC14: When the merge, real verification gates, post-merge judge, and post-merge review pass, the system shall record the promotion as ship-ready in the sandbox metadata and report (feature branch, pre- and post-merge tips, promote commit, scores, verdicts, gate results), shall keep the clone, shall propose `sandbox clean`, and shall not push or open a pull request.\n- AC15: When the merge lands on the feature branch, the system shall evaluate the merged feature-branch result against the specification acceptance criteria with the configured judge, and shall refuse the ship-ready marking when the post-merge score is missing or below threshold.\n- AC16: The system shall run delegated code review on the merged feature-branch result, and shall refuse the ship-ready marking when post-merge review is incomplete or records any blocking finding.\n- AC17: If the promotion is fully recorded as ship-ready, then the system shall report the existing promotion and exit `0` without merging again; if the promotion is pending evaluation, then the system shall resume evaluation on the feature branch without merging again.\n- AC18: The system shall wrap every sandbox-mode dispatch prompt (task, judge, reviewer, fixer, envelope brief) with a fence naming the absolute clone root passed by `--root` as the exclusive write directory and working directory, prohibiting writes outside that fence including the source workspace, OS locations, and linked `node_modules`.\n- AC19: If sandbox-mode evidence records a changed path that resolves outside the clone fence (an absolute path outside the root, a `..` traversal, or a path through the linked `node_modules` junction into the real tree), then the system shall reject the evidence with a non-zero exit code naming the escaping path and shall not commit it as a task checkpoint.\n\nTest Plan:\nUnknown or cleaned run id: `sandbox promote --run-id missing` exits non-zero naming `missing`; a cleaned sandbox (clone deleted, metadata kept) is refused the same way."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-12T01:22:02.200Z",
+      "output": {
+        "tasks": {
+          "task-1-test": {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00093-sdw-run-sandbox-promote — Test Authoring (Core Logic & Foundation)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00093-sdw-run-sandbox-promote/run-1797037340880-00093-sdw-run-sandbox-promote/task-task-1-test.prompt.md",
+            "evidencePath": ".sdw/state/00093-sdw-run-sandbox-promote/run-1797037340880-00093-sdw-run-sandbox-promote/task-task-1-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5",
+              "AC6",
+              "AC7",
+              "AC8",
+              "AC9",
+              "AC10"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-12T01:02:21.702Z",
+            "harnessAdapter": "opencode",
+            "model": "current",
+            "effort": "low",
+            "commitSha": "d3eed3e73aeff415a3baa6b992d38280d447d7bf",
+            "checkpointTag": "sdw-checkpoint-run-1797037340880-00093-sdw-run-sandbox-promote-task-1-test",
+            "filesChanged": [
+              "tests/sdw_sandbox.test.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5",
+              "AC6",
+              "AC7",
+              "AC8",
+              "AC9",
+              "AC10"
+            ],
+            "summary": "Added 17 black-box CLI tests in tests/sdw_sandbox.test.cjs strictly asserting 00093 AC1-AC10 for sandbox promote (existence/help, dry-run plan with no mutation, unknown/cleaned run id, Step 4 state/task/gate, Step 5 score, Step 7 review, empty range, dirty/detached real tree, non-ancestor base for existing and absent feature branch, excluded paths), with shallow-clone git fixtures mirroring the existing sandbox suite. No production code changed; the new tests are intentionally red until the promote implementation lands.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-12T01:05:04.748Z"
+          },
+          "task-1-impl": {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00093-sdw-run-sandbox-promote — Core Logic & Foundation",
+            "status": "completed",
+            "promptPath": ".sdw/state/00093-sdw-run-sandbox-promote/run-1797037340880-00093-sdw-run-sandbox-promote/task-task-1-impl.prompt.md",
+            "evidencePath": ".sdw/state/00093-sdw-run-sandbox-promote/run-1797037340880-00093-sdw-run-sandbox-promote/task-task-1-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5",
+              "AC6",
+              "AC7",
+              "AC8",
+              "AC9",
+              "AC10"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "sequence": 2,
+            "dispatchedAt": "2026-12-12T01:05:06.699Z",
+            "commitSha": "c820ff124190c8464b70ac65efa43ff7fc7d0a3d",
+            "checkpointTag": "sdw-checkpoint-run-1797037340880-00093-sdw-run-sandbox-promote-task-1-impl",
+            "filesChanged": [
+              "skills/sdw-run/scripts/sandbox.cjs",
+              "skills/sdw-run/scripts/sdw_run.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5",
+              "AC6",
+              "AC7",
+              "AC8",
+              "AC9",
+              "AC10"
+            ],
+            "summary": "Added sandbox.promoteSandbox fail-closed preflight (unknown/cleaned run, completed state, Step 4 tasks/gates, Step 5 score, Step 7 review, empty range, excluded paths, dirty/detached real tree, non-ancestor base with manual fetch rescue) plus a mutating-nothing --dry-run plan, and wired the sandbox promote subcommand and help text in the sdw-run CLI. Eligible non-dry-run promotion stops after preflight without mutation; the merge and post-merge evaluation (AC11-AC17) belong to follow-up tasks.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-12T01:08:33.101Z"
+          },
+          "task-2-test": {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00093-sdw-run-sandbox-promote — Test Authoring (Workflows & Integration)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00093-sdw-run-sandbox-promote/run-1797037340880-00093-sdw-run-sandbox-promote/task-task-2-test.prompt.md",
+            "evidencePath": ".sdw/state/00093-sdw-run-sandbox-promote/run-1797037340880-00093-sdw-run-sandbox-promote/task-task-2-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC11",
+              "AC12",
+              "AC13",
+              "AC14",
+              "AC15",
+              "AC16",
+              "AC17",
+              "AC18",
+              "AC19"
+            ],
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "sequence": 3,
+            "dispatchedAt": "2026-12-12T01:08:35.086Z",
+            "commitSha": "4852dcc1de066f65bfcd0a9a7e9f24933ede17b7",
+            "checkpointTag": "sdw-checkpoint-run-1797037340880-00093-sdw-run-sandbox-promote-task-2-test",
+            "filesChanged": [
+              "tests/sdw_sandbox.test.cjs"
+            ],
+            "acIds": [
+              "AC11",
+              "AC12",
+              "AC13",
+              "AC14",
+              "AC15",
+              "AC16",
+              "AC17",
+              "AC18",
+              "AC19"
+            ],
+            "summary": "Added 20 black-box tests in tests/sdw_sandbox.test.cjs strictly asserting 00093 AC11-AC19: feature-branch creation from HEAD and from the configured work lane, merge into an existing feature branch, divergent sdw-sandbox branch halt, conflict abort with original-branch restore, post-merge gate/judge/review refusal states recorded pending-eval with the merge kept, ship-ready metadata and Promotion report with clone kept and sandbox clean proposed, ship-ready idempotency and pending-eval resume without re-merging, fence wrapping of task/judge/reviewer/fixer prompts and dispatch envelopes, and sandbox evidence rejection for traversal, absolute-outside, and node_modules-junction escapes at validation and at task finish with no checkpoint commit. Post-merge evaluation is driven through the existing Step 4/5/7 command-mode contracts with script fixtures; no production code changed and the new tests are intentionally red until the AC11-AC19 implementation lands.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-12T01:12:56.463Z"
+          },
+          "task-2-impl": {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00093-sdw-run-sandbox-promote — Workflows, Verification & PR Integration",
+            "status": "completed",
+            "promptPath": ".sdw/state/00093-sdw-run-sandbox-promote/run-1797037340880-00093-sdw-run-sandbox-promote/task-task-2-impl.prompt.md",
+            "evidencePath": ".sdw/state/00093-sdw-run-sandbox-promote/run-1797037340880-00093-sdw-run-sandbox-promote/task-task-2-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC11",
+              "AC12",
+              "AC13",
+              "AC14",
+              "AC15",
+              "AC16",
+              "AC17",
+              "AC18",
+              "AC19"
+            ],
+            "dependencies": [
+              "task-2-test"
+            ],
+            "sequence": 4,
+            "dispatchedAt": "2026-12-12T01:12:59.153Z",
+            "commitSha": "07fc6f7df7be326786fc4911b0bbe342c19199bf",
+            "checkpointTag": "sdw-checkpoint-run-1797037340880-00093-sdw-run-sandbox-promote-task-2-impl",
+            "filesChanged": [
+              ".sdw/directory-structure.md",
+              "docs/index.html",
+              "skills/sdw-run/SKILL.md",
+              "skills/sdw-run/references/orchestrator_protocol.md",
+              "skills/sdw-run/scripts/evidence_validator.cjs",
+              "skills/sdw-run/scripts/implementation_runner.cjs",
+              "skills/sdw-run/scripts/review_evaluator.cjs",
+              "skills/sdw-run/scripts/sandbox.cjs",
+              "skills/sdw-run/scripts/score_evaluator.cjs",
+              "skills/sdw-run/scripts/sdw_run.cjs"
+            ],
+            "acIds": [
+              "AC11",
+              "AC12",
+              "AC13",
+              "AC14",
+              "AC15",
+              "AC16",
+              "AC17",
+              "AC18",
+              "AC19"
+            ],
+            "summary": "Implemented sandbox promote merge onto the feature branch (creation from work lane/HEAD, divergent-branch halt, conflict abort with original-branch restore), pending-eval recording before post-merge gates/judge/review and ship-ready metadata/report on all-pass with clone kept, ship-ready idempotency and pending resume without re-merging. Added the deterministic sandbox fence to task/judge/reviewer/fixer prompts and envelopes and rejected sandbox evidence paths escaping the clone fence (traversal, absolute-outside, node_modules junction) before checkpoint commits.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-12T01:21:19.790Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 42395
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-1-test": {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00093-sdw-run-sandbox-promote — Test Authoring (Core Logic & Foundation)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00093-sdw-run-sandbox-promote/run-1797037340880-00093-sdw-run-sandbox-promote/task-task-1-test.prompt.md",
+          "evidencePath": ".sdw/state/00093-sdw-run-sandbox-promote/run-1797037340880-00093-sdw-run-sandbox-promote/task-task-1-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5",
+            "AC6",
+            "AC7",
+            "AC8",
+            "AC9",
+            "AC10"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-12T01:02:21.702Z",
+          "harnessAdapter": "opencode",
+          "model": "current",
+          "effort": "low",
+          "commitSha": "d3eed3e73aeff415a3baa6b992d38280d447d7bf",
+          "checkpointTag": "sdw-checkpoint-run-1797037340880-00093-sdw-run-sandbox-promote-task-1-test",
+          "filesChanged": [
+            "tests/sdw_sandbox.test.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5",
+            "AC6",
+            "AC7",
+            "AC8",
+            "AC9",
+            "AC10"
+          ],
+          "summary": "Added 17 black-box CLI tests in tests/sdw_sandbox.test.cjs strictly asserting 00093 AC1-AC10 for sandbox promote (existence/help, dry-run plan with no mutation, unknown/cleaned run id, Step 4 state/task/gate, Step 5 score, Step 7 review, empty range, dirty/detached real tree, non-ancestor base for existing and absent feature branch, excluded paths), with shallow-clone git fixtures mirroring the existing sandbox suite. No production code changed; the new tests are intentionally red until the promote implementation lands.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-12T01:05:04.748Z"
+        },
+        "task-1-impl": {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00093-sdw-run-sandbox-promote — Core Logic & Foundation",
+          "status": "completed",
+          "promptPath": ".sdw/state/00093-sdw-run-sandbox-promote/run-1797037340880-00093-sdw-run-sandbox-promote/task-task-1-impl.prompt.md",
+          "evidencePath": ".sdw/state/00093-sdw-run-sandbox-promote/run-1797037340880-00093-sdw-run-sandbox-promote/task-task-1-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5",
+            "AC6",
+            "AC7",
+            "AC8",
+            "AC9",
+            "AC10"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "sequence": 2,
+          "dispatchedAt": "2026-12-12T01:05:06.699Z",
+          "commitSha": "c820ff124190c8464b70ac65efa43ff7fc7d0a3d",
+          "checkpointTag": "sdw-checkpoint-run-1797037340880-00093-sdw-run-sandbox-promote-task-1-impl",
+          "filesChanged": [
+            "skills/sdw-run/scripts/sandbox.cjs",
+            "skills/sdw-run/scripts/sdw_run.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5",
+            "AC6",
+            "AC7",
+            "AC8",
+            "AC9",
+            "AC10"
+          ],
+          "summary": "Added sandbox.promoteSandbox fail-closed preflight (unknown/cleaned run, completed state, Step 4 tasks/gates, Step 5 score, Step 7 review, empty range, excluded paths, dirty/detached real tree, non-ancestor base with manual fetch rescue) plus a mutating-nothing --dry-run plan, and wired the sandbox promote subcommand and help text in the sdw-run CLI. Eligible non-dry-run promotion stops after preflight without mutation; the merge and post-merge evaluation (AC11-AC17) belong to follow-up tasks.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-12T01:08:33.101Z"
+        },
+        "task-2-test": {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00093-sdw-run-sandbox-promote — Test Authoring (Workflows & Integration)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00093-sdw-run-sandbox-promote/run-1797037340880-00093-sdw-run-sandbox-promote/task-task-2-test.prompt.md",
+          "evidencePath": ".sdw/state/00093-sdw-run-sandbox-promote/run-1797037340880-00093-sdw-run-sandbox-promote/task-task-2-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC11",
+            "AC12",
+            "AC13",
+            "AC14",
+            "AC15",
+            "AC16",
+            "AC17",
+            "AC18",
+            "AC19"
+          ],
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "sequence": 3,
+          "dispatchedAt": "2026-12-12T01:08:35.086Z",
+          "commitSha": "4852dcc1de066f65bfcd0a9a7e9f24933ede17b7",
+          "checkpointTag": "sdw-checkpoint-run-1797037340880-00093-sdw-run-sandbox-promote-task-2-test",
+          "filesChanged": [
+            "tests/sdw_sandbox.test.cjs"
+          ],
+          "acIds": [
+            "AC11",
+            "AC12",
+            "AC13",
+            "AC14",
+            "AC15",
+            "AC16",
+            "AC17",
+            "AC18",
+            "AC19"
+          ],
+          "summary": "Added 20 black-box tests in tests/sdw_sandbox.test.cjs strictly asserting 00093 AC11-AC19: feature-branch creation from HEAD and from the configured work lane, merge into an existing feature branch, divergent sdw-sandbox branch halt, conflict abort with original-branch restore, post-merge gate/judge/review refusal states recorded pending-eval with the merge kept, ship-ready metadata and Promotion report with clone kept and sandbox clean proposed, ship-ready idempotency and pending-eval resume without re-merging, fence wrapping of task/judge/reviewer/fixer prompts and dispatch envelopes, and sandbox evidence rejection for traversal, absolute-outside, and node_modules-junction escapes at validation and at task finish with no checkpoint commit. Post-merge evaluation is driven through the existing Step 4/5/7 command-mode contracts with script fixtures; no production code changed and the new tests are intentionally red until the AC11-AC19 implementation lands.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-12T01:12:56.463Z"
+        },
+        "task-2-impl": {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00093-sdw-run-sandbox-promote — Workflows, Verification & PR Integration",
+          "status": "completed",
+          "promptPath": ".sdw/state/00093-sdw-run-sandbox-promote/run-1797037340880-00093-sdw-run-sandbox-promote/task-task-2-impl.prompt.md",
+          "evidencePath": ".sdw/state/00093-sdw-run-sandbox-promote/run-1797037340880-00093-sdw-run-sandbox-promote/task-task-2-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC11",
+            "AC12",
+            "AC13",
+            "AC14",
+            "AC15",
+            "AC16",
+            "AC17",
+            "AC18",
+            "AC19"
+          ],
+          "dependencies": [
+            "task-2-test"
+          ],
+          "sequence": 4,
+          "dispatchedAt": "2026-12-12T01:12:59.153Z",
+          "commitSha": "07fc6f7df7be326786fc4911b0bbe342c19199bf",
+          "checkpointTag": "sdw-checkpoint-run-1797037340880-00093-sdw-run-sandbox-promote-task-2-impl",
+          "filesChanged": [
+            ".sdw/directory-structure.md",
+            "docs/index.html",
+            "skills/sdw-run/SKILL.md",
+            "skills/sdw-run/references/orchestrator_protocol.md",
+            "skills/sdw-run/scripts/evidence_validator.cjs",
+            "skills/sdw-run/scripts/implementation_runner.cjs",
+            "skills/sdw-run/scripts/review_evaluator.cjs",
+            "skills/sdw-run/scripts/sandbox.cjs",
+            "skills/sdw-run/scripts/score_evaluator.cjs",
+            "skills/sdw-run/scripts/sdw_run.cjs"
+          ],
+          "acIds": [
+            "AC11",
+            "AC12",
+            "AC13",
+            "AC14",
+            "AC15",
+            "AC16",
+            "AC17",
+            "AC18",
+            "AC19"
+          ],
+          "summary": "Implemented sandbox promote merge onto the feature branch (creation from work lane/HEAD, divergent-branch halt, conflict abort with original-branch restore), pending-eval recording before post-merge gates/judge/review and ship-ready metadata/report on all-pass with clone kept, ship-ready idempotency and pending resume without re-merging. Added the deterministic sandbox fence to task/judge/reviewer/fixer prompts and envelopes and rejected sandbox evidence paths escaping the clone fence (traversal, absolute-outside, node_modules junction) before checkpoint commits.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-12T01:21:19.790Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 42395
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "sequence": 4,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [],
+          "hashes": {}
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "completed",
+      "startedAt": "2026-12-12T01:22:04.823Z",
+      "completedAt": "2026-12-12T01:23:26.663Z",
+      "output": {
+        "score": 10,
+        "passed": true,
+        "minScore": 8,
+        "totalAcs": 19,
+        "verifiedCount": 19,
+        "failingCount": 0,
+        "verifiedAcs": [
+          {
+            "id": "AC1",
+            "text": "The system shall provide a `sandbox promote --run-id <runId>` subcommand in the `sdw-run` CLI.",
+            "evidence": "skills/sdw-run/scripts/sdw_run.cjs:4664"
+          },
+          {
+            "id": "AC2",
+            "text": "When `sandbox promote` is invoked with `--dry-run`, the system shall print the promotion plan (exclusive fence root, feature branch to create or check out, fast-forward or merge mode, commits and changed files in `baseCommit..HEAD`, verification gates and judge and review evaluations that would run) and shall mutate nothing in the real workspace or the clone.",
+            "evidence": "skills/sdw-run/scripts/sandbox.cjs:870"
+          },
+          {
+            "id": "AC3",
+            "text": "If `sandbox promote` names an unknown run id, a missing clone, or a cleaned sandbox, then the system shall exit non-zero with a message naming the run id.",
+            "evidence": "skills/sdw-run/scripts/sandbox.cjs:673"
+          },
+          {
+            "id": "AC4",
+            "text": "If the sandbox run state is not `completed`, any Step 4 task is not accepted, or any Step 4 verification gate is not passed, then the system shall refuse promotion with a non-zero exit code naming the incomplete step, task, or gate.",
+            "evidence": "skills/sdw-run/scripts/sandbox.cjs:723"
+          },
+          {
+            "id": "AC5",
+            "text": "If the Step 5 conformance score is missing or below the run threshold, then the system shall refuse promotion with a non-zero exit code naming the score and threshold.",
+            "evidence": "skills/sdw-run/scripts/sandbox.cjs:752"
+          },
+          {
+            "id": "AC6",
+            "text": "If the Step 7 review is not completed or recorded more than zero blocking findings, then the system shall refuse promotion with a non-zero exit code naming the review state.",
+            "evidence": "skills/sdw-run/scripts/sandbox.cjs:766"
+          },
+          {
+            "id": "AC7",
+            "text": "If the commit range `baseCommit..HEAD` in the sandbox clone is empty, then the system shall refuse promotion with a non-zero exit code stating that there is nothing to promote.",
+            "evidence": "skills/sdw-run/scripts/sandbox.cjs:799"
+          },
+          {
+            "id": "AC8",
+            "text": "If the real workspace is dirty (tracked or untracked changes) or `HEAD` is detached, then the system shall refuse promotion with a non-zero exit code naming the dirty files or the detached state and shall mutate nothing.",
+            "evidence": "skills/sdw-run/scripts/sandbox.cjs:815"
+          },
+          {
+            "id": "AC9",
+            "text": "If `baseCommit` is not an ancestor of the feature branch tip (existing branch) or of the creation source tip (branch absent), then the system shall refuse promotion with a non-zero exit code naming the manual fetch rescue command from the sandbox report.",
+            "evidence": "skills/sdw-run/scripts/sandbox.cjs:851"
+          },
+          {
+            "id": "AC10",
+            "text": "If the sandbox commit range contains a path under `.sdw/state/`, `.sdw/sandbox/`, a `.sandbox-marker.json` file, or a `node_modules` entry, then the system shall refuse promotion with a non-zero exit code naming the excluded path.",
+            "evidence": "skills/sdw-run/scripts/sandbox.cjs:416"
+          },
+          {
+            "id": "AC11",
+            "text": "When promotion is eligible, the system shall resolve the corresponding feature branch (`<featurePrefix><specSlug>`) from branching configuration, create it from the configured local work lane or current `HEAD` when absent, check it out, fetch `sdw-sandbox/{runId}` without overwriting a divergent branch of that name, and merge it into the feature branch.",
+            "evidence": "skills/sdw-run/scripts/sandbox.cjs:828"
+          },
+          {
+            "id": "AC12",
+            "text": "If the merge conflicts, then the system shall abort the merge, exit non-zero naming the conflicting files, leave the feature branch at its pre-promote tip, switch the workspace back to its original branch, and keep the sandbox clone untouched.",
+            "evidence": "skills/sdw-run/scripts/sandbox.cjs:1203"
+          },
+          {
+            "id": "AC13",
+            "text": "When the merge succeeds, the system shall run the configured verification gates on the feature branch in the real workspace, and if a gate fails then the system shall exit non-zero naming the failed gate, record the promotion as pending evaluation, and not revert the merge automatically.",
+            "evidence": "skills/sdw-run/scripts/sandbox.cjs:693"
+          },
+          {
+            "id": "AC14",
+            "text": "When the merge, real verification gates, post-merge judge, and post-merge review pass, the system shall record the promotion as ship-ready in the sandbox metadata and report (feature branch, pre- and post-merge tips, promote commit, scores, verdicts, gate results), shall keep the clone, shall propose `sandbox clean`, and shall not push or open a pull request.",
+            "evidence": "skills/sdw-run/scripts/sandbox.cjs:1089"
+          },
+          {
+            "id": "AC15",
+            "text": "When the merge lands on the feature branch, the system shall evaluate the merged feature-branch result against the specification acceptance criteria with the configured judge, and shall refuse the ship-ready marking when the post-merge score is missing or below threshold.",
+            "evidence": "skills/sdw-run/scripts/sandbox.cjs:553"
+          },
+          {
+            "id": "AC16",
+            "text": "The system shall run delegated code review on the merged feature-branch result, and shall refuse the ship-ready marking when post-merge review is incomplete or records any blocking finding.",
+            "evidence": "skills/sdw-run/scripts/sandbox.cjs:635"
+          },
+          {
+            "id": "AC17",
+            "text": "If the promotion is fully recorded as ship-ready, then the system shall report the existing promotion and exit `0` without merging again; if the promotion is pending evaluation, then the system shall resume evaluation on the feature branch without merging again.",
+            "evidence": "skills/sdw-run/scripts/sandbox.cjs:703"
+          },
+          {
+            "id": "AC18",
+            "text": "The system shall wrap every sandbox-mode dispatch prompt (task, judge, reviewer, fixer, envelope brief) with a fence naming the absolute clone root passed by `--root` as the exclusive write directory and working directory, prohibiting writes outside that fence including the source workspace, OS locations, and linked `node_modules`.",
+            "evidence": "skills/sdw-run/scripts/sandbox.cjs:93"
+          },
+          {
+            "id": "AC19",
+            "text": "If sandbox-mode evidence records a changed path that resolves outside the clone fence (an absolute path outside the root, a `..` traversal, or a path through the linked `node_modules` junction into the real tree), then the system shall reject the evidence with a non-zero exit code naming the escaping path and shall not commit it as a task checkpoint.",
+            "evidence": "skills/sdw-run/scripts/evidence_validator.cjs:153"
+          }
+        ],
+        "failingAcs": [],
+        "touchedFiles": [
+          ".sdw/directory-structure.md",
+          "docs/index.html",
+          "skills/sdw-run/SKILL.md",
+          "skills/sdw-run/references/orchestrator_protocol.md",
+          "skills/sdw-run/scripts/evidence_validator.cjs",
+          "skills/sdw-run/scripts/implementation_runner.cjs",
+          "skills/sdw-run/scripts/review_evaluator.cjs",
+          "skills/sdw-run/scripts/sandbox.cjs",
+          "skills/sdw-run/scripts/score_evaluator.cjs",
+          "skills/sdw-run/scripts/sdw_run.cjs",
+          "tests/sdw_sandbox.test.cjs"
+        ],
+        "evidenceLinks": {},
+        "judge": {
+          "mode": "submitted",
+          "criticity": "strict",
+          "model": "opencode-go/muse-spark-1.3-contributor",
+          "provider": null,
+          "effort": "high",
+          "apiEndpoint": null,
+          "reportedScore": 10,
+          "scoreMismatch": false,
+          "notes": "Diff truncated at 120000 bytes in prompt; verdict based on visible diff plus on-disk files carrying the same change. All 19 ACs have concrete implementation and failure paths.",
+          "diffBytes": 191839,
+          "diffTruncated": true
+        },
+        "feedback": "Conformance score is 10/10 (meets or exceeds required threshold 8/10). 19/19 acceptance criteria judged verified against the diff.",
+        "verdict": {
+          "score": 10,
+          "verdicts": [
+            {
+              "id": "AC1",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sdw_run.cjs:4664"
+            },
+            {
+              "id": "AC2",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sandbox.cjs:870"
+            },
+            {
+              "id": "AC3",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sandbox.cjs:673"
+            },
+            {
+              "id": "AC4",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sandbox.cjs:723"
+            },
+            {
+              "id": "AC5",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sandbox.cjs:752"
+            },
+            {
+              "id": "AC6",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sandbox.cjs:766"
+            },
+            {
+              "id": "AC7",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sandbox.cjs:799"
+            },
+            {
+              "id": "AC8",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sandbox.cjs:815"
+            },
+            {
+              "id": "AC9",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sandbox.cjs:851"
+            },
+            {
+              "id": "AC10",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sandbox.cjs:416"
+            },
+            {
+              "id": "AC11",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sandbox.cjs:828"
+            },
+            {
+              "id": "AC12",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sandbox.cjs:1203"
+            },
+            {
+              "id": "AC13",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sandbox.cjs:693"
+            },
+            {
+              "id": "AC14",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sandbox.cjs:1089"
+            },
+            {
+              "id": "AC15",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sandbox.cjs:553"
+            },
+            {
+              "id": "AC16",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sandbox.cjs:635"
+            },
+            {
+              "id": "AC17",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sandbox.cjs:703"
+            },
+            {
+              "id": "AC18",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sandbox.cjs:93"
+            },
+            {
+              "id": "AC19",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/evidence_validator.cjs:153"
+            }
+          ],
+          "qualitativeFindings": {
+            "performance": "No hot loops; git/gate subprocesses bounded; promote-eval retries at most twice.",
+            "quality": "Fail-closed preflights ordered before mutation; conflict abort restores branch; pending-eval/ship-ready recording consistent across metadata and report.",
+            "simplicity": "Reuse of existing fence/config/branching helpers; no speculative abstraction; promote confined to sandbox.cjs plus thin CLI wiring."
+          },
+          "notes": "Diff truncated at 120000 bytes in prompt; verdict based on visible diff plus on-disk files carrying the same change. All 19 ACs have concrete implementation and failure paths."
+        },
+        "judgeResolution": "submitted",
+        "judgePromptPath": ".sdw/state/00093-sdw-run-sandbox-promote/run-1797037340880-00093-sdw-run-sandbox-promote/step-5-judge.prompt.md",
+        "judgeVerdictPath": ".sdw/state/00093-sdw-run-sandbox-promote/run-1797037340880-00093-sdw-run-sandbox-promote/step-5-judge.verdict.json",
+        "judgeAcIds": [
+          "AC1",
+          "AC2",
+          "AC3",
+          "AC4",
+          "AC5",
+          "AC6",
+          "AC7",
+          "AC8",
+          "AC9",
+          "AC10",
+          "AC11",
+          "AC12",
+          "AC13",
+          "AC14",
+          "AC15",
+          "AC16",
+          "AC17",
+          "AC18",
+          "AC19"
+        ],
+        "judgedAt": "2026-12-12T01:23:26.661Z"
+      },
+      "artifact": ".sdw/state/00093-sdw-run-sandbox-promote/run-1797037340880-00093-sdw-run-sandbox-promote/00093-sdw-run-sandbox-promote-step-5.md"
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-12T01:23:26.923Z",
+      "completedAt": "2026-12-12T01:23:27.199Z",
+      "output": {
+        "deliveryCommit": "71770d1ccc0468c00f8c7aba79edb3e4eaf1f59c",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": null,
+      "output": {
+        "passed": true,
+        "blockingCount": 0,
+        "findings": [
+          {
+            "id": "CR-001",
+            "defectClass": "post-merge-gate-timeout-ignores-config",
+            "file": "skills/sdw-run/scripts/sandbox.cjs",
+            "line": 686,
+            "evidence": "The post-merge gate runner hardcodes `timeout: 600000` and never reads `verification.timeoutMs`, while Step 4 gate resolution honours that key (sdw_run.cjs:684-686). A consumer that raises the timeout for a slow integration suite (for example `timeoutMs: 1200000`) gets its post-merge gate killed at 10 minutes and is recorded as a gate failure with `promoteStatus: pending-eval`, even though the identical Step 4 gate passed inside the clone. The spec Notes require the post-merge gates to reuse Step 4 gate resolution (`.sdw/specs/00093-sdw-run-sandbox-promote.md:70`), and the command fallback added in round 2 already mirrors the rest of that resolution (`requiredBuild`/`runAllTests`), so the timeout is the remaining divergence.",
+            "suggestedFix": "-function runPromoteGateCommand(sourceRoot, command) {\n-  return spawnSync(command, {\n-    cwd: sourceRoot,\n-    shell: true,\n-    encoding: 'utf8',\n-    timeout: 600000\n-  });\n-}\n+function runPromoteGateCommand(sourceRoot, command, timeoutMs) {\n+  return spawnSync(command, {\n+    cwd: sourceRoot,\n+    shell: true,\n+    encoding: 'utf8',\n+    timeout: timeoutMs\n+  });\n+}\n@@\n   const verification = (config && config.verification) || {};\n+  const gateTimeoutMs = Number(verification.timeoutMs) > 0 ? Number(verification.timeoutMs) : 600000;\n   const gateSpecs = [];\n@@\n-    const proc = runPromoteGateCommand(sourceRoot, command);\n+    const proc = runPromoteGateCommand(sourceRoot, command, gateTimeoutMs);",
+            "otherLocations": [
+              "skills/sdw-run/scripts/sandbox.cjs:681",
+              "skills/sdw-run/scripts/sdw_run.cjs:684",
+              ".sdw/specs/00093-sdw-run-sandbox-promote.md:70"
+            ],
+            "severity": "info"
+          },
+          {
+            "id": "CR-002",
+            "defectClass": "promote-eligibility-reads-foreign-run-state",
+            "file": "skills/sdw-run/scripts/sandbox.cjs",
+            "line": 984,
+            "evidence": "Promote eligibility calls `readRunState(cloneRoot, runId)`, which falls back to the newest `*.state.json` in the clone when `{runId}.state.json` is absent (sandbox.cjs:311-321, pre-existing helper reused here). The returned state is never checked against `state.runId`, so a clone that carries another run's committed state file (a consumer who commits `.sdw/state`, or a stale copy left in the clone) can satisfy AC4/AC5/AC6 with foreign task, gate, score, and review evidence instead of refusing. The spec Notes state eligibility evidence is read from `.sdw/state/{runId}.state.json` and that any missing field fails closed (`promote` preflight, `.sdw/specs/00093-sdw-run-sandbox-promote.md:69`). This is narrow in practice (the default template gitignores `.sdw/state/*`, and the post-merge gates/judge/review still re-evaluate the landed result), but a mismatched state file should be a refusal, not evidence.",
+            "suggestedFix": " const state = readRunState(cloneRoot, runId);\n-if (!state) refuse('sandbox run state is missing in the clone (Step 4 incomplete, no run state found).');\n+if (!state) refuse('sandbox run state is missing in the clone (Step 4 incomplete, no run state found).');\n+if (state.runId && state.runId !== runId) {\n+  refuse(`sandbox clone run state belongs to run \"${state.runId}\", not \"${runId}\".`);\n+}",
+            "otherLocations": [
+              "skills/sdw-run/scripts/sandbox.cjs:311",
+              "skills/sdw-run/scripts/sandbox.cjs:1005"
+            ],
+            "severity": "info"
+          }
+        ],
+        "summary": "Round-3 re-review of the 00093 delivery after the round-2 fix commit (b5679c9). All four round-2 findings are fixed and verified in the code: CR-001 the stale subagent judge verdict and its `promote-judge.verdict-tip.txt` sidecar are discarded before the exit-5 pause (sandbox.cjs:791-812), so a verdict for a moved tip no longer loops; CR-002 the promote judge/review envelopes now override promptFile/verdictFile/reportFile/submitCommand to the `promote-eval` artifacts and promote writes a real `promote-review.prompt.md` (sandbox.cjs:800-806, 862-882); CR-003 a `promote-review.tip.txt` sidecar invalidates a review report bound to an older tip (sandbox.cjs:838-844); CR-004 post-merge gates and the dry-run plan now honour requiredBuild/runAllTests with the Step 4 default commands (sandbox.cjs:695-698, 1125-1129). Verification: `node --test tests/sdw_sandbox.test.cjs` 61/61 pass, full `npm test` 853 pass / 0 fail / 1 skipped, `sdw-rules doctor` exit 0 (15 skills, 0 violations), spec authoring validation PASS (19 ACs). I independently reproduced the repository's real default (`scoring.judgeMode: subagent` + `codeReview.mode: subagent`) in a temp fixture copied outside the workspace: first promote exits 5, writing the verdict resumes to the review-pending exit 5, writing the report reaches exit 0 ship-ready with the feature branch, and the real `.sdw/state` listing is byte-identical before and after. AC1-AC19 re-checked against the current code: preflight refusals (AC3-AC10), feature-branch create/checkout/fetch/merge with divergent-branch guard and ancestor check (AC11), conflict abort/original-branch restore (AC12), pending-eval recording (AC13), ship-ready recording/report/no push/no PR (AC14), post-merge judge and review refusals (AC15/AC16), idempotent and resume semantics (AC17), fence wrapping of task/judge/reviewer/fixer prompts and envelopes (AC18), and fence-escape evidence rejection (AC19) all read correctly. No blocking defects found. Two informational notes only: post-merge gate commands hardcode the 600000 ms timeout instead of `verification.timeoutMs`, and promote eligibility consumes `readRunState`'s newest-file fallback without checking `state.runId`, so a clone carrying a foreign committed state file could supply eligibility evidence instead of failing closed.",
+        "codeReview": {
+          "mode": "subagent",
+          "round": 3,
+          "maxIterations": 5,
+          "status": "completed",
+          "rounds": [
+            {
+              "round": 1,
+              "report": {
+                "passed": false,
+                "blockingCount": 4,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "unreachable-acceptance-criteria-default-configuration",
+                    "file": "skills/sdw-run/scripts/sandbox.cjs",
+                    "line": 793,
+                    "evidence": "Post-merge review is implemented only for codeReview.mode === 'command' (sandbox.cjs:793-807). Any other mode, including the repository default 'subagent' (.sdw/config.json:18, review_evaluator.cjs DEFAULT_MODE), throws promoteEvalError(..., exit 5) with 'Step 7 post-merge review is incomplete ... blocking findings unknown'. That is not a pause with a completion path: no reviewer envelope, no report file, and no verdict artifact is ever produced for promote-eval, so the resent 'resume' branch (sandbox.cjs:1138) re-enters evaluatePromotedResult and throws the identical exit-5 error forever. Empirically reproduced with the canonical config shape (codeReview.mode subagent, scoring.judgeMode subagent, verification.testCommand 'true', valid pre-supplied judge verdict): first promote exits 5 with pending-eval; the resume promote exits 5 again with promoteStatus still pending-eval. AC14 (record ship-ready when merge, gates, judge, and review pass), AC16 (run delegated code review and refuse only on incomplete review or blocking findings), and AC17 (resume evaluation without re-merging) can therefore never complete under the project's own default configuration; exit code 5 also violates the spec's exit-code contract, which reserves 5 for 'paused pending a subagent judge verdict'. The spec (Notes, line 70) requires delegation to sdw-code-review with the same report and fixer loops Step 7 uses, and the command path is a bare spawnSync that never validates a review report, so a command exiting 0 marks blockingCount 0 with no review evidence.",
+                    "suggestedFix": "-    const reviewConfig = reviewEvaluator.resolveReviewConfig(config || {}, {});\n-    if (reviewConfig.mode !== 'command') {\n-      facts.review = { status: 'incomplete', mode: reviewConfig.mode };\n-      throw promoteEvalError(`Step 7 post-merge review is incomplete ...`, facts, 5);\n-    }\n+    const reviewConfig = reviewEvaluator.resolveReviewConfig(config || {}, {});\n+    const reviewReportFile = path.join(evalDir, 'promote-review.report.json');\n+    if (reviewConfig.mode !== 'command') {\n+      // same contract as Step 7: build the reviewer envelope/report paths on the real-root delta\n+      reviewEvaluator.buildReviewerEnvelope({ slug, runId, targetRoot: sourceRoot, ... });\n+      if (!fs.existsSync(reviewReportFile)) throw promoteEvalError(`Step 7 post-merge review is pending: write the review report to ${reviewReportFile}`, facts, 5);\n+      const parsed = JSON.parse(fs.readFileSync(reviewReportFile, 'utf8'));\n+      const rv = reviewEvaluator.validateReviewReport(parsed);\n+      if (!rv.valid || rv.data.passed === false || rv.data.blockingCount > 0) throw promoteEvalError(`Step 7 post-merge review refused (blocking findings: ${rv.data && rv.data.blockingCount})`, facts);\n+      reviewFacts = { mode: reviewConfig.mode, status: 'completed', passed: true, blockingCount: rv.data.blockingCount };\n+    }",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/sandbox.cjs:1138",
+                      ".sdw/config.json:18",
+                      "skills/sdw-run/references/orchestrator_protocol.md:299"
+                    ],
+                    "severity": "critical"
+                  },
+                  {
+                    "id": "CR-002",
+                    "defectClass": "documentation-sync-missing",
+                    "file": "README.md",
+                    "line": 426,
+                    "evidence": "Spec 00093 Notes (implementation surfaces) require `README.md`, `FEATURES.md`, and `.sdw/directory-structure.md` to mention `sandbox promote` next to the existing sandbox lifecycle entries, and AGENTS.md §7 requires README/FEATURES sync when a feature changes. `.sdw/directory-structure.md` and the skill docs were updated, but README.md still lists only `sandbox list`, `sandbox report`, and `sandbox clean` (README.md:426-429), FEATURES.md:75 describes the sandbox lifecycle with no promote or fence mention, and the FEATURES.md test inventory (FEATURES.md:185) does not reflect the new promote coverage in tests/sdw_sandbox.test.cjs.",
+                    "suggestedFix": "-node skills/sdw-run/scripts/sdw_run.cjs sandbox clean --run-id <runId>\n+node skills/sdw-run/scripts/sdw_run.cjs sandbox promote --run-id <runId> [--dry-run]\n+node skills/sdw-run/scripts/sdw_run.cjs sandbox clean --run-id <runId>",
+                    "otherLocations": [
+                      "FEATURES.md:75",
+                      "FEATURES.md:185"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-003",
+                    "defectClass": "stale-verdict-and-missing-judge-envelope",
+                    "file": "skills/sdw-run/scripts/sandbox.cjs",
+                    "line": 765,
+                    "evidence": "In non-command judge mode the promotion writes the judge prompt, diff, and criteria but never emits the fresh-context judge envelope the spec requires (Notes line 70: 'subagent mode emits the fresh-context envelope for the real-root delta, pauses with exit 5'), so the operator must invent the envelope from an error string. The same branch also silently reuses any pre-existing promote-judge.verdict.json: in the retry loop (sandbox.cjs:716-816) a review command that commits code moves the tip, but attempt 2 re-reads the identical verdict file, so the judge is not repeated on the new tip despite the spec requirement that 'the judge evaluation repeats on the new tip, because the judged diff changed'. In command mode the command is re-run, so the defect is confined to subagent/host modes.",
+                    "suggestedFix": "-    } else if (fs.existsSync(verdictFileAbs)) {\n+    } else if (fs.existsSync(verdictFileAbs) && verdictBoundTip === tipBeforeJudge) {\n       const judgeRead = scoreEvaluator.readVerdictFile(verdictFileAbs);\n@@\n     } else {\n+      const judgeEnvelope = scoreEvaluator.buildJudgeEnvelope({ slug, runId, targetRoot: sourceRoot, acs, diff: judgeDiff, judge: judgeConfig, ... });\n+      fs.writeFileSync(path.join(evalDir, 'promote-judge.envelope.json'), JSON.stringify(judgeEnvelope, null, 2));\n       facts.judge = { status: 'awaiting_judgment', verdictFile: normalizePath(verdictFileAbs), envelope: 'promote-judge.envelope.json' };",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/sandbox.cjs:771",
+                      "skills/sdw-run/scripts/sandbox.cjs:809"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-004",
+                    "defectClass": "dry-run-plan-misreports-resume",
+                    "file": "skills/sdw-run/scripts/sandbox.cjs",
+                    "line": 1138,
+                    "evidence": "The pending-evaluation resume branch is guarded by `!options.dryRun`, so `sandbox promote --run-id <id> --dry-run` on a run whose metadata is already `promoteStatus: pending-eval` falls through to the fresh-promotion plan and prints 'Merge mode: fast-forward/merge of sdw-sandbox/<runId> into <featureBranch>', the fetch, and the base-commit commit list (sandbox.cjs:1027-1045), although the real invocation would perform no fetch and no merge and only resume gates/judge/review on the existing feature-branch tip. Additional mutations would also run again on resume (gates re-execute), which the plan does not state. AC2 requires the plan to print the promotion plan (branch mode, commits, and the evaluations that would run); on a pending-eval run it reports a merge that will not happen.",
+                    "suggestedFix": "-  if (!options.dryRun && metadata.promoteStatus === 'pending-eval') {\n+  if (metadata.promoteStatus === 'pending-eval') {\n+    if (options.dryRun) {\n+      return { dryRun: true, status: 'dry-run', resume: true, featureBranch, prePromoteTip: metadata.prePromoteTip, plan: `[sandbox] Dry-run promotion plan for run \"${runId}\" (resume pending evaluation, no merge):\\n- Feature branch: ${featureBranch}\\n- Pre-merge tip: ${metadata.prePromoteTip}\\n- Merge mode: none (already merged)\\n- Evaluations that would resume: ${plannedGates.join('; ') || 'none configured'}, Step 5 judge, Step 7 review` };\n+    }",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/sandbox.cjs:1027"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-005",
+                    "defectClass": "speculative-fallback-metadata-scan",
+                    "file": "skills/sdw-run/scripts/sandbox.cjs",
+                    "line": 629,
+                    "evidence": "`findSandboxMetadata` is used whenever the configured sandboxDir lookup misses (sandbox.cjs:831). It reads `{projectRoot}/.sdw/sandbox/{runId}/sandbox.json` and then enumerates every directory under `os.tmpdir()` looking for a matching `sandbox.json`. The configured sandboxDir is already resolved through `.sdw/config.json` and the default is the in-project path, so this third lookup adds a filesystem sweep of unrelated temp trees on every unknown run id and can bind promotion to a sandbox tree the operator never configured for this workspace. AC3 only requires failing closed with a message naming the run id, which the two configured lookups already provide.",
+                    "suggestedFix": "-function findSandboxMetadata(sourceRoot, runId) {\n-  ... readdirSync(os.tmpdir()) loop ...\n-}\n+// rely on readMetadata(sourceRoot, runId, sandboxDir); the configured dir already\n+// covers the in-project default. Unknown id -> refuse naming the run id (AC3).",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/sandbox.cjs:831"
+                    ],
+                    "severity": "info"
+                  },
+                  {
+                    "id": "CR-006",
+                    "defectClass": "report-gate-sentinel-rendering",
+                    "file": "skills/sdw-run/scripts/sandbox.cjs",
+                    "line": 707,
+                    "evidence": "When no verification gate is configured, evaluatePromotedResult sets `facts.gates = { status: 'none configured' }`. renderReport treats any non-empty gates object as a gate map and prints `- Post-merge gates: status: none configured` (sandbox.cjs:484), so the dedicated 'none configured' branch at sandbox.cjs:486 is unreachable and the report shows a gate entry literally named 'status'.",
+                    "suggestedFix": "-    facts.gates = { status: 'none configured' };\n+    facts.gates = {};",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/sandbox.cjs:486"
+                    ],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "Promote preflight, fetch/merge, pending-eval recording, conflict abort, fence wrapping, and fence-escape evidence rejection are implemented and covered by 57 passing tests in tests/sdw_sandbox.test.cjs. The blocking defect is the post-merge review phase: it exists only for codeReview.mode 'command', so under this repository's default 'subagent' configuration promotion can never reach ship-ready (first promote and every resume exit 5 with 'review incomplete', reproduced against the canonical config) and AC14/AC16/AC17 cannot complete; the spec's delegated sdw-code-review plus fixer reuse is absent. Also blocking: README/FEATURES were not updated as the spec's implementation surfaces require, the subagent judge phase never emits the required fresh-context envelope and reuses a stale verdict after a tip move, and --dry-run on a pending-eval run prints a merge plan for a resume that will not merge. Two informational items cover the os.tmpdir metadata scan and a report gate-sentinel rendering nit."
+              },
+              "reportFile": ".sdw/state/00093-sdw-run-sandbox-promote/run-1797037340880-00093-sdw-run-sandbox-promote/step-7-review-round-1.report.json"
+            },
+            {
+              "round": 2,
+              "report": {
+                "passed": false,
+                "blockingCount": 2,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "promote-judge-verdict-dead-end-after-tip-move",
+                    "file": "skills/sdw-run/scripts/sandbox.cjs",
+                    "line": 783,
+                    "evidence": "The subagent judge verdict is bound to the judged tip through promote-eval/promote-judge.verdict-tip.txt, but a moved tip permanently rejects every verdict. The condition at sandbox.cjs:783 accepts a verdict only when the persisted sidecar is absent or equals tipBeforeJudge; when it differs, the else branch (sandbox.cjs:790-797) re-emits promote-judge.envelope.json and throws exit 5 without discarding the stale sidecar or verdict. readVerdictBoundTip() (sandbox.cjs:728-734) always returns the persisted old tip, and nothing except the judge command path calls bindVerdictTip after a move, so writing a new promote-judge.verdict.json changes nothing. Reproduced against a temp fixture with scoring.judgeMode 'subagent' and a command-mode review that commits one fixer commit: call 1 pauses exit 5 (merge landed); a verdict is written; call 2 accepts the verdict, the review commit moves the tip to c616729, and attempt 1 pauses exit 5 binding b574ea4; a NEW verdict for c616729 is written and call 3 still pauses exit 5; only deleting the undocumented promote-judge.verdict-tip.txt sidecar lets call 4 reach ship-ready. Spec 00093 Notes (line 70, 'the judge evaluation repeats on the new tip before ship-ready, because the judged diff changed') and Validation (line 145, 'fixer commits on the feature branch trigger a fresh judge evaluation on the new tip') require this scenario to complete, and the protocol doc added in this change promises 'a moved tip requires a fresh verdict'.",
+                    "suggestedFix": "-    } else {\n+    } else {\n+      // A verdict bound to another tip is stale: discard it so the operator's\n+      // fresh verdict is accepted on the next run instead of looping exit 5.\n+      try { fs.rmSync(verdictFileAbs, { force: true }); } catch (e) {}\n+      try { fs.rmSync(verdictTipFileAbs, { force: true }); } catch (e) {}\n       try {\n         const judgeEnvelope = scoreEvaluator.buildJudgeEnvelope({ slug, runId, targetRoot: sourceRoot, acs, diff: judgeDiff, judge: judgeConfig, config });",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/sandbox.cjs:728",
+                      "skills/sdw-run/scripts/sandbox.cjs:790",
+                      "skills/sdw-run/references/orchestrator_protocol.md:299",
+                      ".sdw/specs/00093-sdw-run-sandbox-promote.md:70"
+                    ],
+                    "severity": "critical"
+                  },
+                  {
+                    "id": "CR-002",
+                    "defectClass": "promote-eval-envelope-artifact-path-mismatch",
+                    "file": "skills/sdw-run/scripts/sandbox.cjs",
+                    "line": 792,
+                    "evidence": "The fresh-context envelopes emitted for the promotion evaluation name the ordinary Step 5/Step 7 run artifacts instead of the promote evaluation record. buildJudgeEnvelope/buildReviewerEnvelope are called with targetRoot: sourceRoot and no stateDir (sandbox.cjs:792-793 and 840-841), so they resolve promptFile/reportFile/verdictFile under {sourceRoot}/.sdw/state/{slug}/{runId}/, while promote writes and reads {sandboxDir}/{runId}/promote-eval/promote-judge.prompt.md, promote-judge.verdict.json, and promote-review.report.json (sandbox.cjs:722-726, 816). Verified by direct call: the judge envelope reports promptFile '.sdw/state/00001-demo/run-repro/step-5-judge.prompt.md' (exists: false) and verdictFile '.sdw/state/00001-demo/run-repro/step-5-judge.verdict.json', which promote never reads; the reviewer envelope reports '.sdw/state/00001-demo/run-repro/step-7-review-round-1.report.json' and a 'review submit' command. A worker following the envelope therefore reads a nonexistent prompt, writes a verdict/report that promote ignores (another exit-5 pause), and mutates the real .sdw/state, which the spec forbids for promotion (Notes line 72: 'promote writes nothing to the real .sdw/state'). The protocol text added in the same change claims these envelopes name 'the expected promote-judge.verdict.json / promote-review.report.json paths', which the emitted JSON does not do. This path is the default configuration (.sdw/config.json scoring.judgeMode 'subagent', codeReview.mode 'subagent') and no test exercises it: tests/sdw_sandbox.test.cjs:947-985 pins judge and review to command mode.",
+                    "suggestedFix": "-        const judgeEnvelope = scoreEvaluator.buildJudgeEnvelope({ slug, runId, targetRoot: sourceRoot, acs, diff: judgeDiff, judge: judgeConfig, config });\n-        fs.writeFileSync(path.join(evalDir, 'promote-judge.envelope.json'), JSON.stringify(judgeEnvelope, null, 2) + '\\n', 'utf8');\n+        const judgeEnvelope = scoreEvaluator.buildJudgeEnvelope({ slug, runId, targetRoot: sourceRoot, acs, diff: judgeDiff, judge: judgeConfig, config });\n+        const promoteJudgeEnvelope = {\n+          ...judgeEnvelope,\n+          promptFile: normalizePath(promptFileAbs),\n+          verdictFile: normalizePath(verdictFileAbs),\n+          submitCommand: `node skills/sdw-run/scripts/sdw_run.cjs sandbox promote --run-id ${runId}`\n+        };\n+        fs.writeFileSync(path.join(evalDir, 'promote-judge.envelope.json'), JSON.stringify(promoteJudgeEnvelope, null, 2) + '\\n', 'utf8');",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/sandbox.cjs:841",
+                      "skills/sdw-run/scripts/sandbox.cjs:722",
+                      "skills/sdw-run/scripts/sandbox.cjs:816",
+                      "skills/sdw-run/references/orchestrator_protocol.md:299",
+                      "tests/sdw_sandbox.test.cjs:947"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-003",
+                    "defectClass": "post-merge-review-report-not-tip-bound",
+                    "file": "skills/sdw-run/scripts/sandbox.cjs",
+                    "line": 843,
+                    "evidence": "The post-merge review report has no binding to the tip it reviewed, unlike the judge verdict. Any existing promote-review.report.json is validated and accepted (sandbox.cjs:843-847; the unlink at 819-821 only runs on the in-process retry attempt, never on a fresh resume invocation), and validatePromoteReviewReport checks schema only. So a passing report written for tip T2 is reused verbatim after a later fixer or manual commit to T3: the gates and judge re-run at T3, the stale T2 report marks blockingCount 0, and the promotion records ship-ready in finishEvaluation with postMergeTip T3 even though the T3 diff was never reviewed. That contradicts AC16 ('run delegated code review on the merged feature-branch result') and the Notes requirement that a moved tip invalidates the prior evaluation. The judge path in the same function tracks exactly this with promote-judge.verdict-tip.txt; review has no equivalent sidecar.",
+                    "suggestedFix": "-    const validatePromoteReviewReport = () => {\n+    const reviewTipFile = path.join(evalDir, 'promote-review.tip.txt');\n+    const boundReviewTip = (() => { try { return fs.readFileSync(reviewTipFile, 'utf8').trim(); } catch (e) { return null; } })();\n+    if (boundReviewTip && boundReviewTip !== tryGit(sourceRoot, ['rev-parse', 'HEAD'])) {\n+      try { fs.rmSync(reviewReportFile, { force: true }); fs.rmSync(reviewTipFile, { force: true }); } catch (e) {}\n+    }\n+    const validatePromoteReviewReport = () => {\n       ...\n       return { mode: reviewConfig.mode, status: 'completed', passed: true, blockingCount: rv.data.blockingCount };\n     };\n@@\n-      reviewFacts = validatePromoteReviewReport();\n+      reviewFacts = validatePromoteReviewReport();\n+      fs.writeFileSync(reviewTipFile, `${tryGit(sourceRoot, ['rev-parse', 'HEAD'])}\\n`, 'utf8');",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/sandbox.cjs:816",
+                      "skills/sdw-run/scripts/sandbox.cjs:863"
+                    ],
+                    "severity": "info"
+                  },
+                  {
+                    "id": "CR-004",
+                    "defectClass": "post-merge-gates-ignore-required-build-run-all-tests",
+                    "file": "skills/sdw-run/scripts/sandbox.cjs",
+                    "line": 695,
+                    "evidence": "Post-merge gate resolution reads only verification.buildCommand/testCommand (sandbox.cjs:695-696 for the run, 1077-1082 for the dry-run plan) and never applies requiredBuild or runAllTests, which Step 4 gate resolution does (sdw_run.cjs:687-692, build defaults to 'npm run build', tests to 'npm test'). Spec 00093 Notes line 70 requires the gates to 'reuse Step 4 gate resolution (config.verification.buildCommand / testCommand, honouring requiredBuild / runAllTests)'. A consumer configuration with runAllTests: true and no testCommand therefore runs zero post-merge gates, records 'Post-merge gates: none configured', and can be marked ship-ready without the test gate Step 4 enforced. This repository's own .sdw/config.json sets testCommand, so the gap is latent here but breaks the stated contract for consumers.",
+                    "suggestedFix": "-  if (typeof verification.buildCommand === 'string' && verification.buildCommand.trim()) gateSpecs.push(['build', verification.buildCommand]);\n-  if (typeof verification.testCommand === 'string' && verification.testCommand.trim()) gateSpecs.push(['test', verification.testCommand]);\n+  const reqBuild = Boolean((config && config.requiredBuild) || (typeof verification.buildCommand === 'string' && verification.buildCommand.trim()));\n+  const reqTests = Boolean((config && config.runAllTests) || (typeof verification.testCommand === 'string' && verification.testCommand.trim()));\n+  if (reqBuild) gateSpecs.push(['build', (typeof verification.buildCommand === 'string' && verification.buildCommand.trim()) || 'npm run build']);\n+  if (reqTests) gateSpecs.push(['test', (typeof verification.testCommand === 'string' && verification.testCommand.trim()) || 'npm test']);",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/sandbox.cjs:1077",
+                      ".sdw/specs/00093-sdw-run-sandbox-promote.md:70"
+                    ],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "Round-2 re-review of the CR-001..CR-006 fix. Confirmed fixed: README/FEATURES/directory-structure/orchestrator text now document promote; os.tmpdir metadata sweep removed (history-only fallback); dry-run on a pending-eval run prints the resume plan (no merge); gates 'none configured' rendering; and the non-command review now has a pause/completion path that validates promote-review.report.json. Preflight (AC3-AC10), feature-branch create/checkout/fetch/merge (AC11), conflict abort (AC12), pending-eval recording (AC13), ship-ready recording/report/my-report-no-push (AC14), fence wrapping (AC18) and fence-escape evidence rejection (AC19) read correctly, and tests/sdw_sandbox.test.cjs passes 57/57 under Node 22. Two blocking defects remain, both in the newly added subagent evaluation path, which no test covers: (1) critical - after the feature-branch tip moves (the fixer-commit scenario the spec mandates), a judge verdict can never be accepted again because the stale promote-judge.verdict-tip.txt is never cleared; reproduced: a fresh verdict still exits 5 until the undocumented sidecar is deleted; (2) warning - the emitted promote judge/review envelopes point at .sdw/state/{slug}/{runId}/step-* artifacts that do not exist and that promote never reads, instead of the promote-eval record the protocol doc says they name, so a worker following the envelope loops and writes into the real .sdw/state. Two informational items cover the review report lacking the tip binding the judge now has, and post-merge gates ignoring requiredBuild/runAllTests."
+              },
+              "reportFile": ".sdw/state/00093-sdw-run-sandbox-promote/run-1797037340880-00093-sdw-run-sandbox-promote/step-7-review-round-2.report.json"
+            },
+            {
+              "round": 3,
+              "report": {
+                "passed": true,
+                "blockingCount": 0,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "post-merge-gate-timeout-ignores-config",
+                    "file": "skills/sdw-run/scripts/sandbox.cjs",
+                    "line": 686,
+                    "evidence": "The post-merge gate runner hardcodes `timeout: 600000` and never reads `verification.timeoutMs`, while Step 4 gate resolution honours that key (sdw_run.cjs:684-686). A consumer that raises the timeout for a slow integration suite (for example `timeoutMs: 1200000`) gets its post-merge gate killed at 10 minutes and is recorded as a gate failure with `promoteStatus: pending-eval`, even though the identical Step 4 gate passed inside the clone. The spec Notes require the post-merge gates to reuse Step 4 gate resolution (`.sdw/specs/00093-sdw-run-sandbox-promote.md:70`), and the command fallback added in round 2 already mirrors the rest of that resolution (`requiredBuild`/`runAllTests`), so the timeout is the remaining divergence.",
+                    "suggestedFix": "-function runPromoteGateCommand(sourceRoot, command) {\n-  return spawnSync(command, {\n-    cwd: sourceRoot,\n-    shell: true,\n-    encoding: 'utf8',\n-    timeout: 600000\n-  });\n-}\n+function runPromoteGateCommand(sourceRoot, command, timeoutMs) {\n+  return spawnSync(command, {\n+    cwd: sourceRoot,\n+    shell: true,\n+    encoding: 'utf8',\n+    timeout: timeoutMs\n+  });\n+}\n@@\n   const verification = (config && config.verification) || {};\n+  const gateTimeoutMs = Number(verification.timeoutMs) > 0 ? Number(verification.timeoutMs) : 600000;\n   const gateSpecs = [];\n@@\n-    const proc = runPromoteGateCommand(sourceRoot, command);\n+    const proc = runPromoteGateCommand(sourceRoot, command, gateTimeoutMs);",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/sandbox.cjs:681",
+                      "skills/sdw-run/scripts/sdw_run.cjs:684",
+                      ".sdw/specs/00093-sdw-run-sandbox-promote.md:70"
+                    ],
+                    "severity": "info"
+                  },
+                  {
+                    "id": "CR-002",
+                    "defectClass": "promote-eligibility-reads-foreign-run-state",
+                    "file": "skills/sdw-run/scripts/sandbox.cjs",
+                    "line": 984,
+                    "evidence": "Promote eligibility calls `readRunState(cloneRoot, runId)`, which falls back to the newest `*.state.json` in the clone when `{runId}.state.json` is absent (sandbox.cjs:311-321, pre-existing helper reused here). The returned state is never checked against `state.runId`, so a clone that carries another run's committed state file (a consumer who commits `.sdw/state`, or a stale copy left in the clone) can satisfy AC4/AC5/AC6 with foreign task, gate, score, and review evidence instead of refusing. The spec Notes state eligibility evidence is read from `.sdw/state/{runId}.state.json` and that any missing field fails closed (`promote` preflight, `.sdw/specs/00093-sdw-run-sandbox-promote.md:69`). This is narrow in practice (the default template gitignores `.sdw/state/*`, and the post-merge gates/judge/review still re-evaluate the landed result), but a mismatched state file should be a refusal, not evidence.",
+                    "suggestedFix": " const state = readRunState(cloneRoot, runId);\n-if (!state) refuse('sandbox run state is missing in the clone (Step 4 incomplete, no run state found).');\n+if (!state) refuse('sandbox run state is missing in the clone (Step 4 incomplete, no run state found).');\n+if (state.runId && state.runId !== runId) {\n+  refuse(`sandbox clone run state belongs to run \"${state.runId}\", not \"${runId}\".`);\n+}",
+                    "otherLocations": [
+                      "skills/sdw-run/scripts/sandbox.cjs:311",
+                      "skills/sdw-run/scripts/sandbox.cjs:1005"
+                    ],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "Round-3 re-review of the 00093 delivery after the round-2 fix commit (b5679c9). All four round-2 findings are fixed and verified in the code: CR-001 the stale subagent judge verdict and its `promote-judge.verdict-tip.txt` sidecar are discarded before the exit-5 pause (sandbox.cjs:791-812), so a verdict for a moved tip no longer loops; CR-002 the promote judge/review envelopes now override promptFile/verdictFile/reportFile/submitCommand to the `promote-eval` artifacts and promote writes a real `promote-review.prompt.md` (sandbox.cjs:800-806, 862-882); CR-003 a `promote-review.tip.txt` sidecar invalidates a review report bound to an older tip (sandbox.cjs:838-844); CR-004 post-merge gates and the dry-run plan now honour requiredBuild/runAllTests with the Step 4 default commands (sandbox.cjs:695-698, 1125-1129). Verification: `node --test tests/sdw_sandbox.test.cjs` 61/61 pass, full `npm test` 853 pass / 0 fail / 1 skipped, `sdw-rules doctor` exit 0 (15 skills, 0 violations), spec authoring validation PASS (19 ACs). I independently reproduced the repository's real default (`scoring.judgeMode: subagent` + `codeReview.mode: subagent`) in a temp fixture copied outside the workspace: first promote exits 5, writing the verdict resumes to the review-pending exit 5, writing the report reaches exit 0 ship-ready with the feature branch, and the real `.sdw/state` listing is byte-identical before and after. AC1-AC19 re-checked against the current code: preflight refusals (AC3-AC10), feature-branch create/checkout/fetch/merge with divergent-branch guard and ancestor check (AC11), conflict abort/original-branch restore (AC12), pending-eval recording (AC13), ship-ready recording/report/no push/no PR (AC14), post-merge judge and review refusals (AC15/AC16), idempotent and resume semantics (AC17), fence wrapping of task/judge/reviewer/fixer prompts and envelopes (AC18), and fence-escape evidence rejection (AC19) all read correctly. No blocking defects found. Two informational notes only: post-merge gate commands hardcode the 600000 ms timeout instead of `verification.timeoutMs`, and promote eligibility consumes `readRunState`'s newest-file fallback without checking `state.runId`, so a clone carrying a foreign committed state file could supply eligibility evidence instead of failing closed."
+              },
+              "reportFile": ".sdw/state/00093-sdw-run-sandbox-promote/run-1797037340880-00093-sdw-run-sandbox-promote/step-7-review-round-3.report.json"
+            }
+          ],
+          "skillsRoot": "skills"
+        }
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-12T01:53:52.732Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00093-sdw-run-sandbox-promote): implement 00093-sdw-run-sandbox-promote",
+        "specSlug": "00093-sdw-run-sandbox-promote",
+        "head": "feature/00093-sdw-run-sandbox-promote",
+        "base": "master",
+        "baseCommit": "e2fecd5fe85ade904a715dfc0072b6a5716b0c54",
+        "deliveryCommit": "71770d1ccc0468c00f8c7aba79edb3e4eaf1f59c",
+        "score": 10,
+        "completedAt": "2026-12-12T01:52:28.091Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "123",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/123",
+          "head": "feature/00093-sdw-run-sandbox-promote",
+          "base": "develop",
+          "reused": false,
+          "dryRun": false
+        },
+        "shipStatus": "delivered",
+        "pushedBranch": "feature/00093-sdw-run-sandbox-promote",
+        "branchingSync": {
+          "status": "skipped",
+          "reason": "pull request not observed as MERGED",
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-12T01:53:52.728Z"
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": true,
+          "rounds": 2,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 6312,
+            "polls": 2
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        }
+      },
+      "completedAt": "2026-12-12T01:53:52.745Z"
+    }
+  },
+  "errors": [],
+  "codeReviewSkillsRoot": "skills",
+  "pullRequest": {
+    "number": "123",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/123",
+    "head": "feature/00093-sdw-run-sandbox-promote",
+    "base": "develop",
+    "reused": false,
+    "dryRun": false
+  },
+  "shipStatus": "delivered",
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1797037340880-00093-sdw-run-sandbox-promote --root \"/home/jone/source/spec-driven-workflow\"",
+  "retro": {
+    "status": "passed",
+    "reportMd": ".sdw/state/00093-sdw-run-sandbox-promote/run-1797037340880-00093-sdw-run-sandbox-promote/run-1797037340880-00093-sdw-run-sandbox-promote.retro.md",
+    "reportJson": ".sdw/state/00093-sdw-run-sandbox-promote/run-1797037340880-00093-sdw-run-sandbox-promote/run-1797037340880-00093-sdw-run-sandbox-promote.retro.json",
+    "error": null,
+    "ranAt": "2026-12-12T01:53:52.761Z"
+  }
+}

@@ -1,0 +1,77 @@
+{
+  "status": "success",
+  "runId": "run-1797042852592-00095-fix-sdw-batch-to-await-p",
+  "slug": "00095-fix-sdw-batch-to-await-pull-request-conv",
+  "round": 1,
+  "verification": {
+    "passed": true,
+    "result": "awaiting_merge suite 19/19 pass; all sdw_batch suites 55/55 pass; full npm test 902 pass, 0 fail, 1 skipped (903 tests); sdw-rules doctor exit 0"
+  },
+  "modifiedFiles": [
+    "FEATURES.md",
+    "skills/sdw-batch/references/batch_protocol.md",
+    "skills/sdw-batch/scripts/batch_queue.cjs",
+    "tests/sdw_batch_awaiting_merge.test.cjs"
+  ],
+  "filesChanged": [
+    "FEATURES.md",
+    "skills/sdw-batch/references/batch_protocol.md",
+    "skills/sdw-batch/scripts/batch_queue.cjs",
+    "tests/sdw_batch_awaiting_merge.test.cjs"
+  ],
+  "findingsAddressed": [
+    {
+      "id": "CR-001",
+      "severity": "critical",
+      "remediation": "Production PR observation added: loadConfig now carries scmProvider from .sdw/config.json, and reconcileAwaitingMerge (used by the real sdw-batch resume CLI path) falls back to readScmPullRequestState, a synchronous spawnSync query (gh pr view <n> --json number,state,mergedAt,url for github; az repos pr show --id <n> --output json for ado, mapping completed/active/abandoned/draft). The observed state is recorded on the item via recordPullRequest (prState/prMerged) so summary/status render it. The exit-0 completion path also observes live when the recorded ship-pr pull request carries no state/merged. Recorded run-state facts remain the fallback when the SCM CLI is unavailable or fails (CR-001 suggested fix)."
+    },
+    {
+      "id": "CR-002",
+      "severity": "warning",
+      "remediation": "Observer seam reduced to one synchronous contract: options.observePullRequest(context) only. All seven function aliases, _isPullRequestMerged, and the four provider aliases were deleted, and normalizeObserved now rejects thenables (Promises from async providers) instead of treating them as plain objects. A regression test proves async results and legacy aliases are ignored in favour of the SCM query."
+    },
+    {
+      "id": "CR-003",
+      "severity": "warning",
+      "remediation": "FEATURES.md synced: removed the 00095 pending-roadmap line, added the Awaiting Merge bullet to section 16 (sdw-batch), and refreshed the completed count from 64 to 65 (verified against .sdw/specs/index.specs.md: 65 completed, 15 archived)."
+    },
+    {
+      "id": "CR-004",
+      "severity": "info",
+      "remediation": "Removed the empty converged branch in blockingReasons; reconcileAwaitingMerge now uses its config parameter for the CR-001 SCM query instead of leaving it unused."
+    },
+    {
+      "id": "CR-005",
+      "severity": "info",
+      "remediation": "Resume tests now drive the production path through a stubbed gh CLI on PATH (state via SDW_STUB_GH_STATE, failure via SDW_STUB_GH_FAIL) instead of injected observer aliases, including a real-shaped ship-pr PR with no recorded state that only the live stub observation can clear; an az stub test pins the ADO mapping. AC2 assertions tightened to the documented completed status (both occurrences), and AC3 now asserts only that the git work-branch tip equals the merged sha and contains the merged item at delegation time."
+    }
+  ],
+  "tests": [
+    {
+      "name": "syntax check and sdw_batch_awaiting_merge suite",
+      "status": "passed",
+      "command": "export PATH=$HOME/.nvm/versions/node/v22.23.5/bin:$PATH; node --check skills/sdw-batch/scripts/batch_queue.cjs && node --check tests/sdw_batch_awaiting_merge.test.cjs && node --test tests/sdw_batch_awaiting_merge.test.cjs",
+      "result": "19 pass, 0 fail"
+    },
+    {
+      "name": "all sdw_batch suites",
+      "status": "passed",
+      "command": "export PATH=$HOME/.nvm/versions/node/v22.23.5/bin:$PATH; node --test tests/sdw_batch*.test.cjs",
+      "result": "55 pass, 0 fail"
+    },
+    {
+      "name": "sdw-rules doctor",
+      "status": "passed",
+      "command": "export PATH=$HOME/.nvm/versions/node/v22.23.5/bin:$PATH; node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "exit 0: 15 skills verified with 0 violations"
+    },
+    {
+      "name": "full test suite",
+      "status": "passed",
+      "command": "export PATH=$HOME/.nvm/versions/node/v22.23.5/bin:$PATH; npm test",
+      "result": "903 tests: 902 pass, 0 fail, 1 skipped"
+    }
+  ],
+  "summary": "sdw-batch resume now observes the awaited pull request in production via a synchronous query to the configured SCM provider (gh/az), recording prState/prMerged on the item, with one synchronous injected seam for tests and the recorded run state as offline fallback; dead observer aliases, the empty converged branch, and the unused config parameter are removed; FEATURES.md counts and section 16 are synced; the awaiting_merge tests drive resume through stubbed SCM CLIs on PATH and pin the completed status and the git work-branch tip.",
+  "blockers": []
+}

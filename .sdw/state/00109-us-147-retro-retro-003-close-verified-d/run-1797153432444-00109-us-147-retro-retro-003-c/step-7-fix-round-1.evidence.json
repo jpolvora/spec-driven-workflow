@@ -1,0 +1,38 @@
+{
+  "modifiedFiles": [
+    "skills/sdw-batch/scripts/batch_queue.cjs",
+    "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+    "skills/sdw-spec/scripts/providers/base.cjs",
+    "skills/sdw-spec/scripts/providers/github.cjs",
+    "tests/sdw_close_delivered_issues.test.cjs"
+  ],
+  "findingsFixed": [
+    "CR-001",
+    "CR-002",
+    "CR-003"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; node --test tests/sdw_close_delivered_issues.test.cjs (22 pass, 0 fail under Node v22.23.5)",
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; node --test tests/sdw_scm_provider.test.cjs (27 pass, 0 fail)",
+      "git stash push of the 4 production files, then node --test tests/sdw_close_delivered_issues.test.cjs (16 pass, exactly the 6 new round-1 tests fail), then git stash pop",
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; npm test (1150 pass, 1 skipped, 0 fail)"
+    ]
+  },
+  "summary": "Fixed CR-001/CR-002/CR-003 by deriving the closure provider/provider-instance from the spec tracker (ship-pr reconcileIssueClosure including its catch fallback and the providerEarly/mergeObserver callsite, and batch reconcileBatchIssueClosure), qualifying the GitHub already-closed pre-check with the validated owning --repo (github fetchWorkItem via the shared validateCloseIssueInput) and tightening the shared repo regex to ^[A-Za-z0-9_.-]+\\/[A-Za-z0-9_.-]+$; re-audited neighboring writers/consumers (batch argv spawnSync paths, ADO fetch/close in ado.cjs out-of-fence, base ScmProvider contract, scm_provider_contract createScmProvider name mapping, spec_creator import fetch, ADO queryWorkItems internal fetch, resolveIssueLink/resolveBatchIssueLink coordinate derivation, and test fakes ignoring a second fetch argument).",
+  "shapesConsidered": [
+    "ship-pr reconcileIssueClosure provider derivation: label, provider instance (providerEarly/mergeObserver from config scmProvider), createProvider guard on scmProviderName='none', and the outer catch fallback label - all now derive from trackerProvider (spec source)",
+    "batch reconcileBatchIssueClosure provider derivation: label override removed; tracker fallback to config.scmProvider retained only when the link carries no provider (legacy id-only shape)",
+    "GitHub fetchWorkItem repo derivation (CR-001): now accepts {repo}, validates it with validateCloseIssueInput before shell interpolation, and passes --repo only when present",
+    "GitHub closeIssue repo interpolation (CR-003): fixed via the tightened base.cjs regex; fetchWorkItem reuses the same validation for its new --repo point",
+    "ADO provider paths (skills/sdw-spec/scripts/providers/ado.cjs, out of fence): fetchWorkItem ignores the extra {repo} argument and closeIssue uses the az default organization; sourceOrg/sourceProject are provenance-only per spec 00080 and ship_protocol.md, so no org/project interpolation was added - noted as an out-of-fence suspicion only",
+    "batch GitHub/ADO closure paths: spawnSync argv arrays (no shell), so repo/comment/issueId cannot inject; a malformed repo is rejected by gh/az as an argv value rather than executed",
+    "shell quoting of ids: numeric-only regexes at ship-pr, batch, both providers, and validateCloseIssueInput before any command construction",
+    "shell quoting of comments: GitHub/ADO closeIssue escape double-quote/backslash/dollar/backtick inside double quotes; batch passes the comment as a single argv element",
+    "dry-run propagation: ship-pr reconcile returns skipped/dry-run before creating any provider; provider closeIssue validates then returns without invoking the executor; batch has no dry-run resume path (runBatch --dry-run only prints a plan and never reaches executeQueue)",
+    "already-closed/missing detection per provider: GitHub state lowercased 'closed' and wrapped 'Could not resolve' matching CLOSURE_MISSING_RE; ADO System.State lowercased 'closed'; batch uppercases GitHub state and reads ADO fields['System.State']; non-missing fetch failures still fall through to the close attempt in both reconcilers",
+    "legacy id-only specs: sourceIssue||id fallback at ship-pr and batch, no invented --repo when sourceRepo is absent (existing tests plus a new single-argument fetchWorkItem assertion), provider close without repo unchanged",
+    "repo/org/project derivation: ship-pr resolveIssueLink parses sourceRepo/sourceOrg/sourceProject (only sourceRepo drives GitHub closure coordinates); batch resolveBatchIssueLink keeps sourceRepo for GitHub and drops org/project provenance; spec_creator import fetchWorkItem(itemId) is an import path in the cwd repo (repo derived from the returned URL afterwards), out of fence and not a closure site"
+  ]
+}

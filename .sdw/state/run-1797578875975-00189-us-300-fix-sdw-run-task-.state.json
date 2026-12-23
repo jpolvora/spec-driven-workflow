@@ -1,0 +1,1584 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1797578875975-00189-us-300-fix-sdw-run-task-",
+  "specSlug": "00189-us-300-fix-sdw-run-task-prompt-evidence",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00189-us-300-fix-sdw-run-task-prompt-evidence.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-18T07:27:57.083Z",
+  "updatedAt": "2026-12-18T08:11:27.438Z",
+  "baseCommit": "568970f19228efae762c181193be453360f5bcf6",
+  "refineMode": false,
+  "mode": "full",
+  "turboForced": false,
+  "turboAuto": false,
+  "turboFallback": null,
+  "verification": {
+    "testScope": "affected",
+    "affectedTestCommandPresent": true,
+    "fullTests": false
+  },
+  "dag": {
+    "maxUnits": 5,
+    "maxAcsPerUnit": 8,
+    "maxFilesPerUnit": 5
+  },
+  "deliveryCommitCreated": true,
+  "branch": "feature/00189-us-300-fix-sdw-run-task-prompt-evidence",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00189-us-300-fix-sdw-run-task-prompt-evidence",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "synced",
+    "reason": null,
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-18T08:11:23.858Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": null,
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "a579c221f1156dc409ff299b086cc485973f53e0",
+  "reviewCommit": "a579c221f1156dc409ff299b086cc485973f53e0",
+  "score": 10,
+  "scoreIteration": 2,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-1-test",
+      "role": "test_author",
+      "title": "00189-us-300-fix-sdw-run-task-prompt-evidence — Test Authoring (Core Logic & Foundation)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_00166_reverse_specs.test.cjs",
+        "tests/sdw_run_evidence_schema.test.cjs",
+        "tests/sdw_run_implementation.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Generated task prompts shall document every worker-actionable evidence field that `task finish` accepts, so a worker executing its prompt exactly as written cannot be rejected for an undisclosed field.",
+      "testPlan": "Exact-file path left unaddressed without waiver: rejection names the path; task stays dispatched.",
+      "contextPrompt": "You are authoring tests for Task 1 of \"00189-us-300-fix-sdw-run-task-prompt-evidence\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall document `exactFileWaivers` in every generated task prompt evidence schema, including the accepted entry shape and guidance to record a waiver with a non-empty reason for an exact-file path intentionally left unchanged.\n- AC2: When a worker leaves an exact-file path inside its write set unchanged and records a waiver with a non-empty reason in the documented shape, the system shall accept the evidence at `task finish` without host amendment.\n- AC3: When an exact-file path inside the write set is neither changed nor waived, the system shall still reject the evidence at `task finish` and name the path (existing protection retained).\n\nArchitectural Approach:\nGenerated task prompts shall document every worker-actionable evidence field that `task finish` accepts, so a worker executing its prompt exactly as written cannot be rejected for an undisclosed field.\n\nTest Plan:\nExact-file path left unaddressed without waiver: rejection names the path; task stays dispatched."
+    },
+    {
+      "id": "task-1-impl",
+      "role": "implementation",
+      "title": "00189-us-300-fix-sdw-run-task-prompt-evidence — Core Logic & Foundation",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3"
+      ],
+      "level": 1,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-run/scripts/sdw_run.cjs",
+        "skills/sdw-run/references/orchestrator_protocol.md",
+        "skills/sdw-run/scripts/implementation_runner.cjs",
+        "skills/sdw-run/templates/evidence-notes.md",
+        "skills/sdw-run/scripts/evidence_validator.cjs",
+        "skills/sdw-spec/scripts/validate_spec.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Generated task prompts shall document every worker-actionable evidence field that `task finish` accepts, so a worker executing its prompt exactly as written cannot be rejected for an undisclosed field.",
+      "testPlan": "Exact-file path left unaddressed without waiver: rejection names the path; task stays dispatched.",
+      "contextPrompt": "You are implementing Task 1 for \"00189-us-300-fix-sdw-run-task-prompt-evidence\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: The system shall document `exactFileWaivers` in every generated task prompt evidence schema, including the accepted entry shape and guidance to record a waiver with a non-empty reason for an exact-file path intentionally left unchanged.\n- AC2: When a worker leaves an exact-file path inside its write set unchanged and records a waiver with a non-empty reason in the documented shape, the system shall accept the evidence at `task finish` without host amendment.\n- AC3: When an exact-file path inside the write set is neither changed nor waived, the system shall still reject the evidence at `task finish` and name the path (existing protection retained).\n\nArchitectural Approach:\nGenerated task prompts shall document every worker-actionable evidence field that `task finish` accepts, so a worker executing its prompt exactly as written cannot be rejected for an undisclosed field.\n\nTest Plan:\nExact-file path left unaddressed without waiver: rejection names the path; task stays dispatched."
+    },
+    {
+      "id": "task-2-test",
+      "role": "test_author",
+      "title": "00189-us-300-fix-sdw-run-task-prompt-evidence — Test Authoring (Workflows & Integration)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC4",
+        "AC5",
+        "AC6"
+      ],
+      "level": 2,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_00166_reverse_specs.test.cjs",
+        "tests/sdw_run_evidence_schema.test.cjs",
+        "tests/sdw_run_implementation.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Generated task prompts shall document every worker-actionable evidence field that `task finish` accepts, so a worker executing its prompt exactly as written cannot be rejected for an undisclosed field.",
+      "testPlan": "Exact-file path left unaddressed without waiver: rejection names the path; task stays dispatched.",
+      "contextPrompt": "You are authoring tests for Task 2 of \"00189-us-300-fix-sdw-run-task-prompt-evidence\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC4: The generated prompt evidence schema shall document every other worker-actionable finish field confirmed by the audit (including `noChange`/`noChangeReason` eligibility where applicable), while host-only Step 3 coverage waivers shall not be presented as worker evidence fields.\n- AC5: The system shall continue to document `acEvidence` conditionally in turbo task prompts as today, and shall keep non-turbo prompt rendering deterministic.\n- AC6: If a worker-actionable field accepted by `task finish` is missing from the generated prompt schema, then the contract tests shall fail, and `npm test` shall pass on Node 22.\n\nArchitectural Approach:\nGenerated task prompts shall document every worker-actionable evidence field that `task finish` accepts, so a worker executing its prompt exactly as written cannot be rejected for an undisclosed field.\n\nTest Plan:\nExact-file path left unaddressed without waiver: rejection names the path; task stays dispatched."
+    },
+    {
+      "id": "task-2-impl",
+      "role": "implementation",
+      "title": "00189-us-300-fix-sdw-run-task-prompt-evidence — Workflows & Integration",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC4",
+        "AC5",
+        "AC6"
+      ],
+      "level": 3,
+      "parallelizable": false,
+      "dependencies": [
+        "task-2-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-run/scripts/sdw_run.cjs",
+        "skills/sdw-run/references/orchestrator_protocol.md",
+        "skills/sdw-run/scripts/implementation_runner.cjs",
+        "skills/sdw-run/templates/evidence-notes.md",
+        "skills/sdw-run/scripts/evidence_validator.cjs",
+        "skills/sdw-spec/scripts/validate_spec.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "Generated task prompts shall document every worker-actionable evidence field that `task finish` accepts, so a worker executing its prompt exactly as written cannot be rejected for an undisclosed field.",
+      "testPlan": "Exact-file path left unaddressed without waiver: rejection names the path; task stays dispatched.",
+      "contextPrompt": "You are implementing Task 2 for \"00189-us-300-fix-sdw-run-task-prompt-evidence\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC4: The generated prompt evidence schema shall document every other worker-actionable finish field confirmed by the audit (including `noChange`/`noChangeReason` eligibility where applicable), while host-only Step 3 coverage waivers shall not be presented as worker evidence fields.\n- AC5: The system shall continue to document `acEvidence` conditionally in turbo task prompts as today, and shall keep non-turbo prompt rendering deterministic.\n- AC6: If a worker-actionable field accepted by `task finish` is missing from the generated prompt schema, then the contract tests shall fail, and `npm test` shall pass on Node 22.\n\nArchitectural Approach:\nGenerated task prompts shall document every worker-actionable evidence field that `task finish` accepts, so a worker executing its prompt exactly as written cannot be rejected for an undisclosed field.\n\nTest Plan:\nExact-file path left unaddressed without waiver: rejection names the path; task stays dispatched."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00189-us-300-fix-sdw-run-task-prompt-evidence/run-1797578875975-00189-us-300-fix-sdw-run-task-",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-18T07:27:57.100Z",
+      "completedAt": "2026-12-18T07:27:57.104Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-18T07:27:57.107Z",
+      "completedAt": "2026-12-18T07:28:07.028Z",
+      "output": {
+        "hasGaps": true,
+        "gaps": [
+          {
+            "dimension": "error_recovery",
+            "question": "What strategy should be used when an unrecoverable failure occurs in a task?",
+            "options": [
+              "(Recommended) Persist failure state to run state file and halt execution immediately",
+              "Roll back changes to base commit and exit",
+              "Skip the failing task and proceed to next task"
+            ],
+            "defaultChoice": "(Recommended) Persist failure state to run state file and halt execution immediately"
+          },
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "options": [
+              "(Recommended) Persist to .sdw/state/{runId}.state.json",
+              "Store ephemeral state in memory without writing to disk",
+              "Persist state to repo root .state.json"
+            ],
+            "defaultChoice": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "gapsResolved": [
+          {
+            "dimension": "error_recovery",
+            "question": "What strategy should be used when an unrecoverable failure occurs in a task?",
+            "chosenOption": "(Recommended) Persist failure state to run state file and halt execution immediately"
+          },
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "chosenOption": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "blueprint": {
+          "targetFiles": [
+            "tests/sdw_00166_reverse_specs.test.cjs",
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-run/references/orchestrator_protocol.md",
+            "tests/sdw_run_evidence_schema.test.cjs",
+            "skills/sdw-run/scripts/implementation_runner.cjs",
+            "skills/sdw-run/templates/evidence-notes.md",
+            "tests/sdw_run_implementation.test.cjs",
+            "skills/sdw-run/scripts/evidence_validator.cjs",
+            "skills/sdw-spec/scripts/validate_spec.cjs"
+          ],
+          "architecturalApproach": "Generated task prompts shall document every worker-actionable evidence field that `task finish` accepts, so a worker executing its prompt exactly as written cannot be rejected for an undisclosed field.",
+          "testPlan": "Exact-file path left unaddressed without waiver: rejection names the path; task stays dispatched."
+        },
+        "advisory": {
+          "signals": [
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-run",
+              "path": ".sdw/specs/constitution/area-sdw-run.md",
+              "specSlug": "00001-sdw-implement-initial-version",
+              "snippet": "Current state sdw-run executes exactly one specification through an eight-step, state-backed pipeline, from ingestion and refinement through implementation, scoring, delivery, review, and pull-request shipping. Step 1 resolves the project root, creates isolated run state under .sdw/state/{runId}.state.json , activates"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-run",
+              "path": ".sdw/specs/constitution/area-sdw-run.md",
+              "specSlug": "00001-sdw-implement-initial-version",
+              "snippet": "Prefix Feature --- --- 00001 SDW Implement Orchestrator Skill 00004 Rename sdw-implement to sdw-orch (sdw-orchestrator) 00005 SDW Orchestrator Multi-Spec Batch Execution 00010 SDW Orchestrator Branch & Worktree Strategy — Configurable Feature Branches and Per-Task Worktrees 00013 SDW Orchestrator Refinement Step & Pre-"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "general",
+              "path": ".sdw/specs/constitution/area-general.md",
+              "specSlug": "00040-sdw-branching-strategy",
+              "snippet": "Current state general collects cross-cutting execution controls that no single sdw- skill token owns: branching, specification metadata, test discipline, quality evaluation, harness dispatch, and model configuration. Branching is configuration-driven: presets and lanes model trunk-based, Git Flow, and environment-lane"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "general",
+              "path": ".sdw/specs/constitution/area-general.md",
+              "specSlug": "00040-sdw-branching-strategy",
+              "snippet": "Prefix Feature --- --- 00027 LLM-Judge Conformance Scoring 00040 SDW Branching Strategy — Configurable Presets, Branch Lanes, and Post-Merge Sync 00041 Versioned spec files for creation, editing, and drift repair 00042 Reduce repeated full test suite runs during task implementation 00063 Orchestrator checkpoint commits"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-retro",
+              "path": ".sdw/specs/constitution/area-sdw-retro.md",
+              "specSlug": "00045-sdw-retro-auto-run",
+              "snippet": "Current state sdw-retro reviews one completed sdw-run run after delivery, reporting deterministic friction signals and evidence-bound improvement candidates from run state, step artifacts, and named transcripts. When retro.enabled is true , sdw-run runs the retrospective automatically and records the outcome in state.r"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-retro",
+              "path": ".sdw/specs/constitution/area-sdw-retro.md",
+              "specSlug": "00045-sdw-retro-auto-run",
+              "snippet": "Prefix Feature --- --- 00045 Automatic Retrospective After Delivery and Operational-Slip Detection 00047 Host-Aware Session Transcript Discovery and Context Fallback for Retrospectives 00048 Transcript Signal Precision — Command Shape and Repeated Invocation Matching 00049 Agent-Agnostic Transcript Discovery — Environm"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-batch",
+              "path": ".sdw/specs/constitution/area-sdw-batch.md",
+              "specSlug": "00039-sdw-batch-skill",
+              "snippet": "Current state sdw-batch coordinates a queue of specifications by delegating each item to sdw-run as an independent single-specification run; the batch only queues, waits, and records outcomes. run <specPath...> validates every specification path before creating anything, then writes the queue manifest at .sdw/state/bat"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-batch",
+              "path": ".sdw/specs/constitution/area-sdw-batch.md",
+              "specSlug": "00039-sdw-batch-skill",
+              "snippet": "Prefix Feature --- --- 00039 SDW Batch Skill — Multi-Spec Queue Delegating to Single sdw-orch Runs 00046 Unattended Batch Retro Follow-Up — Queued Specs From Retrospective Candidates 00095 fix: sdw-batch shall await pull-request convergence and merge before starting the next queued spec 00107 Retro RETRO-001: sdw-batch"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-ship-pr",
+              "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+              "specSlug": "00024-sdw-ship-pr",
+              "snippet": "Current state sdw-ship-pr owns the delivery tail: pre-PR verification gates, branch publishing, pull-request creation or reuse, check polling, review-thread convergence, and merge handoff. It runs standalone or as the sdw-run Step 8 delegate, carrying the active run id and specification slug into its gates and evidence"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-ship-pr",
+              "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+              "specSlug": "00024-sdw-ship-pr",
+              "snippet": "Prefix Feature --- --- 00024 SDW Ship PR Skill — Standalone Delivery, SCM Submission, and Review Convergence 00050 sdw-ship-pr native pre-PR enforcement: gate shipping on run-state evidence and discovered consumer prepare obligations 00059 SDW Review Thread Fidelity — Full Thread Content in list-threads and the Fixer I"
+            }
+          ]
+        }
+      },
+      "artifact": ".sdw/state/00189-us-300-fix-sdw-run-task-prompt-evidence/run-1797578875975-00189-us-300-fix-sdw-run-task-/00189-us-300-fix-sdw-run-task-prompt-evidence-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "completed",
+      "startedAt": "2026-12-18T07:28:07.032Z",
+      "completedAt": "2026-12-18T07:28:07.054Z",
+      "output": {
+        "complexity": {
+          "acCount": 6,
+          "touchpoints": [
+            "cli",
+            "state",
+            "vcs",
+            "pr",
+            "ui"
+          ],
+          "level": "standard",
+          "isComplex": false
+        },
+        "execMode": "sequential",
+        "taskCount": 2,
+        "totalTasks": 4,
+        "levels": [
+          [
+            "task-1-test"
+          ],
+          [
+            "task-1-impl"
+          ],
+          [
+            "task-2-test"
+          ],
+          [
+            "task-2-impl"
+          ]
+        ],
+        "fileDisjointness": {
+          "disjoint": false,
+          "disjointPairs": [],
+          "overlappingPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ]
+          ]
+        },
+        "taskFileDisjointness": {
+          "disjoint": false,
+          "disjointPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ],
+            [
+              "task-1-test",
+              "task-2-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-2-test"
+            ],
+            [
+              "task-2-test",
+              "task-2-impl"
+            ]
+          ],
+          "overlappingPairs": [
+            [
+              "task-1-test",
+              "task-2-test"
+            ],
+            [
+              "task-1-impl",
+              "task-2-impl"
+            ]
+          ]
+        },
+        "exactFileCoverage": {
+          "exactFiles": [],
+          "entries": [],
+          "uncovered": [],
+          "note": "n/a: no Exact files declared"
+        },
+        "orderedStepCoverage": [],
+        "tasks": [
+          {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00189-us-300-fix-sdw-run-task-prompt-evidence — Test Authoring (Core Logic & Foundation)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_00166_reverse_specs.test.cjs",
+              "tests/sdw_run_evidence_schema.test.cjs",
+              "tests/sdw_run_implementation.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Generated task prompts shall document every worker-actionable evidence field that `task finish` accepts, so a worker executing its prompt exactly as written cannot be rejected for an undisclosed field.",
+            "testPlan": "Exact-file path left unaddressed without waiver: rejection names the path; task stays dispatched.",
+            "contextPrompt": "You are authoring tests for Task 1 of \"00189-us-300-fix-sdw-run-task-prompt-evidence\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall document `exactFileWaivers` in every generated task prompt evidence schema, including the accepted entry shape and guidance to record a waiver with a non-empty reason for an exact-file path intentionally left unchanged.\n- AC2: When a worker leaves an exact-file path inside its write set unchanged and records a waiver with a non-empty reason in the documented shape, the system shall accept the evidence at `task finish` without host amendment.\n- AC3: When an exact-file path inside the write set is neither changed nor waived, the system shall still reject the evidence at `task finish` and name the path (existing protection retained).\n\nArchitectural Approach:\nGenerated task prompts shall document every worker-actionable evidence field that `task finish` accepts, so a worker executing its prompt exactly as written cannot be rejected for an undisclosed field.\n\nTest Plan:\nExact-file path left unaddressed without waiver: rejection names the path; task stays dispatched."
+          },
+          {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00189-us-300-fix-sdw-run-task-prompt-evidence — Core Logic & Foundation",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "level": 1,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-run/scripts/sdw_run.cjs",
+              "skills/sdw-run/references/orchestrator_protocol.md",
+              "skills/sdw-run/scripts/implementation_runner.cjs",
+              "skills/sdw-run/templates/evidence-notes.md",
+              "skills/sdw-run/scripts/evidence_validator.cjs",
+              "skills/sdw-spec/scripts/validate_spec.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Generated task prompts shall document every worker-actionable evidence field that `task finish` accepts, so a worker executing its prompt exactly as written cannot be rejected for an undisclosed field.",
+            "testPlan": "Exact-file path left unaddressed without waiver: rejection names the path; task stays dispatched.",
+            "contextPrompt": "You are implementing Task 1 for \"00189-us-300-fix-sdw-run-task-prompt-evidence\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: The system shall document `exactFileWaivers` in every generated task prompt evidence schema, including the accepted entry shape and guidance to record a waiver with a non-empty reason for an exact-file path intentionally left unchanged.\n- AC2: When a worker leaves an exact-file path inside its write set unchanged and records a waiver with a non-empty reason in the documented shape, the system shall accept the evidence at `task finish` without host amendment.\n- AC3: When an exact-file path inside the write set is neither changed nor waived, the system shall still reject the evidence at `task finish` and name the path (existing protection retained).\n\nArchitectural Approach:\nGenerated task prompts shall document every worker-actionable evidence field that `task finish` accepts, so a worker executing its prompt exactly as written cannot be rejected for an undisclosed field.\n\nTest Plan:\nExact-file path left unaddressed without waiver: rejection names the path; task stays dispatched."
+          },
+          {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00189-us-300-fix-sdw-run-task-prompt-evidence — Test Authoring (Workflows & Integration)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "level": 2,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_00166_reverse_specs.test.cjs",
+              "tests/sdw_run_evidence_schema.test.cjs",
+              "tests/sdw_run_implementation.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Generated task prompts shall document every worker-actionable evidence field that `task finish` accepts, so a worker executing its prompt exactly as written cannot be rejected for an undisclosed field.",
+            "testPlan": "Exact-file path left unaddressed without waiver: rejection names the path; task stays dispatched.",
+            "contextPrompt": "You are authoring tests for Task 2 of \"00189-us-300-fix-sdw-run-task-prompt-evidence\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC4: The generated prompt evidence schema shall document every other worker-actionable finish field confirmed by the audit (including `noChange`/`noChangeReason` eligibility where applicable), while host-only Step 3 coverage waivers shall not be presented as worker evidence fields.\n- AC5: The system shall continue to document `acEvidence` conditionally in turbo task prompts as today, and shall keep non-turbo prompt rendering deterministic.\n- AC6: If a worker-actionable field accepted by `task finish` is missing from the generated prompt schema, then the contract tests shall fail, and `npm test` shall pass on Node 22.\n\nArchitectural Approach:\nGenerated task prompts shall document every worker-actionable evidence field that `task finish` accepts, so a worker executing its prompt exactly as written cannot be rejected for an undisclosed field.\n\nTest Plan:\nExact-file path left unaddressed without waiver: rejection names the path; task stays dispatched."
+          },
+          {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00189-us-300-fix-sdw-run-task-prompt-evidence — Workflows & Integration",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "level": 3,
+            "parallelizable": false,
+            "dependencies": [
+              "task-2-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-run/scripts/sdw_run.cjs",
+              "skills/sdw-run/references/orchestrator_protocol.md",
+              "skills/sdw-run/scripts/implementation_runner.cjs",
+              "skills/sdw-run/templates/evidence-notes.md",
+              "skills/sdw-run/scripts/evidence_validator.cjs",
+              "skills/sdw-spec/scripts/validate_spec.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "Generated task prompts shall document every worker-actionable evidence field that `task finish` accepts, so a worker executing its prompt exactly as written cannot be rejected for an undisclosed field.",
+            "testPlan": "Exact-file path left unaddressed without waiver: rejection names the path; task stays dispatched.",
+            "contextPrompt": "You are implementing Task 2 for \"00189-us-300-fix-sdw-run-task-prompt-evidence\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC4: The generated prompt evidence schema shall document every other worker-actionable finish field confirmed by the audit (including `noChange`/`noChangeReason` eligibility where applicable), while host-only Step 3 coverage waivers shall not be presented as worker evidence fields.\n- AC5: The system shall continue to document `acEvidence` conditionally in turbo task prompts as today, and shall keep non-turbo prompt rendering deterministic.\n- AC6: If a worker-actionable field accepted by `task finish` is missing from the generated prompt schema, then the contract tests shall fail, and `npm test` shall pass on Node 22.\n\nArchitectural Approach:\nGenerated task prompts shall document every worker-actionable evidence field that `task finish` accepts, so a worker executing its prompt exactly as written cannot be rejected for an undisclosed field.\n\nTest Plan:\nExact-file path left unaddressed without waiver: rejection names the path; task stays dispatched."
+          }
+        ],
+        "fallbackReason": "no-worktrees"
+      },
+      "artifact": ".sdw/state/00189-us-300-fix-sdw-run-task-prompt-evidence/run-1797578875975-00189-us-300-fix-sdw-run-task-/00189-us-300-fix-sdw-run-task-prompt-evidence-step-3.md",
+      "tasks": [
+        {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00189-us-300-fix-sdw-run-task-prompt-evidence — Test Authoring (Core Logic & Foundation)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_00166_reverse_specs.test.cjs",
+            "tests/sdw_run_evidence_schema.test.cjs",
+            "tests/sdw_run_implementation.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Generated task prompts shall document every worker-actionable evidence field that `task finish` accepts, so a worker executing its prompt exactly as written cannot be rejected for an undisclosed field.",
+          "testPlan": "Exact-file path left unaddressed without waiver: rejection names the path; task stays dispatched.",
+          "contextPrompt": "You are authoring tests for Task 1 of \"00189-us-300-fix-sdw-run-task-prompt-evidence\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall document `exactFileWaivers` in every generated task prompt evidence schema, including the accepted entry shape and guidance to record a waiver with a non-empty reason for an exact-file path intentionally left unchanged.\n- AC2: When a worker leaves an exact-file path inside its write set unchanged and records a waiver with a non-empty reason in the documented shape, the system shall accept the evidence at `task finish` without host amendment.\n- AC3: When an exact-file path inside the write set is neither changed nor waived, the system shall still reject the evidence at `task finish` and name the path (existing protection retained).\n\nArchitectural Approach:\nGenerated task prompts shall document every worker-actionable evidence field that `task finish` accepts, so a worker executing its prompt exactly as written cannot be rejected for an undisclosed field.\n\nTest Plan:\nExact-file path left unaddressed without waiver: rejection names the path; task stays dispatched."
+        },
+        {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00189-us-300-fix-sdw-run-task-prompt-evidence — Core Logic & Foundation",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "level": 1,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-run/references/orchestrator_protocol.md",
+            "skills/sdw-run/scripts/implementation_runner.cjs",
+            "skills/sdw-run/templates/evidence-notes.md",
+            "skills/sdw-run/scripts/evidence_validator.cjs",
+            "skills/sdw-spec/scripts/validate_spec.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Generated task prompts shall document every worker-actionable evidence field that `task finish` accepts, so a worker executing its prompt exactly as written cannot be rejected for an undisclosed field.",
+          "testPlan": "Exact-file path left unaddressed without waiver: rejection names the path; task stays dispatched.",
+          "contextPrompt": "You are implementing Task 1 for \"00189-us-300-fix-sdw-run-task-prompt-evidence\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: The system shall document `exactFileWaivers` in every generated task prompt evidence schema, including the accepted entry shape and guidance to record a waiver with a non-empty reason for an exact-file path intentionally left unchanged.\n- AC2: When a worker leaves an exact-file path inside its write set unchanged and records a waiver with a non-empty reason in the documented shape, the system shall accept the evidence at `task finish` without host amendment.\n- AC3: When an exact-file path inside the write set is neither changed nor waived, the system shall still reject the evidence at `task finish` and name the path (existing protection retained).\n\nArchitectural Approach:\nGenerated task prompts shall document every worker-actionable evidence field that `task finish` accepts, so a worker executing its prompt exactly as written cannot be rejected for an undisclosed field.\n\nTest Plan:\nExact-file path left unaddressed without waiver: rejection names the path; task stays dispatched."
+        },
+        {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00189-us-300-fix-sdw-run-task-prompt-evidence — Test Authoring (Workflows & Integration)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "level": 2,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_00166_reverse_specs.test.cjs",
+            "tests/sdw_run_evidence_schema.test.cjs",
+            "tests/sdw_run_implementation.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Generated task prompts shall document every worker-actionable evidence field that `task finish` accepts, so a worker executing its prompt exactly as written cannot be rejected for an undisclosed field.",
+          "testPlan": "Exact-file path left unaddressed without waiver: rejection names the path; task stays dispatched.",
+          "contextPrompt": "You are authoring tests for Task 2 of \"00189-us-300-fix-sdw-run-task-prompt-evidence\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC4: The generated prompt evidence schema shall document every other worker-actionable finish field confirmed by the audit (including `noChange`/`noChangeReason` eligibility where applicable), while host-only Step 3 coverage waivers shall not be presented as worker evidence fields.\n- AC5: The system shall continue to document `acEvidence` conditionally in turbo task prompts as today, and shall keep non-turbo prompt rendering deterministic.\n- AC6: If a worker-actionable field accepted by `task finish` is missing from the generated prompt schema, then the contract tests shall fail, and `npm test` shall pass on Node 22.\n\nArchitectural Approach:\nGenerated task prompts shall document every worker-actionable evidence field that `task finish` accepts, so a worker executing its prompt exactly as written cannot be rejected for an undisclosed field.\n\nTest Plan:\nExact-file path left unaddressed without waiver: rejection names the path; task stays dispatched."
+        },
+        {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00189-us-300-fix-sdw-run-task-prompt-evidence — Workflows & Integration",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "level": 3,
+          "parallelizable": false,
+          "dependencies": [
+            "task-2-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-run/references/orchestrator_protocol.md",
+            "skills/sdw-run/scripts/implementation_runner.cjs",
+            "skills/sdw-run/templates/evidence-notes.md",
+            "skills/sdw-run/scripts/evidence_validator.cjs",
+            "skills/sdw-spec/scripts/validate_spec.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "Generated task prompts shall document every worker-actionable evidence field that `task finish` accepts, so a worker executing its prompt exactly as written cannot be rejected for an undisclosed field.",
+          "testPlan": "Exact-file path left unaddressed without waiver: rejection names the path; task stays dispatched.",
+          "contextPrompt": "You are implementing Task 2 for \"00189-us-300-fix-sdw-run-task-prompt-evidence\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC4: The generated prompt evidence schema shall document every other worker-actionable finish field confirmed by the audit (including `noChange`/`noChangeReason` eligibility where applicable), while host-only Step 3 coverage waivers shall not be presented as worker evidence fields.\n- AC5: The system shall continue to document `acEvidence` conditionally in turbo task prompts as today, and shall keep non-turbo prompt rendering deterministic.\n- AC6: If a worker-actionable field accepted by `task finish` is missing from the generated prompt schema, then the contract tests shall fail, and `npm test` shall pass on Node 22.\n\nArchitectural Approach:\nGenerated task prompts shall document every worker-actionable evidence field that `task finish` accepts, so a worker executing its prompt exactly as written cannot be rejected for an undisclosed field.\n\nTest Plan:\nExact-file path left unaddressed without waiver: rejection names the path; task stays dispatched."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-18T07:48:05.230Z",
+      "output": {
+        "tasks": {
+          "task-1-test": {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00189-us-300-fix-sdw-run-task-prompt-evidence — Test Authoring (Core Logic & Foundation)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00189-us-300-fix-sdw-run-task-prompt-evidence/run-1797578875975-00189-us-300-fix-sdw-run-task-/task-task-1-test.prompt.md",
+            "evidencePath": ".sdw/state/00189-us-300-fix-sdw-run-task-prompt-evidence/run-1797578875975-00189-us-300-fix-sdw-run-task-/task-task-1-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-18T07:28:07.060Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/hy4-flash",
+            "effort": "default",
+            "requestedEffort": "default",
+            "effectiveEffort": "default",
+            "commitSha": "029e30c0c9d2996b3f1ca092f0bc34e43ba3a65e",
+            "checkpointTag": "sdw-checkpoint-run-1797578875975-00189-us-300-fix-sdw-run-task-task-1-test",
+            "filesChanged": [
+              "tests/sdw_run_evidence_schema.test.cjs",
+              "tests/sdw_run_implementation.test.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "summary": "Authored six failing-first contract tests: three AC1 tests in tests/sdw_run_evidence_schema.test.cjs pin that every generated test-author and implementation prompt documents exactFileWaivers with the canonical {path, reason} array entry and non-empty-reason/unchanged-path/no-token-edit guidance; one AC2 end-to-end test and two AC3 guards in tests/sdw_run_implementation.test.cjs pin that a prompt-documented waiver is accepted at task finish with no host amendment while an unaddressed or empty-reason exact path is still rejected by name. AC1/AC2 are red by design; AC3 guards pin retained protection; all existing assertions and production code are untouched.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-18T07:31:10.952Z"
+          },
+          "task-1-impl": {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00189-us-300-fix-sdw-run-task-prompt-evidence — Core Logic & Foundation",
+            "status": "completed",
+            "promptPath": ".sdw/state/00189-us-300-fix-sdw-run-task-prompt-evidence/run-1797578875975-00189-us-300-fix-sdw-run-task-/task-task-1-impl.prompt.md",
+            "evidencePath": ".sdw/state/00189-us-300-fix-sdw-run-task-prompt-evidence/run-1797578875975-00189-us-300-fix-sdw-run-task-/task-task-1-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "sequence": 2,
+            "dispatchedAt": "2026-12-18T07:31:11.109Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/hy4-flash",
+            "effort": "default",
+            "requestedEffort": "default",
+            "effectiveEffort": "default",
+            "commitSha": "dc4c6f8cc1c622141fba487dc835ac68ef25c893",
+            "checkpointTag": "sdw-checkpoint-run-1797578875975-00189-us-300-fix-sdw-run-task-task-1-impl",
+            "filesChanged": [
+              "skills/sdw-run/scripts/implementation_runner.cjs",
+              "skills/sdw-run/templates/evidence-notes.md"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "summary": "Generated Evidence Schema now includes the canonical exactFileWaivers: [{path, reason}] example plus guidance to record a non-empty, truthful reason for an exact-file path left intentionally unchanged and never a token edit; AC1/AC2/AC3 and their regression guards pass. Invariants considered: sole schema producer is renderTaskPrompt's evidenceExample plus the evidence-notes template, sole waiver consumer is cmdTaskFinish collectWaivers/validation (exactFileWaivers, waivedExactFiles, and noChange/noChangeReason), turbo acEvidence conditional rendering and existing field order are untouched, and legacy {file,reason} entries, path-to-reason maps, and no-change completion semantics still hold. Sibling writers checked by grep: sdw_run.cjs (noChange writes at lines 2947/5688), evidence_validator.cjs (noChange/acEvidence reads), orchestrator_protocol.md line 184, sdw-spec validate_spec.cjs, and prompt hash pin consumers in tests/sdw_run_prompt_templates.test.cjs. Differential diff count: 0 (additive documentation only, no inference/mapping/parsing/classification logic changed). Follow-up outside this fence: the two byte-exact golden hash pins in tests/sdw_run_prompt_templates.test.cjs still expect the pre-change hash and must be reconciled by a test-author task; test files are immutable for this role.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-18T07:37:46.037Z"
+          },
+          "task-2-test": {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00189-us-300-fix-sdw-run-task-prompt-evidence — Test Authoring (Workflows & Integration)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00189-us-300-fix-sdw-run-task-prompt-evidence/run-1797578875975-00189-us-300-fix-sdw-run-task-/task-task-2-test.prompt.md",
+            "evidencePath": ".sdw/state/00189-us-300-fix-sdw-run-task-prompt-evidence/run-1797578875975-00189-us-300-fix-sdw-run-task-/task-task-2-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "sequence": 3,
+            "dispatchedAt": "2026-12-18T07:37:46.205Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/hy4-flash",
+            "effort": "default",
+            "requestedEffort": "default",
+            "effectiveEffort": "default",
+            "commitSha": "84ba17b6d3645973f99a2934abb40627306c7ded",
+            "checkpointTag": "sdw-checkpoint-run-1797578875975-00189-us-300-fix-sdw-run-task-task-2-test",
+            "filesChanged": [
+              "tests/sdw_run_evidence_schema.test.cjs",
+              "tests/sdw_run_implementation.test.cjs",
+              "tests/sdw_run_prompt_templates.test.cjs"
+            ],
+            "acIds": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "summary": "Authored five focused contract tests: AC4 pins noChange/noChangeReason schema documentation with eligibility guidance and pins that host-only Step 3 coverage waivers stay out of the worker schema; AC5 pins conditional turbo acEvidence plus byte-identical repeated non-turbo rendering; AC6 adds a source-derived completeness guard over the fields read by cmdTaskFinish and validateEvidence that fails while any worker-actionable field is undocumented. AC4 documentation tests and the AC6 guard are red by design (noChange/noChangeReason not yet documented) and turn green once implementation documents them; all existing assertions and production code are untouched. Reconciled the two byte-exact golden prompt hash pins from 1cafbd44c8e4c87ecabe0178b652642e69def5455fa90b532fcccf35b9a09098 to the empirically verified db2ef77438765fa91b752abf9f558004e25d8398f7e8d9383b7d5937fbffba36, restoring the prompt-template suite to 31/31.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-18T07:43:04.654Z"
+          },
+          "task-2-impl": {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00189-us-300-fix-sdw-run-task-prompt-evidence — Workflows & Integration",
+            "status": "completed",
+            "promptPath": ".sdw/state/00189-us-300-fix-sdw-run-task-prompt-evidence/run-1797578875975-00189-us-300-fix-sdw-run-task-/task-task-2-impl.prompt.md",
+            "evidencePath": ".sdw/state/00189-us-300-fix-sdw-run-task-prompt-evidence/run-1797578875975-00189-us-300-fix-sdw-run-task-/task-task-2-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "dependencies": [
+              "task-2-test"
+            ],
+            "sequence": 4,
+            "dispatchedAt": "2026-12-18T07:43:04.818Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/hy4-flash",
+            "effort": "default",
+            "requestedEffort": "default",
+            "effectiveEffort": "default",
+            "commitSha": "37fb6506a228c7681d97c18298495bb15065b7db",
+            "checkpointTag": "sdw-checkpoint-run-1797578875975-00189-us-300-fix-sdw-run-task-task-2-impl",
+            "filesChanged": [
+              "skills/sdw-run/scripts/implementation_runner.cjs",
+              "skills/sdw-run/templates/evidence-notes.md"
+            ],
+            "acIds": [
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "summary": "Documented the two remaining worker-actionable finish fields noChange/noChangeReason in the generated Evidence Schema by adding them to the evidenceExample JSON in implementation_runner.cjs and adding an eligibility bullet to evidence-notes.md, so a prompt-following worker can discover the honest no-work completion path; host-only Step 3 coverage waivers and turbo-only acEvidence rendering were left unchanged. Invariants considered: renderTaskPrompt is the sole schema-text producer (evidenceExample + evidence-notes template), cmdTaskFinish/validateEvidence are the sole consumers, the fixed field order/golden byte pins shift only as expected, and legacy alias/waiver forms stay valid. Sibling writers checked: no shared state file is written by this documentation-only change; the no-change and waiver finish consumers were exercised end to end and stayed green. Differential diff count is N/A (0 inference/mapping/parsing/classification logic changes).",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-18T07:45:41.590Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 66369,
+            "scope": "affected",
+            "fallbackReason": null,
+            "selected": [
+              {
+                "file": "tests/my_test.test.cjs",
+                "reason": "direct-import: skills/sdw-run/scripts/implementation_runner.cjs"
+              },
+              {
+                "file": "tests/sdw_00161_parallel_dag_finish.test.cjs",
+                "reason": "direct-import: skills/sdw-run/scripts/implementation_runner.cjs"
+              },
+              {
+                "file": "tests/sdw_00161_parallel_dag_resume.test.cjs",
+                "reason": "direct-import: skills/sdw-run/scripts/implementation_runner.cjs"
+              },
+              {
+                "file": "tests/sdw_00161_parallel_dag_worktree_cleanup.test.cjs",
+                "reason": "direct-import: skills/sdw-run/scripts/implementation_runner.cjs"
+              },
+              {
+                "file": "tests/sdw_00168_preflight_staleness.test.cjs",
+                "reason": "direct-import: skills/sdw-run/scripts/implementation_runner.cjs"
+              },
+              {
+                "file": "tests/sdw_00169_task_write_set.test.cjs",
+                "reason": "direct-import: skills/sdw-run/scripts/implementation_runner.cjs"
+              },
+              {
+                "file": "tests/sdw_effort_variants.test.cjs",
+                "reason": "direct-import: skills/sdw-run/scripts/implementation_runner.cjs"
+              },
+              {
+                "file": "tests/sdw_enable_testing_features.test.cjs",
+                "reason": "direct-import: skills/sdw-run/scripts/implementation_runner.cjs"
+              },
+              {
+                "file": "tests/sdw_invariants_brief_quality.test.cjs",
+                "reason": "direct-import: skills/sdw-run/scripts/implementation_runner.cjs"
+              },
+              {
+                "file": "tests/sdw_run_evidence_schema.test.cjs",
+                "reason": "changed-test-file"
+              },
+              {
+                "file": "tests/sdw_run_implementation.test.cjs",
+                "reason": "changed-test-file"
+              },
+              {
+                "file": "tests/sdw_run_no_change_finish.test.cjs",
+                "reason": "direct-import: skills/sdw-run/scripts/implementation_runner.cjs"
+              },
+              {
+                "file": "tests/sdw_run_prompt_templates.test.cjs",
+                "reason": "changed-test-file"
+              },
+              {
+                "file": "tests/sdw_sandbox.test.cjs",
+                "reason": "direct-import: skills/sdw-run/scripts/implementation_runner.cjs"
+              },
+              {
+                "file": "tests/sdw_step_artifacts.test.cjs",
+                "reason": "direct-import: skills/sdw-run/scripts/implementation_runner.cjs"
+              },
+              {
+                "file": "tests/sdw_worker_environment.test.cjs",
+                "reason": "direct-import: skills/sdw-run/scripts/implementation_runner.cjs"
+              }
+            ],
+            "total": 164,
+            "selectorMs": 246,
+            "treeFingerprint": "5f50e86fbb854b6ab020a7ff6f0c4f3b9e6e7b2b6734a914f93682e64134ded9",
+            "treeHash": "3d073905477cbcffda8810b8973344a4c0d0ddb41b75e42b0e93b1cf59791ef5",
+            "head": "dc16931c3b08b1522b273eee06bee2146d2f4c94",
+            "recordedAt": "2026-12-18T07:48:05.210Z",
+            "gateRecordFile": ".sdw/state/00189-us-300-fix-sdw-run-task-prompt-evidence.gate-record.json"
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-1-test": {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00189-us-300-fix-sdw-run-task-prompt-evidence — Test Authoring (Core Logic & Foundation)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00189-us-300-fix-sdw-run-task-prompt-evidence/run-1797578875975-00189-us-300-fix-sdw-run-task-/task-task-1-test.prompt.md",
+          "evidencePath": ".sdw/state/00189-us-300-fix-sdw-run-task-prompt-evidence/run-1797578875975-00189-us-300-fix-sdw-run-task-/task-task-1-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-18T07:28:07.060Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/hy4-flash",
+          "effort": "default",
+          "requestedEffort": "default",
+          "effectiveEffort": "default",
+          "commitSha": "029e30c0c9d2996b3f1ca092f0bc34e43ba3a65e",
+          "checkpointTag": "sdw-checkpoint-run-1797578875975-00189-us-300-fix-sdw-run-task-task-1-test",
+          "filesChanged": [
+            "tests/sdw_run_evidence_schema.test.cjs",
+            "tests/sdw_run_implementation.test.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "summary": "Authored six failing-first contract tests: three AC1 tests in tests/sdw_run_evidence_schema.test.cjs pin that every generated test-author and implementation prompt documents exactFileWaivers with the canonical {path, reason} array entry and non-empty-reason/unchanged-path/no-token-edit guidance; one AC2 end-to-end test and two AC3 guards in tests/sdw_run_implementation.test.cjs pin that a prompt-documented waiver is accepted at task finish with no host amendment while an unaddressed or empty-reason exact path is still rejected by name. AC1/AC2 are red by design; AC3 guards pin retained protection; all existing assertions and production code are untouched.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-18T07:31:10.952Z"
+        },
+        "task-1-impl": {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00189-us-300-fix-sdw-run-task-prompt-evidence — Core Logic & Foundation",
+          "status": "completed",
+          "promptPath": ".sdw/state/00189-us-300-fix-sdw-run-task-prompt-evidence/run-1797578875975-00189-us-300-fix-sdw-run-task-/task-task-1-impl.prompt.md",
+          "evidencePath": ".sdw/state/00189-us-300-fix-sdw-run-task-prompt-evidence/run-1797578875975-00189-us-300-fix-sdw-run-task-/task-task-1-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "sequence": 2,
+          "dispatchedAt": "2026-12-18T07:31:11.109Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/hy4-flash",
+          "effort": "default",
+          "requestedEffort": "default",
+          "effectiveEffort": "default",
+          "commitSha": "dc4c6f8cc1c622141fba487dc835ac68ef25c893",
+          "checkpointTag": "sdw-checkpoint-run-1797578875975-00189-us-300-fix-sdw-run-task-task-1-impl",
+          "filesChanged": [
+            "skills/sdw-run/scripts/implementation_runner.cjs",
+            "skills/sdw-run/templates/evidence-notes.md"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "summary": "Generated Evidence Schema now includes the canonical exactFileWaivers: [{path, reason}] example plus guidance to record a non-empty, truthful reason for an exact-file path left intentionally unchanged and never a token edit; AC1/AC2/AC3 and their regression guards pass. Invariants considered: sole schema producer is renderTaskPrompt's evidenceExample plus the evidence-notes template, sole waiver consumer is cmdTaskFinish collectWaivers/validation (exactFileWaivers, waivedExactFiles, and noChange/noChangeReason), turbo acEvidence conditional rendering and existing field order are untouched, and legacy {file,reason} entries, path-to-reason maps, and no-change completion semantics still hold. Sibling writers checked by grep: sdw_run.cjs (noChange writes at lines 2947/5688), evidence_validator.cjs (noChange/acEvidence reads), orchestrator_protocol.md line 184, sdw-spec validate_spec.cjs, and prompt hash pin consumers in tests/sdw_run_prompt_templates.test.cjs. Differential diff count: 0 (additive documentation only, no inference/mapping/parsing/classification logic changed). Follow-up outside this fence: the two byte-exact golden hash pins in tests/sdw_run_prompt_templates.test.cjs still expect the pre-change hash and must be reconciled by a test-author task; test files are immutable for this role.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-18T07:37:46.037Z"
+        },
+        "task-2-test": {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00189-us-300-fix-sdw-run-task-prompt-evidence — Test Authoring (Workflows & Integration)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00189-us-300-fix-sdw-run-task-prompt-evidence/run-1797578875975-00189-us-300-fix-sdw-run-task-/task-task-2-test.prompt.md",
+          "evidencePath": ".sdw/state/00189-us-300-fix-sdw-run-task-prompt-evidence/run-1797578875975-00189-us-300-fix-sdw-run-task-/task-task-2-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "sequence": 3,
+          "dispatchedAt": "2026-12-18T07:37:46.205Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/hy4-flash",
+          "effort": "default",
+          "requestedEffort": "default",
+          "effectiveEffort": "default",
+          "commitSha": "84ba17b6d3645973f99a2934abb40627306c7ded",
+          "checkpointTag": "sdw-checkpoint-run-1797578875975-00189-us-300-fix-sdw-run-task-task-2-test",
+          "filesChanged": [
+            "tests/sdw_run_evidence_schema.test.cjs",
+            "tests/sdw_run_implementation.test.cjs",
+            "tests/sdw_run_prompt_templates.test.cjs"
+          ],
+          "acIds": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "summary": "Authored five focused contract tests: AC4 pins noChange/noChangeReason schema documentation with eligibility guidance and pins that host-only Step 3 coverage waivers stay out of the worker schema; AC5 pins conditional turbo acEvidence plus byte-identical repeated non-turbo rendering; AC6 adds a source-derived completeness guard over the fields read by cmdTaskFinish and validateEvidence that fails while any worker-actionable field is undocumented. AC4 documentation tests and the AC6 guard are red by design (noChange/noChangeReason not yet documented) and turn green once implementation documents them; all existing assertions and production code are untouched. Reconciled the two byte-exact golden prompt hash pins from 1cafbd44c8e4c87ecabe0178b652642e69def5455fa90b532fcccf35b9a09098 to the empirically verified db2ef77438765fa91b752abf9f558004e25d8398f7e8d9383b7d5937fbffba36, restoring the prompt-template suite to 31/31.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-18T07:43:04.654Z"
+        },
+        "task-2-impl": {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00189-us-300-fix-sdw-run-task-prompt-evidence — Workflows & Integration",
+          "status": "completed",
+          "promptPath": ".sdw/state/00189-us-300-fix-sdw-run-task-prompt-evidence/run-1797578875975-00189-us-300-fix-sdw-run-task-/task-task-2-impl.prompt.md",
+          "evidencePath": ".sdw/state/00189-us-300-fix-sdw-run-task-prompt-evidence/run-1797578875975-00189-us-300-fix-sdw-run-task-/task-task-2-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "dependencies": [
+            "task-2-test"
+          ],
+          "sequence": 4,
+          "dispatchedAt": "2026-12-18T07:43:04.818Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/hy4-flash",
+          "effort": "default",
+          "requestedEffort": "default",
+          "effectiveEffort": "default",
+          "commitSha": "37fb6506a228c7681d97c18298495bb15065b7db",
+          "checkpointTag": "sdw-checkpoint-run-1797578875975-00189-us-300-fix-sdw-run-task-task-2-impl",
+          "filesChanged": [
+            "skills/sdw-run/scripts/implementation_runner.cjs",
+            "skills/sdw-run/templates/evidence-notes.md"
+          ],
+          "acIds": [
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "summary": "Documented the two remaining worker-actionable finish fields noChange/noChangeReason in the generated Evidence Schema by adding them to the evidenceExample JSON in implementation_runner.cjs and adding an eligibility bullet to evidence-notes.md, so a prompt-following worker can discover the honest no-work completion path; host-only Step 3 coverage waivers and turbo-only acEvidence rendering were left unchanged. Invariants considered: renderTaskPrompt is the sole schema-text producer (evidenceExample + evidence-notes template), cmdTaskFinish/validateEvidence are the sole consumers, the fixed field order/golden byte pins shift only as expected, and legacy alias/waiver forms stay valid. Sibling writers checked: no shared state file is written by this documentation-only change; the no-change and waiver finish consumers were exercised end to end and stayed green. Differential diff count is N/A (0 inference/mapping/parsing/classification logic changes).",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-18T07:45:41.590Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 66369,
+          "scope": "affected",
+          "fallbackReason": null,
+          "selected": [
+            {
+              "file": "tests/my_test.test.cjs",
+              "reason": "direct-import: skills/sdw-run/scripts/implementation_runner.cjs"
+            },
+            {
+              "file": "tests/sdw_00161_parallel_dag_finish.test.cjs",
+              "reason": "direct-import: skills/sdw-run/scripts/implementation_runner.cjs"
+            },
+            {
+              "file": "tests/sdw_00161_parallel_dag_resume.test.cjs",
+              "reason": "direct-import: skills/sdw-run/scripts/implementation_runner.cjs"
+            },
+            {
+              "file": "tests/sdw_00161_parallel_dag_worktree_cleanup.test.cjs",
+              "reason": "direct-import: skills/sdw-run/scripts/implementation_runner.cjs"
+            },
+            {
+              "file": "tests/sdw_00168_preflight_staleness.test.cjs",
+              "reason": "direct-import: skills/sdw-run/scripts/implementation_runner.cjs"
+            },
+            {
+              "file": "tests/sdw_00169_task_write_set.test.cjs",
+              "reason": "direct-import: skills/sdw-run/scripts/implementation_runner.cjs"
+            },
+            {
+              "file": "tests/sdw_effort_variants.test.cjs",
+              "reason": "direct-import: skills/sdw-run/scripts/implementation_runner.cjs"
+            },
+            {
+              "file": "tests/sdw_enable_testing_features.test.cjs",
+              "reason": "direct-import: skills/sdw-run/scripts/implementation_runner.cjs"
+            },
+            {
+              "file": "tests/sdw_invariants_brief_quality.test.cjs",
+              "reason": "direct-import: skills/sdw-run/scripts/implementation_runner.cjs"
+            },
+            {
+              "file": "tests/sdw_run_evidence_schema.test.cjs",
+              "reason": "changed-test-file"
+            },
+            {
+              "file": "tests/sdw_run_implementation.test.cjs",
+              "reason": "changed-test-file"
+            },
+            {
+              "file": "tests/sdw_run_no_change_finish.test.cjs",
+              "reason": "direct-import: skills/sdw-run/scripts/implementation_runner.cjs"
+            },
+            {
+              "file": "tests/sdw_run_prompt_templates.test.cjs",
+              "reason": "changed-test-file"
+            },
+            {
+              "file": "tests/sdw_sandbox.test.cjs",
+              "reason": "direct-import: skills/sdw-run/scripts/implementation_runner.cjs"
+            },
+            {
+              "file": "tests/sdw_step_artifacts.test.cjs",
+              "reason": "direct-import: skills/sdw-run/scripts/implementation_runner.cjs"
+            },
+            {
+              "file": "tests/sdw_worker_environment.test.cjs",
+              "reason": "direct-import: skills/sdw-run/scripts/implementation_runner.cjs"
+            }
+          ],
+          "total": 164,
+          "selectorMs": 246,
+          "treeFingerprint": "5f50e86fbb854b6ab020a7ff6f0c4f3b9e6e7b2b6734a914f93682e64134ded9",
+          "treeHash": "3d073905477cbcffda8810b8973344a4c0d0ddb41b75e42b0e93b1cf59791ef5",
+          "head": "dc16931c3b08b1522b273eee06bee2146d2f4c94",
+          "recordedAt": "2026-12-18T07:48:05.210Z",
+          "gateRecordFile": ".sdw/state/00189-us-300-fix-sdw-run-task-prompt-evidence.gate-record.json"
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "activeTaskIds": [],
+        "sequence": 4,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [],
+          "hashes": {},
+          "head": "84ba17b6d3645973f99a2934abb40627306c7ded"
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "completed",
+      "startedAt": "2026-12-18T07:48:05.309Z",
+      "completedAt": "2026-12-18T07:53:14.814Z",
+      "output": {
+        "score": 10,
+        "passed": true,
+        "minScore": 9,
+        "totalAcs": 6,
+        "verifiedCount": 6,
+        "failingCount": 0,
+        "verifiedAcs": [
+          {
+            "id": "AC1",
+            "text": "The system shall document `exactFileWaivers` in every generated task prompt evidence schema, including the accepted entry shape and guidance to record a waiver with a non-empty reason for an exact-file path intentionally left unchanged.",
+            "evidence": "skills/sdw-run/scripts/implementation_runner.cjs:318-321 (unconditional exactFileWaivers array entry with path/reason in every renderTaskPrompt schema); skills/sdw-run/templates/evidence-notes.md:4 (when-to-use, non-empty reason, no token edits); pinned by tests/sdw_run_evidence_schema.test.cjs 00189 AC1 x3 for test-author and implementation prompts"
+          },
+          {
+            "id": "AC2",
+            "text": "When a worker leaves an exact-file path inside its write set unchanged and records a waiver with a non-empty reason in the documented shape, the system shall accept the evidence at `task finish` without host amendment.",
+            "evidence": "skills/sdw-run/scripts/sdw_run.cjs:5458-5480 collects exactFileWaivers {path,reason} and skips addressed paths; tests/sdw_run_implementation.test.cjs 00189 AC2 renders the prompt, extracts the documented entry shape, submits it, and asserts cmdTaskFinish exit 0 plus task completed with no host amendment"
+          },
+          {
+            "id": "AC3",
+            "text": "When an exact-file path inside the write set is neither changed nor waived, the system shall still reject the evidence at `task finish` and name the path (existing protection retained).",
+            "evidence": "skills/sdw-run/scripts/sdw_run.cjs:5480-5496 unchanged rejection records exactFileFlags, names the path, and keeps the task dispatched; tests/sdw_run_implementation.test.cjs 00189 AC3 x2 cover no-waiver and whitespace-only-reason retries then a corrected waiver, including stale-flag cleanup"
+          },
+          {
+            "id": "AC4",
+            "text": "The generated prompt evidence schema shall document every other worker-actionable finish field confirmed by the audit (including `noChange`/`noChangeReason` eligibility where applicable), while host-only Step 3 coverage waivers shall not be presented as worker evidence fields.",
+            "evidence": "skills/sdw-run/scripts/implementation_runner.cjs:322-323 (noChange/noChangeReason in schema) and skills/sdw-run/templates/evidence-notes.md:5 (eligibility: already satisfied baseline, empty filesChanged, success status, non-empty reason, named passing test, never a waiver substitute); tests/sdw_run_evidence_schema.test.cjs 00189 AC4 x2 pin the documentation and the exclusion of host-only Step 3 fields (exactFileCoverage/waiverReason/coverage.waivers/step3Output); e2e no-change finish pinned in tests/sdw_run_implementation.test.cjs 00189 AC4"
+          },
+          {
+            "id": "AC5",
+            "text": "The system shall continue to document `acEvidence` conditionally in turbo task prompts as today, and shall keep non-turbo prompt rendering deterministic.",
+            "evidence": "skills/sdw-run/scripts/implementation_runner.cjs:315-317 keeps acEvidence inside the turbo-only spread and :340-342 keeps the turbo evidence gate; tests/sdw_run_evidence_schema.test.cjs 00189 AC5 x2 assert turbo documents acEvidence, non-turbo does not, and two non-turbo renders are byte-identical"
+          },
+          {
+            "id": "AC6",
+            "text": "If a worker-actionable field accepted by `task finish` is missing from the generated prompt schema, then the contract tests shall fail, and `npm test` shall pass on Node 22.",
+            "evidence": "tests/sdw_run_evidence_schema.test.cjs:255-273 derives the finish-read inventory from sdw_run.cjs and evidence_validator.cjs source, asserts the known worker fields are in it, and fails on any undocumented required field; Node 22 targeted rerun of tests/sdw_run_evidence_schema.test.cjs, tests/sdw_run_implementation.test.cjs, tests/sdw_run_prompt_templates.test.cjs passed 58/58 (v22.23.5), and the reusable Step 4 gate covers every prompt-dependent suite"
+          }
+        ],
+        "failingAcs": [],
+        "touchedFiles": [
+          "skills/sdw-run/scripts/implementation_runner.cjs",
+          "skills/sdw-run/templates/evidence-notes.md",
+          "tests/sdw_run_evidence_schema.test.cjs",
+          "tests/sdw_run_implementation.test.cjs",
+          "tests/sdw_run_prompt_templates.test.cjs"
+        ],
+        "evidenceLinks": {},
+        "judge": {
+          "mode": "submitted",
+          "criticity": "strict",
+          "model": "opencode-go/subq-savant-1.4-free",
+          "provider": null,
+          "effort": "high",
+          "apiEndpoint": null,
+          "reportedScore": 10,
+          "scoreMismatch": false,
+          "notes": "Verdict written to .sdw/state/00189-us-300-fix-sdw-run-task-prompt-evidence/run-1797578875975-00189-us-300-fix-sdw-run-task-/step-5-judge.verdict.json. Step 4 gate record was reused for full-suite coverage per the envelope; npm test was not rerun. I reran only the three affected suites on repo-pinned Node 22 (v22.23.5) with NODE_TEST_CONTEXT unset: 58/58 pass. Every test file that depends on prompt rendering (13 files) is inside the Step 4 selected-suite list, so no prompt-dependent suite escapes the reused gate.",
+          "diffBytes": 26837,
+          "diffTruncated": false
+        },
+        "feedback": "Conformance score is 10/10 (meets or exceeds required threshold 9/10). 6/6 acceptance criteria judged verified against the diff.",
+        "verdict": {
+          "score": 10,
+          "verdicts": [
+            {
+              "id": "AC1",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/implementation_runner.cjs:318-321 (unconditional exactFileWaivers array entry with path/reason in every renderTaskPrompt schema); skills/sdw-run/templates/evidence-notes.md:4 (when-to-use, non-empty reason, no token edits); pinned by tests/sdw_run_evidence_schema.test.cjs 00189 AC1 x3 for test-author and implementation prompts"
+            },
+            {
+              "id": "AC2",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sdw_run.cjs:5458-5480 collects exactFileWaivers {path,reason} and skips addressed paths; tests/sdw_run_implementation.test.cjs 00189 AC2 renders the prompt, extracts the documented entry shape, submits it, and asserts cmdTaskFinish exit 0 plus task completed with no host amendment"
+            },
+            {
+              "id": "AC3",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/sdw_run.cjs:5480-5496 unchanged rejection records exactFileFlags, names the path, and keeps the task dispatched; tests/sdw_run_implementation.test.cjs 00189 AC3 x2 cover no-waiver and whitespace-only-reason retries then a corrected waiver, including stale-flag cleanup"
+            },
+            {
+              "id": "AC4",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/implementation_runner.cjs:322-323 (noChange/noChangeReason in schema) and skills/sdw-run/templates/evidence-notes.md:5 (eligibility: already satisfied baseline, empty filesChanged, success status, non-empty reason, named passing test, never a waiver substitute); tests/sdw_run_evidence_schema.test.cjs 00189 AC4 x2 pin the documentation and the exclusion of host-only Step 3 fields (exactFileCoverage/waiverReason/coverage.waivers/step3Output); e2e no-change finish pinned in tests/sdw_run_implementation.test.cjs 00189 AC4"
+            },
+            {
+              "id": "AC5",
+              "verdict": "verified",
+              "evidence": "skills/sdw-run/scripts/implementation_runner.cjs:315-317 keeps acEvidence inside the turbo-only spread and :340-342 keeps the turbo evidence gate; tests/sdw_run_evidence_schema.test.cjs 00189 AC5 x2 assert turbo documents acEvidence, non-turbo does not, and two non-turbo renders are byte-identical"
+            },
+            {
+              "id": "AC6",
+              "verdict": "verified",
+              "evidence": "tests/sdw_run_evidence_schema.test.cjs:255-273 derives the finish-read inventory from sdw_run.cjs and evidence_validator.cjs source, asserts the known worker fields are in it, and fails on any undocumented required field; Node 22 targeted rerun of tests/sdw_run_evidence_schema.test.cjs, tests/sdw_run_implementation.test.cjs, tests/sdw_run_prompt_templates.test.cjs passed 58/58 (v22.23.5), and the reusable Step 4 gate covers every prompt-dependent suite"
+            }
+          ],
+          "qualitativeFindings": {
+            "quality": "Production change is exactly the contract gap: 6 lines in renderTaskPrompt plus 2 notes bullets, no consumer change because task finish already accepted the shapes (sdw_run.cjs:5470-5471). The new tests are real end-to-end fixtures through the prompt producer and cmdTaskFinish consumer, not mocks; the two golden prompt hash pins were reconciled consistently (both to 452be176...) and the prompt-template suite is 31/31. The AC6 completeness guard is regex-based over source, so a future field read via destructuring or bracket notation would evade it; acceptable given the spec's source-enumeration decision, but a residual limitation worth knowing.",
+            "simplicity": "YAGNI-compliant on production code: no new config, abstraction, or helper module. Test volume (446 added lines) is high but each block maps to a distinct AC (schema shape, guidance, finish acceptance, rejection retention, host-only exclusion, determinism, completeness); only minor duplication between the two AC1 prompt tests, which re-render the same fixture instead of sharing one section.",
+            "performance": "Negligible: a few static strings per rendered prompt, no new I/O in production paths. The three touched suites run in ~2.5s; the AC6 guard reads two source files once per test."
+          },
+          "notes": "Verdict written to .sdw/state/00189-us-300-fix-sdw-run-task-prompt-evidence/run-1797578875975-00189-us-300-fix-sdw-run-task-/step-5-judge.verdict.json. Step 4 gate record was reused for full-suite coverage per the envelope; npm test was not rerun. I reran only the three affected suites on repo-pinned Node 22 (v22.23.5) with NODE_TEST_CONTEXT unset: 58/58 pass. Every test file that depends on prompt rendering (13 files) is inside the Step 4 selected-suite list, so no prompt-dependent suite escapes the reused gate."
+        },
+        "judgeResolution": "submitted",
+        "judgePromptPath": ".sdw/state/00189-us-300-fix-sdw-run-task-prompt-evidence/run-1797578875975-00189-us-300-fix-sdw-run-task-/step-5-judge.prompt.md",
+        "judgeVerdictPath": ".sdw/state/00189-us-300-fix-sdw-run-task-prompt-evidence/run-1797578875975-00189-us-300-fix-sdw-run-task-/step-5-judge.verdict.json",
+        "judgeAcIds": [
+          "AC1",
+          "AC2",
+          "AC3",
+          "AC4",
+          "AC5",
+          "AC6"
+        ],
+        "judgedAt": "2026-12-18T07:53:14.812Z"
+      },
+      "artifact": ".sdw/state/00189-us-300-fix-sdw-run-task-prompt-evidence/run-1797578875975-00189-us-300-fix-sdw-run-task-/00189-us-300-fix-sdw-run-task-prompt-evidence-step-5.md"
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-18T07:53:15.351Z",
+      "completedAt": "2026-12-18T07:53:15.672Z",
+      "output": {
+        "deliveryCommit": "a579c221f1156dc409ff299b086cc485973f53e0",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": null,
+      "output": {
+        "passed": true,
+        "blockingCount": 0,
+        "findings": [],
+        "summary": "Clean review: all 6 ACs implemented and verified. Prompt schema now documents exactFileWaivers (canonical {path, reason} array) and noChange/noChangeReason in every generated task prompt, while acEvidence remains conditional for turbo tasks. Host-only Step 3 coverage fields are absent from the worker schema. Contract tests (sdw_run_evidence_schema, sdw_run_implementation, sdw_run_prompt_templates) and full npm test suite (2421 pass, 1 skip) pass on Node 22.23.5. No defects found.",
+        "codeReview": {
+          "mode": "subagent",
+          "round": 1,
+          "maxIterations": 5,
+          "status": "completed",
+          "rounds": [
+            {
+              "round": 1,
+              "report": {
+                "passed": true,
+                "blockingCount": 0,
+                "findings": [],
+                "summary": "Clean review: all 6 ACs implemented and verified. Prompt schema now documents exactFileWaivers (canonical {path, reason} array) and noChange/noChangeReason in every generated task prompt, while acEvidence remains conditional for turbo tasks. Host-only Step 3 coverage fields are absent from the worker schema. Contract tests (sdw_run_evidence_schema, sdw_run_implementation, sdw_run_prompt_templates) and full npm test suite (2421 pass, 1 skip) pass on Node 22.23.5. No defects found."
+              },
+              "reportFile": ".sdw/state/00189-us-300-fix-sdw-run-task-prompt-evidence/run-1797578875975-00189-us-300-fix-sdw-run-task-/step-7-review-round-1.report.json"
+            }
+          ],
+          "skillsRoot": "skills"
+        }
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-18T08:11:27.025Z",
+      "completedAt": "2026-12-18T08:11:27.181Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00189-us-300-fix-sdw-run-task-prompt-evidence): implement 00189-us-300-fix-sdw-run-task-prompt-evidence",
+        "specSlug": "00189-us-300-fix-sdw-run-task-prompt-evidence",
+        "head": "feature/00189-us-300-fix-sdw-run-task-prompt-evidence",
+        "base": "master",
+        "baseCommit": "568970f19228efae762c181193be453360f5bcf6",
+        "deliveryCommit": "a579c221f1156dc409ff299b086cc485973f53e0",
+        "score": 10,
+        "mode": "full",
+        "completedAt": "2026-12-18T08:07:00.817Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "304",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/304",
+          "head": "feature/00189-us-300-fix-sdw-run-task-prompt-evidence",
+          "base": "develop",
+          "reused": true,
+          "dryRun": false
+        },
+        "shipStatus": "delivered",
+        "pushedBranch": "feature/00189-us-300-fix-sdw-run-task-prompt-evidence",
+        "branchingSync": {
+          "status": "synced",
+          "reason": null,
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-18T08:11:23.858Z"
+        },
+        "merge": {
+          "requested": true,
+          "attempted": true,
+          "ok": true,
+          "reason": null,
+          "settled": true,
+          "result": {
+            "merged": true,
+            "dryRun": false,
+            "prNumber": 304,
+            "method": "merge",
+            "auto": true
+          },
+          "status": "merged",
+          "durationMs": 8029,
+          "branchCleanup": {
+            "enabled": true,
+            "remoteDeleted": true,
+            "localDeleted": false,
+            "skippedReason": "local branch deletion failed: Command failed: git branch -D feature/00189-us-300-fix-sdw-run-task-prompt-evidence\nerror: branch 'feature/00189-us-300-fix-sdw-run-task-prompt-evidence' not found\n"
+          }
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": true,
+          "rounds": 2,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 675,
+            "polls": 1
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        }
+      }
+    }
+  },
+  "errors": [],
+  "enableParallelDAG": true,
+  "parallelDag": {
+    "enabled": true,
+    "execMode": "sequential",
+    "fallbackReason": "no-worktrees"
+  },
+  "worktreeDecision": {
+    "effective": false,
+    "source": "parallel-dag",
+    "fallbackReason": "no-worktrees"
+  },
+  "step2": {
+    "advisory": {
+      "signals": [
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-run",
+          "path": ".sdw/specs/constitution/area-sdw-run.md",
+          "specSlug": "00001-sdw-implement-initial-version",
+          "snippet": "Current state sdw-run executes exactly one specification through an eight-step, state-backed pipeline, from ingestion and refinement through implementation, scoring, delivery, review, and pull-request shipping. Step 1 resolves the project root, creates isolated run state under .sdw/state/{runId}.state.json , activates"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-run",
+          "path": ".sdw/specs/constitution/area-sdw-run.md",
+          "specSlug": "00001-sdw-implement-initial-version",
+          "snippet": "Prefix Feature --- --- 00001 SDW Implement Orchestrator Skill 00004 Rename sdw-implement to sdw-orch (sdw-orchestrator) 00005 SDW Orchestrator Multi-Spec Batch Execution 00010 SDW Orchestrator Branch & Worktree Strategy — Configurable Feature Branches and Per-Task Worktrees 00013 SDW Orchestrator Refinement Step & Pre-"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "general",
+          "path": ".sdw/specs/constitution/area-general.md",
+          "specSlug": "00040-sdw-branching-strategy",
+          "snippet": "Current state general collects cross-cutting execution controls that no single sdw- skill token owns: branching, specification metadata, test discipline, quality evaluation, harness dispatch, and model configuration. Branching is configuration-driven: presets and lanes model trunk-based, Git Flow, and environment-lane"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "general",
+          "path": ".sdw/specs/constitution/area-general.md",
+          "specSlug": "00040-sdw-branching-strategy",
+          "snippet": "Prefix Feature --- --- 00027 LLM-Judge Conformance Scoring 00040 SDW Branching Strategy — Configurable Presets, Branch Lanes, and Post-Merge Sync 00041 Versioned spec files for creation, editing, and drift repair 00042 Reduce repeated full test suite runs during task implementation 00063 Orchestrator checkpoint commits"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-retro",
+          "path": ".sdw/specs/constitution/area-sdw-retro.md",
+          "specSlug": "00045-sdw-retro-auto-run",
+          "snippet": "Current state sdw-retro reviews one completed sdw-run run after delivery, reporting deterministic friction signals and evidence-bound improvement candidates from run state, step artifacts, and named transcripts. When retro.enabled is true , sdw-run runs the retrospective automatically and records the outcome in state.r"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-retro",
+          "path": ".sdw/specs/constitution/area-sdw-retro.md",
+          "specSlug": "00045-sdw-retro-auto-run",
+          "snippet": "Prefix Feature --- --- 00045 Automatic Retrospective After Delivery and Operational-Slip Detection 00047 Host-Aware Session Transcript Discovery and Context Fallback for Retrospectives 00048 Transcript Signal Precision — Command Shape and Repeated Invocation Matching 00049 Agent-Agnostic Transcript Discovery — Environm"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-batch",
+          "path": ".sdw/specs/constitution/area-sdw-batch.md",
+          "specSlug": "00039-sdw-batch-skill",
+          "snippet": "Current state sdw-batch coordinates a queue of specifications by delegating each item to sdw-run as an independent single-specification run; the batch only queues, waits, and records outcomes. run <specPath...> validates every specification path before creating anything, then writes the queue manifest at .sdw/state/bat"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-batch",
+          "path": ".sdw/specs/constitution/area-sdw-batch.md",
+          "specSlug": "00039-sdw-batch-skill",
+          "snippet": "Prefix Feature --- --- 00039 SDW Batch Skill — Multi-Spec Queue Delegating to Single sdw-orch Runs 00046 Unattended Batch Retro Follow-Up — Queued Specs From Retrospective Candidates 00095 fix: sdw-batch shall await pull-request convergence and merge before starting the next queued spec 00107 Retro RETRO-001: sdw-batch"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-ship-pr",
+          "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+          "specSlug": "00024-sdw-ship-pr",
+          "snippet": "Current state sdw-ship-pr owns the delivery tail: pre-PR verification gates, branch publishing, pull-request creation or reuse, check polling, review-thread convergence, and merge handoff. It runs standalone or as the sdw-run Step 8 delegate, carrying the active run id and specification slug into its gates and evidence"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-ship-pr",
+          "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+          "specSlug": "00024-sdw-ship-pr",
+          "snippet": "Prefix Feature --- --- 00024 SDW Ship PR Skill — Standalone Delivery, SCM Submission, and Review Convergence 00050 sdw-ship-pr native pre-PR enforcement: gate shipping on run-state evidence and discovered consumer prepare obligations 00059 SDW Review Thread Fidelity — Full Thread Content in list-threads and the Fixer I"
+        }
+      ]
+    }
+  },
+  "exactFileCoverage": {
+    "exactFiles": [],
+    "entries": [],
+    "uncovered": [],
+    "note": "n/a: no Exact files declared"
+  },
+  "orderedStepCoverage": [],
+  "codeReviewSkillsRoot": "skills",
+  "pullRequest": {
+    "number": "304",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/304",
+    "head": "feature/00189-us-300-fix-sdw-run-task-prompt-evidence",
+    "base": "develop",
+    "reused": true,
+    "dryRun": false
+  },
+  "shipStatus": "delivered",
+  "merge": {
+    "requested": true,
+    "attempted": true,
+    "ok": true,
+    "reason": null,
+    "settled": true,
+    "result": {
+      "merged": true,
+      "dryRun": false,
+      "prNumber": 304,
+      "method": "merge",
+      "auto": true
+    },
+    "status": "merged",
+    "durationMs": 8029,
+    "branchCleanup": {
+      "enabled": true,
+      "remoteDeleted": true,
+      "localDeleted": false,
+      "skippedReason": "local branch deletion failed: Command failed: git branch -D feature/00189-us-300-fix-sdw-run-task-prompt-evidence\nerror: branch 'feature/00189-us-300-fix-sdw-run-task-prompt-evidence' not found\n"
+    }
+  },
+  "retro": {
+    "status": "passed",
+    "reportMd": ".sdw/state/00189-us-300-fix-sdw-run-task-prompt-evidence/run-1797578875975-00189-us-300-fix-sdw-run-task-/run-1797578875975-00189-us-300-fix-sdw-run-task-.retro.md",
+    "reportJson": ".sdw/state/00189-us-300-fix-sdw-run-task-prompt-evidence/run-1797578875975-00189-us-300-fix-sdw-run-task-/run-1797578875975-00189-us-300-fix-sdw-run-task-.retro.json",
+    "error": null,
+    "ranAt": "2026-12-18T08:11:27.199Z"
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": true,
+    "rounds": 2,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": {
+      "detected": true,
+      "waitedMs": 675,
+      "polls": 1
+    },
+    "issuesFixed": [],
+    "preemptions": 0,
+    "supersededChecks": []
+  },
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1797578875975-00189-us-300-fix-sdw-run-task- --root \"/home/jone/source/spec-driven-workflow\""
+}

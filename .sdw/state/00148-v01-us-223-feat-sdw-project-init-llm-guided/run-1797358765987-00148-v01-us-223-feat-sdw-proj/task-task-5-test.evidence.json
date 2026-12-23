@@ -1,0 +1,57 @@
+{
+  "taskId": "task-5-test",
+  "status": "success",
+  "acIds": ["AC13", "AC14", "AC15"],
+  "filesChanged": ["tests/sdw_project_constitution_core.test.cjs"],
+  "tests": [
+    {
+      "name": "syntax check of authored test file",
+      "status": "passed",
+      "command": "node --check tests/sdw_project_constitution_core.test.cjs",
+      "result": "exit 0; no syntax errors"
+    },
+    {
+      "name": "focused suite baseline before authoring (56 tests)",
+      "status": "passed",
+      "command": "node --test tests/sdw_project_constitution_core.test.cjs",
+      "result": "exit 0; 56 tests, 56 pass, 0 fail, 0 skipped"
+    },
+    {
+      "name": "00148 AC13: sdw-project check exits clean with zero drift on a freshly initialized skeleton",
+      "status": "passed",
+      "command": "node --test tests/sdw_project_constitution_core.test.cjs",
+      "result": "ok 57; check code 0, drift [], written [] on two consecutive runs"
+    },
+    {
+      "name": "00148 AC13: fresh skeleton has an empty specs registry and a bootstrappable constitution with an empty ledger",
+      "status": "passed",
+      "command": "node --test tests/sdw_project_constitution_core.test.cjs",
+      "result": "ok 58; bootstrap code 0, zero spec rows, zero ledger rows, zero area files, check still clean"
+    },
+    {
+      "name": "00148 AC14: sdw-rules doctor passes on the fresh skeleton and audits its provisioned skills (TDD red)",
+      "status": "failed",
+      "command": "node --test tests/sdw_project_constitution_core.test.cjs",
+      "result": "not ok 59; doctor exits 1 with 'Skills directory not found at <fixture>/skills'; provisioned .agents/skills/ is not audited yet"
+    },
+    {
+      "name": "00148 AC15: sdw-router routes project-creation requests to sdw-project init (TDD red)",
+      "status": "failed",
+      "command": "node --test tests/sdw_project_constitution_core.test.cjs",
+      "result": "not ok 60; route returns matched=false and passThrough=true for both project-creation prompts"
+    },
+    {
+      "name": "00148 AC15: router skill docs describe project-creation routing to sdw-project init (TDD red)",
+      "status": "failed",
+      "command": "node --test tests/sdw_project_constitution_core.test.cjs",
+      "result": "not ok 61; router SKILL.md routing matrix and routing_table.md have no project-creation entry routed to sdw-project init"
+    },
+    {
+      "name": "full suite after authoring",
+      "status": "failed",
+      "command": "npm test",
+      "result": "exit 1; 1889 tests, 1885 pass, 3 fail (the AC14/AC15 TDD-red entries above), 1 skipped"
+    }
+  ],
+  "summary": "Added 5 strict black-box tests for AC13-AC15 to tests/sdw_project_constitution_core.test.cjs (56 -> 61 tests in that file), covering fresh-skeleton check/bootstrap health, doctor on the vendored skeleton, router project-creation routing, and router docs. AC13 passes against current behavior; AC14 and AC15 are intentionally TDD-red for the follow-up implementation task; full suite 1885 pass / 3 fail / 1 skipped."
+}

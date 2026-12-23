@@ -1,0 +1,517 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1797298244052-00143-us-217-fix-sdw-batch-sdw",
+  "specSlug": "00143-us-217-fix-sdw-batch-sdw-run-re-delegat",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00143-us-217-fix-sdw-batch-sdw-run-re-delegat.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-15T01:30:44.887Z",
+  "updatedAt": "2026-12-15T01:50:29.256Z",
+  "baseCommit": "470f2d51fa7edfcdbfe165990aa5f67f4d1b49ee",
+  "refineMode": false,
+  "mode": "turbo",
+  "turboForced": false,
+  "turboAuto": true,
+  "turboFallback": null,
+  "deliveryCommitCreated": true,
+  "branch": "feature/00143-us-217-fix-sdw-batch-sdw-run-re-delegat",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00143-us-217-fix-sdw-batch-sdw-run-re-delegat",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "synced",
+    "reason": null,
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-15T01:50:25.834Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": {
+    "useWorktrees": false,
+    "useFeatureBranches": true,
+    "worktreesSource": "turbo-default",
+    "featureBranchSource": "config"
+  },
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "8bf4229f5ff41f42ef39c294a451725972656928",
+  "reviewCommit": null,
+  "score": null,
+  "scoreIteration": 0,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-turbo",
+      "title": "Turbo: 00143-us-217-fix-sdw-batch-sdw-run-re-delegat",
+      "description": "Implement the whole specification in one task (turbo short path: DAG decomposition skipped). Map every acceptance criterion in evidence acEvidence to an existing project-relative file.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3",
+        "AC4",
+        "AC5"
+      ],
+      "dependencies": [],
+      "status": "pending",
+      "level": 0,
+      "parallelizable": false,
+      "turbo": true,
+      "targetFiles": [
+        "skills/sdw-run/scripts/sdw_run.cjs",
+        "skills/sdw-batch/references/batch_protocol.md",
+        "skills/sdw-run/SKILL.md",
+        "skills/sdw-run/references/orchestrator_protocol.md"
+      ],
+      "contextPrompt": "You are implementing the feature \"00143-us-217-fix-sdw-batch-sdw-run-re-delegat\" in turbo mode. Satisfy every acceptance criterion:\n- AC1: When `sdw-batch resume` re-delegates a queue item whose recorded turbo run state is `failed` at Step 8, the system shall invoke `sdw-run resume --run-id <recordedId>` with the recorded turbo flags instead of a fresh `run` with the same runId, and the run shall resume at Step 8 under the turbo lock.\n- AC2: When `sdw-run` re-enters an existing run state with `mode: turbo` (via `resume`, or `run --run-id <existingId>`), the system shall keep Steps 3, 5, and 7 skipped with reason `turbo` keyed on the locked mode, and shall not regenerate the DAG or dispatch tasks or a judge for already-resolved steps.\n- AC3: While a run state has `mode: turbo`, the system shall never dispatch a judge envelope at Step 5, and the system shall keep `score submit` refusal consistent for that run so dispatch and refusal never co-fire.\n- AC4: When a full-mode run is `failed`, the system shall preserve the existing re-delegation behaviour (delegated again with the recorded runId, never skipped as `already_implemented`), and shall keep the 00142 turbo guardrails for new runs unchanged.\n- AC5: When the regression tests run, the system shall cover a failed turbo run resumed through the batch path re-driving Step 8 with Steps 3/5/7 skipped-turbo, and shall cover `sdw-run run --run-id <existing turbo run>` not regenerating the DAG or dispatching the judge."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00143-us-217-fix-sdw-batch-sdw-run-re-delegat/run-1797298244052-00143-us-217-fix-sdw-batch-sdw",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-15T01:30:44.892Z",
+      "completedAt": "2026-12-15T01:30:44.895Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-15T01:30:44.897Z",
+      "completedAt": "2026-12-15T01:30:44.908Z",
+      "output": {
+        "hasGaps": true,
+        "gaps": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "options": [
+              "(Recommended) Persist to .sdw/state/{runId}.state.json",
+              "Store ephemeral state in memory without writing to disk",
+              "Persist state to repo root .state.json"
+            ],
+            "defaultChoice": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "gapsResolved": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "chosenOption": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "blueprint": {
+          "targetFiles": [
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-batch/references/batch_protocol.md",
+            "skills/sdw-run/SKILL.md",
+            "skills/sdw-run/references/orchestrator_protocol.md"
+          ],
+          "architecturalApproach": "A run's locked mode (`state.mode`, set at creation per spec 00142) is the single authority for its turbo skips on every re-entry path — batch re-delegation, `sdw-run resume`, and `sdw-run run --run-id <existing>`. Step-status checks may short-circuit work already done, but they must never downgrade a turbo-locked run to the full path, because downstream gates (`score submit`, review submit) key on the same lock and would refuse the very artifacts the full path produces.",
+          "testPlan": "Failed turbo run re-delegated via `sdw-batch resume`: expect `sdw-run resume` invocation, no DAG regeneration artifact, no judge dispatch, Step 8 re-driven."
+        }
+      },
+      "artifact": ".sdw/state/00143-us-217-fix-sdw-batch-sdw-run-re-delegat/run-1797298244052-00143-us-217-fix-sdw-batch-sdw/00143-us-217-fix-sdw-batch-sdw-run-re-delegat-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "skipped",
+      "startedAt": null,
+      "completedAt": "2026-12-15T01:30:44.918Z",
+      "output": {
+        "reason": "turbo",
+        "mode": "turbo",
+        "acCount": 5,
+        "targetFileCount": 4,
+        "targetFiles": [
+          "skills/sdw-run/scripts/sdw_run.cjs",
+          "skills/sdw-batch/references/batch_protocol.md",
+          "skills/sdw-run/SKILL.md",
+          "skills/sdw-run/references/orchestrator_protocol.md"
+        ],
+        "guardrail": "pass",
+        "tasks": [
+          {
+            "id": "task-turbo",
+            "title": "Turbo: 00143-us-217-fix-sdw-batch-sdw-run-re-delegat",
+            "description": "Implement the whole specification in one task (turbo short path: DAG decomposition skipped). Map every acceptance criterion in evidence acEvidence to an existing project-relative file.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5"
+            ],
+            "dependencies": [],
+            "status": "pending",
+            "level": 0,
+            "parallelizable": false,
+            "turbo": true,
+            "targetFiles": [
+              "skills/sdw-run/scripts/sdw_run.cjs",
+              "skills/sdw-batch/references/batch_protocol.md",
+              "skills/sdw-run/SKILL.md",
+              "skills/sdw-run/references/orchestrator_protocol.md"
+            ],
+            "contextPrompt": "You are implementing the feature \"00143-us-217-fix-sdw-batch-sdw-run-re-delegat\" in turbo mode. Satisfy every acceptance criterion:\n- AC1: When `sdw-batch resume` re-delegates a queue item whose recorded turbo run state is `failed` at Step 8, the system shall invoke `sdw-run resume --run-id <recordedId>` with the recorded turbo flags instead of a fresh `run` with the same runId, and the run shall resume at Step 8 under the turbo lock.\n- AC2: When `sdw-run` re-enters an existing run state with `mode: turbo` (via `resume`, or `run --run-id <existingId>`), the system shall keep Steps 3, 5, and 7 skipped with reason `turbo` keyed on the locked mode, and shall not regenerate the DAG or dispatch tasks or a judge for already-resolved steps.\n- AC3: While a run state has `mode: turbo`, the system shall never dispatch a judge envelope at Step 5, and the system shall keep `score submit` refusal consistent for that run so dispatch and refusal never co-fire.\n- AC4: When a full-mode run is `failed`, the system shall preserve the existing re-delegation behaviour (delegated again with the recorded runId, never skipped as `already_implemented`), and shall keep the 00142 turbo guardrails for new runs unchanged.\n- AC5: When the regression tests run, the system shall cover a failed turbo run resumed through the batch path re-driving Step 8 with Steps 3/5/7 skipped-turbo, and shall cover `sdw-run run --run-id <existing turbo run>` not regenerating the DAG or dispatching the judge."
+          }
+        ],
+        "totalTasks": 1
+      },
+      "artifact": null,
+      "tasks": [
+        {
+          "id": "task-turbo",
+          "title": "Turbo: 00143-us-217-fix-sdw-batch-sdw-run-re-delegat",
+          "description": "Implement the whole specification in one task (turbo short path: DAG decomposition skipped). Map every acceptance criterion in evidence acEvidence to an existing project-relative file.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5"
+          ],
+          "dependencies": [],
+          "status": "pending",
+          "level": 0,
+          "parallelizable": false,
+          "turbo": true,
+          "targetFiles": [
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-batch/references/batch_protocol.md",
+            "skills/sdw-run/SKILL.md",
+            "skills/sdw-run/references/orchestrator_protocol.md"
+          ],
+          "contextPrompt": "You are implementing the feature \"00143-us-217-fix-sdw-batch-sdw-run-re-delegat\" in turbo mode. Satisfy every acceptance criterion:\n- AC1: When `sdw-batch resume` re-delegates a queue item whose recorded turbo run state is `failed` at Step 8, the system shall invoke `sdw-run resume --run-id <recordedId>` with the recorded turbo flags instead of a fresh `run` with the same runId, and the run shall resume at Step 8 under the turbo lock.\n- AC2: When `sdw-run` re-enters an existing run state with `mode: turbo` (via `resume`, or `run --run-id <existingId>`), the system shall keep Steps 3, 5, and 7 skipped with reason `turbo` keyed on the locked mode, and shall not regenerate the DAG or dispatch tasks or a judge for already-resolved steps.\n- AC3: While a run state has `mode: turbo`, the system shall never dispatch a judge envelope at Step 5, and the system shall keep `score submit` refusal consistent for that run so dispatch and refusal never co-fire.\n- AC4: When a full-mode run is `failed`, the system shall preserve the existing re-delegation behaviour (delegated again with the recorded runId, never skipped as `already_implemented`), and shall keep the 00142 turbo guardrails for new runs unchanged.\n- AC5: When the regression tests run, the system shall cover a failed turbo run resumed through the batch path re-driving Step 8 with Steps 3/5/7 skipped-turbo, and shall cover `sdw-run run --run-id <existing turbo run>` not regenerating the DAG or dispatching the judge."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-15T01:44:49.341Z",
+      "output": {
+        "tasks": {
+          "task-turbo": {
+            "id": "task-turbo",
+            "title": "Turbo: 00143-us-217-fix-sdw-batch-sdw-run-re-delegat",
+            "status": "completed",
+            "promptPath": ".sdw/state/00143-us-217-fix-sdw-batch-sdw-run-re-delegat/run-1797298244052-00143-us-217-fix-sdw-batch-sdw/task-task-turbo.prompt.md",
+            "evidencePath": ".sdw/state/00143-us-217-fix-sdw-batch-sdw-run-re-delegat/run-1797298244052-00143-us-217-fix-sdw-batch-sdw/task-task-turbo.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-15T01:30:44.925Z",
+            "harnessAdapter": "dsh",
+            "model": "flash",
+            "effort": "low",
+            "commitSha": "85e4e885f37da997333b8bd2083d8ca1d83b117f",
+            "checkpointTag": "sdw-checkpoint-run-1797298244052-00143-us-217-fix-sdw-batch-sdw-task-turbo",
+            "filesChanged": [
+              "skills/sdw-batch/scripts/batch_queue.cjs",
+              "skills/sdw-run/scripts/sdw_run.cjs",
+              "skills/sdw-batch/references/batch_protocol.md",
+              "skills/sdw-run/SKILL.md",
+              "skills/sdw-run/references/orchestrator_protocol.md",
+              "tests/sdw_turbo_reentry_217.test.cjs",
+              "docs/index.html"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5"
+            ],
+            "acEvidence": {
+              "AC1": "tests/sdw_turbo_reentry_217.test.cjs::AC1/AC5: sdw-batch resume delegates a failed turbo run via sdw-run resume and re-drives Step 8",
+              "AC2": "tests/sdw_turbo_reentry_217.test.cjs::AC2/AC3/AC5: sdw-run run --run-id <existing turbo run> neither regenerates the DAG nor dispatches the judge",
+              "AC3": "tests/sdw_turbo_reentry_217.test.cjs::AC2/AC3: a corrupted legacy turbo state (Step 3 completed, Step 5 awaiting) is repaired by the lock on re-entry",
+              "AC4": "tests/sdw_turbo_reentry_217.test.cjs::AC4: a failed full-mode run keeps the existing re-delegation (fresh run, recorded runId, never already_implemented)",
+              "AC5": "tests/sdw_turbo_reentry_217.test.cjs::AC1/AC5: sdw-batch resume delegates a failed turbo run via sdw-run resume and re-drives Step 8"
+            },
+            "summary": "Batch now delegates a failed turbo run via sdw-run resume (failed full-mode runs keep the fresh-run re-delegation), and sdw-run keys Steps 3/5/7 turbo skips on the locked state.mode so re-entry never regenerates the DAG or dispatches a judge that score submit would refuse; docs and the regenerated site island were synced.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-15T01:40:27.746Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 121168
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-turbo": {
+          "id": "task-turbo",
+          "title": "Turbo: 00143-us-217-fix-sdw-batch-sdw-run-re-delegat",
+          "status": "completed",
+          "promptPath": ".sdw/state/00143-us-217-fix-sdw-batch-sdw-run-re-delegat/run-1797298244052-00143-us-217-fix-sdw-batch-sdw/task-task-turbo.prompt.md",
+          "evidencePath": ".sdw/state/00143-us-217-fix-sdw-batch-sdw-run-re-delegat/run-1797298244052-00143-us-217-fix-sdw-batch-sdw/task-task-turbo.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-15T01:30:44.925Z",
+          "harnessAdapter": "dsh",
+          "model": "flash",
+          "effort": "low",
+          "commitSha": "85e4e885f37da997333b8bd2083d8ca1d83b117f",
+          "checkpointTag": "sdw-checkpoint-run-1797298244052-00143-us-217-fix-sdw-batch-sdw-task-turbo",
+          "filesChanged": [
+            "skills/sdw-batch/scripts/batch_queue.cjs",
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-batch/references/batch_protocol.md",
+            "skills/sdw-run/SKILL.md",
+            "skills/sdw-run/references/orchestrator_protocol.md",
+            "tests/sdw_turbo_reentry_217.test.cjs",
+            "docs/index.html"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5"
+          ],
+          "acEvidence": {
+            "AC1": "tests/sdw_turbo_reentry_217.test.cjs::AC1/AC5: sdw-batch resume delegates a failed turbo run via sdw-run resume and re-drives Step 8",
+            "AC2": "tests/sdw_turbo_reentry_217.test.cjs::AC2/AC3/AC5: sdw-run run --run-id <existing turbo run> neither regenerates the DAG nor dispatches the judge",
+            "AC3": "tests/sdw_turbo_reentry_217.test.cjs::AC2/AC3: a corrupted legacy turbo state (Step 3 completed, Step 5 awaiting) is repaired by the lock on re-entry",
+            "AC4": "tests/sdw_turbo_reentry_217.test.cjs::AC4: a failed full-mode run keeps the existing re-delegation (fresh run, recorded runId, never already_implemented)",
+            "AC5": "tests/sdw_turbo_reentry_217.test.cjs::AC1/AC5: sdw-batch resume delegates a failed turbo run via sdw-run resume and re-drives Step 8"
+          },
+          "summary": "Batch now delegates a failed turbo run via sdw-run resume (failed full-mode runs keep the fresh-run re-delegation), and sdw-run keys Steps 3/5/7 turbo skips on the locked state.mode so re-entry never regenerates the DAG or dispatches a judge that score submit would refuse; docs and the regenerated site island were synced.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-15T01:40:27.746Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 121168
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "sequence": 1,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [
+            ".sdw/specs/index.specs.md"
+          ],
+          "hashes": {
+            ".sdw/specs/index.specs.md": "781bf5ad6719958a3cc311fabec807b6cf501348a73bb14b13e8c915588dd0d9"
+          },
+          "head": "470f2d51fa7edfcdbfe165990aa5f67f4d1b49ee"
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "skipped",
+      "startedAt": null,
+      "completedAt": "2026-12-15T01:44:49.404Z",
+      "output": {
+        "reason": "turbo",
+        "mode": "turbo"
+      },
+      "artifact": null
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-15T01:44:49.761Z",
+      "completedAt": "2026-12-15T01:44:50.093Z",
+      "output": {
+        "deliveryCommit": "8bf4229f5ff41f42ef39c294a451725972656928",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "skipped",
+      "startedAt": null,
+      "completedAt": "2026-12-15T01:44:50.095Z",
+      "output": {
+        "reason": "turbo",
+        "mode": "turbo"
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-15T01:50:29.031Z",
+      "completedAt": "2026-12-15T01:50:29.111Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00143-us-217-fix-sdw-batch-sdw-run-re-delegat): implement 00143-us-217-fix-sdw-batch-sdw-run-re-delegat",
+        "specSlug": "00143-us-217-fix-sdw-batch-sdw-run-re-delegat",
+        "head": "feature/00143-us-217-fix-sdw-batch-sdw-run-re-delegat",
+        "base": "master",
+        "baseCommit": "470f2d51fa7edfcdbfe165990aa5f67f4d1b49ee",
+        "deliveryCommit": "8bf4229f5ff41f42ef39c294a451725972656928",
+        "score": null,
+        "mode": "turbo",
+        "turboDisclosure": "Turbo delivery: judge scoring (Step 5) and local code review (Step 7) were skipped by explicit user choice; review is delegated to CI. A Step 8 loop converging with zero review threads is not a passed review.",
+        "completedAt": "2026-12-15T01:44:50.098Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "218",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/218",
+          "head": "feature/00143-us-217-fix-sdw-batch-sdw-run-re-delegat",
+          "base": "develop",
+          "reused": false,
+          "dryRun": false
+        },
+        "shipStatus": "delivered",
+        "pushedBranch": "feature/00143-us-217-fix-sdw-batch-sdw-run-re-delegat",
+        "branchingSync": {
+          "status": "synced",
+          "reason": null,
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-15T01:50:25.834Z"
+        },
+        "merge": {
+          "requested": true,
+          "attempted": true,
+          "ok": true,
+          "reason": null,
+          "settled": true,
+          "result": {
+            "merged": true,
+            "dryRun": false,
+            "prNumber": 218,
+            "method": "merge",
+            "auto": true
+          },
+          "status": "merged",
+          "durationMs": 4694
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": true,
+          "rounds": 2,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 6379,
+            "polls": 2
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        }
+      }
+    }
+  },
+  "errors": [],
+  "harnessReload": {
+    "previousSlug": "00137-us-207-fix-pr-check-wait-job-must-termi",
+    "changedFiles": [
+      "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+      "skills/sdw-spec/scripts/providers/github.cjs"
+    ],
+    "atHead": "470f2d51fa7edfcdbfe165990aa5f67f4d1b49ee"
+  },
+  "pullRequest": {
+    "number": "218",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/218",
+    "head": "feature/00143-us-217-fix-sdw-batch-sdw-run-re-delegat",
+    "base": "develop",
+    "reused": false,
+    "dryRun": false
+  },
+  "shipStatus": "delivered",
+  "merge": {
+    "requested": true,
+    "attempted": true,
+    "ok": true,
+    "reason": null,
+    "settled": true,
+    "result": {
+      "merged": true,
+      "dryRun": false,
+      "prNumber": 218,
+      "method": "merge",
+      "auto": true
+    },
+    "status": "merged",
+    "durationMs": 4694
+  },
+  "retro": {
+    "status": "passed",
+    "reportMd": ".sdw/state/00143-us-217-fix-sdw-batch-sdw-run-re-delegat/run-1797298244052-00143-us-217-fix-sdw-batch-sdw/run-1797298244052-00143-us-217-fix-sdw-batch-sdw.retro.md",
+    "reportJson": ".sdw/state/00143-us-217-fix-sdw-batch-sdw-run-re-delegat/run-1797298244052-00143-us-217-fix-sdw-batch-sdw/run-1797298244052-00143-us-217-fix-sdw-batch-sdw.retro.json",
+    "error": null,
+    "ranAt": "2026-12-15T01:50:29.120Z"
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": true,
+    "rounds": 2,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": {
+      "detected": true,
+      "waitedMs": 6379,
+      "polls": 2
+    },
+    "issuesFixed": [],
+    "preemptions": 0,
+    "supersededChecks": []
+  },
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1797298244052-00143-us-217-fix-sdw-batch-sdw --root \"/home/jone/source/spec-driven-workflow\""
+}

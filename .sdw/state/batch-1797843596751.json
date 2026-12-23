@@ -1,0 +1,131 @@
+{
+  "batchId": "batch-1797843596751",
+  "createdAt": "2026-12-21T08:59:56.751Z",
+  "startedAt": "2026-12-21T08:59:56.751Z",
+  "endedAt": "2026-12-21T10:05:27.230Z",
+  "updatedAt": "2026-12-21T10:05:27.230Z",
+  "status": "completed",
+  "policy": {
+    "continueOnError": false,
+    "syncIndex": true,
+    "autoMerge": true,
+    "turboBatch": "auto",
+    "turboBatchPresent": true,
+    "turboCli": false,
+    "acLimit": 20,
+    "targetFileLimit": 12
+  },
+  "total": 1,
+  "currentIndex": 0,
+  "queue": [
+    {
+      "index": 0,
+      "spec": ".sdw/specs/00197-us-317-feat-sdw-ship-pr-surface-live-pr.md",
+      "slug": "00197-us-317-feat-sdw-ship-pr-surface-live-pr",
+      "status": "completed",
+      "skipReason": null,
+      "runId": "run-1797843596798-00197-us-317-feat-sdw-ship-pr-",
+      "deliveryCommit": "565c4db4d16c3edd348f88f9ca64c5eddaf4add2",
+      "branch": "feature/00197-us-317-feat-sdw-ship-pr-surface-live-pr",
+      "durationMs": 32249,
+      "startedAt": "2026-12-21T08:59:56.798Z",
+      "endedAt": "2026-12-21T10:05:26.650Z",
+      "error": null,
+      "modeDecision": {
+        "mode": "full",
+        "basis": "config-auto",
+        "forced": false,
+        "auto": true,
+        "acCount": 11,
+        "targetFileCount": 16,
+        "acLimit": 20,
+        "targetFileLimit": 12
+      },
+      "harnessDigest": "3ef7e4fa76b3c2017aefd5b4cd58c88840b5a27d04ad76112a0204d6a6b453a1",
+      "harnessHead": "c9400dbe8373feb847a342997718d9326db08964",
+      "pullRequest": {
+        "number": 320,
+        "url": "https://github.com/jpolvora/spec-driven-workflow/pull/320",
+        "head": "feature/00197-us-317-feat-sdw-ship-pr-surface-live-pr",
+        "base": "develop",
+        "reused": true,
+        "dryRun": false,
+        "state": "MERGED",
+        "merged": true,
+        "mergedAt": "2026-12-21T10:05:10Z"
+      },
+      "prNumber": 320,
+      "pullRequestNumber": 320,
+      "merge": {
+        "requested": true,
+        "attempted": true,
+        "ok": true,
+        "reason": null,
+        "settled": true,
+        "result": {
+          "merged": true,
+          "dryRun": false,
+          "prNumber": 320,
+          "method": "merge",
+          "auto": true
+        },
+        "status": "merged",
+        "durationMs": 7022,
+        "branchCleanup": {
+          "enabled": true,
+          "remoteDeleted": true,
+          "localDeleted": false,
+          "skippedReason": "local branch deletion failed: Command failed: git branch -D feature/00197-us-317-feat-sdw-ship-pr-surface-live-pr\nerror: branch 'feature/00197-us-317-feat-sdw-ship-pr-surface-live-pr' not found\n"
+        }
+      },
+      "reviewConvergence": {
+        "enabled": true,
+        "converged": true,
+        "rounds": 1,
+        "resolvedThreads": 0,
+        "activeThreads": 0,
+        "pendingThreads": [],
+        "failingChecks": [],
+        "checksStart": {
+          "detected": true,
+          "waitedMs": 808,
+          "polls": 1
+        },
+        "issuesFixed": [],
+        "preemptions": 0,
+        "supersededChecks": []
+      },
+      "branchingSync": {
+        "status": "synced",
+        "reason": null,
+        "integrationBranch": "develop",
+        "workBranch": "develop",
+        "at": "2026-12-21T10:05:13.976Z"
+      },
+      "prState": "MERGED",
+      "pullRequestState": "MERGED",
+      "observedPrState": "MERGED",
+      "merged": true,
+      "prMerged": true,
+      "retroFollowUp": {
+        "status": "skipped"
+      },
+      "workBranchSync": {
+        "status": "synced",
+        "workBranch": "develop",
+        "integrationBranch": "develop",
+        "sha": "5a843b942af452b4725ad45314757bc9bb8eb74a",
+        "target": "5a843b942af452b4725ad45314757bc9bb8eb74a"
+      },
+      "syncedWorkBranchTip": "5a843b942af452b4725ad45314757bc9bb8eb74a",
+      "issueClosure": {
+        "status": "already_closed",
+        "issueId": "317",
+        "provider": "github",
+        "prNumber": 320,
+        "reason": null
+      },
+      "blockingReason": null
+    }
+  ]
+}

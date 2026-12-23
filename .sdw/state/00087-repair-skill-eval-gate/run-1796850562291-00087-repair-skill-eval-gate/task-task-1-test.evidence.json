@@ -1,0 +1,42 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3", "AC4", "AC5"],
+  "filesChanged": [
+    "tests/sdw_evals.test.cjs",
+    "tests/sdw_packaging.test.cjs"
+  ],
+  "tests": [
+    {
+      "name": "Syntax check of authored eval tests",
+      "command": "node --check tests/sdw_evals.test.cjs",
+      "status": "passed",
+      "detail": "File parses; no production code touched."
+    },
+    {
+      "name": "Syntax check of authored packaging tests",
+      "command": "node --check tests/sdw_packaging.test.cjs",
+      "status": "passed",
+      "detail": "File parses; no production code touched."
+    },
+    {
+      "name": "Focused packaging tests (00087 AC1-AC2 red, 00086 AC1-AC7 green)",
+      "command": "node --test tests/sdw_packaging.test.cjs",
+      "status": "failed",
+      "detail": "12 tests, 8 pass, 4 fail. The 4 failures are the new 00087 AC1/AC2 assertions because verifySkills() still returns ok:true and no evals summary for a fixture with a missing eval file. Existing packaging tests still pass."
+    },
+    {
+      "name": "Focused eval tests (00087 AC3-AC5 red, 00086 AC1-AC13 green)",
+      "command": "node --test tests/sdw_evals.test.cjs",
+      "status": "failed",
+      "detail": "47 tests, 40 pass, 7 fail. Failures are the new 00087 AC3/AC4/AC5 assertions: no invocation-name rule, no envelope rule, and no assertable-second-case rule in validate_evals.cjs, plus live eval content that violates those rules. Compliant fixture controls pass."
+    },
+    {
+      "name": "Full suite once before reporting",
+      "command": "npm test",
+      "status": "failed",
+      "detail": "674 tests, 663 pass, 11 fail. All 11 failures are the newly authored 00087 AC1-AC5 assertions; every pre-existing test passes, so the red state is the intended test-first baseline for task-1-impl."
+    }
+  ],
+  "summary": "Authored failing tests for 00087 AC1-AC5: verifySkills() must gate on eval validation and report eval file/skill counts, and validate_evals.cjs must enforce invocation-name, dispatch-envelope, and assertable-second-case rules. Only test files were changed; the focused and full suites fail exclusively on the new assertions."
+}

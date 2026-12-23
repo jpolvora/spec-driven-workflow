@@ -1,0 +1,18 @@
+{
+  "taskId": "task-2-test",
+  "status": "success",
+  "acIds": ["AC4", "AC5", "AC6"],
+  "filesChanged": ["tests/sdw_site.test.cjs"],
+  "exactFileWaivers": [],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "tests": [
+    {
+      "name": "focused site tests (AC4-AC6)",
+      "status": "passed",
+      "command": "node --test tests/sdw_site.test.cjs",
+      "result": "exit 0; 61 tests, 61 pass, 0 fail"
+    }
+  ],
+  "summary": "Added regression tests for AC4 (relative back/main links), AC5 (no runtime npm dependencies), and AC6 (byte-identical committed constitution page to fresh render)."
+}

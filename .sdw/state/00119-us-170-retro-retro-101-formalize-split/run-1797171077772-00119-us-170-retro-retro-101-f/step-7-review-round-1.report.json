@@ -1,0 +1,44 @@
+{
+  "passed": false,
+  "blockingCount": 1,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "silent-data-loss-merged-verdict-qualitative-findings",
+      "file": "skills/sdw-run/scripts/score_evaluator.cjs",
+      "line": 593,
+      "evidence": "The merged verdict always sets `qualitativeFindings: null` even though each part may carry one (and lines 533-536 validate its shape before discarding it). The Step 5 verdict contract (orchestrator_protocol.md:229) marks `qualitativeFindings` as required for fresh-context subagent judges, which is exactly the path mergeSplitVerdicts serves. A split Step 5 therefore submits a verdict that drops the judges' quality/soundness/performance assessments without recording that they were lost, and the new tests never assert the merged findings.",
+      "suggestedFix": "-  const partNotes = [];\n+  const partNotes = [];\n+  const partFindings = [];\n...\n+    if (part.qualitativeFindings && typeof part.qualitativeFindings === 'object' && !Array.isArray(part.qualitativeFindings)) {\n+      partFindings.push(part.qualitativeFindings);\n+    }\n-    data: { score, verdicts, qualitativeFindings: null, notes }\n+    data: { score, verdicts, qualitativeFindings: partFindings[0] || null, notes }",
+      "otherLocations": [
+        "skills/sdw-run/scripts/score_evaluator.cjs:533",
+        "skills/sdw-run/references/orchestrator_protocol.md:229"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "judge-prompt-carries-host-only-procedure",
+      "file": "skills/sdw-run/scripts/score_evaluator.cjs",
+      "line": 379,
+      "evidence": "The truncated-diff block added to the judge prompt is fenced to acceptance criteria plus diff, yet it instructs the reader to merge subset verdicts and submit before `score submit`, which is host work the judge cannot perform. A fresh-context judge can read 'the host may dispatch supplementary judge(s)' and 'the host must merge ... before score submit' as its own obligations and either stall or emit subset-shaped output. The same procedure is already stated once in orchestrator_protocol.md:233-238, so this is duplicated host guidance inside the judge context.",
+      "suggestedFix": "-    lines.push('- When `diffTruncated` is true, use split-judge completion: the host may dispatch supplementary fresh-context judge(s) fenced to disjoint criterion subsets, each supplementary judge receiving only its subset diff.');\n-    lines.push('- The host must merge the subset verdicts mechanically before `score submit` with `mergeSplitVerdicts`, and each criterion is judged exactly once by a fresh judge across the disjoint subsets.');\n-    lines.push('- No criterion may be host-judged: the host must not host-judge any criterion, and no criterion may be judged from outside its subset diff.');\n-    lines.push('- Record the split in the merged verdict `notes` (the split note must record the split in `notes`), and judge only what is visible in the diff supplied to you.');\n+    lines.push('- If you were dispatched as a supplementary judge, judge only the criteria and the subset diff supplied to you, and state in `notes` that this is a split-judge subset.');",
+      "otherLocations": [
+        "skills/sdw-run/references/orchestrator_protocol.md:238"
+      ],
+      "severity": "info"
+    },
+    {
+      "id": "CR-003",
+      "defectClass": "documented-procedure-lacks-deterministic-anchor",
+      "file": "skills/sdw-run/references/orchestrator_protocol.md",
+      "line": 235,
+      "evidence": "The protocol tells the host to merge with `scoreEvaluator.mergeSplitVerdicts(parts, { acs })`, but no CLI anchor exists (`sdw-run score submit` is the only scoring command) and there is no command that emits subset diffs. Hosts must therefore hand-write a `node -e` require call and carve subset diffs manually, which is the ad-hoc improvisation RETRO-101 was raised to eliminate. The regression test exercises the JS export directly, so it does not prove an executable host path.",
+      "suggestedFix": "+ Add a deterministic anchor, e.g. `node skills/sdw-run/scripts/sdw_run.cjs score merge --acs <acsFile> --parts <a.json>,<b.json> --out <verdict.json>`,\n+ or document the exact `node -e` recipe and the subset-diff file convention next to this bullet.",
+      "otherLocations": [
+        "tests/sdw_split_judge_truncated_diff.test.cjs:318"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Verified the delivery against the spec and the repo rules: new `mergeSplitVerdicts` correctly enforces one verdict per criterion, rejects overlap/missing/unknown/malformed input with `data: null`, derives the score from merged verdicts, records the split in notes, and the merged output passes `validateVerdict`/`applyVerdict`. Focused test file passes 9/9; full suite passes 1264 with 1 skipped; `sdw-rules doctor` and authoring spec validation pass. One blocking finding: the merge discards part `qualitativeFindings` (hardcoded null) despite validating them and despite the Step 5 verdict contract requiring them for fresh-context subagent judges. Two informational findings: host-only merging procedure duplicated into the judge prompt, and the documented merge step has no deterministic CLI anchor or subset-diff convention."
+}

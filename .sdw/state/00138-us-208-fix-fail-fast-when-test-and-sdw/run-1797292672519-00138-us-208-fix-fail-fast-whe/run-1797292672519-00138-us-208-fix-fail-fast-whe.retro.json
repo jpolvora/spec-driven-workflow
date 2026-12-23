@@ -1,0 +1,208 @@
+{
+  "runId": "run-1797292672519-00138-us-208-fix-fail-fast-whe",
+  "specSlug": "00138-us-208-fix-fail-fast-when-test-and-sdw",
+  "status": "completed",
+  "statePath": ".sdw/state/run-1797292672519-00138-us-208-fix-fail-fast-whe.state.json",
+  "artifactsDir": ".sdw/state/00138-us-208-fix-fail-fast-when-test-and-sdw/run-1797292672519-00138-us-208-fix-fail-fast-whe",
+  "generatedAt": "2026-12-15T00:14:07.800Z",
+  "transcriptMode": "host",
+  "inputs": [
+    ".sdw/state/00138-us-208-fix-fail-fast-when-test-and-sdw/run-1797292672519-00138-us-208-fix-fail-fast-whe/00138-us-208-fix-fail-fast-when-test-and-sdw-step-2.md",
+    ".sdw/state/00138-us-208-fix-fail-fast-when-test-and-sdw/run-1797292672519-00138-us-208-fix-fail-fast-whe/task-task-turbo.prompt.md",
+    ".sdw/state/00138-us-208-fix-fail-fast-when-test-and-sdw/run-1797292672519-00138-us-208-fix-fail-fast-whe/task-task-turbo.evidence.json"
+  ],
+  "transcripts": [],
+  "excludedInputs": [],
+  "artifacts": [
+    {
+      "path": ".sdw/state/00138-us-208-fix-fail-fast-when-test-and-sdw/run-1797292672519-00138-us-208-fix-fail-fast-whe/00138-us-208-fix-fail-fast-when-test-and-sdw-step-2.md",
+      "expectedBy": "steps.2.artifact",
+      "exists": true,
+      "bytes": 8212,
+      "lines": 139
+    },
+    {
+      "path": ".sdw/state/00138-us-208-fix-fail-fast-when-test-and-sdw/run-1797292672519-00138-us-208-fix-fail-fast-whe/task-task-turbo.prompt.md",
+      "expectedBy": "steps.4.tasks.task-turbo.promptPath",
+      "exists": true,
+      "bytes": 7681,
+      "lines": 107
+    },
+    {
+      "path": ".sdw/state/00138-us-208-fix-fail-fast-when-test-and-sdw/run-1797292672519-00138-us-208-fix-fail-fast-whe/task-task-turbo.evidence.json",
+      "expectedBy": "steps.4.tasks.task-turbo.evidencePath",
+      "exists": true,
+      "bytes": 3454,
+      "lines": 57
+    }
+  ],
+  "inspection": {
+    "artifacts": [
+      {
+        "path": ".sdw/state/00138-us-208-fix-fail-fast-when-test-and-sdw/run-1797292672519-00138-us-208-fix-fail-fast-whe/00138-us-208-fix-fail-fast-when-test-and-sdw-step-2.md",
+        "expectedBy": "steps.2.artifact",
+        "exists": true,
+        "bytes": 8212,
+        "lines": 139
+      },
+      {
+        "path": ".sdw/state/00138-us-208-fix-fail-fast-when-test-and-sdw/run-1797292672519-00138-us-208-fix-fail-fast-whe/task-task-turbo.prompt.md",
+        "expectedBy": "steps.4.tasks.task-turbo.promptPath",
+        "exists": true,
+        "bytes": 7681,
+        "lines": 107
+      },
+      {
+        "path": ".sdw/state/00138-us-208-fix-fail-fast-when-test-and-sdw/run-1797292672519-00138-us-208-fix-fail-fast-whe/task-task-turbo.evidence.json",
+        "expectedBy": "steps.4.tasks.task-turbo.evidencePath",
+        "exists": true,
+        "bytes": 3454,
+        "lines": 57
+      }
+    ],
+    "missingArtifacts": [],
+    "excludedInputs": [],
+    "inputs": [
+      ".sdw/state/00138-us-208-fix-fail-fast-when-test-and-sdw/run-1797292672519-00138-us-208-fix-fail-fast-whe/00138-us-208-fix-fail-fast-when-test-and-sdw-step-2.md",
+      ".sdw/state/00138-us-208-fix-fail-fast-when-test-and-sdw/run-1797292672519-00138-us-208-fix-fail-fast-whe/task-task-turbo.prompt.md",
+      ".sdw/state/00138-us-208-fix-fail-fast-when-test-and-sdw/run-1797292672519-00138-us-208-fix-fail-fast-whe/task-task-turbo.evidence.json"
+    ]
+  },
+  "signals": {
+    "runId": "run-1797292672519-00138-us-208-fix-fail-fast-whe",
+    "timestamps": {
+      "createdAt": "2026-12-14T23:57:53.472Z",
+      "updatedAt": "2026-12-15T00:14:07.680Z",
+      "durationMs": 974208,
+      "steps": [
+        {
+          "step": 1,
+          "name": "derivation",
+          "status": "skipped",
+          "startedAt": "2026-12-14T23:57:53.474Z",
+          "completedAt": "2026-12-14T23:57:53.477Z"
+        },
+        {
+          "step": 2,
+          "name": "refinement",
+          "status": "completed",
+          "startedAt": "2026-12-14T23:57:53.479Z",
+          "completedAt": "2026-12-14T23:57:53.488Z"
+        },
+        {
+          "step": 3,
+          "name": "dag_generation",
+          "status": "skipped",
+          "startedAt": null,
+          "completedAt": "2026-12-14T23:57:53.498Z"
+        },
+        {
+          "step": 4,
+          "name": "implementation",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": "2026-12-15T00:09:11.153Z"
+        },
+        {
+          "step": 5,
+          "name": "scoring",
+          "status": "skipped",
+          "startedAt": null,
+          "completedAt": "2026-12-15T00:09:16.503Z"
+        },
+        {
+          "step": 6,
+          "name": "delivery_commit",
+          "status": "completed",
+          "startedAt": "2026-12-15T00:09:16.841Z",
+          "completedAt": "2026-12-15T00:09:17.178Z"
+        },
+        {
+          "step": 7,
+          "name": "code_review",
+          "status": "skipped",
+          "startedAt": null,
+          "completedAt": "2026-12-15T00:09:17.179Z"
+        },
+        {
+          "step": 8,
+          "name": "pr_preparation",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": "2026-12-15T00:14:07.673Z"
+        }
+      ]
+    },
+    "retries": {
+      "scoreIterations": 0,
+      "reviewIterations": 0,
+      "reviewRounds": 2,
+      "dispatchAbandonments": 0,
+      "total": 2
+    },
+    "abandonedDispatches": [],
+    "scoreIterations": {
+      "score": null,
+      "minScore": null,
+      "passed": null,
+      "judgeScore": null,
+      "iteration": 0,
+      "ref": "#steps.5.output"
+    },
+    "gateRepairs": [],
+    "reviewFindings": {
+      "total": 0,
+      "open": 0,
+      "bySeverity": {},
+      "blockingCount": null,
+      "findings": []
+    },
+    "unresolvedThreads": {
+      "available": true,
+      "active": 0,
+      "resolved": 0,
+      "pending": []
+    },
+    "missingArtifacts": [],
+    "leftover_run": [],
+    "repeated_run_invocation": [],
+    "transcript_unreadable": []
+  },
+  "candidates": [],
+  "candidateContract": {
+    "fields": [
+      "id",
+      "title",
+      "severity",
+      "category",
+      "evidence",
+      "proposedChange"
+    ],
+    "severity": [
+      "critical",
+      "high",
+      "medium",
+      "low"
+    ],
+    "category": [
+      "memory",
+      "harness-directive",
+      "reviewer-standard",
+      "automated-check",
+      "navigation-pointer",
+      "no-op-deletion"
+    ],
+    "targetScope": [
+      "upstream",
+      "consumer"
+    ]
+  },
+  "candidateMode": null,
+  "suggestedSpecifications": [],
+  "upstreamIssues": [],
+  "warnings": [],
+  "outputs": {
+    "markdown": ".sdw/state/00138-us-208-fix-fail-fast-when-test-and-sdw/run-1797292672519-00138-us-208-fix-fail-fast-whe/run-1797292672519-00138-us-208-fix-fail-fast-whe.retro.md",
+    "json": ".sdw/state/00138-us-208-fix-fail-fast-when-test-and-sdw/run-1797292672519-00138-us-208-fix-fail-fast-whe/run-1797292672519-00138-us-208-fix-fail-fast-whe.retro.json"
+  }
+}

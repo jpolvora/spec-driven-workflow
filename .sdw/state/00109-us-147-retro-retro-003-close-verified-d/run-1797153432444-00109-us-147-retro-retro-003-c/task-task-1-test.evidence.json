@@ -1,0 +1,31 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": [
+    "AC1"
+  ],
+  "filesChanged": [
+    "tests/sdw_close_delivered_issues.test.cjs"
+  ],
+  "tests": [
+    {
+      "name": "syntax check of new test file",
+      "status": "passed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; node --check tests/sdw_close_delivered_issues.test.cjs",
+      "result": "exit 0"
+    },
+    {
+      "name": "00109 red-phase tests (provider closeIssue, ship-pr issueClosure, batch resume closure)",
+      "status": "failed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; node --test tests/sdw_close_delivered_issues.test.cjs",
+      "result": "exit 1; 16 tests, 0 pass, 16 fail. Every failure asserts the missing feature (provider.closeIssue is not a function; no gh issue close issued; report.issueClosure/item.issueClosure undefined) with premises held (merge observed, batch item completed). This is the intended TDD red run for the implementation task."
+    },
+    {
+      "name": "full suite regression check",
+      "status": "failed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; npm test",
+      "result": "exit 1; 1145 tests, 1128 pass, 16 fail, 1 skipped. All 16 failures are the new 00109 AC1 tests; no pre-existing test fails."
+    }
+  ],
+  "summary": "Authored red-phase tests pinning AC1: provider closeIssue for GitHub/Azure DevOps (command shape, dry-run, input rejection, failure surfacing), ship-pr report.issueClosure on observed MERGED (own merge, later maintainer merge, not-merged/local/dry-run exact skipped fallbacks, already-closed, missing, failed-then-retry, repeated-run idempotency, legacy id-only specs), and sdw-batch awaiting-merge resume closure via a recording gh stub. No production code modified."
+}

@@ -1,0 +1,25 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": [
+    "AC1"
+  ],
+  "filesChanged": [
+    "tests/sdw_run_ack_prepare.test.cjs"
+  ],
+  "tests": [
+    {
+      "name": "00100 AC1 focused sdw_run_ack_prepare tests (parse run/resume, help, Step 8 forwarding, no-forward guard, CLI rejection)",
+      "status": "failed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; node --test tests/sdw_run_ack_prepare.test.cjs",
+      "result": "Node v22.23.5, exit 1: tests 5, pass 1, fail 4. Failing-first as intended: parseArgs not exported/ackPrepare not parsed, help does not document --ack-prepare, Step 8 argv lacks --ack-prepare, CLI does not descriptively reject a note-less --ack-prepare. The no-forward-when-absent guard passes."
+    },
+    {
+      "name": "full suite (npm test)",
+      "status": "failed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; npm test",
+      "result": "Node v22.23.5, exit 1: tests 959, pass 954, fail 4, skipped 1, duration_ms 71889. The only failures are the 4 new failing-first tests in tests/sdw_run_ack_prepare.test.cjs; no pre-existing test regressed."
+    }
+  ],
+  "summary": "Authored tests/sdw_run_ack_prepare.test.cjs with 5 tests for AC1 (issue #130): sdw-run parseArgs accepts --ack-prepare for run/resume (space and = forms, note not swallowed as positional, unset when absent), help documents the flag, Step 8 forwards --ack-prepare \"<note>\" verbatim as one argv element to a fake sdw-ship-pr and completes, Step 8 invents no flag when absent, and the CLI rejects --ack-prepare without a note descriptively. No production code was modified; the 4 core tests fail against current code as failing-first evidence."
+}

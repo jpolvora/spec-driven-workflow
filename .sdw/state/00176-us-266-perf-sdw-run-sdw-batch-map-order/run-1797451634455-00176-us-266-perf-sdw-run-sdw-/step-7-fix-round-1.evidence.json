@@ -1,0 +1,30 @@
+{
+  "runId": "run-1797451634455-00176-us-266-perf-sdw-run-sdw-",
+  "iteration": 1,
+  "modifiedFiles": [
+    "skills/sdw-run/scripts/dag_planner.cjs",
+    "tests/sdw_dag_ordered_steps.test.cjs",
+    "skills/sdw-run/references/orchestrator_protocol.md",
+    "skills/sdw-config/references/config_spec.md",
+    "skills/sdw-batch/references/batch_protocol.md",
+    "FEATURES.md",
+    "skills/sdw-run/SKILL.md",
+    "skills/sdw-batch/SKILL.md"
+  ],
+  "findingsFixed": [
+    "CR-001",
+    "CR-002"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; cd /home/jone/source/spec-driven-workflow && git diff --check && node --check skills/sdw-run/scripts/dag_planner.cjs (both clean)",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; cd /home/jone/source/spec-driven-workflow && node --test tests/sdw_dag_ordered_steps.test.cjs tests/sdw_batch_turbo.test.cjs tests/sdw_run_turbo.test.cjs tests/sdw_dag_target_files.test.cjs tests/sdw_dag_spec_named_target_files.test.cjs (107 pass, 0 fail)",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; cd /home/jone/source/spec-driven-workflow && node --test tests/sdw_batch.test.cjs tests/sdw_batch_status_step.test.cjs (84 pass, 0 fail)",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; cd /home/jone/source/spec-driven-workflow && npm test (2337 tests, 2334 pass, 2 fail, 1 skip; the only 2 failures are the site-island freshness tests 'committed docs/index.html equals a fresh generator run' and 'committed skills-data island holds all 15 skills verbatim', caused solely by the host-owned, out-of-fence docs/index.html regeneration being deliberately skipped in this fixer turn)",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; cd /home/jone/source/spec-driven-workflow && node --test tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs (77 pass, 2 fail, 1 skip; same two host-gated freshness failures)",
+      "node -e '<post-fix probe via generateDagPlan on both CR-001 shapes>': validation -> refused=false, tasks=1, coverage [task-1,task-1]; build -> refused=true, reason=unmapped-ordered-step, tasks=0, coverage [task-1,unmapped-ordered-step]"
+    ]
+  },
+  "summary": "Reapplied the identical round-1 remediation after the host reset: CR-001 anchors isUnassignableOrderedStep output-verb detection to the step action (leading verb after stripping bold-label markers, or `to <verb>` purpose clause), adds build/sync/emit, and drops `generate` from the anywhere-match so \"verify the generated skills data island\" stays planned while a command-only bold-labelled \"Build the site island with `node scripts/build-site.cjs`\" refuses with unmapped-ordered-step; two regression tests pin both shapes. CR-002 updates orchestrator_protocol.md, config_spec.md, batch_protocol.md, FEATURES.md, sdw-run/SKILL.md and sdw-batch/SKILL.md for ordered-step coverage, unmapped-ordered-step, declared-target counting and the 7-column status table. Post-fix re-audit re-checked neighboring producers/consumers parseOrderedSteps, extractOrderedStepFiles, orderedCoverageFromTasks, predictedOrderedCoverage, generateDagPlan refusal/orderedStepUnits branches, resolveDeclaredTargetFiles, batch_queue.cjs countNamedExistingTargetFiles, sdw_run.cjs turbo guardrail and formatStatus; same-class shapes considered were plain leading verb, bold-label leading verb, `to <verb>` purpose clause, command-led neutral verb with output purpose, anywhere regenerat/refresh/rebuild/publish, adjectival \"generated\" (excluded), command-only with no assignable file, pathless step, step with an assignable target, and new build/sync/emit plus existing update/create/write/produce directives; no in-fence gap and no out-of-fence suspicion. Verification note: all fix-owned targeted suites pass; the full suite reports 2 failures that are exclusively the site-island freshness tests gated on the host-owned docs/index.html regeneration explicitly excluded from this fixer fence, so no docs/index.html change is listed here."
+}

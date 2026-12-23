@@ -1,0 +1,45 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3"],
+  "filesChanged": ["tests/sdw_run_prompt_templates.test.cjs"],
+  "tests": [
+    {
+      "name": "syntax check of the target test file",
+      "status": "passed",
+      "command": "source $NVM_DIR/nvm.sh && nvm use && node --check tests/sdw_run_prompt_templates.test.cjs",
+      "result": "exit 0; syntax OK on Node v22.23.5"
+    },
+    {
+      "name": "focused TDD red run of tests/sdw_run_prompt_templates.test.cjs",
+      "status": "failed",
+      "command": "source $NVM_DIR/nvm.sh && nvm use && unset NODE_TEST_CONTEXT && node --test tests/sdw_run_prompt_templates.test.cjs",
+      "result": "exit 1; 11 tests: 4 pass, 7 fail. All 7 failures are the intended TDD red: 'implementationRunner.normalizePromptPaths is not a function' (4 rewritten golden pins, 00130 AC1, 00130 AC2) plus the input-rejection test asserting the missing export; the 00130 AC3 audit test passes"
+    },
+    {
+      "name": "normalization convention pre-verification (scratch, /tmp only)",
+      "status": "passed",
+      "command": "source $NVM_DIR/nvm.sh && nvm use && node /tmp/opencode/verify_00130_norm.cjs",
+      "result": "exit 0; strip-<checkoutRoot>/ reproduces the existing impl pin 2d10e0f4... byte-exactly (identical to the old ad-hoc normalization), preserves the judge/reviewer/fixer pins, and two simulated checkout roots normalize to equal hashes"
+    },
+    {
+      "name": "preflight: all tests green under a reference normalizePromptPaths (scratch /tmp preload, no production edits)",
+      "status": "passed",
+      "command": "source $NVM_DIR/nvm.sh && nvm use && unset NODE_TEST_CONTEXT && node --test -r /tmp/opencode/patch_00130.cjs tests/sdw_run_prompt_templates.test.cjs",
+      "result": "exit 0; 11/11 pass with a reference implementation of the pinned contract, proving task-1-impl can satisfy the tests by exporting normalizePromptPaths(text, checkoutRoot?) from implementation_runner.cjs"
+    },
+    {
+      "name": "full suite before reporting",
+      "status": "failed",
+      "command": "source $NVM_DIR/nvm.sh && nvm use && unset NODE_TEST_CONTEXT && npm test",
+      "result": "exit 1; 1412 tests: 1404 pass, 7 fail, 1 pre-existing manual-verification skip. The 7 failures are exactly the TDD-red 00130 tests in tests/sdw_run_prompt_templates.test.cjs; no other file fails"
+    },
+    {
+      "name": "memo bootstrap (session memory recall)",
+      "status": "passed",
+      "command": "memo bootstrap",
+      "result": "exit 0; spec-memo 0.38.1 brief returned 3 active decisions, 0 active traps (66 traps truncated as untrusted data)"
+    }
+  ],
+  "summary": "Authored 4 new tests in tests/sdw_run_prompt_templates.test.cjs asserting AC1-AC3 (finish-command path normalized before hashing with the exact canonical form and golden pin, identical normalized hashes for implementation/judge/reviewer/fixer prompts across two simulated checkout roots, a syntactic audit that every prompt hash pin hashes through implementation_runner.normalizePromptPaths, and input rejection with descriptive errors) and migrated all 4 existing golden pins to that shared convention. Tests are intentionally red until task-1-impl exports normalizePromptPaths; a /tmp reference-implementation preflight proves they go green without any further test edits."
+}

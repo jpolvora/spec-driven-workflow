@@ -1,0 +1,254 @@
+{
+  "runId": "run-1796801713218-00080-us-105-feat-llm-model-co",
+  "specSlug": "00080-us-105-feat-llm-model-configuration-per",
+  "status": "completed",
+  "statePath": ".sdw/state/run-1796801713218-00080-us-105-feat-llm-model-co.state.json",
+  "artifactsDir": ".sdw/state/00080-us-105-feat-llm-model-configuration-per/run-1796801713218-00080-us-105-feat-llm-model-co",
+  "generatedAt": "2026-12-09T08:40:29.063Z",
+  "transcriptMode": "host",
+  "inputs": [
+    ".sdw/state/00080-us-105-feat-llm-model-configuration-per/run-1796801713218-00080-us-105-feat-llm-model-co/00080-us-105-feat-llm-model-configuration-per-step-2.md",
+    ".sdw/state/00080-us-105-feat-llm-model-configuration-per/run-1796801713218-00080-us-105-feat-llm-model-co/00080-us-105-feat-llm-model-configuration-per-step-3.md",
+    ".sdw/state/00080-us-105-feat-llm-model-configuration-per/run-1796801713218-00080-us-105-feat-llm-model-co/00080-us-105-feat-llm-model-configuration-per-step-5.md",
+    ".sdw/state/00080-us-105-feat-llm-model-configuration-per/run-1796801713218-00080-us-105-feat-llm-model-co/task-task-1-test.prompt.md",
+    ".sdw/state/00080-us-105-feat-llm-model-configuration-per/run-1796801713218-00080-us-105-feat-llm-model-co/task-task-1-test.evidence.json",
+    ".sdw/state/00080-us-105-feat-llm-model-configuration-per/run-1796801713218-00080-us-105-feat-llm-model-co/task-task-1-impl.prompt.md",
+    ".sdw/state/00080-us-105-feat-llm-model-configuration-per/run-1796801713218-00080-us-105-feat-llm-model-co/task-task-1-impl.evidence.json",
+    ".sdw/state/00080-us-105-feat-llm-model-configuration-per/run-1796801713218-00080-us-105-feat-llm-model-co/task-task-2-test.prompt.md",
+    ".sdw/state/00080-us-105-feat-llm-model-configuration-per/run-1796801713218-00080-us-105-feat-llm-model-co/task-task-2-test.evidence.json",
+    ".sdw/state/00080-us-105-feat-llm-model-configuration-per/run-1796801713218-00080-us-105-feat-llm-model-co/task-task-2-impl.prompt.md",
+    ".sdw/state/00080-us-105-feat-llm-model-configuration-per/run-1796801713218-00080-us-105-feat-llm-model-co/task-task-2-impl.evidence.json",
+    ".sdw/state/00080-us-105-feat-llm-model-configuration-per/run-1796801713218-00080-us-105-feat-llm-model-co/step-5-judge.prompt.md",
+    ".sdw/state/00080-us-105-feat-llm-model-configuration-per/run-1796801713218-00080-us-105-feat-llm-model-co/step-5-judge.verdict.json"
+  ],
+  "transcripts": [],
+  "excludedInputs": [],
+  "artifacts": [
+    {
+      "path": ".sdw/state/00080-us-105-feat-llm-model-configuration-per/run-1796801713218-00080-us-105-feat-llm-model-co/00080-us-105-feat-llm-model-configuration-per-step-2.md",
+      "expectedBy": "steps.2.artifact",
+      "exists": true,
+      "bytes": 20016,
+      "lines": 226
+    },
+    {
+      "path": ".sdw/state/00080-us-105-feat-llm-model-configuration-per/run-1796801713218-00080-us-105-feat-llm-model-co/00080-us-105-feat-llm-model-configuration-per-step-3.md",
+      "expectedBy": "steps.3.artifact",
+      "exists": true,
+      "bytes": 6899,
+      "lines": 83
+    },
+    {
+      "path": ".sdw/state/00080-us-105-feat-llm-model-configuration-per/run-1796801713218-00080-us-105-feat-llm-model-co/00080-us-105-feat-llm-model-configuration-per-step-5.md",
+      "expectedBy": "steps.5.artifact",
+      "exists": true,
+      "bytes": 3957,
+      "lines": 66
+    },
+    {
+      "path": ".sdw/state/00080-us-105-feat-llm-model-configuration-per/run-1796801713218-00080-us-105-feat-llm-model-co/task-task-1-test.prompt.md",
+      "expectedBy": "steps.4.tasks.task-1-test.promptPath",
+      "exists": true,
+      "bytes": 7405,
+      "lines": 107
+    },
+    {
+      "path": ".sdw/state/00080-us-105-feat-llm-model-configuration-per/run-1796801713218-00080-us-105-feat-llm-model-co/task-task-1-test.evidence.json",
+      "expectedBy": "steps.4.tasks.task-1-test.evidencePath",
+      "exists": true,
+      "bytes": 752,
+      "lines": 1
+    },
+    {
+      "path": ".sdw/state/00080-us-105-feat-llm-model-configuration-per/run-1796801713218-00080-us-105-feat-llm-model-co/task-task-1-impl.prompt.md",
+      "expectedBy": "steps.4.tasks.task-1-impl.promptPath",
+      "exists": true,
+      "bytes": 7849,
+      "lines": 112
+    },
+    {
+      "path": ".sdw/state/00080-us-105-feat-llm-model-configuration-per/run-1796801713218-00080-us-105-feat-llm-model-co/task-task-1-impl.evidence.json",
+      "expectedBy": "steps.4.tasks.task-1-impl.evidencePath",
+      "exists": true,
+      "bytes": 1304,
+      "lines": 1
+    },
+    {
+      "path": ".sdw/state/00080-us-105-feat-llm-model-configuration-per/run-1796801713218-00080-us-105-feat-llm-model-co/task-task-2-test.prompt.md",
+      "expectedBy": "steps.4.tasks.task-2-test.promptPath",
+      "exists": true,
+      "bytes": 7863,
+      "lines": 114
+    },
+    {
+      "path": ".sdw/state/00080-us-105-feat-llm-model-configuration-per/run-1796801713218-00080-us-105-feat-llm-model-co/task-task-2-test.evidence.json",
+      "expectedBy": "steps.4.tasks.task-2-test.evidencePath",
+      "exists": true,
+      "bytes": 1016,
+      "lines": 1
+    },
+    {
+      "path": ".sdw/state/00080-us-105-feat-llm-model-configuration-per/run-1796801713218-00080-us-105-feat-llm-model-co/task-task-2-impl.prompt.md",
+      "expectedBy": "steps.4.tasks.task-2-impl.promptPath",
+      "exists": true,
+      "bytes": 7528,
+      "lines": 111
+    },
+    {
+      "path": ".sdw/state/00080-us-105-feat-llm-model-configuration-per/run-1796801713218-00080-us-105-feat-llm-model-co/task-task-2-impl.evidence.json",
+      "expectedBy": "steps.4.tasks.task-2-impl.evidencePath",
+      "exists": true,
+      "bytes": 1169,
+      "lines": 1
+    },
+    {
+      "path": ".sdw/state/00080-us-105-feat-llm-model-configuration-per/run-1796801713218-00080-us-105-feat-llm-model-co/step-5-judge.prompt.md",
+      "expectedBy": "steps.5.output.judgePromptPath",
+      "exists": true,
+      "bytes": 96504,
+      "lines": 2154
+    },
+    {
+      "path": ".sdw/state/00080-us-105-feat-llm-model-configuration-per/run-1796801713218-00080-us-105-feat-llm-model-co/step-5-judge.verdict.json",
+      "expectedBy": "steps.5.output.judgeVerdictPath",
+      "exists": true,
+      "bytes": 3628,
+      "lines": 1
+    }
+  ],
+  "signals": {
+    "timestamps": {
+      "createdAt": "2026-12-09T07:35:13.220Z",
+      "updatedAt": "2026-12-09T08:40:28.980Z",
+      "durationMs": 3915760,
+      "steps": [
+        {
+          "step": 1,
+          "name": "derivation",
+          "status": "skipped",
+          "startedAt": "2026-12-09T07:35:13.222Z",
+          "completedAt": "2026-12-09T07:35:13.225Z"
+        },
+        {
+          "step": 2,
+          "name": "refinement",
+          "status": "completed",
+          "startedAt": "2026-12-09T07:35:13.227Z",
+          "completedAt": "2026-12-09T07:35:13.235Z"
+        },
+        {
+          "step": 3,
+          "name": "dag_generation",
+          "status": "completed",
+          "startedAt": "2026-12-09T07:35:13.236Z",
+          "completedAt": "2026-12-09T07:35:13.243Z"
+        },
+        {
+          "step": 4,
+          "name": "implementation",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": "2026-12-09T08:05:16.340Z"
+        },
+        {
+          "step": 5,
+          "name": "scoring",
+          "status": "completed",
+          "startedAt": "2026-12-09T08:05:16.388Z",
+          "completedAt": "2026-12-09T08:08:06.470Z"
+        },
+        {
+          "step": 6,
+          "name": "delivery_commit",
+          "status": "completed",
+          "startedAt": "2026-12-09T08:08:06.620Z",
+          "completedAt": "2026-12-09T08:08:06.761Z"
+        },
+        {
+          "step": 7,
+          "name": "code_review",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": null
+        },
+        {
+          "step": 8,
+          "name": "pr_preparation",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": "2026-12-09T08:40:28.954Z"
+        }
+      ]
+    },
+    "retries": {
+      "scoreIterations": 2,
+      "reviewIterations": 0,
+      "reviewRounds": 3,
+      "dispatchAbandonments": 1,
+      "total": 6
+    },
+    "abandonedDispatches": [
+      {
+        "taskId": "task-2-test",
+        "reason": "test-authoring partial misreport: tests authored for AC6-AC9 as designed; re-dispatch to report success on authored coverage",
+        "at": "2026-12-09T07:49:33.239Z",
+        "ref": "#steps.4.dispatch.abandonments[0]"
+      }
+    ],
+    "scoreIterations": {
+      "score": 10,
+      "minScore": 8,
+      "passed": true,
+      "judgeScore": 10,
+      "iteration": 2,
+      "ref": "#steps.5.output"
+    },
+    "gateRepairs": [],
+    "reviewFindings": {
+      "total": 0,
+      "open": 0,
+      "bySeverity": {},
+      "blockingCount": 0,
+      "findings": []
+    },
+    "unresolvedThreads": {
+      "available": true,
+      "active": 0,
+      "resolved": 0,
+      "pending": []
+    },
+    "missingArtifacts": [],
+    "leftover_run": [],
+    "repeated_run_invocation": [],
+    "transcript_unreadable": []
+  },
+  "candidates": [],
+  "candidateContract": {
+    "fields": [
+      "id",
+      "title",
+      "severity",
+      "category",
+      "evidence",
+      "proposedChange"
+    ],
+    "severity": [
+      "critical",
+      "high",
+      "medium",
+      "low"
+    ],
+    "category": [
+      "memory",
+      "harness-directive",
+      "reviewer-standard",
+      "automated-check",
+      "navigation-pointer",
+      "no-op-deletion"
+    ]
+  },
+  "outputs": {
+    "markdown": ".sdw/state/00080-us-105-feat-llm-model-configuration-per/run-1796801713218-00080-us-105-feat-llm-model-co/run-1796801713218-00080-us-105-feat-llm-model-co.retro.md",
+    "json": ".sdw/state/00080-us-105-feat-llm-model-configuration-per/run-1796801713218-00080-us-105-feat-llm-model-co/run-1796801713218-00080-us-105-feat-llm-model-co.retro.json"
+  }
+}

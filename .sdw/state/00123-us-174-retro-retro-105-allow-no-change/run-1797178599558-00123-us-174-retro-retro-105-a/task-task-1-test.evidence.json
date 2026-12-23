@@ -1,0 +1,27 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": ["AC1"],
+  "filesChanged": ["tests/sdw_run_no_change_finish.test.cjs"],
+  "tests": [
+    {
+      "name": "focused run: sdw_run_no_change_finish (TDD red)",
+      "status": "failed",
+      "command": "node --test tests/sdw_run_no_change_finish.test.cjs",
+      "result": "exit 1; 7 tests, 3 pass / 4 fail. Red runs are expected pre-implementation: accept-no-change, reason-required rejection, tests-required rejection, and legacy case (legacy case later fixed to use a production file, see re-run). Recorded honestly as failed."
+    },
+    {
+      "name": "full suite",
+      "status": "failed",
+      "command": "npm test",
+      "result": "exit 1; 1311 tests, 1306 pass / 4 fail / 1 skipped. All 4 failures are this task's own new red tests (one later fixed to a production file); no pre-existing failure introduced."
+    },
+    {
+      "name": "focused run after legacy-test fix (final red state)",
+      "status": "failed",
+      "command": "node --test tests/sdw_run_no_change_finish.test.cjs",
+      "result": "exit 1; 7 tests, 4 pass / 3 fail. Final intended red state: 3 tests pin the unimplemented no-change semantics (accept with reason+named tests, reject empty reason, reject empty tests); 4 pass including exact-fallback rejection, failure-after-completion fail-closed, legacy-record regression, and the task-finish consumer contract."
+    }
+  ],
+  "summary": "Authored tests/sdw_run_no_change_finish.test.cjs: 7 tests pinning spec 00123 no-change task-finish semantics for non-refine tasks (accept filesChanged:[] with noChange:true + non-empty reason + named verifying tests; reject empty reason, reject no named tests, exact legacy fallback message, failure-after-completion fail-closed, legacy records unchanged, and a consumer-derived contract on skills/sdw-run/scripts/sdw_run.cjs). Deliberately red pending the implementation task; no production code touched."
+}

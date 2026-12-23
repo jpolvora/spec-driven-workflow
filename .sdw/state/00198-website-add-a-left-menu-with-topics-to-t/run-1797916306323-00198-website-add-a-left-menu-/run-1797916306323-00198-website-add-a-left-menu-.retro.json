@@ -1,0 +1,368 @@
+{
+  "runId": "run-1797916306323-00198-website-add-a-left-menu-",
+  "specSlug": "00198-website-add-a-left-menu-with-topics-to-t",
+  "status": "completed",
+  "statePath": ".sdw/state/run-1797916306323-00198-website-add-a-left-menu-.state.json",
+  "artifactsDir": ".sdw/state/00198-website-add-a-left-menu-with-topics-to-t/run-1797916306323-00198-website-add-a-left-menu-",
+  "generatedAt": "2026-12-22T05:44:18.374Z",
+  "transcriptMode": "host",
+  "inputs": [
+    ".sdw/state/00198-website-add-a-left-menu-with-topics-to-t/run-1797916306323-00198-website-add-a-left-menu-/00198-website-add-a-left-menu-with-topics-to-t-step-2.md",
+    ".sdw/state/00198-website-add-a-left-menu-with-topics-to-t/run-1797916306323-00198-website-add-a-left-menu-/00198-website-add-a-left-menu-with-topics-to-t-step-3.md",
+    ".sdw/state/00198-website-add-a-left-menu-with-topics-to-t/run-1797916306323-00198-website-add-a-left-menu-/00198-website-add-a-left-menu-with-topics-to-t-step-5.md",
+    ".sdw/state/00198-website-add-a-left-menu-with-topics-to-t/run-1797916306323-00198-website-add-a-left-menu-/task-task-1-test.prompt.md",
+    ".sdw/state/00198-website-add-a-left-menu-with-topics-to-t/run-1797916306323-00198-website-add-a-left-menu-/task-task-1-test.evidence.json",
+    ".sdw/state/00198-website-add-a-left-menu-with-topics-to-t/run-1797916306323-00198-website-add-a-left-menu-/task-task-1-impl.prompt.md",
+    ".sdw/state/00198-website-add-a-left-menu-with-topics-to-t/run-1797916306323-00198-website-add-a-left-menu-/task-task-1-impl.evidence.json",
+    ".sdw/state/00198-website-add-a-left-menu-with-topics-to-t/run-1797916306323-00198-website-add-a-left-menu-/task-task-2-test.prompt.md",
+    ".sdw/state/00198-website-add-a-left-menu-with-topics-to-t/run-1797916306323-00198-website-add-a-left-menu-/task-task-2-test.evidence.json",
+    ".sdw/state/00198-website-add-a-left-menu-with-topics-to-t/run-1797916306323-00198-website-add-a-left-menu-/task-task-2-impl.prompt.md",
+    ".sdw/state/00198-website-add-a-left-menu-with-topics-to-t/run-1797916306323-00198-website-add-a-left-menu-/task-task-2-impl.evidence.json",
+    ".sdw/state/00198-website-add-a-left-menu-with-topics-to-t/run-1797916306323-00198-website-add-a-left-menu-/step-5-judge.prompt.md",
+    ".sdw/state/00198-website-add-a-left-menu-with-topics-to-t/run-1797916306323-00198-website-add-a-left-menu-/step-5-judge.verdict.json"
+  ],
+  "transcripts": [],
+  "excludedInputs": [],
+  "artifacts": [
+    {
+      "path": ".sdw/state/00198-website-add-a-left-menu-with-topics-to-t/run-1797916306323-00198-website-add-a-left-menu-/00198-website-add-a-left-menu-with-topics-to-t-step-2.md",
+      "expectedBy": "steps.2.artifact",
+      "exists": true,
+      "bytes": 14700,
+      "lines": 185
+    },
+    {
+      "path": ".sdw/state/00198-website-add-a-left-menu-with-topics-to-t/run-1797916306323-00198-website-add-a-left-menu-/00198-website-add-a-left-menu-with-topics-to-t-step-3.md",
+      "expectedBy": "steps.3.artifact",
+      "exists": true,
+      "bytes": 6452,
+      "lines": 96
+    },
+    {
+      "path": ".sdw/state/00198-website-add-a-left-menu-with-topics-to-t/run-1797916306323-00198-website-add-a-left-menu-/00198-website-add-a-left-menu-with-topics-to-t-step-5.md",
+      "expectedBy": "steps.5.artifact",
+      "exists": true,
+      "bytes": 2615,
+      "lines": 51
+    },
+    {
+      "path": ".sdw/state/00198-website-add-a-left-menu-with-topics-to-t/run-1797916306323-00198-website-add-a-left-menu-/task-task-1-test.prompt.md",
+      "expectedBy": "steps.4.tasks.task-1-test.promptPath",
+      "exists": true,
+      "bytes": 15596,
+      "lines": 161
+    },
+    {
+      "path": ".sdw/state/00198-website-add-a-left-menu-with-topics-to-t/run-1797916306323-00198-website-add-a-left-menu-/task-task-1-test.evidence.json",
+      "expectedBy": "steps.4.tasks.task-1-test.evidencePath",
+      "exists": true,
+      "bytes": 1089,
+      "lines": 30
+    },
+    {
+      "path": ".sdw/state/00198-website-add-a-left-menu-with-topics-to-t/run-1797916306323-00198-website-add-a-left-menu-/task-task-1-impl.prompt.md",
+      "expectedBy": "steps.4.tasks.task-1-impl.promptPath",
+      "exists": true,
+      "bytes": 16123,
+      "lines": 169
+    },
+    {
+      "path": ".sdw/state/00198-website-add-a-left-menu-with-topics-to-t/run-1797916306323-00198-website-add-a-left-menu-/task-task-1-impl.evidence.json",
+      "expectedBy": "steps.4.tasks.task-1-impl.evidencePath",
+      "exists": true,
+      "bytes": 1118,
+      "lines": 27
+    },
+    {
+      "path": ".sdw/state/00198-website-add-a-left-menu-with-topics-to-t/run-1797916306323-00198-website-add-a-left-menu-/task-task-2-test.prompt.md",
+      "expectedBy": "steps.4.tasks.task-2-test.promptPath",
+      "exists": true,
+      "bytes": 15888,
+      "lines": 165
+    },
+    {
+      "path": ".sdw/state/00198-website-add-a-left-menu-with-topics-to-t/run-1797916306323-00198-website-add-a-left-menu-/task-task-2-test.evidence.json",
+      "expectedBy": "steps.4.tasks.task-2-test.evidencePath",
+      "exists": true,
+      "bytes": 600,
+      "lines": 18
+    },
+    {
+      "path": ".sdw/state/00198-website-add-a-left-menu-with-topics-to-t/run-1797916306323-00198-website-add-a-left-menu-/task-task-2-impl.prompt.md",
+      "expectedBy": "steps.4.tasks.task-2-impl.promptPath",
+      "exists": true,
+      "bytes": 15838,
+      "lines": 169
+    },
+    {
+      "path": ".sdw/state/00198-website-add-a-left-menu-with-topics-to-t/run-1797916306323-00198-website-add-a-left-menu-/task-task-2-impl.evidence.json",
+      "expectedBy": "steps.4.tasks.task-2-impl.evidencePath",
+      "exists": true,
+      "bytes": 1953,
+      "lines": 38
+    },
+    {
+      "path": ".sdw/state/00198-website-add-a-left-menu-with-topics-to-t/run-1797916306323-00198-website-add-a-left-menu-/step-5-judge.prompt.md",
+      "expectedBy": "steps.5.output.judgePromptPath",
+      "exists": true,
+      "bytes": 126364,
+      "lines": 822
+    },
+    {
+      "path": ".sdw/state/00198-website-add-a-left-menu-with-topics-to-t/run-1797916306323-00198-website-add-a-left-menu-/step-5-judge.verdict.json",
+      "expectedBy": "steps.5.output.judgeVerdictPath",
+      "exists": true,
+      "bytes": 3478,
+      "lines": 18
+    }
+  ],
+  "inspection": {
+    "artifacts": [
+      {
+        "path": ".sdw/state/00198-website-add-a-left-menu-with-topics-to-t/run-1797916306323-00198-website-add-a-left-menu-/00198-website-add-a-left-menu-with-topics-to-t-step-2.md",
+        "expectedBy": "steps.2.artifact",
+        "exists": true,
+        "bytes": 14700,
+        "lines": 185
+      },
+      {
+        "path": ".sdw/state/00198-website-add-a-left-menu-with-topics-to-t/run-1797916306323-00198-website-add-a-left-menu-/00198-website-add-a-left-menu-with-topics-to-t-step-3.md",
+        "expectedBy": "steps.3.artifact",
+        "exists": true,
+        "bytes": 6452,
+        "lines": 96
+      },
+      {
+        "path": ".sdw/state/00198-website-add-a-left-menu-with-topics-to-t/run-1797916306323-00198-website-add-a-left-menu-/00198-website-add-a-left-menu-with-topics-to-t-step-5.md",
+        "expectedBy": "steps.5.artifact",
+        "exists": true,
+        "bytes": 2615,
+        "lines": 51
+      },
+      {
+        "path": ".sdw/state/00198-website-add-a-left-menu-with-topics-to-t/run-1797916306323-00198-website-add-a-left-menu-/task-task-1-test.prompt.md",
+        "expectedBy": "steps.4.tasks.task-1-test.promptPath",
+        "exists": true,
+        "bytes": 15596,
+        "lines": 161
+      },
+      {
+        "path": ".sdw/state/00198-website-add-a-left-menu-with-topics-to-t/run-1797916306323-00198-website-add-a-left-menu-/task-task-1-test.evidence.json",
+        "expectedBy": "steps.4.tasks.task-1-test.evidencePath",
+        "exists": true,
+        "bytes": 1089,
+        "lines": 30
+      },
+      {
+        "path": ".sdw/state/00198-website-add-a-left-menu-with-topics-to-t/run-1797916306323-00198-website-add-a-left-menu-/task-task-1-impl.prompt.md",
+        "expectedBy": "steps.4.tasks.task-1-impl.promptPath",
+        "exists": true,
+        "bytes": 16123,
+        "lines": 169
+      },
+      {
+        "path": ".sdw/state/00198-website-add-a-left-menu-with-topics-to-t/run-1797916306323-00198-website-add-a-left-menu-/task-task-1-impl.evidence.json",
+        "expectedBy": "steps.4.tasks.task-1-impl.evidencePath",
+        "exists": true,
+        "bytes": 1118,
+        "lines": 27
+      },
+      {
+        "path": ".sdw/state/00198-website-add-a-left-menu-with-topics-to-t/run-1797916306323-00198-website-add-a-left-menu-/task-task-2-test.prompt.md",
+        "expectedBy": "steps.4.tasks.task-2-test.promptPath",
+        "exists": true,
+        "bytes": 15888,
+        "lines": 165
+      },
+      {
+        "path": ".sdw/state/00198-website-add-a-left-menu-with-topics-to-t/run-1797916306323-00198-website-add-a-left-menu-/task-task-2-test.evidence.json",
+        "expectedBy": "steps.4.tasks.task-2-test.evidencePath",
+        "exists": true,
+        "bytes": 600,
+        "lines": 18
+      },
+      {
+        "path": ".sdw/state/00198-website-add-a-left-menu-with-topics-to-t/run-1797916306323-00198-website-add-a-left-menu-/task-task-2-impl.prompt.md",
+        "expectedBy": "steps.4.tasks.task-2-impl.promptPath",
+        "exists": true,
+        "bytes": 15838,
+        "lines": 169
+      },
+      {
+        "path": ".sdw/state/00198-website-add-a-left-menu-with-topics-to-t/run-1797916306323-00198-website-add-a-left-menu-/task-task-2-impl.evidence.json",
+        "expectedBy": "steps.4.tasks.task-2-impl.evidencePath",
+        "exists": true,
+        "bytes": 1953,
+        "lines": 38
+      },
+      {
+        "path": ".sdw/state/00198-website-add-a-left-menu-with-topics-to-t/run-1797916306323-00198-website-add-a-left-menu-/step-5-judge.prompt.md",
+        "expectedBy": "steps.5.output.judgePromptPath",
+        "exists": true,
+        "bytes": 126364,
+        "lines": 822
+      },
+      {
+        "path": ".sdw/state/00198-website-add-a-left-menu-with-topics-to-t/run-1797916306323-00198-website-add-a-left-menu-/step-5-judge.verdict.json",
+        "expectedBy": "steps.5.output.judgeVerdictPath",
+        "exists": true,
+        "bytes": 3478,
+        "lines": 18
+      }
+    ],
+    "missingArtifacts": [],
+    "excludedInputs": [],
+    "inputs": [
+      ".sdw/state/00198-website-add-a-left-menu-with-topics-to-t/run-1797916306323-00198-website-add-a-left-menu-/00198-website-add-a-left-menu-with-topics-to-t-step-2.md",
+      ".sdw/state/00198-website-add-a-left-menu-with-topics-to-t/run-1797916306323-00198-website-add-a-left-menu-/00198-website-add-a-left-menu-with-topics-to-t-step-3.md",
+      ".sdw/state/00198-website-add-a-left-menu-with-topics-to-t/run-1797916306323-00198-website-add-a-left-menu-/00198-website-add-a-left-menu-with-topics-to-t-step-5.md",
+      ".sdw/state/00198-website-add-a-left-menu-with-topics-to-t/run-1797916306323-00198-website-add-a-left-menu-/task-task-1-test.prompt.md",
+      ".sdw/state/00198-website-add-a-left-menu-with-topics-to-t/run-1797916306323-00198-website-add-a-left-menu-/task-task-1-test.evidence.json",
+      ".sdw/state/00198-website-add-a-left-menu-with-topics-to-t/run-1797916306323-00198-website-add-a-left-menu-/task-task-1-impl.prompt.md",
+      ".sdw/state/00198-website-add-a-left-menu-with-topics-to-t/run-1797916306323-00198-website-add-a-left-menu-/task-task-1-impl.evidence.json",
+      ".sdw/state/00198-website-add-a-left-menu-with-topics-to-t/run-1797916306323-00198-website-add-a-left-menu-/task-task-2-test.prompt.md",
+      ".sdw/state/00198-website-add-a-left-menu-with-topics-to-t/run-1797916306323-00198-website-add-a-left-menu-/task-task-2-test.evidence.json",
+      ".sdw/state/00198-website-add-a-left-menu-with-topics-to-t/run-1797916306323-00198-website-add-a-left-menu-/task-task-2-impl.prompt.md",
+      ".sdw/state/00198-website-add-a-left-menu-with-topics-to-t/run-1797916306323-00198-website-add-a-left-menu-/task-task-2-impl.evidence.json",
+      ".sdw/state/00198-website-add-a-left-menu-with-topics-to-t/run-1797916306323-00198-website-add-a-left-menu-/step-5-judge.prompt.md",
+      ".sdw/state/00198-website-add-a-left-menu-with-topics-to-t/run-1797916306323-00198-website-add-a-left-menu-/step-5-judge.verdict.json"
+    ]
+  },
+  "signals": {
+    "runId": "run-1797916306323-00198-website-add-a-left-menu-",
+    "timestamps": {
+      "createdAt": "2026-12-22T05:11:46.326Z",
+      "updatedAt": "2026-12-22T05:44:18.176Z",
+      "durationMs": 1951850,
+      "steps": [
+        {
+          "step": 1,
+          "name": "derivation",
+          "status": "skipped",
+          "startedAt": "2026-12-22T05:11:46.342Z",
+          "completedAt": "2026-12-22T05:11:46.345Z"
+        },
+        {
+          "step": 2,
+          "name": "refinement",
+          "status": "completed",
+          "startedAt": "2026-12-22T05:11:46.346Z",
+          "completedAt": "2026-12-22T05:11:57.330Z"
+        },
+        {
+          "step": 3,
+          "name": "dag_generation",
+          "status": "completed",
+          "startedAt": "2026-12-22T05:11:57.334Z",
+          "completedAt": "2026-12-22T05:11:57.357Z"
+        },
+        {
+          "step": 4,
+          "name": "implementation",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": "2026-12-22T05:30:02.631Z"
+        },
+        {
+          "step": 5,
+          "name": "scoring",
+          "status": "completed",
+          "startedAt": "2026-12-22T05:30:06.180Z",
+          "completedAt": "2026-12-22T05:34:26.901Z"
+        },
+        {
+          "step": 6,
+          "name": "delivery_commit",
+          "status": "completed",
+          "startedAt": "2026-12-22T05:34:27.494Z",
+          "completedAt": "2026-12-22T05:34:27.845Z"
+        },
+        {
+          "step": 7,
+          "name": "code_review",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": null
+        },
+        {
+          "step": 8,
+          "name": "pr_preparation",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": "2026-12-22T05:44:18.162Z"
+        }
+      ]
+    },
+    "retries": {
+      "scoreIterations": 2,
+      "reviewIterations": 0,
+      "reviewRounds": 2,
+      "dispatchAbandonments": 0,
+      "total": 4
+    },
+    "abandonedDispatches": [],
+    "scoreIterations": {
+      "score": 10,
+      "minScore": 9,
+      "passed": true,
+      "judgeScore": 10,
+      "iteration": 2,
+      "ref": "#steps.5.output"
+    },
+    "gateRepairs": [],
+    "reviewFindings": {
+      "total": 0,
+      "open": 0,
+      "bySeverity": {},
+      "blockingCount": 0,
+      "findings": []
+    },
+    "unresolvedThreads": {
+      "available": true,
+      "active": 0,
+      "resolved": 0,
+      "pending": []
+    },
+    "missingArtifacts": [],
+    "leftover_run": [],
+    "repeated_run_invocation": [],
+    "transcript_unreadable": []
+  },
+  "candidates": [],
+  "candidateContract": {
+    "fields": [
+      "id",
+      "title",
+      "severity",
+      "category",
+      "evidence",
+      "proposedChange"
+    ],
+    "severity": [
+      "critical",
+      "high",
+      "medium",
+      "low"
+    ],
+    "category": [
+      "memory",
+      "harness-directive",
+      "reviewer-standard",
+      "automated-check",
+      "navigation-pointer",
+      "no-op-deletion"
+    ],
+    "targetScope": [
+      "upstream",
+      "consumer"
+    ]
+  },
+  "candidateMode": null,
+  "suggestedSpecifications": [],
+  "upstreamIssues": [],
+  "warnings": [],
+  "outputs": {
+    "markdown": ".sdw/state/00198-website-add-a-left-menu-with-topics-to-t/run-1797916306323-00198-website-add-a-left-menu-/run-1797916306323-00198-website-add-a-left-menu-.retro.md",
+    "json": ".sdw/state/00198-website-add-a-left-menu-with-topics-to-t/run-1797916306323-00198-website-add-a-left-menu-/run-1797916306323-00198-website-add-a-left-menu-.retro.json"
+  }
+}

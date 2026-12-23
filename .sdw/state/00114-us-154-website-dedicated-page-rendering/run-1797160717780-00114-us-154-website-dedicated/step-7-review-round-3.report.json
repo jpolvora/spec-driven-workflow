@@ -1,0 +1,20 @@
+{
+  "passed": true,
+  "blockingCount": 0,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "stale-module-header-comment",
+      "file": "scripts/build-site.cjs",
+      "line": 4,
+      "evidence": "The module header still says the script only regenerates \"the drift-prone regions of docs/index.html: the skills catalog cards, the embedded skill-text data island, and the footer version\". After this delivery the same script also writes (and on absent sources deletes) docs/constitution.html via writeConstitutionPage (line 317, called from main at line 466). The comment now under-describes the script's contract, so a maintainer reading the header will not know a second output file is generated. Non-blocking: behavior is correct and covered by tests; this is documentation drift only.",
+      "suggestedFix": "-// Regenerate the drift-prone regions of docs/index.html: the skills catalog\n-// cards, the embedded skill-text data island, and the footer version.\n+// Regenerate the drift-prone regions of docs/index.html: the skills catalog\n+// cards, the embedded skill-text data island, and the footer version, plus the\n+// dedicated docs/constitution.html page rendered from the constitution sources\n+// (omitted when those sources are absent).",
+      "otherLocations": [
+        "scripts/build-site.cjs:317",
+        "scripts/build-site.cjs:466"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Round-3 review: no blocking findings; all five acceptance criteria are satisfied with empirical evidence. AC1/AC3: scripts/build-site.cjs:317-359 builds docs/constitution.html from .sdw/specs/constitution.md plus sorted .sdw/specs/constitution/area-*.md at build time and deletes the page when the main source is absent; on a clean `git archive HEAD` copy a fresh `node scripts/build-site.cjs` reproduces both docs/constitution.html and docs/index.html byte-identically (sha256 compare OK), proving the committed page is generated, not hand-maintained, and current. Negative checks on scratch copies: changing a constitution paragraph without regeneration fails the per-line freshness test and the new exact-render test (tests/sdw_site.test.cjs:546 and :587), and removing the footer anchor fails the relative-link resolution test (:606), so AC3's three failure modes are real. AC2: docs/index.html footer nav links `./constitution.html` and the page links back with `./index.html`; both resolve on disk. AC4: heading/area-order/table/list structure is compared exactly against the sources and against a synthetic fixture, including escaped and code-span pipes. AC5: package.json declares no runtime dependencies and the generator requires only fs/path. The round-2 fixes hold: sdw-ship-pr regenerates the page after the sdw-project fold and packs docs/constitution.html into the same delivery commit (skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:1290-1295, :864-868), covered by a passing regression test; pipe splitting is confined to genuine table rows. Tests on Node 22: tests/sdw_site.test.cjs 30/30 pass, tests/sdw_site_interactions.test.cjs 14 pass + 1 skipped, tests/sdw_ship_pr.test.cjs 79/79 pass, full `npm test` 1207 pass, 1 skipped, 0 fail. Spec validation (authoring mode) PASS with 5 ACs. Only the informational header-comment drift above remains."
+}

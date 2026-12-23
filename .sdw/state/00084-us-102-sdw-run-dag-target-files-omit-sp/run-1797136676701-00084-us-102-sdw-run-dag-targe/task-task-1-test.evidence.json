@@ -1,0 +1,31 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": [
+    "AC1"
+  ],
+  "filesChanged": [
+    "tests/sdw_dag_spec_named_target_files.test.cjs"
+  ],
+  "tests": [
+    {
+      "name": "AC1 spec-named DAG target files (focused, TDD red)",
+      "status": "failed",
+      "command": "node --test tests/sdw_dag_spec_named_target_files.test.cjs",
+      "result": "exit 1; all 6 AC1 tests fail as intended, asserting spec-named chatbots/evolutionService.js and doc-AC AGENTS.md/README.md are missing from DAG targetFiles under blueprint, no-blueprint, fallback-bucket, and segregated modes"
+    },
+    {
+      "name": "Syntax check new test file",
+      "status": "passed",
+      "command": "node --check tests/sdw_dag_spec_named_target_files.test.cjs",
+      "result": "exit 0"
+    },
+    {
+      "name": "Full suite before reporting",
+      "status": "failed",
+      "command": "npm test",
+      "result": "exit 1; the 6 new AC1 tests fail (intended TDD red) and an unrelated sdw_retro zstd frame-count test also fails"
+    }
+  ],
+  "summary": "Authored failing tests in tests/sdw_dag_spec_named_target_files.test.cjs asserting DAG target files union heuristic/blueprint/fallback targets with spec-named production files (chatbots/evolutionService.js) and documentation files named by doc ACs (AGENTS.md, README.md), including segregated-mode and negative no-invented-docs/glob cases. No production code modified."
+}

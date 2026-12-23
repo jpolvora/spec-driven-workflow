@@ -1,0 +1,19 @@
+{
+  "runId": "run-1797381848090-00170-turbo-guardrail-resoluti",
+  "iteration": 3,
+  "modifiedFiles": [
+    "skills/sdw-run/scripts/sdw_run.cjs",
+    "tests/sdw_run_turbo.test.cjs"
+  ],
+  "findingsFixed": [
+    "CR-003"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --version; node --check skills/sdw-run/scripts/sdw_run.cjs; node --test tests/sdw_batch_turbo.test.cjs tests/sdw_run_turbo.test.cjs tests/sdw_config.test.cjs tests/sdw_config_defaults.test.cjs (137 tests, 137 pass, 0 fail)",
+      "sed -n '1130,1150p' skills/sdw-run/scripts/sdw_run.cjs; grep -nE 'turboGuardrail(MaxAcs|MaxTargetFiles)[[:space:]]*:[[:space:]]*(15|6)' skills/sdw-run/scripts/sdw_run.cjs || echo 'NO_LITERAL_MATCHES'; grep -nE 'TURBO_AC_LIMIT|TURBO_FILE_LIMIT' skills/sdw-run/scripts/sdw_run.cjs || echo 'NO_CONSTANT_MATCHES' (NO_LITERAL_MATCHES and NO_CONSTANT_MATCHES)"
+    ]
+  },
+  "summary": "CR-003 fixed: deleted the two degraded-branch guardrail literal lines and their mirror comment from loadProjectConfig in skills/sdw-run/scripts/sdw_run.cjs, and added one regression test in tests/sdw_run_turbo.test.cjs asserting the degraded fallback omits the keys and the shared resolver defaults absent keys to 15/6. Degraded-branch trace conclusion: when sdw-config loadConfig throws or cannot load, loadProjectConfig returns the raw merged fallback config without guardrail keys; sdw_run's turboGuardrailLimitsOf(config, targetRoot, options) requires sdw-config's resolveTurboGuardrailLimits and passes that config, whose absent keys pick DEFAULT_CONFIG 15/6, while configured raw keys still pass through and invalid values fail closed. If the sdw-config module itself cannot be required at resolver call time, turboGuardrailLimitsOf throws its fail-closed 'resolveTurboGuardrailLimits is unavailable' error, so no silent mirror is needed. Post-fix re-audit re-checked the sibling writers/consumers of the fix delta: loadProjectConfig callers (printRunDryRunPlan dry-run plan at line 1305, Step 3 guardrail block at line 2029), turboGuardrailLimitsOf, resolveTurboGuardrailLimits, DEFAULT_CONFIG, and batch_queue.cjs turboGuardrailLimitsOf; no other consumer assumed loadProjectConfig materialized the guardrail keys. Existing test at tests/sdw_config.test.cjs:2427 still pins resolver defaults against DEFAULT_CONFIG authority and needed no edit; no behavior pins were changed. Shapes considered in the same-class sweep: (1) tuple literal mirror in sdw_run.cjs degraded fallback (removed), (2) legacy TURBO_AC_LIMIT/TURBO_FILE_LIMIT constants (already absent), (3) nested alias keys acLimit/targetFileLimit or turboGuardrailLimits (already rejected by CR-002 coverage), (4) direct literal fallbacks in sdw_run.cjs consumers (none remain; both call the shared resolver via turboGuardrailLimitsOf), (5) other degraded-branch DEFAULT_CONFIG mirrors (out of scope for CR-003 and pre-existing)."
+}

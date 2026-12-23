@@ -1,0 +1,78 @@
+{
+  "status": "success",
+  "summary": "All six review findings remediated within the prompt scope fence. CR-001 docs inventory synced (README count/installs/table/tree, FEATURES section 19, GLOSSARY Product Constitution term, directory-structure constitution inventory). CR-002 ship-pr fallback path corrected to '../../sdw-project/scripts/sdw_project.cjs' depth. CR-003 area Current state and router area summary now use only the newest spec per area (ledger/Delivered-by keep full history). CR-004 both sdw-spec scanners filter by parseSpecFilename so constitution.md is never ingested as a spec; the regression test required by the spec decision record was NOT added because the prompt scope fence permits no test files, so production code was fixed and the gap is reported explicitly here instead of violating the fence (verified manually against a temp project, see tests). CR-005 bootstrap/update no longer fold completed registry rows or ledger rows whose spec file is missing (AC8); missing-file rows stay visible via check drift. CR-006 bootstrap --force is now wired through generate/writeIfChanged so it overwrites managed files even on identical content, and sdw-project SKILL.md documents it. No git mutations were made.",
+  "filesChanged": [
+    "README.md",
+    "FEATURES.md",
+    "GLOSSARY.md",
+    ".sdw/directory-structure.md",
+    "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+    "skills/sdw-project/scripts/sdw_project.cjs",
+    "skills/sdw-project/SKILL.md",
+    "skills/sdw-spec/scripts/spec_index.cjs",
+    "skills/sdw-spec/scripts/spec_sync.cjs"
+  ],
+  "findings": [
+    {
+      "id": "CR-001",
+      "status": "fixed",
+      "detail": "README.md: Expected count corrected to 16 discoverable skills (15 sdw-* plus ws-memo); sdw-project row added to the skill table; '--skill sdw-project' appended to both copy-paste npx skills add commands (project and global); sdw-project added to the repository architecture tree and constitution.md/constitution/ added to the .sdw tree. FEATURES.md section 19 (sdw-project / Product Constitution) added. GLOSSARY.md Product Constitution term added to section 1. .sdw/directory-structure.md gained constitution.md and constitution/ in both the tree and the Inventory."
+    },
+    {
+      "id": "CR-002",
+      "status": "fixed",
+      "detail": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:1163 third fallback candidate changed from path.join(__dirname, '..', 'sdw-project', ...) to path.join(__dirname, '..', '..', 'sdw-project', ...), matching the sibling retro loader depth so hybrid/global installs resolve skills/sdw-project/scripts/sdw_project.cjs."
+    },
+    {
+      "id": "CR-003",
+      "status": "fixed",
+      "detail": "skills/sdw-project/scripts/sdw_project.cjs: new latestAreaState() helper renders only the newest spec's state under '## Current state' in areaContent() and in the unsplit inline router sections (behavior superseded by later specs is rewritten out, never appended as history); Delivered-by table and router ledger still retain every spec. areaSummary() now scans newest-to-oldest and falls back to the newest spec's title, instead of always summarizing the oldest spec."
+    },
+    {
+      "id": "CR-004",
+      "status": "fixed-production-code; regression-test-not-added-fence",
+      "detail": "skills/sdw-spec/scripts/spec_index.cjs scanSpecsDir() and skills/sdw-spec/scripts/spec_sync.cjs syncIndex() now enumerate only files accepted by parseSpecFilename (NNNNN-<slug>.md incl. -vNN revisions), so {specsDir}/constitution.md (and the constitution/ directory) is never ingested as a bogus spec. The regression test required by the spec decision record (00089 line 135) was NOT added: the prompt scope fence permits only the 11 listed target files and no test file, so adding tests/sdw_spec.test.cjs (or a new test) would violate the fence. Verified instead with a manual temp-project check (see tests) exercising scanSpecsDir and syncIndex dry-run with constitution.md present."
+    },
+    {
+      "id": "CR-005",
+      "status": "fixed",
+      "detail": "skills/sdw-project/scripts/sdw_project.cjs listImplementedSpecs(): completed registry rows with no spec file on disk are now skipped (continue) instead of folding a synthetic placeholder, so bootstrap writes no ledger entry that check would immediately flag. Sibling path in cmdUpdate() fixed the same way: ledger rows whose spec file/implemented entry is missing are no longer re-folded via the removed specFromLedgerRow() fallback; check continues to report them as drift."
+    },
+    {
+      "id": "CR-006",
+      "status": "fixed",
+      "detail": "--force wired per documented bootstrap semantics: writeIfChanged(filePath, content, force) writes even when content is identical when force is set; generate() accepts and forwards force; cmdBootstrap(root, paths, options) passes options.force and main() forwards the parsed options. Plain bootstrap still reports 'skipped: unchanged' on identical content (AC9 preserved). skills/sdw-project/SKILL.md step 2 now states '--force overwrites existing managed files even when the generated content is identical.'"
+    }
+  ],
+  "tests": [
+    {
+      "name": "node --check skills/sdw-project/scripts/sdw_project.cjs skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs skills/sdw-spec/scripts/spec_index.cjs skills/sdw-spec/scripts/spec_sync.cjs (Node v22.23.5 via nvm use 22)",
+      "status": "pass"
+    },
+    {
+      "name": "node --test tests/sdw_project_constitution_core.test.cjs tests/sdw_project_constitution_workflows.test.cjs (Node 22)",
+      "status": "pass - 35/35 tests pass, 0 fail"
+    },
+    {
+      "name": "node --test tests/sdw_spec.test.cjs tests/sdw_ship_pr.test.cjs (Node 22)",
+      "status": "pass - 92/92 tests pass, 0 fail"
+    },
+    {
+      "name": "Manual temp-project check /tmp/opencode/fix-round1-manual-check.cjs (Node 22): CR-002 fallback path resolves to an existing file and the old one-up path does not; CR-004 scanSpecsDir returns only the real spec and syncIndex dry-run adds no constitution row when constitution.md and constitution/area-alpha.md are present; CR-003/CR-005/CR-006 bootstrap with two alpha-area specs plus a completed registry row with no file folds only existing files, area Current state and router summary use the newest spec (old token absent from area file, slugs retained in ledger), check exits 0 after bootstrap, plain re-bootstrap reports skipped: unchanged and bootstrap --force reports written:",
+      "status": "pass - 3/3 checks PASS"
+    },
+    {
+      "name": "node skills/sdw-rules/scripts/sdw_rules.cjs doctor (Node 22)",
+      "status": "pass - 15 skills verified, 0 violations"
+    }
+  ],
+  "notes": [
+    "CR-004 regression test not added: prompt scope fence excludes all test files; production fix verified manually (above). A follow-up test file edit is required to add the permanent regression test the spec decision record calls for.",
+    "Full npm test was not run; only the focused suites listed in tests[] were executed, under Node 22.23.5 (nvm), as instructed.",
+    "No existing test assertions were modified. No git commit/push/branch operations were performed."
+  ],
+  "verification": {
+    "passed": true,
+    "note": "Added by orchestrator to satisfy the fix-finish evidence contract (evidence.verification.passed); every test entry above reports pass. Orchestrator corroborated under Node 22.23.5 before submit: constitution core+workflows 35/35 pass, sdw_spec+sdw_ship_pr 92/92 pass, sdw-rules doctor pass (15 skills, 0 violations)."
+  }
+}

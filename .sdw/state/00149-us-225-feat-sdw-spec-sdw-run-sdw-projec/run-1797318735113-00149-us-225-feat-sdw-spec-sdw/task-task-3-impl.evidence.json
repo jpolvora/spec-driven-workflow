@@ -1,0 +1,59 @@
+{
+  "taskId": "task-3-impl",
+  "status": "success",
+  "acIds": [
+    "AC8",
+    "AC9",
+    "AC10"
+  ],
+  "filesChanged": [
+    "skills/sdw-run/scripts/spec_derivation.cjs",
+    "skills/sdw-run/scripts/spec_grilling.cjs",
+    "skills/sdw-project/scripts/sdw_project.cjs"
+  ],
+  "tests": [
+    {
+      "name": "focused dual-layer consumers initial TDD red",
+      "status": "failed",
+      "command": "node --test tests/sdw_spec_dual_layer_consumers.test.cjs",
+      "result": "exit 1: 4 pass / 8 fail (baseline red pins confirmed before changes)"
+    },
+    {
+      "name": "focused dual-layer consumers after first implementation pass",
+      "status": "failed",
+      "command": "node --test tests/sdw_spec_dual_layer_consumers.test.cjs",
+      "result": "exit 1: 10 pass / 2 fail (Delivered features slug rows; diagnosed design conflict below)"
+    },
+    {
+      "name": "focused dual-layer consumers final",
+      "status": "passed",
+      "command": "node --test tests/sdw_spec_dual_layer_consumers.test.cjs",
+      "result": "exit 0: 12 pass / 0 fail"
+    },
+    {
+      "name": "sdw-project constitution suites",
+      "status": "passed",
+      "command": "node --test tests/sdw_project_constitution_core.test.cjs tests/sdw_project_constitution_workflows.test.cjs tests/sdw_project_constitution_reconstructive_core.test.cjs tests/sdw_project_constitution_reconstructive_workflows.test.cjs tests/sdw_project_constitution_reconstructive_gate_safety.test.cjs tests/sdw_project_constitution_area_inference.test.cjs tests/sdw_project_reverse_specs.test.cjs",
+      "result": "exit 0: 129 pass / 0 fail"
+    },
+    {
+      "name": "sdw-run derivation and grilling adjacent suites",
+      "status": "passed",
+      "command": "node --test tests/sdw_run.test.cjs tests/sdw_dag_target_files.test.cjs tests/sdw_enable_testing_features.test.cjs",
+      "result": "exit 0: 37 pass / 0 fail"
+    },
+    {
+      "name": "legacy corpus differential HEAD vs new consumers",
+      "status": "passed",
+      "command": "node /tmp/opencode/diffcheck/differential.cjs (extractSpecDetail + isAgentReadySpec + generateRefinementBlueprint over .sdw/specs/*.md, HEAD copies via git show)",
+      "result": "exit 0: 136 corpus files, 0 dual-layer, 0 detail diffs, 0 derivation diffs, 0 blueprint diffs"
+    },
+    {
+      "name": "full suite",
+      "status": "passed",
+      "command": "npm test",
+      "result": "exit 0: 1650 tests, 1649 pass / 0 fail / 1 skipped (baseline 1641 pass / 8 fail / 1 skipped)"
+    }
+  ],
+  "summary": "AC8: spec_derivation treats a dual-layer spec (exact pinned Area 1/Area 2 headings in order) with EARS ACs in Area 2 as agent-ready pass-through (no DoR heading required, near-miss markers fall back to legacy without throwing), and spec_grilling refinement reads the Area 1 Goal sentence as architecturalApproach and the Area 2 negative-scenario line as testPlan, with legacy Design Intent/negative-section extraction unchanged and judge/reviewer fencing untouched (existing parseAcceptanceCriteria already reads Area 2 ACs; no new pipeline step). AC9/AC10: sdw_project extractSpecDetail folds Area 1 sentences carrying business-rule/feature wording into businessRules/features once (continue prevents double-fold as bullets) and classifies Area 2 ### subsections (Target Files, Acceptance Criteria, Invariants, Negative scenarios) locally while ## sections inside Area 2 keep the legacy classifiers; parseSpecFile stores an area1CurrentState (Goal line) outside `summary` so summaryLead emits it exactly once as Current state from the newest implemented spec across formats (superseded legacy Summary lead rewritten out, preserved agent-state prose still wins via areaProse order), and the split-mode router adds a slug-first Delivered features index with one row per spec (area subfiles keep slug-free prefix/title rows per spec 00090 AC6; slug-first rows never match digit-order ledger parsers in prod or test-local copies, and the split-mode gate leaves the unsplit threshold probe and inline bundles byte-identical). Invariants considered: pinned-heading order/exact-line detection, legacy single-layer byte-identical reads, Area 2 single-source normative ACs with judge/reviewer fences unchanged, newest-wins Current state supersession across formats, slug-free descriptive area surfaces vs slug-bearing router history rows, deterministic repeated folds with read-only spec inputs, and spec-vs-code target evidence from Area 2 Target Files. Sibling writers/consumers checked: sdw_project generate() is the sole constitution writer (bootstrap/update; reverse-specs reads only the bundle and already ignores Delivered features headings), parseLedger/readExistingLedger plus test-local ledger parsers, sdw_run.cjs ingestion as sole isAgentReadySpec consumer, dag_planner/grilling blueprint consumers, and score_evaluator/review_evaluator prompt builders fed by parseAcceptanceCriteria. Differential diff count: 0 across 136 in-repo legacy specs for detail extraction, derivation readiness, and refinement blueprint."
+}

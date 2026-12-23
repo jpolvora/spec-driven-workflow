@@ -1,0 +1,42 @@
+{
+  "taskId": "task-3-test",
+  "status": "success",
+  "acIds": [
+    "AC7",
+    "AC8"
+  ],
+  "filesChanged": [
+    "tests/sdw_review_dry_run_parity.test.cjs"
+  ],
+  "exactFileWaivers": [],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "noChangeReason": "",
+  "tests": [
+    {
+      "name": "AC7 focused parity subtests",
+      "status": "passed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; unset NODE_TEST_CONTEXT; node --test --test-name-pattern \"AC7\" tests/sdw_review_dry_run_parity.test.cjs",
+      "result": "exit 0; 2 tests, 2 pass, 0 fail"
+    },
+    {
+      "name": "node --test tests/sdw_review_dry_run_parity.test.cjs",
+      "status": "failed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; unset NODE_TEST_CONTEXT; node --test tests/sdw_review_dry_run_parity.test.cjs",
+      "result": "exit 1; 13 tests, 10 pass, 3 fail; both AC7 subtests pass; failures are the two existing AC4 pin assertions and the new AC8 nested parity test (inherits the same two AC4 failures because bin/review-dry-run.cjs still pins 2.5.1)"
+    },
+    {
+      "name": "npm test",
+      "status": "failed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use >/dev/null 2>&1; unset NODE_TEST_CONTEXT; npm test",
+      "result": "exit 1; 2594 tests, 2590 pass, 3 fail, 1 skipped; all 3 failures are in tests/sdw_review_dry_run_parity.test.cjs (2 AC4 pin assertions plus the AC8 nested parity test); AC7 subtests pass"
+    },
+    {
+      "name": "host rerun after manual AC4 bin fix (commit bin/review-dry-run.cjs unpin)",
+      "status": "passed",
+      "command": "node --test tests/sdw_review_dry_run_parity.test.cjs",
+      "result": "13 pass / 0 fail on Node 22 (host-executed after manual fix d723ac5-followup)"
+    }
+  ],
+  "summary": "Appended AC7 tests to tests/sdw_review_dry_run_parity.test.cjs proving AGENTIC_CODE_REVIEWERS_VERBOSE defaults to exact 'true' when unset/blank, preserves explicit overrides, and matches the CI var-or-'true' workflow rule, plus an AC8 test pinning Node 22 and running the parity suite offline; AC7 is satisfied, AC8 remains blocked on the pending AC4 @opencode/cli 2.5.1 pin removal in bin/review-dry-run.cjs outside this task's write set. Host amendment: AC8 blocker cleared by manual AC4 bin unpin fix committed by host; host reran parity suite 13/13 green and upgrades this evidence from partial to success."
+}

@@ -1,0 +1,27 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": [
+    "AC1",
+    "AC2",
+    "AC3"
+  ],
+  "filesChanged": [
+    "tests/sdw_review_loop_same_class_sweep.test.cjs"
+  ],
+  "tests": [
+    {
+      "name": "Focused same-class sweep tests (TDD red)",
+      "status": "failed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; unset NODE_TEST_CONTEXT; node --test tests/sdw_review_loop_same_class_sweep.test.cjs",
+      "result": "exit 1; 9 tests, 1 pass (00105 re-audit preservation), 8 fail as intended for missing AC1-AC3 sweep/defect-class wording in buildFixerPrompt, ship_protocol.md, buildReviewerPrompt, and .github/agentic-code-reviewers-prompt.md"
+    },
+    {
+      "name": "Full test suite on Node 22 before reporting",
+      "status": "failed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; unset NODE_TEST_CONTEXT; npm test",
+      "result": "exit 1; 1234 tests, 1225 pass, 8 fail (all 8 are the new TDD-red AC1-AC3 tests), 1 skipped, 0 cancelled; no other failures"
+    }
+  ],
+  "summary": "Authored failing prompt-content tests asserting AC1 (Step 7 fixer sweep + shapes-considered evidence summary, preserving 00105 re-audit), AC2 (bounded ship_protocol PR-thread fixer sweep), and AC3 (Step 7 reviewer defect-class/sibling-shapes-probed hint plus CI prompt hint or exact runner-owned out-of-scope fallback), derived from the fault_injection.cjs shapes named in the spec evidence. No production code modified."
+}

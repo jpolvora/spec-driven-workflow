@@ -1,0 +1,41 @@
+{
+  "taskId": "task-4-impl",
+  "status": "success",
+  "acIds": ["AC7"],
+  "filesChanged": [],
+  "noChange": true,
+  "noChangeReason": "AC7 was already satisfied before dispatch by task-3-impl: reconcileStep8Memory in skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs forgets only entries with non-empty string run evidence (missing, empty, blank, non-string, and bare-slug listings are skipped with an evidence reason and stay active), documented beside the constitution hook in skills/sdw-run/references/orchestrator_protocol.md, and sole-writer forgetMemory in skills/sdw-memory/scripts/sdw_memory.cjs acts on exact slugs only with no similarity derivation; verified by the named AC7 tests in tests/sdw_memory.test.cjs, so no in-fence production change is required.",
+  "tests": [
+    {
+      "name": "00141 AC7 focused pattern (3 AC7 tests: similar-unlisted trap stays active and in later queries; evidence-free listings forget nothing with exact skipped fallback; legacy hand-written row survives empty fixed list)",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test --test-name-pattern='00141 AC7' tests/sdw_memory.test.cjs tests/sdw_spec.test.cjs",
+      "result": "exit 0: 4 tests pass, 0 fail"
+    },
+    {
+      "name": "focused suites tests/sdw_memory.test.cjs + tests/sdw_spec.test.cjs",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_memory.test.cjs tests/sdw_spec.test.cjs",
+      "result": "exit 0: 59 tests pass, 0 fail"
+    },
+    {
+      "name": "spec 00141 authoring validation (Memory Reconciliation section gate surface)",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring .sdw/specs/00141-v01-us-211-feat-sdw-spec-sdw-run-sdw-memory.md",
+      "result": "exit 0: PASS (7 ACs)"
+    },
+    {
+      "name": "sdw-rules doctor",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "exit 0: 15 skills verified with 0 violations"
+    },
+    {
+      "name": "full suite npm test (once before reporting, per prompt test discipline)",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; npm test",
+      "result": "exit 0: 1693 tests, 1692 pass, 0 fail, 1 skipped"
+    }
+  ],
+  "summary": "No production change: AC7 enforcement already exists in reconcileStep8Memory (evidence gate before any forget; unevidenced listings recorded skipped and stay active, never topic similarity) and was documented in orchestrator_protocol.md by task-3-impl; this task verified it with the AC7 tests from task-4-test. Invariants considered: evidence gating as the AC7 boundary, declared-order sequential processing of the fixed list, repeat-after-success idempotence (second forget records skipped), legacy hand-written traps rows surviving an empty fixed list, disabled/noop backends surfacing as skipped, and later queryMemory/queryTraps still returning unlisted or unevidenced traps. Sibling writers checked by grep across skills/: forgetMemory/.forget/memo-forget producers are only the sdw-memory CLI/wrapper (exact-slug traps/files/ws-memo backends) and reconcileStep8Memory as sole Step 8 consumer; no similarity-based derivation exists in sdw-memory scripts; consolidate merges same-slug rows only and refuses vault deletion. Differential check: not applicable (no production change; no inference, mapping, parsing, or classification logic touched), diff count n/a. Note for parent, outside this fence: spec Part 2 step 4 (sdw-rules MEMORY-FIRST reconciliation clause) was a task-3-impl target file and remains absent from skills/sdw-rules/SKILL.md; AC7 behavior does not depend on it (doctor passes within the 80-line budget), so it is flagged here rather than edited outside the task-4 fence."
+}

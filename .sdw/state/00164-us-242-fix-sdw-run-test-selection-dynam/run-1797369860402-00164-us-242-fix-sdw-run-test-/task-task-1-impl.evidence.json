@@ -1,0 +1,58 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3", "AC4"],
+  "filesChanged": ["skills/sdw-run/scripts/test_selection.cjs"],
+  "tests": [
+    {
+      "name": "00164 focused tests (pre-fix TDD red)",
+      "file": "tests/sdw_refinement_gates.test.cjs",
+      "status": "failed",
+      "command": "node --test --test-name-pattern=\"00164\" tests/sdw_refinement_gates.test.cjs",
+      "result": "exit 1; 8 tests, 6 pass, 2 fail (the two deliberate AC1 reds, before the fix)"
+    },
+    {
+      "name": "syntax check test_selection.cjs",
+      "file": "skills/sdw-run/scripts/test_selection.cjs",
+      "status": "passed",
+      "command": "node --check skills/sdw-run/scripts/test_selection.cjs",
+      "result": "exit 0"
+    },
+    {
+      "name": "00164 focused tests (post-fix)",
+      "file": "tests/sdw_refinement_gates.test.cjs",
+      "status": "passed",
+      "command": "node --test --test-name-pattern=\"00164\" tests/sdw_refinement_gates.test.cjs",
+      "result": "exit 0; 8 tests, 8 pass, 0 fail"
+    },
+    {
+      "name": "stripStringsAndComments probe and differential corpus",
+      "file": "skills/sdw-run/scripts/test_selection.cjs",
+      "status": "passed",
+      "command": "node /tmp/opencode/probe_00164.cjs",
+      "result": "exit 0; 13/13 probe cases OK (static/string/comment/template/regex/division/unterminated); corpus 176 source files, diffs=18 all narrowed true->false, widened=0"
+    },
+    {
+      "name": "live selector probe tests/sdw_config.test.cjs",
+      "file": "tests/sdw_config.test.cjs",
+      "status": "passed",
+      "command": "node -e \"const s=require('./skills/sdw-run/scripts/test_selection.cjs'); const r=s.selectAffectedTests({root:process.cwd(),changed:['tests/sdw_config.test.cjs']}); console.log(r.mode, r.fallbackReason, r.selected.length + '/' + r.total, r.selected.some(x=>x.file==='tests/sdw_config.test.cjs'))\"",
+      "result": "exit 0; printed affected null 1/120 true"
+    },
+    {
+      "name": "targeted 00152/00153 suites",
+      "file": "tests/sdw_refinement_gates.test.cjs",
+      "status": "passed",
+      "command": "node --test tests/sdw_refinement_gates.test.cjs tests/sdw_00152_review_fix_round1.test.cjs tests/sdw_00152_review_fix_round2.test.cjs tests/sdw_00152_step8_thread_fix.test.cjs tests/sdw_00153_review_fix_round1.test.cjs tests/sdw_00153_review_fix_round2.test.cjs tests/sdw_enable_testing_features.test.cjs",
+      "result": "exit 0; 73 tests, 73 pass, 0 fail"
+    },
+    {
+      "name": "full npm test suite on Node 22",
+      "file": "tests/sdw_refinement_gates.test.cjs",
+      "status": "passed",
+      "command": "npm test",
+      "result": "exit 0; 1902 tests, 1901 pass, 0 fail, 1 skipped"
+    }
+  ],
+  "summary": "Added private stripStringsAndComments (strings with escapes keeping quote placeholders, line/block comments, template-literal text with ${} code retained under brace nesting, regex-literal awareness via prev-token heuristic with abort-and-rescan, newlines preserved, unterminated constructs fail closed by returning stripped prefix plus raw remainder) and made hasDynamicSpecifier test DYNAMIC_RE against stripped content, so string/comment-embedded require() no longer widens test-only deltas while genuine require(variable)/import(variable) still returns shared-delta. Invariants/sibling writers checked by grep: hasDynamicSpecifier is the sole producer and stripStringsAndComments has no other caller; selectAffectedTests consumers runVerificationGates (sdw_run.cjs), sdw-ship-pr, and sandbox.cjs keep the unchanged {selected,total,mode,fallbackReason} shape and reason values; SPECIFIER_RE/parseSpecifiers untouched; no on-disk format, run-state, or config change (legacy shared-delta manifests remain readable); selection stays a pure function of changed set and contents with no ordering keys; unreadable-file behavior unchanged (catch returns false); differential corpus over 176 in-repo source files: diffs=18, all narrowed true->false, widened=0."
+}

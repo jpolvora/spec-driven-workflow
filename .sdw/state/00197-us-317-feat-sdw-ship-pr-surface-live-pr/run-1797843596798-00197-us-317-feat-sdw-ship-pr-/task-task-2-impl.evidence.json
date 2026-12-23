@@ -1,0 +1,25 @@
+{
+  "taskId": "task-2-impl",
+  "status": "success",
+  "acIds": ["AC5", "AC6", "AC7", "AC8"],
+  "filesChanged": [],
+  "exactFileWaivers": [],
+  "writeSetDeclarations": [],
+  "noChange": true,
+  "noChangeReason": "AC5-AC8 production behavior was already delivered by task-1-impl in skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs (runLoggedExecutor finished/failed-after lines at the four long synchronous call sites) and skills/sdw-run/scripts/sdw_run.cjs (Step 8 stderr inheritance, delegation announce with pollable log path, elapsed completion line). The host subsequently corrected the 00197 delegation test fixture to a canonical spec, and the focused suite now passes 11/11. The assigned target files (sdw_fixer, review_evaluator, batch_queue, state_manager) required no changes: invariant sweep confirmed they are sibling consumers with no ship-pr logging surface to update.",
+  "tests": [
+    {
+      "name": "sdw_00197_ship_pr_live_progress",
+      "status": "passed",
+      "command": "node --test tests/sdw_00197_ship_pr_live_progress.test.cjs",
+      "result": "11/11 passed"
+    },
+    {
+      "name": "focused ship-pr set",
+      "status": "passed",
+      "command": "node --test tests/sdw_00197_ship_pr_live_progress.test.cjs tests/sdw_ship_pr_wait_progress.test.cjs tests/sdw_ship_pr.test.cjs tests/sdw_ship_pr_convergence_checks.test.cjs tests/sdw_ship_pr_merge_settle.test.cjs tests/sdw_run_ack_prepare.test.cjs tests/sdw_run_resume_review_pending.test.cjs",
+      "result": "all passed"
+    }
+  ],
+  "summary": "No production changes required: AC5-AC8 already satisfied by task-1-impl; host-corrected 00197 suite passes 11/11. Invariants: ship-pr log path template and resolveStateDir shared convention verified; sibling writers (sdw-fixer, review_evaluator, batch_queue, state_manager) checked and unchanged. Differential: n/a."
+}

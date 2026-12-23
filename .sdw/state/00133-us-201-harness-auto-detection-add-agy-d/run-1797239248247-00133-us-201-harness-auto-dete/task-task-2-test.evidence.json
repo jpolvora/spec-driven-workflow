@@ -1,0 +1,39 @@
+{
+  "taskId": "task-2-test",
+  "status": "success",
+  "acIds": ["AC3", "AC4"],
+  "filesChanged": ["tests/sdw_harness_adapters.test.cjs"],
+  "tests": [
+    {
+      "name": "syntax check of the authored test file",
+      "status": "passed",
+      "command": "node --check tests/sdw_harness_adapters.test.cjs",
+      "result": "exit 0, no syntax errors (Node v22.23.5 via nvm use)"
+    },
+    {
+      "name": "focused red-phase run: 00133 AC3/AC4 diagnostics tests",
+      "status": "failed",
+      "command": "node --test tests/sdw_harness_adapters.test.cjs",
+      "result": "exit 1; 38 tests, 32 passed, 6 failed. The 6 failures are the intended TDD red for the new AC3/AC4 tests: harness_adapters.cjs does not yet expose diagnoseHarness(env, options), so each diagnostics assertion fails with 'harness_adapters.cjs must expose diagnoseHarness(env, options) for detection diagnostics'. The pre-existing 32 tests pass; the AC3 sdw-run consumer collision test already passes because cursor-over-opencode precedence exists in the registry."
+    },
+    {
+      "name": "full suite before reporting",
+      "status": "failed",
+      "command": "npm test",
+      "result": "exit 1; 1455 tests, 1448 passed, 6 failed, 1 skipped. The only failures are the 6 intentional red AC3/AC4 tests in tests/sdw_harness_adapters.test.cjs (subtests 536-539, 541, 542); no collateral regression in any other suite."
+    },
+    {
+      "name": "sdw-rules doctor (regression guard for the remaining AC7)",
+      "status": "passed",
+      "command": "node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "exit 0; 15 skills verified with 0 violations"
+    },
+    {
+      "name": "memo bootstrap (session memory recall)",
+      "status": "skipped",
+      "command": "command -v memo",
+      "result": "memo absent from PATH on this host, so the vault bootstrap/search step was skipped and reported here instead of being silently omitted"
+    }
+  ],
+  "summary": "Added red-phase tests for 00133 AC3 and AC4 against a diagnoseHarness(env, options) contract that returns the resolved adapter, every matching adapter with its matched markers in precedence order, and the inspected markers. AC3 covers the full documented precedence total order (antigravity > dsh > claude-code > cursor-sdk > cursor > opencode > muse), the exact winner and complete match list for a seven-way collision, the deliberate cursor-over-opencode change, CURSOR_SDK_* exclusion from cursor, and a sdw-run dispatchNextTask consumer case; AC4 covers the exact generic fallback with an empty match list plus inspected-marker coverage and a near-miss DSH prefix. Production code was not modified."
+}

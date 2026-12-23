@@ -1,0 +1,33 @@
+{
+  "passed": true,
+  "blockingCount": 0,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "stale-doc-ledger-supersession",
+      "file": ".sdw/specs/constitution/area-sdw-batch.md",
+      "line": 113,
+      "evidence": "The constitution ledger still lists AC12 (derive aligned Mode, PR, and Duration columns, no new persisted state) and AC14 (render \"-\" in the PR or Duration column) as current batch behavior. Spec 00163 deliberately replaces the Duration column with Start, End, and Elapsed and adds persisted startedAt/endedAt fields, so the ledger no longer describes the shipped renderer. This is a historical AC record, not a current-behavior doc, so it does not violate the spec's Done-when (no doc describes the Duration column as segment seconds). Informational only; the ledger can gain a supersession note in a later docs pass.",
+      "suggestedFix": "- AC12: ... Duration columns ... no new persisted state.\n+ AC12: ... Duration columns ... no new persisted state. (Superseded by spec 00163: Start/End/Elapsed columns and persisted timing fields.)",
+      "otherLocations": [
+        ".sdw/specs/constitution/area-sdw-batch.md:115",
+        "skills/sdw-batch/SKILL.md:24"
+      ],
+      "severity": "info"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "legacy-redelegation-elapsed-discontinuity",
+      "file": "skills/sdw-batch/scripts/batch_queue.cjs",
+      "line": 1413,
+      "evidence": "A legacy item (durationMs only, no startedAt) that is re-delegated after the upgrade receives startedAt = now at that delegation, so its Elapsed switches from the recorded durationMs fallback to wall-clock time since re-delegation and drops the previously accumulated active-segment time. This matches the spec's stated legacy rule (\"a resumed legacy item stamps its start on its first delegation after the upgrade\") and is pinned by the AC6 legacy test, so it is accepted behavior. Noted so the operator can expect the Elapsed jump on upgrade.",
+      "suggestedFix": "No change required; document the first-delegation-after-upgrade elapsed reset in the release notes if desired.",
+      "otherLocations": [
+        "skills/sdw-batch/scripts/batch_queue.cjs:1414",
+        "tests/sdw_batch.test.cjs:1508"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Round 2 re-review passes with zero blocking findings. Verified in the working tree: CR-002 is fixed (stampItemEndedAt and stampManifestEndedAt guard on startedAt, and every terminal site (finishFailure, completed, already_implemented, awaiting_merge to completed) is covered). Docs are synced: SKILL.md, batch_protocol.md, and FEATURES.md match the implemented renderer. The docs/index.html island regenerates byte-identical with scripts/build-site.cjs in a /tmp copy; the uncommitted docs/index.html diff is the regenerated companion. Tests: tests/sdw_batch.test.cjs 82/82 pass; site tests 60/60 pass; npm test 2049 pass, 0 fail; sdw-rules doctor passes (15 skills, 0 violations); validate_spec authoring passes (7 ACs). Remaining notes are informational only."
+}

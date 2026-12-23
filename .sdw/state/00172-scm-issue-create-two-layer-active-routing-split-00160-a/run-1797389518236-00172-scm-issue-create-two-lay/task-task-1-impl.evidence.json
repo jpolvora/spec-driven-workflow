@@ -1,0 +1,39 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3"],
+  "filesChanged": ["skills/sdw-spec/scripts/spec_creator.cjs"],
+  "tests": [
+    {
+      "name": "TDD red baseline (3 assigned test files, before change)",
+      "status": "failed",
+      "command": "node --test tests/sdw_spec_issue_roundtrip.test.cjs tests/sdw_spec_dual_layer_areas.test.cjs tests/sdw_spec_dual_layer_workflows.test.cjs",
+      "result": "exit 1: 30 pass, 8 fail (the 8 deliberate checkpoint reds)"
+    },
+    {
+      "name": "Assigned AC1-AC3 suites after change (38 tests)",
+      "status": "passed",
+      "command": "node --check skills/sdw-spec/scripts/spec_creator.cjs && node --test tests/sdw_spec_issue_roundtrip.test.cjs tests/sdw_spec_dual_layer_areas.test.cjs tests/sdw_spec_dual_layer_workflows.test.cjs",
+      "result": "exit 0: 38 pass, 0 fail"
+    },
+    {
+      "name": "Neighbouring import/creator suites (61 tests)",
+      "status": "passed",
+      "command": "node --test tests/sdw_spec_prepare_authoring_split.test.cjs tests/sdw_spec_import_no_duplicate_ac.test.cjs tests/sdw_spec_dual_layer_reverse_scaffold.test.cjs tests/sdw_fixer_reaudit_retro_hints.test.cjs tests/sdw_fix_round1_cli_wiring.test.cjs tests/sdw_invariants_brief_quality.test.cjs",
+      "result": "exit 0: 61 pass, 0 fail"
+    },
+    {
+      "name": "sdw_spec + scm_provider suites (54 tests)",
+      "status": "passed",
+      "command": "node --test tests/sdw_spec.test.cjs tests/sdw_scm_provider.test.cjs",
+      "result": "exit 0: 54 pass, 0 fail (scm_provider alone re-run: 28 pass, 0 fail)"
+    },
+    {
+      "name": "memo bootstrap (worker environment determinism)",
+      "status": "passed",
+      "command": "memo bootstrap",
+      "result": "exit 0: bootstrap brief returned (hybrid sync pull notice warned fetch failed, brief still produced); memo is present on PATH, not skipped"
+    }
+  ],
+  "summary": "Exported createRemoteIssue(options) (plus createScmIssue/authorRemoteIssue aliases) from spec_creator.cjs: uses a supplied authored body verbatim or scaffolds one via synthesizeCanonicalSpec(), validates authoring-mode dual-layer findings (plus full validate() when frontmatter is present) fail-closed with area-malformed/area-missing before any provider call, resolves a provider object or string/config provider (none refused with named reason, capability checked without interactive login), calls provider.createWorkItem({title, body}) and returns the normalized {id,title,url,state} item, writing nothing local. importRemoteSpec() now preserves an already-dual-layer body (both pinned headings in order) verbatim behind only the import frontmatter envelope (stripping any source frontmatter) and registers PASS only when it passes authoring validation; all other bodies keep the existing synthesizeCanonicalSpec() scaffold path. Invariants considered: producers (synthesizeCanonicalSpec, createRemoteIssue, provider createWorkItem, importRemoteSpec) and consumers (sdw_spec.cjs import surface, validate_spec.cjs dualLayerFindings/validate, sdw-run spec derivation reading imported files); sibling writers of {specsDir}/index.specs.md checked (createNewSpec, createSpecRevision, importRemoteSpec via registerSpec) - createRemoteIssue writes to none of them and the preserved-import path writes only after the existing duplicate check; ordering keys are the pinned heading indices and the Part 2 AC checklist order, preserved verbatim; legacy non-dual-layer descriptions and single-layer specs keep the previous scaffold/validation behaviour exactly. Differential over in-repo import/creator fixtures: 0 regressions (61 neighbouring tests + 54 sdw_spec/scm_provider tests pass, diff count 0)."
+}

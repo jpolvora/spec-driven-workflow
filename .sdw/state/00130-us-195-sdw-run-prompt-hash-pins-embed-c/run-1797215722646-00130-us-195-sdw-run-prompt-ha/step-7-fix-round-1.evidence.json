@@ -1,0 +1,19 @@
+{
+  "modifiedFiles": [
+    "skills/sdw-run/scripts/implementation_runner.cjs",
+    "tests/sdw_run_prompt_templates.test.cjs"
+  ],
+  "findingsFixed": [
+    "CR-001",
+    "CR-002",
+    "CR-003"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "source nvm && nvm use && unset NODE_TEST_CONTEXT && node --test tests/sdw_run_prompt_templates.test.cjs  (14 tests, 14 pass, 0 fail, exit 0)",
+      "source nvm && nvm use && unset NODE_TEST_CONTEXT && npm test  (1415 tests, 1414 pass, 1 skipped, 0 fail, exit 0)"
+    ]
+  },
+  "summary": "CR-001: normalizePromptPaths now orders the collected roots longest-first, strips every `<root>/` prefix, then rewrites any surviving bare root to the stable `<checkoutRoot>` token, so absolutePaths `--root \"<root>\"`, the Working Directory line, and sandbox-fence lines no longer keep a machine-dependent hash; the four existing golden pins were re-checked and are unchanged because no golden fixture embeds a bare root. Regression coverage: a new absolutePaths two-checkout parity test (hash equality plus no surviving root plus the `--root \"<checkoutRoot>\"` token) and a bare/nested-root unit test. Same-class sweep shapes considered: prefixed root with trailing slash, bare root, nested root inside the default repo root, checkoutRoot passed with trailing slashes (addRoot strips them), backslash Windows roots (normalizePath first), and root-as-filesystem-root (out of scope, noted only). CR-002: the reported null pass-through was not reproducible - the pre-existing guard already threw for null; the reviewer's literal `checkoutRoot != null` change would have accepted null, so the guard was made explicit (`checkoutRoot === null || (checkoutRoot !== undefined && typeof checkoutRoot !== 'string')`) and a null-rejection regression assertion was added. CR-003: the AC3 audit pattern now accepts single- or double-quoted 64-hex pins and is hoisted to PROMPT_PIN_PATTERN with a regression test proving both quote styles are audited. Post-fix re-audit of the fix delta re-checked the sibling absolute-path producers/consumers: renderTaskPrompt's workingDirDisplay/evidenceDisplay/finish-command root (implementation_runner.cjs), sandbox.renderSandboxFence fence text, score_evaluator.buildSupplementaryJudgePrompt and review_evaluator.buildReviewerPrompt/buildFixerPrompt skillsRoot embedding, and every test hashing through normalizePromptPaths; none outside the fix delta needed a change."
+}

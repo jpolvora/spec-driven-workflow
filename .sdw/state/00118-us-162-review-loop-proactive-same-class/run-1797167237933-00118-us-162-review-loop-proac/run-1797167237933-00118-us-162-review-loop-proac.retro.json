@@ -1,0 +1,387 @@
+{
+  "runId": "run-1797167237933-00118-us-162-review-loop-proac",
+  "specSlug": "00118-us-162-review-loop-proactive-same-class",
+  "status": "completed",
+  "statePath": ".sdw/state/run-1797167237933-00118-us-162-review-loop-proac.state.json",
+  "artifactsDir": ".sdw/state/00118-us-162-review-loop-proactive-same-class/run-1797167237933-00118-us-162-review-loop-proac",
+  "generatedAt": "2026-12-13T13:29:09.805Z",
+  "transcriptMode": "host",
+  "inputs": [
+    ".sdw/state/00118-us-162-review-loop-proactive-same-class/run-1797167237933-00118-us-162-review-loop-proac/00118-us-162-review-loop-proactive-same-class-step-2.md",
+    ".sdw/state/00118-us-162-review-loop-proactive-same-class/run-1797167237933-00118-us-162-review-loop-proac/00118-us-162-review-loop-proactive-same-class-step-3.md",
+    ".sdw/state/00118-us-162-review-loop-proactive-same-class/run-1797167237933-00118-us-162-review-loop-proac/00118-us-162-review-loop-proactive-same-class-step-5.md",
+    ".sdw/state/00118-us-162-review-loop-proactive-same-class/run-1797167237933-00118-us-162-review-loop-proac/task-task-1-test.prompt.md",
+    ".sdw/state/00118-us-162-review-loop-proactive-same-class/run-1797167237933-00118-us-162-review-loop-proac/task-task-1-test.evidence.json",
+    ".sdw/state/00118-us-162-review-loop-proactive-same-class/run-1797167237933-00118-us-162-review-loop-proac/task-task-1-impl.prompt.md",
+    ".sdw/state/00118-us-162-review-loop-proactive-same-class/run-1797167237933-00118-us-162-review-loop-proac/task-task-1-impl.evidence.json",
+    ".sdw/state/00118-us-162-review-loop-proactive-same-class/run-1797167237933-00118-us-162-review-loop-proac/task-task-2-test.prompt.md",
+    ".sdw/state/00118-us-162-review-loop-proactive-same-class/run-1797167237933-00118-us-162-review-loop-proac/task-task-2-test.evidence.json",
+    ".sdw/state/00118-us-162-review-loop-proactive-same-class/run-1797167237933-00118-us-162-review-loop-proac/task-task-2-impl.prompt.md",
+    ".sdw/state/00118-us-162-review-loop-proactive-same-class/run-1797167237933-00118-us-162-review-loop-proac/task-task-2-impl.evidence.json",
+    ".sdw/state/00118-us-162-review-loop-proactive-same-class/run-1797167237933-00118-us-162-review-loop-proac/step-5-judge.prompt.md",
+    ".sdw/state/00118-us-162-review-loop-proactive-same-class/run-1797167237933-00118-us-162-review-loop-proac/step-5-judge.verdict.json"
+  ],
+  "transcripts": [],
+  "excludedInputs": [],
+  "artifacts": [
+    {
+      "path": ".sdw/state/00118-us-162-review-loop-proactive-same-class/run-1797167237933-00118-us-162-review-loop-proac/00118-us-162-review-loop-proactive-same-class-step-2.md",
+      "expectedBy": "steps.2.artifact",
+      "exists": true,
+      "bytes": 10842,
+      "lines": 165
+    },
+    {
+      "path": ".sdw/state/00118-us-162-review-loop-proactive-same-class/run-1797167237933-00118-us-162-review-loop-proac/00118-us-162-review-loop-proactive-same-class-step-3.md",
+      "expectedBy": "steps.3.artifact",
+      "exists": true,
+      "bytes": 6235,
+      "lines": 84
+    },
+    {
+      "path": ".sdw/state/00118-us-162-review-loop-proactive-same-class/run-1797167237933-00118-us-162-review-loop-proac/00118-us-162-review-loop-proactive-same-class-step-5.md",
+      "expectedBy": "steps.5.artifact",
+      "exists": true,
+      "bytes": 2726,
+      "lines": 53
+    },
+    {
+      "path": ".sdw/state/00118-us-162-review-loop-proactive-same-class/run-1797167237933-00118-us-162-review-loop-proac/task-task-1-test.prompt.md",
+      "expectedBy": "steps.4.tasks.task-1-test.promptPath",
+      "exists": true,
+      "bytes": 8243,
+      "lines": 116
+    },
+    {
+      "path": ".sdw/state/00118-us-162-review-loop-proactive-same-class/run-1797167237933-00118-us-162-review-loop-proac/task-task-1-test.evidence.json",
+      "expectedBy": "steps.4.tasks.task-1-test.evidencePath",
+      "exists": true,
+      "bytes": 1503,
+      "lines": 28
+    },
+    {
+      "path": ".sdw/state/00118-us-162-review-loop-proactive-same-class/run-1797167237933-00118-us-162-review-loop-proac/task-task-1-impl.prompt.md",
+      "expectedBy": "steps.4.tasks.task-1-impl.promptPath",
+      "exists": true,
+      "bytes": 9208,
+      "lines": 126
+    },
+    {
+      "path": ".sdw/state/00118-us-162-review-loop-proactive-same-class/run-1797167237933-00118-us-162-review-loop-proac/task-task-1-impl.evidence.json",
+      "expectedBy": "steps.4.tasks.task-1-impl.evidencePath",
+      "exists": true,
+      "bytes": 2817,
+      "lines": 51
+    },
+    {
+      "path": ".sdw/state/00118-us-162-review-loop-proactive-same-class/run-1797167237933-00118-us-162-review-loop-proac/task-task-2-test.prompt.md",
+      "expectedBy": "steps.4.tasks.task-2-test.promptPath",
+      "exists": true,
+      "bytes": 9005,
+      "lines": 119
+    },
+    {
+      "path": ".sdw/state/00118-us-162-review-loop-proactive-same-class/run-1797167237933-00118-us-162-review-loop-proac/task-task-2-test.evidence.json",
+      "expectedBy": "steps.4.tasks.task-2-test.evidencePath",
+      "exists": true,
+      "bytes": 1561,
+      "lines": 27
+    },
+    {
+      "path": ".sdw/state/00118-us-162-review-loop-proactive-same-class/run-1797167237933-00118-us-162-review-loop-proac/task-task-2-impl.prompt.md",
+      "expectedBy": "steps.4.tasks.task-2-impl.promptPath",
+      "exists": true,
+      "bytes": 9047,
+      "lines": 125
+    },
+    {
+      "path": ".sdw/state/00118-us-162-review-loop-proactive-same-class/run-1797167237933-00118-us-162-review-loop-proac/task-task-2-impl.evidence.json",
+      "expectedBy": "steps.4.tasks.task-2-impl.evidencePath",
+      "exists": true,
+      "bytes": 3283,
+      "lines": 54
+    },
+    {
+      "path": ".sdw/state/00118-us-162-review-loop-proactive-same-class/run-1797167237933-00118-us-162-review-loop-proac/step-5-judge.prompt.md",
+      "expectedBy": "steps.5.output.judgePromptPath",
+      "exists": true,
+      "bytes": 124036,
+      "lines": 477
+    },
+    {
+      "path": ".sdw/state/00118-us-162-review-loop-proactive-same-class/run-1797167237933-00118-us-162-review-loop-proac/step-5-judge.verdict.json",
+      "expectedBy": "steps.5.output.judgeVerdictPath",
+      "exists": true,
+      "bytes": 2403,
+      "lines": 1
+    }
+  ],
+  "inspection": {
+    "artifacts": [
+      {
+        "path": ".sdw/state/00118-us-162-review-loop-proactive-same-class/run-1797167237933-00118-us-162-review-loop-proac/00118-us-162-review-loop-proactive-same-class-step-2.md",
+        "expectedBy": "steps.2.artifact",
+        "exists": true,
+        "bytes": 10842,
+        "lines": 165
+      },
+      {
+        "path": ".sdw/state/00118-us-162-review-loop-proactive-same-class/run-1797167237933-00118-us-162-review-loop-proac/00118-us-162-review-loop-proactive-same-class-step-3.md",
+        "expectedBy": "steps.3.artifact",
+        "exists": true,
+        "bytes": 6235,
+        "lines": 84
+      },
+      {
+        "path": ".sdw/state/00118-us-162-review-loop-proactive-same-class/run-1797167237933-00118-us-162-review-loop-proac/00118-us-162-review-loop-proactive-same-class-step-5.md",
+        "expectedBy": "steps.5.artifact",
+        "exists": true,
+        "bytes": 2726,
+        "lines": 53
+      },
+      {
+        "path": ".sdw/state/00118-us-162-review-loop-proactive-same-class/run-1797167237933-00118-us-162-review-loop-proac/task-task-1-test.prompt.md",
+        "expectedBy": "steps.4.tasks.task-1-test.promptPath",
+        "exists": true,
+        "bytes": 8243,
+        "lines": 116
+      },
+      {
+        "path": ".sdw/state/00118-us-162-review-loop-proactive-same-class/run-1797167237933-00118-us-162-review-loop-proac/task-task-1-test.evidence.json",
+        "expectedBy": "steps.4.tasks.task-1-test.evidencePath",
+        "exists": true,
+        "bytes": 1503,
+        "lines": 28
+      },
+      {
+        "path": ".sdw/state/00118-us-162-review-loop-proactive-same-class/run-1797167237933-00118-us-162-review-loop-proac/task-task-1-impl.prompt.md",
+        "expectedBy": "steps.4.tasks.task-1-impl.promptPath",
+        "exists": true,
+        "bytes": 9208,
+        "lines": 126
+      },
+      {
+        "path": ".sdw/state/00118-us-162-review-loop-proactive-same-class/run-1797167237933-00118-us-162-review-loop-proac/task-task-1-impl.evidence.json",
+        "expectedBy": "steps.4.tasks.task-1-impl.evidencePath",
+        "exists": true,
+        "bytes": 2817,
+        "lines": 51
+      },
+      {
+        "path": ".sdw/state/00118-us-162-review-loop-proactive-same-class/run-1797167237933-00118-us-162-review-loop-proac/task-task-2-test.prompt.md",
+        "expectedBy": "steps.4.tasks.task-2-test.promptPath",
+        "exists": true,
+        "bytes": 9005,
+        "lines": 119
+      },
+      {
+        "path": ".sdw/state/00118-us-162-review-loop-proactive-same-class/run-1797167237933-00118-us-162-review-loop-proac/task-task-2-test.evidence.json",
+        "expectedBy": "steps.4.tasks.task-2-test.evidencePath",
+        "exists": true,
+        "bytes": 1561,
+        "lines": 27
+      },
+      {
+        "path": ".sdw/state/00118-us-162-review-loop-proactive-same-class/run-1797167237933-00118-us-162-review-loop-proac/task-task-2-impl.prompt.md",
+        "expectedBy": "steps.4.tasks.task-2-impl.promptPath",
+        "exists": true,
+        "bytes": 9047,
+        "lines": 125
+      },
+      {
+        "path": ".sdw/state/00118-us-162-review-loop-proactive-same-class/run-1797167237933-00118-us-162-review-loop-proac/task-task-2-impl.evidence.json",
+        "expectedBy": "steps.4.tasks.task-2-impl.evidencePath",
+        "exists": true,
+        "bytes": 3283,
+        "lines": 54
+      },
+      {
+        "path": ".sdw/state/00118-us-162-review-loop-proactive-same-class/run-1797167237933-00118-us-162-review-loop-proac/step-5-judge.prompt.md",
+        "expectedBy": "steps.5.output.judgePromptPath",
+        "exists": true,
+        "bytes": 124036,
+        "lines": 477
+      },
+      {
+        "path": ".sdw/state/00118-us-162-review-loop-proactive-same-class/run-1797167237933-00118-us-162-review-loop-proac/step-5-judge.verdict.json",
+        "expectedBy": "steps.5.output.judgeVerdictPath",
+        "exists": true,
+        "bytes": 2403,
+        "lines": 1
+      }
+    ],
+    "missingArtifacts": [],
+    "excludedInputs": [],
+    "inputs": [
+      ".sdw/state/00118-us-162-review-loop-proactive-same-class/run-1797167237933-00118-us-162-review-loop-proac/00118-us-162-review-loop-proactive-same-class-step-2.md",
+      ".sdw/state/00118-us-162-review-loop-proactive-same-class/run-1797167237933-00118-us-162-review-loop-proac/00118-us-162-review-loop-proactive-same-class-step-3.md",
+      ".sdw/state/00118-us-162-review-loop-proactive-same-class/run-1797167237933-00118-us-162-review-loop-proac/00118-us-162-review-loop-proactive-same-class-step-5.md",
+      ".sdw/state/00118-us-162-review-loop-proactive-same-class/run-1797167237933-00118-us-162-review-loop-proac/task-task-1-test.prompt.md",
+      ".sdw/state/00118-us-162-review-loop-proactive-same-class/run-1797167237933-00118-us-162-review-loop-proac/task-task-1-test.evidence.json",
+      ".sdw/state/00118-us-162-review-loop-proactive-same-class/run-1797167237933-00118-us-162-review-loop-proac/task-task-1-impl.prompt.md",
+      ".sdw/state/00118-us-162-review-loop-proactive-same-class/run-1797167237933-00118-us-162-review-loop-proac/task-task-1-impl.evidence.json",
+      ".sdw/state/00118-us-162-review-loop-proactive-same-class/run-1797167237933-00118-us-162-review-loop-proac/task-task-2-test.prompt.md",
+      ".sdw/state/00118-us-162-review-loop-proactive-same-class/run-1797167237933-00118-us-162-review-loop-proac/task-task-2-test.evidence.json",
+      ".sdw/state/00118-us-162-review-loop-proactive-same-class/run-1797167237933-00118-us-162-review-loop-proac/task-task-2-impl.prompt.md",
+      ".sdw/state/00118-us-162-review-loop-proactive-same-class/run-1797167237933-00118-us-162-review-loop-proac/task-task-2-impl.evidence.json",
+      ".sdw/state/00118-us-162-review-loop-proactive-same-class/run-1797167237933-00118-us-162-review-loop-proac/step-5-judge.prompt.md",
+      ".sdw/state/00118-us-162-review-loop-proactive-same-class/run-1797167237933-00118-us-162-review-loop-proac/step-5-judge.verdict.json"
+    ]
+  },
+  "signals": {
+    "runId": "run-1797167237933-00118-us-162-review-loop-proac",
+    "timestamps": {
+      "createdAt": "2026-12-13T13:07:18.725Z",
+      "updatedAt": "2026-12-13T13:26:28.142Z",
+      "durationMs": 1149417,
+      "steps": [
+        {
+          "step": 1,
+          "name": "derivation",
+          "status": "skipped",
+          "startedAt": "2026-12-13T13:07:18.729Z",
+          "completedAt": "2026-12-13T13:07:18.731Z"
+        },
+        {
+          "step": 2,
+          "name": "refinement",
+          "status": "completed",
+          "startedAt": "2026-12-13T13:07:18.733Z",
+          "completedAt": "2026-12-13T13:07:18.740Z"
+        },
+        {
+          "step": 3,
+          "name": "dag_generation",
+          "status": "completed",
+          "startedAt": "2026-12-13T13:07:18.741Z",
+          "completedAt": "2026-12-13T13:07:18.754Z"
+        },
+        {
+          "step": 4,
+          "name": "implementation",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": "2026-12-13T13:20:00.678Z"
+        },
+        {
+          "step": 5,
+          "name": "scoring",
+          "status": "completed",
+          "startedAt": "2026-12-13T13:20:00.867Z",
+          "completedAt": "2026-12-13T13:21:15.407Z"
+        },
+        {
+          "step": 6,
+          "name": "delivery_commit",
+          "status": "completed",
+          "startedAt": "2026-12-13T13:21:15.702Z",
+          "completedAt": "2026-12-13T13:21:15.880Z"
+        },
+        {
+          "step": 7,
+          "name": "code_review",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": null
+        },
+        {
+          "step": 8,
+          "name": "pr_preparation",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": "2026-12-13T13:26:27.996Z"
+        }
+      ]
+    },
+    "retries": {
+      "scoreIterations": 2,
+      "reviewIterations": 0,
+      "reviewRounds": 3,
+      "dispatchAbandonments": 0,
+      "total": 5
+    },
+    "abandonedDispatches": [],
+    "scoreIterations": {
+      "score": 10,
+      "minScore": 9,
+      "passed": true,
+      "judgeScore": 10,
+      "iteration": 2,
+      "ref": "#steps.5.output"
+    },
+    "gateRepairs": [],
+    "reviewFindings": {
+      "total": 2,
+      "open": 0,
+      "bySeverity": {
+        "info": 2
+      },
+      "blockingCount": 0,
+      "findings": [
+        {
+          "id": "CR-001",
+          "severity": "info",
+          "path": null,
+          "line": 161,
+          "status": null,
+          "ref": "#steps.7.output.findings[0]"
+        },
+        {
+          "id": "CR-002",
+          "severity": "info",
+          "path": null,
+          "line": 606,
+          "status": null,
+          "ref": "#steps.7.output.findings[1]"
+        }
+      ]
+    },
+    "unresolvedThreads": {
+      "available": true,
+      "active": 0,
+      "resolved": 0,
+      "pending": []
+    },
+    "missingArtifacts": [],
+    "leftover_run": [],
+    "repeated_run_invocation": [],
+    "transcript_unreadable": []
+  },
+  "candidates": [],
+  "candidateContract": {
+    "fields": [
+      "id",
+      "title",
+      "severity",
+      "category",
+      "evidence",
+      "proposedChange"
+    ],
+    "severity": [
+      "critical",
+      "high",
+      "medium",
+      "low"
+    ],
+    "category": [
+      "memory",
+      "harness-directive",
+      "reviewer-standard",
+      "automated-check",
+      "navigation-pointer",
+      "no-op-deletion"
+    ],
+    "targetScope": [
+      "upstream",
+      "consumer"
+    ]
+  },
+  "candidateMode": null,
+  "suggestedSpecifications": [],
+  "upstreamIssues": [],
+  "warnings": [],
+  "outputs": {
+    "markdown": ".sdw/state/00118-us-162-review-loop-proactive-same-class/run-1797167237933-00118-us-162-review-loop-proac/run-1797167237933-00118-us-162-review-loop-proac.retro.md",
+    "json": ".sdw/state/00118-us-162-review-loop-proactive-same-class/run-1797167237933-00118-us-162-review-loop-proac/run-1797167237933-00118-us-162-review-loop-proac.retro.json"
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "passed": false,
+  "blockingCount": 2,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "promote-judge-verdict-dead-end-after-tip-move",
+      "file": "skills/sdw-run/scripts/sandbox.cjs",
+      "line": 783,
+      "evidence": "The subagent judge verdict is bound to the judged tip through promote-eval/promote-judge.verdict-tip.txt, but a moved tip permanently rejects every verdict. The condition at sandbox.cjs:783 accepts a verdict only when the persisted sidecar is absent or equals tipBeforeJudge; when it differs, the else branch (sandbox.cjs:790-797) re-emits promote-judge.envelope.json and throws exit 5 without discarding the stale sidecar or verdict. readVerdictBoundTip() (sandbox.cjs:728-734) always returns the persisted old tip, and nothing except the judge command path calls bindVerdictTip after a move, so writing a new promote-judge.verdict.json changes nothing. Reproduced against a temp fixture with scoring.judgeMode 'subagent' and a command-mode review that commits one fixer commit: call 1 pauses exit 5 (merge landed); a verdict is written; call 2 accepts the verdict, the review commit moves the tip to c616729, and attempt 1 pauses exit 5 binding b574ea4; a NEW verdict for c616729 is written and call 3 still pauses exit 5; only deleting the undocumented promote-judge.verdict-tip.txt sidecar lets call 4 reach ship-ready. Spec 00093 Notes (line 70, 'the judge evaluation repeats on the new tip before ship-ready, because the judged diff changed') and Validation (line 145, 'fixer commits on the feature branch trigger a fresh judge evaluation on the new tip') require this scenario to complete, and the protocol doc added in this change promises 'a moved tip requires a fresh verdict'.",
+      "suggestedFix": "-    } else {\n+    } else {\n+      // A verdict bound to another tip is stale: discard it so the operator's\n+      // fresh verdict is accepted on the next run instead of looping exit 5.\n+      try { fs.rmSync(verdictFileAbs, { force: true }); } catch (e) {}\n+      try { fs.rmSync(verdictTipFileAbs, { force: true }); } catch (e) {}\n       try {\n         const judgeEnvelope = scoreEvaluator.buildJudgeEnvelope({ slug, runId, targetRoot: sourceRoot, acs, diff: judgeDiff, judge: judgeConfig, config });",
+      "otherLocations": [
+        "skills/sdw-run/scripts/sandbox.cjs:728",
+        "skills/sdw-run/scripts/sandbox.cjs:790",
+        "skills/sdw-run/references/orchestrator_protocol.md:299",
+        ".sdw/specs/00093-sdw-run-sandbox-promote.md:70"
+      ],
+      "severity": "critical"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "promote-eval-envelope-artifact-path-mismatch",
+      "file": "skills/sdw-run/scripts/sandbox.cjs",
+      "line": 792,
+      "evidence": "The fresh-context envelopes emitted for the promotion evaluation name the ordinary Step 5/Step 7 run artifacts instead of the promote evaluation record. buildJudgeEnvelope/buildReviewerEnvelope are called with targetRoot: sourceRoot and no stateDir (sandbox.cjs:792-793 and 840-841), so they resolve promptFile/reportFile/verdictFile under {sourceRoot}/.sdw/state/{slug}/{runId}/, while promote writes and reads {sandboxDir}/{runId}/promote-eval/promote-judge.prompt.md, promote-judge.verdict.json, and promote-review.report.json (sandbox.cjs:722-726, 816). Verified by direct call: the judge envelope reports promptFile '.sdw/state/00001-demo/run-repro/step-5-judge.prompt.md' (exists: false) and verdictFile '.sdw/state/00001-demo/run-repro/step-5-judge.verdict.json', which promote never reads; the reviewer envelope reports '.sdw/state/00001-demo/run-repro/step-7-review-round-1.report.json' and a 'review submit' command. A worker following the envelope therefore reads a nonexistent prompt, writes a verdict/report that promote ignores (another exit-5 pause), and mutates the real .sdw/state, which the spec forbids for promotion (Notes line 72: 'promote writes nothing to the real .sdw/state'). The protocol text added in the same change claims these envelopes name 'the expected promote-judge.verdict.json / promote-review.report.json paths', which the emitted JSON does not do. This path is the default configuration (.sdw/config.json scoring.judgeMode 'subagent', codeReview.mode 'subagent') and no test exercises it: tests/sdw_sandbox.test.cjs:947-985 pins judge and review to command mode.",
+      "suggestedFix": "-        const judgeEnvelope = scoreEvaluator.buildJudgeEnvelope({ slug, runId, targetRoot: sourceRoot, acs, diff: judgeDiff, judge: judgeConfig, config });\n-        fs.writeFileSync(path.join(evalDir, 'promote-judge.envelope.json'), JSON.stringify(judgeEnvelope, null, 2) + '\\n', 'utf8');\n+        const judgeEnvelope = scoreEvaluator.buildJudgeEnvelope({ slug, runId, targetRoot: sourceRoot, acs, diff: judgeDiff, judge: judgeConfig, config });\n+        const promoteJudgeEnvelope = {\n+          ...judgeEnvelope,\n+          promptFile: normalizePath(promptFileAbs),\n+          verdictFile: normalizePath(verdictFileAbs),\n+          submitCommand: `node skills/sdw-run/scripts/sdw_run.cjs sandbox promote --run-id ${runId}`\n+        };\n+        fs.writeFileSync(path.join(evalDir, 'promote-judge.envelope.json'), JSON.stringify(promoteJudgeEnvelope, null, 2) + '\\n', 'utf8');",
+      "otherLocations": [
+        "skills/sdw-run/scripts/sandbox.cjs:841",
+        "skills/sdw-run/scripts/sandbox.cjs:722",
+        "skills/sdw-run/scripts/sandbox.cjs:816",
+        "skills/sdw-run/references/orchestrator_protocol.md:299",
+        "tests/sdw_sandbox.test.cjs:947"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-003",
+      "defectClass": "post-merge-review-report-not-tip-bound",
+      "file": "skills/sdw-run/scripts/sandbox.cjs",
+      "line": 843,
+      "evidence": "The post-merge review report has no binding to the tip it reviewed, unlike the judge verdict. Any existing promote-review.report.json is validated and accepted (sandbox.cjs:843-847; the unlink at 819-821 only runs on the in-process retry attempt, never on a fresh resume invocation), and validatePromoteReviewReport checks schema only. So a passing report written for tip T2 is reused verbatim after a later fixer or manual commit to T3: the gates and judge re-run at T3, the stale T2 report marks blockingCount 0, and the promotion records ship-ready in finishEvaluation with postMergeTip T3 even though the T3 diff was never reviewed. That contradicts AC16 ('run delegated code review on the merged feature-branch result') and the Notes requirement that a moved tip invalidates the prior evaluation. The judge path in the same function tracks exactly this with promote-judge.verdict-tip.txt; review has no equivalent sidecar.",
+      "suggestedFix": "-    const validatePromoteReviewReport = () => {\n+    const reviewTipFile = path.join(evalDir, 'promote-review.tip.txt');\n+    const boundReviewTip = (() => { try { return fs.readFileSync(reviewTipFile, 'utf8').trim(); } catch (e) { return null; } })();\n+    if (boundReviewTip && boundReviewTip !== tryGit(sourceRoot, ['rev-parse', 'HEAD'])) {\n+      try { fs.rmSync(reviewReportFile, { force: true }); fs.rmSync(reviewTipFile, { force: true }); } catch (e) {}\n+    }\n+    const validatePromoteReviewReport = () => {\n       ...\n       return { mode: reviewConfig.mode, status: 'completed', passed: true, blockingCount: rv.data.blockingCount };\n     };\n@@\n-      reviewFacts = validatePromoteReviewReport();\n+      reviewFacts = validatePromoteReviewReport();\n+      fs.writeFileSync(reviewTipFile, `${tryGit(sourceRoot, ['rev-parse', 'HEAD'])}\\n`, 'utf8');",
+      "otherLocations": [
+        "skills/sdw-run/scripts/sandbox.cjs:816",
+        "skills/sdw-run/scripts/sandbox.cjs:863"
+      ],
+      "severity": "info"
+    },
+    {
+      "id": "CR-004",
+      "defectClass": "post-merge-gates-ignore-required-build-run-all-tests",
+      "file": "skills/sdw-run/scripts/sandbox.cjs",
+      "line": 695,
+      "evidence": "Post-merge gate resolution reads only verification.buildCommand/testCommand (sandbox.cjs:695-696 for the run, 1077-1082 for the dry-run plan) and never applies requiredBuild or runAllTests, which Step 4 gate resolution does (sdw_run.cjs:687-692, build defaults to 'npm run build', tests to 'npm test'). Spec 00093 Notes line 70 requires the gates to 'reuse Step 4 gate resolution (config.verification.buildCommand / testCommand, honouring requiredBuild / runAllTests)'. A consumer configuration with runAllTests: true and no testCommand therefore runs zero post-merge gates, records 'Post-merge gates: none configured', and can be marked ship-ready without the test gate Step 4 enforced. This repository's own .sdw/config.json sets testCommand, so the gap is latent here but breaks the stated contract for consumers.",
+      "suggestedFix": "-  if (typeof verification.buildCommand === 'string' && verification.buildCommand.trim()) gateSpecs.push(['build', verification.buildCommand]);\n-  if (typeof verification.testCommand === 'string' && verification.testCommand.trim()) gateSpecs.push(['test', verification.testCommand]);\n+  const reqBuild = Boolean((config && config.requiredBuild) || (typeof verification.buildCommand === 'string' && verification.buildCommand.trim()));\n+  const reqTests = Boolean((config && config.runAllTests) || (typeof verification.testCommand === 'string' && verification.testCommand.trim()));\n+  if (reqBuild) gateSpecs.push(['build', (typeof verification.buildCommand === 'string' && verification.buildCommand.trim()) || 'npm run build']);\n+  if (reqTests) gateSpecs.push(['test', (typeof verification.testCommand === 'string' && verification.testCommand.trim()) || 'npm test']);",
+      "otherLocations": [
+        "skills/sdw-run/scripts/sandbox.cjs:1077",
+        ".sdw/specs/00093-sdw-run-sandbox-promote.md:70"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Round-2 re-review of the CR-001..CR-006 fix. Confirmed fixed: README/FEATURES/directory-structure/orchestrator text now document promote; os.tmpdir metadata sweep removed (history-only fallback); dry-run on a pending-eval run prints the resume plan (no merge); gates 'none configured' rendering; and the non-command review now has a pause/completion path that validates promote-review.report.json. Preflight (AC3-AC10), feature-branch create/checkout/fetch/merge (AC11), conflict abort (AC12), pending-eval recording (AC13), ship-ready recording/report/my-report-no-push (AC14), fence wrapping (AC18) and fence-escape evidence rejection (AC19) read correctly, and tests/sdw_sandbox.test.cjs passes 57/57 under Node 22. Two blocking defects remain, both in the newly added subagent evaluation path, which no test covers: (1) critical - after the feature-branch tip moves (the fixer-commit scenario the spec mandates), a judge verdict can never be accepted again because the stale promote-judge.verdict-tip.txt is never cleared; reproduced: a fresh verdict still exits 5 until the undocumented sidecar is deleted; (2) warning - the emitted promote judge/review envelopes point at .sdw/state/{slug}/{runId}/step-* artifacts that do not exist and that promote never reads, instead of the promote-eval record the protocol doc says they name, so a worker following the envelope loops and writes into the real .sdw/state. Two informational items cover the review report lacking the tip binding the judge now has, and post-merge gates ignoring requiredBuild/runAllTests."
+}

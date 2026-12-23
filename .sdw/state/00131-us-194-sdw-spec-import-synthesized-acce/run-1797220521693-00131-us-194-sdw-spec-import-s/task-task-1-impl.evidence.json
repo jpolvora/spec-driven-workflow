@@ -1,0 +1,51 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3"],
+  "filesChanged": ["skills/sdw-spec/scripts/spec_creator.cjs"],
+  "tests": [
+    {
+      "name": "Focused AC tests before fix (red baseline)",
+      "status": "failed",
+      "command": "source $NVM_DIR/nvm.sh; nvm use; unset NODE_TEST_CONTEXT; node --test tests/sdw_spec_import_synthesized_ac.test.cjs",
+      "result": "exit 1; tests 6, pass 3, fail 3 (AC1/AC2/AC3 red on unmodified spec_creator.cjs)"
+    },
+    {
+      "name": "Focused AC1-AC3 import synthesis tests after fix",
+      "status": "passed",
+      "command": "source $NVM_DIR/nvm.sh; nvm use; unset NODE_TEST_CONTEXT; node --test tests/sdw_spec_import_synthesized_ac.test.cjs",
+      "result": "exit 0; tests 6, pass 6, fail 0, skipped 0"
+    },
+    {
+      "name": "Syntax check of touched production file",
+      "status": "passed",
+      "command": "source $NVM_DIR/nvm.sh; nvm use; node --check skills/sdw-spec/scripts/spec_creator.cjs",
+      "result": "exit 0; no syntax errors"
+    },
+    {
+      "name": "Differential corpus check over existing specs",
+      "status": "passed",
+      "command": "source $NVM_DIR/nvm.sh; nvm use; node -e '<apply toEarsCriterion to every \"- ACn:\" line in .sdw/specs/*.md and diff>'",
+      "result": "exit 0; 1267 existing AC lines checked, 0 outputs changed (all already EARS-form; forward-only behavior confirmed)"
+    },
+    {
+      "name": "Full suite before reporting",
+      "status": "passed",
+      "command": "source $NVM_DIR/nvm.sh; nvm use; unset NODE_TEST_CONTEXT; npm test",
+      "result": "exit 0; tests 1425, pass 1424, fail 0, skipped 1 (~112s)"
+    },
+    {
+      "name": "Memory recall before change (sdw-memory query)",
+      "status": "passed",
+      "command": "source $NVM_DIR/nvm.sh; nvm use; node skills/sdw-memory/scripts/sdw_memory.cjs query \"spec_creator toEarsCriterion import acceptance criteria noun phrase shall clause\" --json",
+      "result": "exit 0; 4 trap hints returned (single-use-abstractions, surgical-diff-hygiene, sdw-spec-import-duplicate-ac-section, ci-spec-validation-loop-excludes-constitution); none blocked this change"
+    },
+    {
+      "name": "Memory record after verified fix (sdw-memory record)",
+      "status": "passed",
+      "command": "source $NVM_DIR/nvm.sh; nvm use; node skills/sdw-memory/scripts/sdw_memory.cjs record --kind pattern --slug spec-import-ac-noun-phrase-wrap ... --json",
+      "result": "exit 0; pattern recorded in traps backend (ws-memo backend consult skipped)"
+    }
+  ],
+  "summary": "Reworked spec_creator.toEarsCriterion so EARS-form input passes through, verb-first checklist items (curated imperative verb set) become 'The system shall <item>', and noun-phrase items are wrapped as 'The system shall ensure <item>' instead of being concatenated after the shall prefix; the exact empty-checklist fallback and --id rejection messages are unchanged. Invariants considered: EARS regex consumers in validate_spec.cjs still accept all emitted forms, checklist order is preserved (item first word retained), re-synthesis stays deterministic, and legacy imported specs are untouched (forward-only). Sibling writers/consumers checked: spec_creator is the sole producer of imported AC text; sdw_spec.cjs CLI calls createNewSpec/importRemoteSpec; providers/base.extractAcceptanceCriteria supplies raw checklist text; spec_derivation.cjs has an independent AC path not touched. Differential corpus diff count: 0 across 1267 existing .sdw/specs AC lines."
+}

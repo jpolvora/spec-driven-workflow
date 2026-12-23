@@ -1,0 +1,24 @@
+{
+  "modifiedFiles": [
+    "README.md",
+    "FEATURES.md",
+    "docs/index.html",
+    "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+    "tests/sdw_ship_pr_merge_settle.test.cjs"
+  ],
+  "findingsFixed": [
+    "CR-001",
+    "CR-002"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; node --check skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; node scripts/build-site.cjs",
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; node --test tests/sdw_ship_pr_merge_settle.test.cjs",
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; node --test tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs",
+      "export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; nvm use; npm test"
+    ]
+  },
+  "summary": "Floored the merge settle poll interval to 1000ms on both the explicit and fallback branches with CR-002 regression tests, and synced README, FEATURES, and the regenerated docs island to the settle-gated awaiting_merge merge contract."
+}

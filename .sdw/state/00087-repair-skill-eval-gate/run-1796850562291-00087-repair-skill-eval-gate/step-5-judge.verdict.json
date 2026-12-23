@@ -1,0 +1,20 @@
+{
+  "score": 10,
+  "verdicts": [
+    { "id": "AC1", "verdict": "verified", "evidence": "scripts/verify_skills.cjs:195" },
+    { "id": "AC2", "verdict": "verified", "evidence": "scripts/verify_skills.cjs:205" },
+    { "id": "AC3", "verdict": "verified", "evidence": "scripts/validate_evals.cjs:144" },
+    { "id": "AC4", "verdict": "verified", "evidence": "scripts/validate_evals.cjs:178" },
+    { "id": "AC5", "verdict": "verified", "evidence": "scripts/validate_evals.cjs:162" },
+    { "id": "AC6", "verdict": "verified", "evidence": "scripts/validate_evals.cjs:190" },
+    { "id": "AC7", "verdict": "verified", "evidence": "skills/sdw-run/scripts/sdw_run.cjs:4124" },
+    { "id": "AC8", "verdict": "verified", "evidence": "skills/sdw-run/scripts/sdw_run.cjs:4103" },
+    { "id": "AC9", "verdict": "verified", "evidence": "skills/sdw-doctor/references/evals.md:34" }
+  ],
+  "qualitativeFindings": {
+    "quality": "The gate is now placed in the exported verifySkills() API, so CLI and programmatic callers share one deterministic path. Eval rules are implemented in the validator with explicit violation messages, live eval content was repaired, and judge freshness keys off the verdict file mtime with the fail-closed path preserved. All 684 tests pass, including new negative-path tests for every changed rule.",
+    "simplicity": "YAGNI is respected: no new config key, no runner, no generator. The token-overlap assertable heuristic is minimal and documented by the spec assumption. Duplication is limited to a stopword list and dispatching-skill list mirrored in tests, which is acceptable for deterministic fixtures.",
+    "performance": "Eval validation reads each SKILL.md and eval file once per verifySkills call; no measurable overhead. Judge freshness adds one statSync call per score submit."
+  },
+  "notes": "Evidence from files on feature/00087-repair-skill-eval-gate plus npm test (684 pass) and node scripts/validate_evals.cjs / verify_skills.cjs --json (ok, 14/14). Non-blocking: .sdw/config.json is a working-tree modification not in the spec's changed-file list; AC4's envelope check accepts any assertion containing model/effort/current, matching the spec assumption."
+}

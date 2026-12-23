@@ -1,0 +1,143 @@
+{
+  "taskId": "step-7-fix-round-1",
+  "role": "review_fixer",
+  "round": 1,
+  "status": "success",
+  "findings": [
+    {
+      "id": "CR-001",
+      "severity": "warning",
+      "status": "fixed",
+      "summary": "Restored the dropped first-case gate assertion in each of the six subagent-dispatching eval files and kept the AC4 envelope assertion, so each case now carries both (five assertions per first case).",
+      "files": [
+        "skills/sdw-run/evals/evals.json",
+        "skills/sdw-batch/evals/evals.json",
+        "skills/sdw-code-review/evals/evals.json",
+        "skills/sdw-fixer/evals/evals.json",
+        "skills/sdw-retro/evals/evals.json",
+        "skills/sdw-ship-pr/evals/evals.json"
+      ]
+    },
+    {
+      "id": "CR-002",
+      "severity": "info",
+      "status": "fixed",
+      "summary": "Step 5 resume now stats the recorded judgeVerdictPath and fails closed on the wall-clock timeout only when the verdict is missing, unreadable, or not newer than dispatchedAt, matching the score submit freshness rule. A fresh verdict past the timeout resumes to awaiting_judgment instead of being zeroed; the re-dispatch path is unchanged.",
+      "files": [
+        "skills/sdw-run/scripts/sdw_run.cjs"
+      ]
+    },
+    {
+      "id": "CR-003",
+      "severity": "info",
+      "status": "fixed",
+      "summary": "skillsChecked no longer counts the synthetic 'evals' error bucket as a skill. A fixture root with one skill and no eval file now reports skillsChecked 1 while keeping ok false and the eval error.",
+      "files": [
+        "scripts/verify_skills.cjs"
+      ]
+    },
+    {
+      "id": "CR-004",
+      "severity": "info",
+      "status": "fixed",
+      "summary": "The assertable-case gate keys on id === 2 instead of array index 1, and the id gate now compares ids in order rather than against a sorted copy, so ids [1,3,2] are rejected and the id-2 case is always the one checked for assertability.",
+      "files": [
+        "scripts/validate_evals.cjs"
+      ]
+    }
+  ],
+  "filesChanged": [
+    "skills/sdw-run/evals/evals.json",
+    "skills/sdw-batch/evals/evals.json",
+    "skills/sdw-code-review/evals/evals.json",
+    "skills/sdw-fixer/evals/evals.json",
+    "skills/sdw-retro/evals/evals.json",
+    "skills/sdw-ship-pr/evals/evals.json",
+    "skills/sdw-run/scripts/sdw_run.cjs",
+    "scripts/verify_skills.cjs",
+    "scripts/validate_evals.cjs"
+  ],
+  "tests": [
+    {
+      "name": "eval validator and AC3-AC6 gates",
+      "command": "node --test tests/sdw_evals.test.cjs",
+      "status": "passed",
+      "detail": "53 tests, 53 passed, 0 failed"
+    },
+    {
+      "name": "packaging gate through verifySkills()",
+      "command": "node --test tests/sdw_packaging.test.cjs",
+      "status": "passed",
+      "detail": "13 tests, 13 passed, 0 failed"
+    },
+    {
+      "name": "judge freshness suite (AC7/AC8)",
+      "command": "node --test tests/sdw_run_judge_timeout.test.cjs",
+      "status": "passed",
+      "detail": "3 tests, 3 passed, 0 failed"
+    },
+    {
+      "name": "live eval gate",
+      "command": "node scripts/validate_evals.cjs",
+      "status": "passed",
+      "detail": "Printed: Validated 14 eval files across 14 skills"
+    },
+    {
+      "name": "packaging verifier",
+      "command": "node scripts/verify_skills.cjs",
+      "status": "passed",
+      "detail": "Printed: PASS: all skills adhere to the three-tier architecture with zero external dependencies"
+    },
+    {
+      "name": "CR-003 fixture (one skill, no eval file)",
+      "command": "temporary fixture calling verifySkills({ root })",
+      "status": "passed",
+      "detail": "ok=false, skillsChecked=1, skills=1, eval errors=1"
+    },
+    {
+      "name": "CR-004 fixture (ids 1,3,2 with ungrounded id-2 assertions)",
+      "command": "temporary fixture calling validateEvals({ root })",
+      "status": "passed",
+      "detail": "ok=false; id-2 ungrounded assertions reported as not assertable and ids reported as not consecutive in order"
+    },
+    {
+      "name": "CR-002 resume freshness fixture",
+      "command": "temporary fixture calling cmdResume past judgeTimeoutMs",
+      "status": "passed",
+      "detail": "Fresh verdict on disk: exit 5, paused, awaiting_judgment, judgeTimedOut=false, score null (not zeroed). Missing verdict: exit 2, failed, reimplementation_needed, score 0, judgeTimedOut=true"
+    },
+    {
+      "name": "full test suite",
+      "command": "npm test",
+      "status": "passed",
+      "detail": "684 tests, 684 passed, 0 failed, 0 skipped"
+    }
+  ],
+  "verification": {
+    "passed": true,
+    "status": "passed",
+    "commands": [
+      {
+        "command": "node scripts/validate_evals.cjs",
+        "status": "passed",
+        "detail": "Validated 14 eval files across 14 skills, exit 0"
+      },
+      {
+        "command": "node scripts/verify_skills.cjs",
+        "status": "passed",
+        "detail": "PASS: three-tier architecture verified, zero external dependencies, exit 0"
+      },
+      {
+        "command": "node --test tests/sdw_evals.test.cjs tests/sdw_packaging.test.cjs tests/sdw_run_judge_timeout.test.cjs",
+        "status": "passed",
+        "detail": "53 + 13 + 3 tests passed"
+      },
+      {
+        "command": "npm test",
+        "status": "passed",
+        "detail": "684 tests, 684 passed, 0 failed, 0 skipped"
+      }
+    ]
+  },
+  "summary": "Remediated all four review findings inside the permitted target files. CR-001 restored the first-case gate assertion that the AC4 envelope assertion had replaced in the six dispatching eval files, so each file now asserts both. CR-002 added the verdict-mtime freshness check to the Step 5 resume timeout branch, so a quota-delayed verdict is no longer zeroed while a missing or stale verdict still fails closed. CR-003 excluded the eval error bucket from skillsChecked, and CR-004 keyed the assertable gate on id 2 and enforced ids in order. Validators, focused test files, and the full 684-test suite pass; no test file was edited."
+}

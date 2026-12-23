@@ -1,0 +1,51 @@
+{
+  "taskId": "task-2-impl",
+  "status": "success",
+  "acIds": ["AC4", "AC5", "AC6"],
+  "filesChanged": ["README.md", "FEATURES.md", "GLOSSARY.md", "docs/index.html"],
+  "tests": [
+    {
+      "name": "00155 focused baseline (TDD red)",
+      "status": "failed",
+      "command": "node --test --test-name-pattern=\"00155\" tests/sdw_config.test.cjs tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs",
+      "result": "20 tests: 14 pass, 6 fail (the new AC4 order/skip and AC5 glossary assertions), 0 skipped"
+    },
+    {
+      "name": "00155 focused after first doc edits (intermediate)",
+      "status": "failed",
+      "command": "node --test --test-name-pattern=\"00155\" tests/sdw_config.test.cjs tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs",
+      "result": "20 tests: 19 pass, 1 fail (README section 5 sdw-doctor check step not found in the test slice, fixed by naming sdw-doctor check inside the sdw-config section)"
+    },
+    {
+      "name": "00155 focused after doc edits",
+      "status": "passed",
+      "command": "node --test --test-name-pattern=\"00155\" tests/sdw_config.test.cjs tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs",
+      "result": "exit 0: 20 tests, 20 pass, 0 fail, 0 skipped"
+    },
+    {
+      "name": "AC6 island regeneration via build-site",
+      "status": "passed",
+      "command": "node scripts/build-site.cjs",
+      "result": "exit 0: generated 15 skill cards across 6 groups, stamped version 0.13.0; git diff showed no change in generated catalog/island/version regions (no skill description changed), only the hand-authored install row in docs/index.html"
+    },
+    {
+      "name": "Focused test files (config, site, interactions, spec-priority glossary)",
+      "status": "passed",
+      "command": "node --test tests/sdw_config.test.cjs tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs tests/sdw_spec_priority.test.cjs",
+      "result": "147 tests: 146 pass, 0 fail, 1 skipped"
+    },
+    {
+      "name": "sdw-rules doctor (Tier 1 budget and cross-references)",
+      "status": "passed",
+      "command": "node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "exit 0: 15 skills verified with 0 violations; skills/sdw-config/SKILL.md untouched at 113 lines (within 120 budget), package.json untouched (zero runtime deps)"
+    },
+    {
+      "name": "Full suite",
+      "status": "passed",
+      "command": "npm test",
+      "result": "1853 tests: 1852 pass, 0 fail, 1 skipped (baseline was 1846 pass / 6 fail / 1 skipped; all 6 TDD-red tests now pass, no regressions)"
+    }
+  ],
+  "summary": "AC4: added the optional autoload-plan step (read-only, apply only after confirmation, skipping supported) between sdw-config init and sdw-doctor check in README Quickstart and section 5 sdw-config usage (section 5 names sdw-doctor check as the next step inside the sdw-config section, which the test slice requires), in the FEATURES.md sdw-config entry (new Optional Session-Start Routing bullet after init), and as an install-command row in the docs/index.html install section. AC5: added Glossary rows for harness instruction file and autoload block in section 4 (Packaging & Environments), grounded in the existing sdw-config autoload-plan/apply contract; sdw-config Tier 1 (113 lines) and zero runtime deps left unchanged and verified. AC6: no skill description changed, so node scripts/build-site.cjs regenerated the island with no generated-region diff (never hand-edited) and both site test files pass in the focused and full runs. Invariants considered: install order init < autoload < sdw-doctor check with explicit skip wording on all four surfaces (test regexes match lowercase autoload-plan and sdw_doctor.cjs check forms), exact glossary term spelling, Tier 1 120-line budget, zero-dependency guard, and island-verbatim guard. Sibling writers/producers checked: sdw_config.cjs autoload-plan/autoload-apply (existing read-only plan producer, docs add no second snippet copy and invoke no apply), scripts/build-site.cjs (rewrites only generated catalog/island/version markers, preserving the hand-authored install section), README section 4 After-install block (left untouched, outside the AC4 named surfaces), FEATURES.md section 5 boundary, and docs/index.html FAQ/install neighbours. Docs-only change: no inference, mapping, parsing, or classification logic altered, so no differential/corpus check applies (diff count n/a). All runs used Node v22.23.5 with NODE_TEST_CONTEXT unset."
+}

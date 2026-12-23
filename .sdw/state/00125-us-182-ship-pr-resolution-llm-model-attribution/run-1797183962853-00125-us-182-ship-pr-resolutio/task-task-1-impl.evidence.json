@@ -1,0 +1,50 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3", "AC4"],
+  "filesChanged": [
+    "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+    "skills/sdw-ship-pr/SKILL.md",
+    "skills/sdw-ship-pr/references/ship_protocol.md",
+    "docs/index.html"
+  ],
+  "tests": [
+    {
+      "name": "memo search (memory-first recall)",
+      "status": "passed",
+      "command": "memo search \"sdw-ship-pr resolution LLM model attribution\"",
+      "result": "exit 0; no matching records found"
+    },
+    {
+      "name": "00125 focused attribution tests (sdw_ship_pr + sdw_scm_provider)",
+      "status": "passed",
+      "command": "node --check skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs && node --test --test-name-pattern=\"00125\" tests/sdw_ship_pr.test.cjs tests/sdw_scm_provider.test.cjs",
+      "result": "exit 0; 9 pass, 0 fail (Node v22.23.5 via nvm use, NODE_TEST_CONTEXT unset)"
+    },
+    {
+      "name": "full suite run 1 (before site regeneration)",
+      "status": "failed",
+      "command": "npm test",
+      "result": "1366 pass, 1 fail, 1 skipped; sole failure AC8/AC9 site freshness in tests/sdw_site.test.cjs because SKILL.md changed the generated docs/index.html island"
+    },
+    {
+      "name": "site regeneration + site tests",
+      "status": "passed",
+      "command": "node scripts/build-site.cjs && node --test tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs",
+      "result": "exit 0; 45 pass, 0 fail, 1 skipped"
+    },
+    {
+      "name": "full suite final run",
+      "status": "passed",
+      "command": "npm test",
+      "result": "exit 0; 1367 pass, 0 fail, 1 skipped (1368 tests)"
+    },
+    {
+      "name": "sdw-rules doctor",
+      "status": "passed",
+      "command": "node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "exit 0; 15 skills verified, 0 violations"
+    }
+  ],
+  "summary": "Added provider-neutral resolution attribution to sdw_ship_pr.cjs: parseArgs accepts --model (space and equals forms); new resolveResolutionModel(config, explicit, role) returns the explicit acting-agent model verbatim, else the shared resolveLlmConfig role value verbatim (ship role for convergence and cmdResolveThread, fixer role when a delegated fixer note posts), else exactly 'unknown - maybe <id> (detected in config.json)' from the config-detected role value, so the footer is never omitted and the 'sdw-ship-pr' sentinel is gone from both posting sites; SKILL.md and ship_protocol.md document the order, and docs/index.html was regenerated via scripts/build-site.cjs as required by the site freshness test. Invariants considered: providers github.cjs/ado.cjs/base.cjs are pass-through consumers rendering 'LLM model: <value>' verbatim (unchanged, per spec out-of-scope); legacy already-posted comments are immutable history; dry-run and failed provider calls keep existing paths; attribution re-resolves per attempt (no caching). Sibling writers checked by grep: the two sentinel sites in sdw_ship_pr.cjs (convergence line ~2055, cmdResolveThread ~2598) were the only model producers, sdw-fixer's delegated report path feeds fixerNote role selection, and review_evaluator.cjs is the existing resolveLlmConfig precedent; differential/sentinel sweep diff count: 'sdw-ship-pr' model sentinel occurrences in sdw_ship_pr.cjs went 2 -> 0, no other producers found."
+}

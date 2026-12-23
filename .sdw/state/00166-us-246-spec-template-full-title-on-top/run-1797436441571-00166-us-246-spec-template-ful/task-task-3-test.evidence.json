@@ -1,0 +1,37 @@
+{
+  "taskId": "task-3-test",
+  "status": "success",
+  "acIds": ["AC17", "AC18", "AC19", "AC20", "AC21", "AC22", "AC23", "AC24"],
+  "filesChanged": [
+    "tests/sdw_00166_project_helpers.test.cjs",
+    "tests/sdw_00166_project_constitution.test.cjs",
+    "tests/sdw_00166_reverse_specs.test.cjs"
+  ],
+  "tests": [
+    {
+      "name": "baseline of 13 assigned pre-existing target test files",
+      "status": "failed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_spec_dual_layer_reverse_scaffold.test.cjs tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs tests/sdw_spec_dual_layer_areas.test.cjs tests/sdw_spec_dual_layer_consumers.test.cjs tests/sdw_spec_dual_layer_workflows.test.cjs tests/sdw_project_constitution_core.test.cjs tests/sdw_project_constitution_workflows.test.cjs tests/sdw_project_constitution_area_inference.test.cjs tests/sdw_project_constitution_reconstructive_core.test.cjs tests/sdw_project_constitution_reconstructive_gate_safety.test.cjs tests/sdw_project_constitution_reconstructive_workflows.test.cjs tests/sdw_project_reverse_specs.test.cjs",
+      "result": "exit 1; Node v22.23.5; 315 tests, 218 pass, 96 fail. All 96 failures are pre-existing old-format (00149/00148/00134/00090/site-island) assertions that are obsolete under the canonical format; none were introduced by this task. These files were left untouched per the role-brief Done-when and task-2 precedent; spec step 8 owns their rewrite."
+    },
+    {
+      "name": "focused TDD run of the three new AC17-AC24 test files",
+      "status": "failed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_00166_project_helpers.test.cjs tests/sdw_00166_project_constitution.test.cjs tests/sdw_00166_reverse_specs.test.cjs",
+      "result": "exit 1; Node v22.23.5; 13 tests, 3 pass, 10 fail. All 10 failures are assertion failures with no require/fixture/setup errors. Red by AC: AC17 3 (source helpers, retired anchors, export surface), AC18 1 (current-state-missing), AC19 1 (bootstrap verbatim wrap), AC20 1 (missing agent-state drift), AC21 1 (spec-validation FAIL warning), AC24 1 (constitution-declared target evidence), AC22 1 (full-title H1 / Implementation Plan shape), AC23 1 (exit 1 before swap). Green by AC: AC17 1 (no body prose re-enters fold), AC20 1 (reconstructive warning/--strict), AC24 1 (spec-body-only surfaces not checked)."
+    },
+    {
+      "name": "combined 00166 suite (unit-1/2 files plus the three new files)",
+      "status": "failed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_00166_*.test.cjs",
+      "result": "exit 1; 60 tests, 50 pass, 10 fail. The 47 unit-1/2 tests all pass; the 10 failures are exactly the new AC17-AC24 red assertions, confirming no cross-contamination."
+    },
+    {
+      "name": "syntax check of the three new test files",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; for f in tests/sdw_00166_project_helpers.test.cjs tests/sdw_00166_project_constitution.test.cjs tests/sdw_00166_reverse_specs.test.cjs; do node --check \"$f\"; done",
+      "result": "exit 0; all three files parsed cleanly under Node v22.23.5."
+    }
+  ],
+  "summary": "Added three hermetic, focused red-first test files pinning AC17-AC24 without touching production code, docs, the site island, the specification, or any pre-existing test file. tests/sdw_00166_project_helpers.test.cjs pins removal of the legacy spec-body helpers and their export surface. tests/sdw_00166_project_constitution.test.cjs drives update/bootstrap/check through the CLI for current-state-missing, verbatim bootstrap wrapping, agent-state drift, reconstructive --strict gating, the advisory spec-validation warning, and code evidence from declared surfaces. tests/sdw_00166_reverse_specs.test.cjs pins the canonical output shape and the validate-then-swap abort that preserves the previous directory. Gaps: the 13 assigned target files retain 96 pre-existing old-format failures by design (spec step 8 owns their rewrite); AC20 drift text is asserted by regex because the spec does not name the exact drift string; AC23 uses an empty-human-area fixture as the invalid-spec trigger and AC24 uses a ## Target files section as the declared-surface corpus, so both may need adjustment if the implementation synthesizes human prose or changes the declaration format; CLI-level checks cover cmdUpdate/cmdBootstrap/cmdCheck/cmdReverseSpecs paths that unit-2 tests did not. Memo was available: bootstrap and 'spec body parse constitution agent-state current-state-missing reverse-specs validation' search were consulted (no match); no skip recorded and no new durable record was needed."
+}

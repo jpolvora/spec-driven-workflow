@@ -1,0 +1,772 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1797127337038-00099-us-129-sdw-ship-pr-conve",
+  "specSlug": "00099-us-129-sdw-ship-pr-convergence-declares",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00099-us-129-sdw-ship-pr-convergence-declares.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-13T02:02:17.869Z",
+  "updatedAt": "2026-12-13T02:30:27.575Z",
+  "baseCommit": "058070d1531f330d0a80168f0171821ac540b2c4",
+  "refineMode": false,
+  "deliveryCommitCreated": true,
+  "branch": "feature/00099-us-129-sdw-ship-pr-convergence-declares",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00099-us-129-sdw-ship-pr-convergence-declares",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "skipped",
+    "reason": "pull request not observed as MERGED",
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-13T02:30:27.424Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": null,
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "91dbad581b489ca8308ca076085b70b2497034bd",
+  "reviewCommit": "c43614683c1a5f528cc5e56055b25c30fbaa3738",
+  "score": 10,
+  "scoreIteration": 2,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-1-test",
+      "role": "test_author",
+      "title": "Author Tests for 00099-us-129-sdw-ship-pr-convergence-declares",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC1"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [],
+      "status": "pending",
+      "targetFiles": [],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "contextPrompt": "You are authoring tests for the feature \"00099-us-129-sdw-ship-pr-convergence-declares\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall deliver requirements for remote work item #129: sdw-ship-pr convergence declares success before CI checks finish"
+    },
+    {
+      "id": "task-1-impl",
+      "role": "implementation",
+      "title": "Implement 00099-us-129-sdw-ship-pr-convergence-declares",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC1"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-test"
+      ],
+      "status": "pending",
+      "targetFiles": [],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "contextPrompt": "You are implementing the feature \"00099-us-129-sdw-ship-pr-convergence-declares\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: The system shall deliver requirements for remote work item #129: sdw-ship-pr convergence declares success before CI checks finish"
+    }
+  ],
+  "artifactsDir": ".sdw/state/00099-us-129-sdw-ship-pr-convergence-declares/run-1797127337038-00099-us-129-sdw-ship-pr-conve",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-13T02:02:17.872Z",
+      "completedAt": "2026-12-13T02:02:17.874Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-13T02:02:17.876Z",
+      "completedAt": "2026-12-13T02:02:17.883Z",
+      "output": {
+        "hasGaps": true,
+        "gaps": [
+          {
+            "dimension": "concurrency_and_ordering",
+            "question": "How should task execution ordering be scheduled?",
+            "options": [
+              "(Recommended) Execute sequentially by default, parallelizing only independent DAG tasks",
+              "Execute all tasks sequentially without parallelization",
+              "Execute all tasks concurrently with independent workers"
+            ],
+            "defaultChoice": "(Recommended) Execute sequentially by default, parallelizing only independent DAG tasks"
+          }
+        ],
+        "gapsResolved": [
+          {
+            "dimension": "concurrency_and_ordering",
+            "question": "How should task execution ordering be scheduled?",
+            "chosenOption": "(Recommended) Execute sequentially by default, parallelizing only independent DAG tasks"
+          }
+        ],
+        "blueprint": {
+          "targetFiles": [],
+          "architecturalApproach": "Establish deterministic architectural standards, test criteria, and automated verification boundaries for sdw-ship-pr convergence declares success before CI checks finish.",
+          "testPlan": "Input rejection test case: the system must reject invalid inputs or malformed options with descriptive error messages."
+        }
+      },
+      "artifact": ".sdw/state/00099-us-129-sdw-ship-pr-convergence-declares/run-1797127337038-00099-us-129-sdw-ship-pr-conve/00099-us-129-sdw-ship-pr-convergence-declares-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "completed",
+      "startedAt": "2026-12-13T02:02:17.885Z",
+      "completedAt": "2026-12-13T02:02:17.892Z",
+      "output": {
+        "complexity": {
+          "acCount": 1,
+          "touchpoints": [
+            "cli",
+            "state",
+            "vcs",
+            "pr",
+            "ui"
+          ],
+          "level": "low",
+          "isComplex": false
+        },
+        "execMode": "sequential",
+        "taskCount": 1,
+        "totalTasks": 2,
+        "levels": [
+          [
+            "task-1-test",
+            "task-1-impl"
+          ]
+        ],
+        "fileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [],
+          "overlappingPairs": []
+        },
+        "taskFileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ]
+          ],
+          "overlappingPairs": []
+        },
+        "tasks": [
+          {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "Author Tests for 00099-us-129-sdw-ship-pr-convergence-declares",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC1"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [],
+            "status": "pending",
+            "targetFiles": [],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "contextPrompt": "You are authoring tests for the feature \"00099-us-129-sdw-ship-pr-convergence-declares\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall deliver requirements for remote work item #129: sdw-ship-pr convergence declares success before CI checks finish"
+          },
+          {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "Implement 00099-us-129-sdw-ship-pr-convergence-declares",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC1"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-test"
+            ],
+            "status": "pending",
+            "targetFiles": [],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "contextPrompt": "You are implementing the feature \"00099-us-129-sdw-ship-pr-convergence-declares\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: The system shall deliver requirements for remote work item #129: sdw-ship-pr convergence declares success before CI checks finish"
+          }
+        ]
+      },
+      "artifact": ".sdw/state/00099-us-129-sdw-ship-pr-convergence-declares/run-1797127337038-00099-us-129-sdw-ship-pr-conve/00099-us-129-sdw-ship-pr-convergence-declares-step-3.md",
+      "tasks": [
+        {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "Author Tests for 00099-us-129-sdw-ship-pr-convergence-declares",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC1"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [],
+          "status": "pending",
+          "targetFiles": [],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "contextPrompt": "You are authoring tests for the feature \"00099-us-129-sdw-ship-pr-convergence-declares\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: The system shall deliver requirements for remote work item #129: sdw-ship-pr convergence declares success before CI checks finish"
+        },
+        {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "Implement 00099-us-129-sdw-ship-pr-convergence-declares",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC1"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-test"
+          ],
+          "status": "pending",
+          "targetFiles": [],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "contextPrompt": "You are implementing the feature \"00099-us-129-sdw-ship-pr-convergence-declares\". Satisfy the existing test suite for the following acceptance criteria without modifying test files:\n- AC1: The system shall deliver requirements for remote work item #129: sdw-ship-pr convergence declares success before CI checks finish"
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-13T02:11:50.291Z",
+      "output": {
+        "tasks": {
+          "task-1-test": {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "Author Tests for 00099-us-129-sdw-ship-pr-convergence-declares",
+            "status": "completed",
+            "promptPath": ".sdw/state/00099-us-129-sdw-ship-pr-convergence-declares/run-1797127337038-00099-us-129-sdw-ship-pr-conve/task-task-1-test.prompt.md",
+            "evidencePath": ".sdw/state/00099-us-129-sdw-ship-pr-convergence-declares/run-1797127337038-00099-us-129-sdw-ship-pr-conve/task-task-1-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-13T02:02:17.897Z",
+            "harnessAdapter": "opencode",
+            "model": "current",
+            "effort": "low",
+            "commitSha": "1841ec15048ccd0350bb606f24df1d3962dc8963",
+            "checkpointTag": "sdw-checkpoint-run-1797127337038-00099-us-129-sdw-ship-pr-conve-task-1-test",
+            "filesChanged": [
+              "tests/sdw_ship_pr_convergence_checks.test.cjs"
+            ],
+            "acIds": [
+              "AC1"
+            ],
+            "summary": "Authored three failing tests for AC1 (issue #129) in a new test file, without modifying production code: late-associated failing check must block convergence, ADO empty policy list is pending not passed, and an unknown check state is not a pass. All three are red against current code for the intended reasons.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-13T02:06:47.821Z"
+          },
+          "task-1-impl": {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "Implement 00099-us-129-sdw-ship-pr-convergence-declares",
+            "status": "completed",
+            "promptPath": ".sdw/state/00099-us-129-sdw-ship-pr-convergence-declares/run-1797127337038-00099-us-129-sdw-ship-pr-conve/task-task-1-impl.prompt.md",
+            "evidencePath": ".sdw/state/00099-us-129-sdw-ship-pr-convergence-declares/run-1797127337038-00099-us-129-sdw-ship-pr-conve/task-task-1-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "sequence": 2,
+            "dispatchedAt": "2026-12-13T02:06:47.943Z",
+            "harnessAdapter": "opencode",
+            "model": "current",
+            "effort": "high",
+            "commitSha": "9051b6bb82053797878ed803a6e819f75c7f401b",
+            "checkpointTag": "sdw-checkpoint-run-1797127337038-00099-us-129-sdw-ship-pr-conve-task-1-impl",
+            "filesChanged": [
+              "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+              "skills/sdw-spec/scripts/providers/github.cjs",
+              "skills/sdw-spec/scripts/providers/ado.cjs"
+            ],
+            "acIds": [
+              "AC1"
+            ],
+            "summary": "Convergence no longer declares success on a first all-pass snapshot: sdw-ship-pr confirms stability after a settle wait and re-reads checks/threads before converging (a failed confirmation is processed as the round status); GitHub checkPrStatus counts unknown/non-terminal states as pending (only known terminal pass states pass, failed states take precedence); Azure DevOps checkPrStatus treats an empty policy list as pending (allPassed/completed false) instead of passing an active PR. checksStart keeps the earliest successful detection evidence so the confirmation wait does not erase it.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-13T02:10:50.884Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 59397
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-1-test": {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "Author Tests for 00099-us-129-sdw-ship-pr-convergence-declares",
+          "status": "completed",
+          "promptPath": ".sdw/state/00099-us-129-sdw-ship-pr-convergence-declares/run-1797127337038-00099-us-129-sdw-ship-pr-conve/task-task-1-test.prompt.md",
+          "evidencePath": ".sdw/state/00099-us-129-sdw-ship-pr-convergence-declares/run-1797127337038-00099-us-129-sdw-ship-pr-conve/task-task-1-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-13T02:02:17.897Z",
+          "harnessAdapter": "opencode",
+          "model": "current",
+          "effort": "low",
+          "commitSha": "1841ec15048ccd0350bb606f24df1d3962dc8963",
+          "checkpointTag": "sdw-checkpoint-run-1797127337038-00099-us-129-sdw-ship-pr-conve-task-1-test",
+          "filesChanged": [
+            "tests/sdw_ship_pr_convergence_checks.test.cjs"
+          ],
+          "acIds": [
+            "AC1"
+          ],
+          "summary": "Authored three failing tests for AC1 (issue #129) in a new test file, without modifying production code: late-associated failing check must block convergence, ADO empty policy list is pending not passed, and an unknown check state is not a pass. All three are red against current code for the intended reasons.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-13T02:06:47.821Z"
+        },
+        "task-1-impl": {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "Implement 00099-us-129-sdw-ship-pr-convergence-declares",
+          "status": "completed",
+          "promptPath": ".sdw/state/00099-us-129-sdw-ship-pr-convergence-declares/run-1797127337038-00099-us-129-sdw-ship-pr-conve/task-task-1-impl.prompt.md",
+          "evidencePath": ".sdw/state/00099-us-129-sdw-ship-pr-convergence-declares/run-1797127337038-00099-us-129-sdw-ship-pr-conve/task-task-1-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "sequence": 2,
+          "dispatchedAt": "2026-12-13T02:06:47.943Z",
+          "harnessAdapter": "opencode",
+          "model": "current",
+          "effort": "high",
+          "commitSha": "9051b6bb82053797878ed803a6e819f75c7f401b",
+          "checkpointTag": "sdw-checkpoint-run-1797127337038-00099-us-129-sdw-ship-pr-conve-task-1-impl",
+          "filesChanged": [
+            "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+            "skills/sdw-spec/scripts/providers/github.cjs",
+            "skills/sdw-spec/scripts/providers/ado.cjs"
+          ],
+          "acIds": [
+            "AC1"
+          ],
+          "summary": "Convergence no longer declares success on a first all-pass snapshot: sdw-ship-pr confirms stability after a settle wait and re-reads checks/threads before converging (a failed confirmation is processed as the round status); GitHub checkPrStatus counts unknown/non-terminal states as pending (only known terminal pass states pass, failed states take precedence); Azure DevOps checkPrStatus treats an empty policy list as pending (allPassed/completed false) instead of passing an active PR. checksStart keeps the earliest successful detection evidence so the confirmation wait does not erase it.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-13T02:10:50.884Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 59397
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "sequence": 2,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [],
+          "hashes": {}
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "completed",
+      "startedAt": "2026-12-13T02:11:50.552Z",
+      "completedAt": "2026-12-13T02:12:46.842Z",
+      "output": {
+        "score": 10,
+        "passed": true,
+        "minScore": 8,
+        "totalAcs": 1,
+        "verifiedCount": 1,
+        "failingCount": 0,
+        "verifiedAcs": [
+          {
+            "id": "AC1",
+            "text": "The system shall deliver requirements for remote work item #129: sdw-ship-pr convergence declares success before CI checks finish",
+            "evidence": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:1593-1615; skills/sdw-spec/scripts/providers/github.cjs:319-338; skills/sdw-spec/scripts/providers/ado.cjs:310-324; tests/sdw_ship_pr_convergence_checks.test.cjs:71-108"
+          }
+        ],
+        "failingAcs": [],
+        "touchedFiles": [
+          "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+          "skills/sdw-spec/scripts/providers/ado.cjs",
+          "skills/sdw-spec/scripts/providers/github.cjs",
+          "tests/sdw_ship_pr_convergence_checks.test.cjs"
+        ],
+        "evidenceLinks": {},
+        "judge": {
+          "mode": "submitted",
+          "criticity": "strict",
+          "model": "opencode-go/muse-spark-1.3-contributor",
+          "provider": null,
+          "effort": "high",
+          "apiEndpoint": null,
+          "reportedScore": 10,
+          "scoreMismatch": false,
+          "notes": "Premature convergence fixed on all three layers: empty check set is pending not passed (GitHub + ADO), unknown/non-terminal states are pending via pass-allowlist, and an all-pass snapshot requires a confirming snapshot after one settle wait; failing confirmation falls through as the round status. Covered by three new regression tests.",
+          "diffBytes": 16775,
+          "diffTruncated": false
+        },
+        "feedback": "Conformance score is 10/10 (meets or exceeds required threshold 8/10). 1/1 acceptance criteria judged verified against the diff.",
+        "verdict": {
+          "score": 10,
+          "verdicts": [
+            {
+              "id": "AC1",
+              "verdict": "verified",
+              "evidence": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:1593-1615; skills/sdw-spec/scripts/providers/github.cjs:319-338; skills/sdw-spec/scripts/providers/ado.cjs:310-324; tests/sdw_ship_pr_convergence_checks.test.cjs:71-108"
+            }
+          ],
+          "qualitativeFindings": {
+            "performance": "Negligible overhead: at most one extra settle wait plus two provider reads, only on the would-be-converge path. No hot-loop or polling-interval changes.",
+            "quality": "Correct and sound: confirmation wait reuses existing waitForNextRound, pass-allowlist is consistent between provider and orchestrator, earliest checksStart detection preserved, failure path warns and continues rounds instead of converging.",
+            "simplicity": "YAGNI-compliant: minimal sets plus small recordChecksStart helper, no new config, no new abstractions; surgical diff with tests colocated in tests/."
+          },
+          "notes": "Premature convergence fixed on all three layers: empty check set is pending not passed (GitHub + ADO), unknown/non-terminal states are pending via pass-allowlist, and an all-pass snapshot requires a confirming snapshot after one settle wait; failing confirmation falls through as the round status. Covered by three new regression tests."
+        },
+        "judgeResolution": "submitted",
+        "judgePromptPath": ".sdw/state/00099-us-129-sdw-ship-pr-convergence-declares/run-1797127337038-00099-us-129-sdw-ship-pr-conve/step-5-judge.prompt.md",
+        "judgeVerdictPath": ".sdw/state/00099-us-129-sdw-ship-pr-convergence-declares/run-1797127337038-00099-us-129-sdw-ship-pr-conve/step-5-judge.verdict.json",
+        "judgeAcIds": [
+          "AC1"
+        ],
+        "judgedAt": "2026-12-13T02:12:46.841Z"
+      },
+      "artifact": ".sdw/state/00099-us-129-sdw-ship-pr-convergence-declares/run-1797127337038-00099-us-129-sdw-ship-pr-conve/00099-us-129-sdw-ship-pr-convergence-declares-step-5.md"
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-13T02:12:47.099Z",
+      "completedAt": "2026-12-13T02:12:47.261Z",
+      "output": {
+        "deliveryCommit": "91dbad581b489ca8308ca076085b70b2497034bd",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": null,
+      "output": {
+        "passed": true,
+        "blockingCount": 0,
+        "findings": [
+          {
+            "id": "CR-001",
+            "defectClass": "untested-authoritative-gate",
+            "file": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+            "line": 1885,
+            "evidence": "Round 2 added the confirmation gate to the post-resolution convergence point (1885-1896: confirmConverged after a thread-resolution pass), and ship_protocol.md:146 and FEATURES.md:200 declare that requirement in the authoritative contract ('The same confirmation gate applies after a thread-resolution pass, not only to the primary round snapshot'). No test exercises that path: tests/sdw_ship_pr_convergence_checks.test.cjs covers only the primary snapshot (7 tests, none resolving threads), and the pre-existing resolution tests always keep the thread unresolved (tests/sdw_ship_pr.test.cjs:340-419 returns isResolved:false on every read) so allPassed && activeCount === 0 is never reached after a resolution pass. A regression that deletes the post-resolution confirmConverged() call would pass the whole suite.",
+            "suggestedFix": "+test('00099 CR-001: a post-resolution all-pass snapshot is confirmed before converging', async () => {\n+  // Script: pass + one active thread; after resolution the status is all-pass\n+  // and 0 threads, but a slower check appears during the confirmation settle.\n+  // Assert report.reviewConvergence.converged === false and shipStatus === 'review_pending'.\n+});",
+            "otherLocations": [
+              "tests/sdw_ship_pr_convergence_checks.test.cjs:294"
+            ],
+            "severity": "info"
+          },
+          {
+            "id": "CR-002",
+            "defectClass": "duplicated-check-state-vocabulary",
+            "file": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+            "line": 1585,
+            "evidence": "The terminal-pass state contract introduced by this spec is now copied verbatim into three runtime modules: PASSED_CHECK_STATES (sdw_ship_pr.cjs:1585), passedStates (github.cjs:319) and passedStates (ado.cjs:304). The copies already diverge in scope: github.cjs counts 'cancelled' in failedStates while sdw_ship_pr.cjs classifies 'cancelled' as superseded (sdw_ship_pr.cjs:1577-1582), and each provider defines its own failed vocabulary. Adding or renaming a provider terminal state (the round-1 CR-004 scenario: ADO 'approved'/'notApplicable') requires three coordinated edits with no shared source, and a missed copy silently reclassifies a terminal state as pending in one path and passed in another.",
+            "suggestedFix": "-        const PASSED_CHECK_STATES = new Set(['pass', 'passed', ... 'notapplicable']);\n+        // single shared vocabulary exported by skills/sdw-spec/scripts/scm_provider_contract.cjs\n+        const { PASSED_CHECK_STATES, FAILED_CHECK_STATES: BASE_FAILED } = require('../../sdw-spec/scripts/scm_provider_contract.cjs');",
+            "otherLocations": [
+              "skills/sdw-spec/scripts/providers/github.cjs:319",
+              "skills/sdw-spec/scripts/providers/ado.cjs:304"
+            ],
+            "severity": "info"
+          }
+        ],
+        "summary": "Round-2 remediation closes every round-1 blocking finding. CR-001: waitForConfirmationSettle now guarantees max(pollIntervalMs, 1000) ms before the confirmation snapshot even when the native watch returns immediately for finished runs, and the same gate guards the post-resolution convergence point; reproduced against the production module with a scripted gh executor (late `test` check appears after an all-pass `lint`-only snapshot): converged=false, success=false, shipStatus=review_pending, where round 1 delivered. CR-002: ship_protocol.md §4.2 and FEATURES.md now state the two-snapshot rule, the bounded settle, the unknown-state-is-pending rule and the ADO empty-policy consequence. CR-003: recordChecksStart keeps the earliest detected evidence (verified by the CR-003 test). CR-004/CR-005: ADO-approved/notApplicable classify as terminal pass in both provider and loop, and the policy-less ADO consequence is documented. Verification: new suite 7/7 pass (node --test tests/sdw_ship_pr_convergence_checks.test.cjs), full suite 973 pass / 0 fail / 1 skipped under pinned Node 22, spec authoring validation PASS. Remaining items are informational only: the post-resolution confirmation gate has no regression test, and the terminal-pass vocabulary is triplicated across three modules. No critical or warning findings; delivery may advance to Step 8.",
+        "codeReview": {
+          "mode": "subagent",
+          "round": 2,
+          "maxIterations": 5,
+          "status": "completed",
+          "rounds": [
+            {
+              "round": 1,
+              "report": {
+                "passed": false,
+                "blockingCount": 2,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "convergence-declares-success-on-incomplete-check-set",
+                    "file": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+                    "line": 1602,
+                    "evidence": "The new confirmation wait delegates to waitForNextRound(), which on the default GitHub path (provider.supportsNativeWatch() true, i.e. gh with `gh run watch --exit-status`) calls provider.watchPrChecks and returns without ever reaching the pollInterval fallback (sdw_ship_pr.cjs:1511-1516). watchPrChecks only watches run ids already visible in `gh pr checks` (github.cjs:387-404); when the visible fast run is already complete, `gh run watch <id> --exit-status` returns immediately, so the confirmation snapshot is taken 0 ms after the original snapshot and sees the same incomplete check set. Reproduced against the production module with a scripted gh executor advertising --exit-status and a completed visible `lint` run: report.reviewConvergence.converged=true, report.success=true, shipStatus=delivered after 17 ms, while the slower `test` check only became visible at 40 ms (still pending). This is the exact failure the spec describes (false 'All checks passed' before the Actions `test` run is associated). The added test only covers the polling path because its fake `gh pr checks --help` returns '' and disables nativeWatch (tests/sdw_ship_pr_convergence_checks.test.cjs:593), so the default path is unverified. The same defect class also exists at the post-resolution convergence point, which declares success on an unconfirmed snapshot (sdw_ship_pr.cjs:1861).",
+                    "suggestedFix": "-            await waitForNextRound();\n+            // A native watch returns immediately for already-finished runs; require a\n+            // bounded settle even then so a not-yet-associated run can appear.\n+            await new Promise(r => setTimeout(r, Math.max(pollIntervalMs, 1000)));\n             const confirmedStatus = await provider.checkPrStatus(prResult.number);\n@@\n-            if (updatedStatus.allPassed && updatedThreads.activeCount === 0) {\n+            if (await isConfirmedConverged(updatedStatus, updatedThreads)) {",
+                    "otherLocations": [
+                      "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:1861",
+                      "skills/sdw-spec/scripts/providers/github.cjs:398"
+                    ],
+                    "severity": "critical"
+                  },
+                  {
+                    "id": "CR-002",
+                    "defectClass": "authoritative-contract-drift",
+                    "file": "skills/sdw-ship-pr/references/ship_protocol.md",
+                    "line": 146,
+                    "evidence": "The authoritative convergence protocol still states '- If all checks pass and `activeCount === 0`, marks review converged.' and does not mention the new stability confirmation, the 'unknown/non-terminal state is pending' classification, or the Azure DevOps empty-policy semantics. FEATURES.md:200 ('Safe Review Convergence') is likewise stale. AGENTS.md §4 names ship_protocol.md as the authoritative contract and §7 requires keeping FEATURES.md and references current, so the shipped contract now contradicts the behavior the diff introduces.",
+                    "suggestedFix": "Replace the single-snapshot bullet with: '- If all checks pass and `activeCount === 0`, waits one settle period and re-reads status/threads; only two consecutive all-pass snapshots mark review converged. Unknown/non-terminal check states are pending, and a provider reporting no checks or policies is not passed.' Mirror the confirmation and classification rules in FEATURES.md:200.",
+                    "otherLocations": [
+                      "FEATURES.md:200"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-003",
+                    "defectClass": "checks-start-evidence-overwrite",
+                    "file": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+                    "line": 1477,
+                    "evidence": "recordChecksStart keeps the previous value only when both records are detected (`previous.detected && record.detected`). The helper's stated purpose (lines 1472-1474) is to keep the earliest successful detection, but a later awaitChecksToStart call (confirmation or preemption waits) that times out because provider.checkPrStatus throws on every poll records `{ detected: false }` and overwrites the real `{ detected: true, waitedMs, polls }` evidence, making the report claim 'No check run started' when checks were observed earlier.",
+                    "suggestedFix": "-          if (previous && previous.detected && record.detected) return;\n+          if (previous && (previous.detected || !record.detected)) return;",
+                    "otherLocations": [],
+                    "severity": "info"
+                  },
+                  {
+                    "id": "CR-004",
+                    "defectClass": "provider-vocabulary-mismatch-in-check-classification",
+                    "file": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+                    "line": 1559,
+                    "evidence": "PASSED_CHECK_STATES was introduced with GitHub-only vocabulary and omits the Azure DevOps terminal policy statuses emitted by ado.cjs:316-320 ('approved', 'notApplicable'/'notapplicable'). checkClassOf therefore classifies every approved ADO policy as 'pending', so the preemption logic at sdw_ship_pr.cjs:1629-1646 can no longer recognize an approved-to-queued replacement (previously approved mapped to 'passed' and triggered the fresh-window reset), burning the round budget instead of adapting to the replacement run.",
+                    "suggestedFix": "Add the Azure DevOps terminal pass statuses: const PASSED_CHECK_STATES = new Set(['pass','passed','success','successful','succeeded','neutral','skipped','skipping','approved','notapplicable']); and cover it with an ADO checkClassOf assertion.",
+                    "otherLocations": [
+                      "skills/sdw-spec/scripts/providers/ado.cjs:316"
+                    ],
+                    "severity": "info"
+                  },
+                  {
+                    "id": "CR-005",
+                    "defectClass": "unbounded-pending-for-policy-less-ado-prs",
+                    "file": "skills/sdw-spec/scripts/providers/ado.cjs",
+                    "line": 313,
+                    "evidence": "Removing the PR-active fallback makes allPassed provably false when `az repos pr policy list` returns [] (`policies.length > 0` can never hold), so an Azure DevOps repository without branch policies can never converge: the loop exhausts --max-iterations and ends review_pending with success=false, where it previously delivered. The new test asserts this semantics intentionally, but it is a consumer-visible behavior change that is neither documented nor distinguished from 'policies not associated yet'.",
+                    "suggestedFix": "Keep the pending semantics but document the consequence in ship_protocol.md §4.2 and the ADO notes, or gate it behind an explicit option (for example `requireBranchPolicies`) so policy-less ADO consumers are not silently turned into permanent review_pending.",
+                    "otherLocations": [
+                      "skills/sdw-ship-pr/references/ship_protocol.md:146"
+                    ],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "The diff adds an all-pass confirmation round, refuses to classify unknown check states as passed, and makes ADO empty-policy statuses pending; the new tests pass and the full suite passes (969 pass, 0 fail, 1 skipped). The primary fix is incomplete: on the default GitHub native-watch path the confirmation wait is zero-length because watchPrChecks only watches already-associated runs, so convergence can still be declared before a late `test` check appears (reproduced: converged=true at 17 ms while the slower check appeared at 40 ms); the post-resolution convergence point remains unconfirmed. The authoritative convergence protocol and FEATURES.md were not updated, and two narrower evidence/classification issues affect ADO and checksStart reporting."
+              },
+              "reportFile": ".sdw/state/00099-us-129-sdw-ship-pr-convergence-declares/run-1797127337038-00099-us-129-sdw-ship-pr-conve/step-7-review-round-1.report.json"
+            },
+            {
+              "round": 2,
+              "report": {
+                "passed": true,
+                "blockingCount": 0,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "untested-authoritative-gate",
+                    "file": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+                    "line": 1885,
+                    "evidence": "Round 2 added the confirmation gate to the post-resolution convergence point (1885-1896: confirmConverged after a thread-resolution pass), and ship_protocol.md:146 and FEATURES.md:200 declare that requirement in the authoritative contract ('The same confirmation gate applies after a thread-resolution pass, not only to the primary round snapshot'). No test exercises that path: tests/sdw_ship_pr_convergence_checks.test.cjs covers only the primary snapshot (7 tests, none resolving threads), and the pre-existing resolution tests always keep the thread unresolved (tests/sdw_ship_pr.test.cjs:340-419 returns isResolved:false on every read) so allPassed && activeCount === 0 is never reached after a resolution pass. A regression that deletes the post-resolution confirmConverged() call would pass the whole suite.",
+                    "suggestedFix": "+test('00099 CR-001: a post-resolution all-pass snapshot is confirmed before converging', async () => {\n+  // Script: pass + one active thread; after resolution the status is all-pass\n+  // and 0 threads, but a slower check appears during the confirmation settle.\n+  // Assert report.reviewConvergence.converged === false and shipStatus === 'review_pending'.\n+});",
+                    "otherLocations": [
+                      "tests/sdw_ship_pr_convergence_checks.test.cjs:294"
+                    ],
+                    "severity": "info"
+                  },
+                  {
+                    "id": "CR-002",
+                    "defectClass": "duplicated-check-state-vocabulary",
+                    "file": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+                    "line": 1585,
+                    "evidence": "The terminal-pass state contract introduced by this spec is now copied verbatim into three runtime modules: PASSED_CHECK_STATES (sdw_ship_pr.cjs:1585), passedStates (github.cjs:319) and passedStates (ado.cjs:304). The copies already diverge in scope: github.cjs counts 'cancelled' in failedStates while sdw_ship_pr.cjs classifies 'cancelled' as superseded (sdw_ship_pr.cjs:1577-1582), and each provider defines its own failed vocabulary. Adding or renaming a provider terminal state (the round-1 CR-004 scenario: ADO 'approved'/'notApplicable') requires three coordinated edits with no shared source, and a missed copy silently reclassifies a terminal state as pending in one path and passed in another.",
+                    "suggestedFix": "-        const PASSED_CHECK_STATES = new Set(['pass', 'passed', ... 'notapplicable']);\n+        // single shared vocabulary exported by skills/sdw-spec/scripts/scm_provider_contract.cjs\n+        const { PASSED_CHECK_STATES, FAILED_CHECK_STATES: BASE_FAILED } = require('../../sdw-spec/scripts/scm_provider_contract.cjs');",
+                    "otherLocations": [
+                      "skills/sdw-spec/scripts/providers/github.cjs:319",
+                      "skills/sdw-spec/scripts/providers/ado.cjs:304"
+                    ],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "Round-2 remediation closes every round-1 blocking finding. CR-001: waitForConfirmationSettle now guarantees max(pollIntervalMs, 1000) ms before the confirmation snapshot even when the native watch returns immediately for finished runs, and the same gate guards the post-resolution convergence point; reproduced against the production module with a scripted gh executor (late `test` check appears after an all-pass `lint`-only snapshot): converged=false, success=false, shipStatus=review_pending, where round 1 delivered. CR-002: ship_protocol.md §4.2 and FEATURES.md now state the two-snapshot rule, the bounded settle, the unknown-state-is-pending rule and the ADO empty-policy consequence. CR-003: recordChecksStart keeps the earliest detected evidence (verified by the CR-003 test). CR-004/CR-005: ADO-approved/notApplicable classify as terminal pass in both provider and loop, and the policy-less ADO consequence is documented. Verification: new suite 7/7 pass (node --test tests/sdw_ship_pr_convergence_checks.test.cjs), full suite 973 pass / 0 fail / 1 skipped under pinned Node 22, spec authoring validation PASS. Remaining items are informational only: the post-resolution confirmation gate has no regression test, and the terminal-pass vocabulary is triplicated across three modules. No critical or warning findings; delivery may advance to Step 8."
+              },
+              "reportFile": ".sdw/state/00099-us-129-sdw-ship-pr-convergence-declares/run-1797127337038-00099-us-129-sdw-ship-pr-conve/step-7-review-round-2.report.json"
+            }
+          ],
+          "skillsRoot": "skills"
+        }
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-13T02:30:27.425Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00099-us-129-sdw-ship-pr-convergence-declares): implement 00099-us-129-sdw-ship-pr-convergence-declares",
+        "specSlug": "00099-us-129-sdw-ship-pr-convergence-declares",
+        "head": "feature/00099-us-129-sdw-ship-pr-convergence-declares",
+        "base": "master",
+        "baseCommit": "058070d1531f330d0a80168f0171821ac540b2c4",
+        "deliveryCommit": "91dbad581b489ca8308ca076085b70b2497034bd",
+        "score": 10,
+        "completedAt": "2026-12-13T02:28:26.153Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "139",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/139",
+          "head": "feature/00099-us-129-sdw-ship-pr-convergence-declares",
+          "base": "develop",
+          "reused": false,
+          "dryRun": false
+        },
+        "shipStatus": "review_pending",
+        "pushedBranch": "feature/00099-us-129-sdw-ship-pr-convergence-declares",
+        "branchingSync": {
+          "status": "skipped",
+          "reason": "pull request not observed as MERGED",
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-13T02:30:27.424Z"
+        },
+        "merge": {
+          "requested": true,
+          "attempted": false,
+          "ok": null,
+          "reason": "review did not converge"
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": false,
+          "rounds": 3,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 6291,
+            "polls": 2
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        }
+      },
+      "completedAt": "2026-12-13T02:30:27.437Z"
+    }
+  },
+  "errors": [],
+  "codeReviewSkillsRoot": "skills",
+  "pullRequest": {
+    "number": "139",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/139",
+    "head": "feature/00099-us-129-sdw-ship-pr-convergence-declares",
+    "base": "develop",
+    "reused": false,
+    "dryRun": false
+  },
+  "shipStatus": "review_pending",
+  "merge": {
+    "requested": true,
+    "attempted": false,
+    "ok": null,
+    "reason": "review did not converge"
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": false,
+    "rounds": 3,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": {
+      "detected": true,
+      "waitedMs": 6291,
+      "polls": 2
+    },
+    "issuesFixed": [],
+    "preemptions": 0,
+    "supersededChecks": []
+  },
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1797127337038-00099-us-129-sdw-ship-pr-conve --root \"/home/jone/source/spec-driven-workflow\"",
+  "retro": {
+    "status": "passed",
+    "reportMd": ".sdw/state/00099-us-129-sdw-ship-pr-convergence-declares/run-1797127337038-00099-us-129-sdw-ship-pr-conve/run-1797127337038-00099-us-129-sdw-ship-pr-conve.retro.md",
+    "reportJson": ".sdw/state/00099-us-129-sdw-ship-pr-convergence-declares/run-1797127337038-00099-us-129-sdw-ship-pr-conve/run-1797127337038-00099-us-129-sdw-ship-pr-conve.retro.json",
+    "error": null,
+    "ranAt": "2026-12-13T02:30:27.447Z"
+  }
+}

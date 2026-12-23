@@ -1,0 +1,505 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1797299439445-00139-us-209-fix-sdw-spec-impo",
+  "specSlug": "00139-us-209-fix-sdw-spec-import-stop-duplica",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00139-us-209-fix-sdw-spec-import-stop-duplica.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-15T01:50:40.552Z",
+  "updatedAt": "2026-12-15T02:07:10.083Z",
+  "baseCommit": "165d70ed865f284c0b89965c9482b7caacaff82f",
+  "refineMode": false,
+  "mode": "turbo",
+  "turboForced": false,
+  "turboAuto": true,
+  "turboFallback": null,
+  "deliveryCommitCreated": true,
+  "branch": "feature/00139-us-209-fix-sdw-spec-import-stop-duplica",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00139-us-209-fix-sdw-spec-import-stop-duplica",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "synced",
+    "reason": null,
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-15T02:07:06.494Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": {
+    "useWorktrees": false,
+    "useFeatureBranches": true,
+    "worktreesSource": "turbo-default",
+    "featureBranchSource": "config"
+  },
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "37aeb31c3b391ab9143a77d6e185ad00a8b218ae",
+  "reviewCommit": null,
+  "score": null,
+  "scoreIteration": 0,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-turbo",
+      "title": "Turbo: 00139-us-209-fix-sdw-spec-import-stop-duplica",
+      "description": "Implement the whole specification in one task (turbo short path: DAG decomposition skipped). Map every acceptance criterion in evidence acEvidence to an existing project-relative file.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3",
+        "AC4",
+        "AC5",
+        "AC6"
+      ],
+      "dependencies": [],
+      "status": "pending",
+      "level": 0,
+      "parallelizable": false,
+      "turbo": true,
+      "targetFiles": [
+        "skills/sdw-spec/scripts/spec_creator.cjs",
+        ".sdw/specs/constitution/area-sdw-spec.md"
+      ],
+      "contextPrompt": "You are implementing the feature \"00139-us-209-fix-sdw-spec-import-stop-duplica\" in turbo mode. Satisfy every acceptance criterion:\n- AC1: When import prepares a specification from an issue whose body contains an acceptance criteria section, the prepared file shall contain that list in exactly one canonical location.\n- AC2: When a checklist item begins with an `-eed` base verb such as proceed or succeed, the system shall preserve the item verbatim in the Acceptance sketch and shall emit no ensure-wrapped criterion from it.\n- AC3: If a checklist response head is unlisted or unknown, then the system shall treat it as unknown scaffold content and shall not present absence from a verb lexicon as noun-phrase proof.\n- AC4: If a checklist item is a bare negation such as `Not applicable`, then the system shall never splice the item into a `shall` sentence.\n- AC5: When refine authoring completes for an imported specification, the file shall pass authoring validation without a human removing a duplicate acceptance block.\n- AC6: When the import regression tests run, the tests shall cover the duplicate body section, `-eed` base verbs, an unlisted response head, and bare negation."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00139-us-209-fix-sdw-spec-import-stop-duplica/run-1797299439445-00139-us-209-fix-sdw-spec-impo",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-15T01:50:40.557Z",
+      "completedAt": "2026-12-15T01:50:40.561Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-15T01:50:40.564Z",
+      "completedAt": "2026-12-15T01:50:40.577Z",
+      "output": {
+        "hasGaps": true,
+        "gaps": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "options": [
+              "(Recommended) Persist to .sdw/state/{runId}.state.json",
+              "Store ephemeral state in memory without writing to disk",
+              "Persist state to repo root .state.json"
+            ],
+            "defaultChoice": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "gapsResolved": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "chosenOption": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "blueprint": {
+          "targetFiles": [
+            "skills/sdw-spec/scripts/spec_creator.cjs",
+            ".sdw/specs/constitution/area-sdw-spec.md"
+          ],
+          "architecturalApproach": "Preparation stays deterministic plumbing (00131); this spec removes the last duplication seam between tracker body and scaffold. Detection reuses the parser's section recognition so import and validation cannot disagree about what an acceptance-criteria section is.",
+          "testPlan": "Issue body with its own `## Acceptance criteria` list: expect one canonical copy in the prepared file."
+        }
+      },
+      "artifact": ".sdw/state/00139-us-209-fix-sdw-spec-import-stop-duplica/run-1797299439445-00139-us-209-fix-sdw-spec-impo/00139-us-209-fix-sdw-spec-import-stop-duplica-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "skipped",
+      "startedAt": null,
+      "completedAt": "2026-12-15T01:50:40.592Z",
+      "output": {
+        "reason": "turbo",
+        "mode": "turbo",
+        "acCount": 6,
+        "targetFileCount": 2,
+        "targetFiles": [
+          "skills/sdw-spec/scripts/spec_creator.cjs",
+          ".sdw/specs/constitution/area-sdw-spec.md"
+        ],
+        "guardrail": "pass",
+        "tasks": [
+          {
+            "id": "task-turbo",
+            "title": "Turbo: 00139-us-209-fix-sdw-spec-import-stop-duplica",
+            "description": "Implement the whole specification in one task (turbo short path: DAG decomposition skipped). Map every acceptance criterion in evidence acEvidence to an existing project-relative file.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "dependencies": [],
+            "status": "pending",
+            "level": 0,
+            "parallelizable": false,
+            "turbo": true,
+            "targetFiles": [
+              "skills/sdw-spec/scripts/spec_creator.cjs",
+              ".sdw/specs/constitution/area-sdw-spec.md"
+            ],
+            "contextPrompt": "You are implementing the feature \"00139-us-209-fix-sdw-spec-import-stop-duplica\" in turbo mode. Satisfy every acceptance criterion:\n- AC1: When import prepares a specification from an issue whose body contains an acceptance criteria section, the prepared file shall contain that list in exactly one canonical location.\n- AC2: When a checklist item begins with an `-eed` base verb such as proceed or succeed, the system shall preserve the item verbatim in the Acceptance sketch and shall emit no ensure-wrapped criterion from it.\n- AC3: If a checklist response head is unlisted or unknown, then the system shall treat it as unknown scaffold content and shall not present absence from a verb lexicon as noun-phrase proof.\n- AC4: If a checklist item is a bare negation such as `Not applicable`, then the system shall never splice the item into a `shall` sentence.\n- AC5: When refine authoring completes for an imported specification, the file shall pass authoring validation without a human removing a duplicate acceptance block.\n- AC6: When the import regression tests run, the tests shall cover the duplicate body section, `-eed` base verbs, an unlisted response head, and bare negation."
+          }
+        ],
+        "totalTasks": 1
+      },
+      "artifact": null,
+      "tasks": [
+        {
+          "id": "task-turbo",
+          "title": "Turbo: 00139-us-209-fix-sdw-spec-import-stop-duplica",
+          "description": "Implement the whole specification in one task (turbo short path: DAG decomposition skipped). Map every acceptance criterion in evidence acEvidence to an existing project-relative file.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "dependencies": [],
+          "status": "pending",
+          "level": 0,
+          "parallelizable": false,
+          "turbo": true,
+          "targetFiles": [
+            "skills/sdw-spec/scripts/spec_creator.cjs",
+            ".sdw/specs/constitution/area-sdw-spec.md"
+          ],
+          "contextPrompt": "You are implementing the feature \"00139-us-209-fix-sdw-spec-import-stop-duplica\" in turbo mode. Satisfy every acceptance criterion:\n- AC1: When import prepares a specification from an issue whose body contains an acceptance criteria section, the prepared file shall contain that list in exactly one canonical location.\n- AC2: When a checklist item begins with an `-eed` base verb such as proceed or succeed, the system shall preserve the item verbatim in the Acceptance sketch and shall emit no ensure-wrapped criterion from it.\n- AC3: If a checklist response head is unlisted or unknown, then the system shall treat it as unknown scaffold content and shall not present absence from a verb lexicon as noun-phrase proof.\n- AC4: If a checklist item is a bare negation such as `Not applicable`, then the system shall never splice the item into a `shall` sentence.\n- AC5: When refine authoring completes for an imported specification, the file shall pass authoring validation without a human removing a duplicate acceptance block.\n- AC6: When the import regression tests run, the tests shall cover the duplicate body section, `-eed` base verbs, an unlisted response head, and bare negation."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-15T02:02:11.029Z",
+      "output": {
+        "tasks": {
+          "task-turbo": {
+            "id": "task-turbo",
+            "title": "Turbo: 00139-us-209-fix-sdw-spec-import-stop-duplica",
+            "status": "completed",
+            "promptPath": ".sdw/state/00139-us-209-fix-sdw-spec-import-stop-duplica/run-1797299439445-00139-us-209-fix-sdw-spec-impo/task-task-turbo.prompt.md",
+            "evidencePath": ".sdw/state/00139-us-209-fix-sdw-spec-import-stop-duplica/run-1797299439445-00139-us-209-fix-sdw-spec-impo/task-task-turbo.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-15T01:50:40.602Z",
+            "harnessAdapter": "dsh",
+            "model": "flash",
+            "effort": "low",
+            "commitSha": "f32ef15e954dd81a31aed42808b9fe7448f0d2dd",
+            "checkpointTag": "sdw-checkpoint-run-1797299439445-00139-us-209-fix-sdw-spec-impo-task-turbo",
+            "filesChanged": [
+              "skills/sdw-spec/scripts/spec_creator.cjs",
+              "tests/sdw_spec_import_no_duplicate_ac.test.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5",
+              "AC6"
+            ],
+            "acEvidence": {
+              "AC1": "tests/sdw_spec_import_no_duplicate_ac.test.cjs::00139 AC1: duplicate body acceptance section appears only in the Acceptance sketch, stripped from Description",
+              "AC2": "tests/sdw_spec_import_no_duplicate_ac.test.cjs::00139 AC2: -eed base verbs are preserved verbatim in the Acceptance sketch with no ensure-wrap",
+              "AC3": "tests/sdw_spec_import_no_duplicate_ac.test.cjs::00139 AC3: unlisted response head stays verbatim unknown scaffold, never shall-spliced noun proof",
+              "AC4": "tests/sdw_spec_import_no_duplicate_ac.test.cjs::00139 AC4: bare negation Not applicable is never spliced into a shall sentence",
+              "AC5": "tests/sdw_spec_import_no_duplicate_ac.test.cjs::00139 AC5: refine-authored imported spec passes authoring validation without removing a duplicate block",
+              "AC6": "tests/sdw_spec_import_no_duplicate_ac.test.cjs::all six 00139 tests at lines 84-223 cover duplicate section, -eed verbs, unlisted head, bare negation"
+            },
+            "summary": "spec_creator.cjs preparation now strips a tracker body's own acceptance-criteria section from the embedded Description (reusing extractAcceptanceCriteria section recognition, and lifting its items into the sketch when no explicit criteria were supplied) so the list lives only in the Acceptance sketch; no deterministic EARS synthesis was restored. New regression tests guard verbatim preservation for -eed base verbs, unlisted response heads, and bare negation (no ensure-wrap, no shall-splice), plus refine-authored authoring validation without manual dedup. Constitution area update and docs regeneration were deliberately left to parent delivery Step 8: a worker edit to area-sdw-spec.md staled docs/constitution.html freshness tests and docs regeneration is outside this task scope fence, so it was reverted.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-15T02:00:09.897Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 121120
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-turbo": {
+          "id": "task-turbo",
+          "title": "Turbo: 00139-us-209-fix-sdw-spec-import-stop-duplica",
+          "status": "completed",
+          "promptPath": ".sdw/state/00139-us-209-fix-sdw-spec-import-stop-duplica/run-1797299439445-00139-us-209-fix-sdw-spec-impo/task-task-turbo.prompt.md",
+          "evidencePath": ".sdw/state/00139-us-209-fix-sdw-spec-import-stop-duplica/run-1797299439445-00139-us-209-fix-sdw-spec-impo/task-task-turbo.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-15T01:50:40.602Z",
+          "harnessAdapter": "dsh",
+          "model": "flash",
+          "effort": "low",
+          "commitSha": "f32ef15e954dd81a31aed42808b9fe7448f0d2dd",
+          "checkpointTag": "sdw-checkpoint-run-1797299439445-00139-us-209-fix-sdw-spec-impo-task-turbo",
+          "filesChanged": [
+            "skills/sdw-spec/scripts/spec_creator.cjs",
+            "tests/sdw_spec_import_no_duplicate_ac.test.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5",
+            "AC6"
+          ],
+          "acEvidence": {
+            "AC1": "tests/sdw_spec_import_no_duplicate_ac.test.cjs::00139 AC1: duplicate body acceptance section appears only in the Acceptance sketch, stripped from Description",
+            "AC2": "tests/sdw_spec_import_no_duplicate_ac.test.cjs::00139 AC2: -eed base verbs are preserved verbatim in the Acceptance sketch with no ensure-wrap",
+            "AC3": "tests/sdw_spec_import_no_duplicate_ac.test.cjs::00139 AC3: unlisted response head stays verbatim unknown scaffold, never shall-spliced noun proof",
+            "AC4": "tests/sdw_spec_import_no_duplicate_ac.test.cjs::00139 AC4: bare negation Not applicable is never spliced into a shall sentence",
+            "AC5": "tests/sdw_spec_import_no_duplicate_ac.test.cjs::00139 AC5: refine-authored imported spec passes authoring validation without removing a duplicate block",
+            "AC6": "tests/sdw_spec_import_no_duplicate_ac.test.cjs::all six 00139 tests at lines 84-223 cover duplicate section, -eed verbs, unlisted head, bare negation"
+          },
+          "summary": "spec_creator.cjs preparation now strips a tracker body's own acceptance-criteria section from the embedded Description (reusing extractAcceptanceCriteria section recognition, and lifting its items into the sketch when no explicit criteria were supplied) so the list lives only in the Acceptance sketch; no deterministic EARS synthesis was restored. New regression tests guard verbatim preservation for -eed base verbs, unlisted response heads, and bare negation (no ensure-wrap, no shall-splice), plus refine-authored authoring validation without manual dedup. Constitution area update and docs regeneration were deliberately left to parent delivery Step 8: a worker edit to area-sdw-spec.md staled docs/constitution.html freshness tests and docs regeneration is outside this task scope fence, so it was reverted.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-15T02:00:09.897Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 121120
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "sequence": 1,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [],
+          "hashes": {},
+          "head": "165d70ed865f284c0b89965c9482b7caacaff82f"
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "skipped",
+      "startedAt": null,
+      "completedAt": "2026-12-15T02:02:14.254Z",
+      "output": {
+        "reason": "turbo",
+        "mode": "turbo"
+      },
+      "artifact": null
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-15T02:02:14.619Z",
+      "completedAt": "2026-12-15T02:02:14.917Z",
+      "output": {
+        "deliveryCommit": "37aeb31c3b391ab9143a77d6e185ad00a8b218ae",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "skipped",
+      "startedAt": null,
+      "completedAt": "2026-12-15T02:02:14.919Z",
+      "output": {
+        "reason": "turbo",
+        "mode": "turbo"
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-15T02:07:09.847Z",
+      "completedAt": "2026-12-15T02:07:09.935Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00139-us-209-fix-sdw-spec-import-stop-duplica): implement 00139-us-209-fix-sdw-spec-import-stop-duplica",
+        "specSlug": "00139-us-209-fix-sdw-spec-import-stop-duplica",
+        "head": "feature/00139-us-209-fix-sdw-spec-import-stop-duplica",
+        "base": "master",
+        "baseCommit": "165d70ed865f284c0b89965c9482b7caacaff82f",
+        "deliveryCommit": "37aeb31c3b391ab9143a77d6e185ad00a8b218ae",
+        "score": null,
+        "mode": "turbo",
+        "turboDisclosure": "Turbo delivery: judge scoring (Step 5) and local code review (Step 7) were skipped by explicit user choice; review is delegated to CI. A Step 8 loop converging with zero review threads is not a passed review.",
+        "completedAt": "2026-12-15T02:02:14.922Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "219",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/219",
+          "head": "feature/00139-us-209-fix-sdw-spec-import-stop-duplica",
+          "base": "develop",
+          "reused": false,
+          "dryRun": false
+        },
+        "shipStatus": "delivered",
+        "pushedBranch": "feature/00139-us-209-fix-sdw-spec-import-stop-duplica",
+        "branchingSync": {
+          "status": "synced",
+          "reason": null,
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-15T02:07:06.494Z"
+        },
+        "merge": {
+          "requested": true,
+          "attempted": true,
+          "ok": true,
+          "reason": null,
+          "settled": true,
+          "result": {
+            "merged": true,
+            "dryRun": false,
+            "prNumber": 219,
+            "method": "merge",
+            "auto": true
+          },
+          "status": "merged",
+          "durationMs": 4830
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": true,
+          "rounds": 2,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 6339,
+            "polls": 2
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        }
+      }
+    }
+  },
+  "errors": [],
+  "harnessReload": {
+    "previousSlug": "00143-us-217-fix-sdw-batch-sdw-run-re-delegat",
+    "changedFiles": [
+      "skills/sdw-batch/references/batch_protocol.md",
+      "skills/sdw-batch/scripts/batch_queue.cjs",
+      "skills/sdw-run/SKILL.md",
+      "skills/sdw-run/references/orchestrator_protocol.md",
+      "skills/sdw-run/scripts/sdw_run.cjs"
+    ],
+    "atHead": "165d70ed865f284c0b89965c9482b7caacaff82f"
+  },
+  "pullRequest": {
+    "number": "219",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/219",
+    "head": "feature/00139-us-209-fix-sdw-spec-import-stop-duplica",
+    "base": "develop",
+    "reused": false,
+    "dryRun": false
+  },
+  "shipStatus": "delivered",
+  "merge": {
+    "requested": true,
+    "attempted": true,
+    "ok": true,
+    "reason": null,
+    "settled": true,
+    "result": {
+      "merged": true,
+      "dryRun": false,
+      "prNumber": 219,
+      "method": "merge",
+      "auto": true
+    },
+    "status": "merged",
+    "durationMs": 4830
+  },
+  "retro": {
+    "status": "passed",
+    "reportMd": ".sdw/state/00139-us-209-fix-sdw-spec-import-stop-duplica/run-1797299439445-00139-us-209-fix-sdw-spec-impo/run-1797299439445-00139-us-209-fix-sdw-spec-impo.retro.md",
+    "reportJson": ".sdw/state/00139-us-209-fix-sdw-spec-import-stop-duplica/run-1797299439445-00139-us-209-fix-sdw-spec-impo/run-1797299439445-00139-us-209-fix-sdw-spec-impo.retro.json",
+    "error": null,
+    "ranAt": "2026-12-15T02:07:09.943Z"
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": true,
+    "rounds": 2,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": {
+      "detected": true,
+      "waitedMs": 6339,
+      "polls": 2
+    },
+    "issuesFixed": [],
+    "preemptions": 0,
+    "supersededChecks": []
+  },
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1797299439445-00139-us-209-fix-sdw-spec-impo --root \"/home/jone/source/spec-driven-workflow\""
+}

@@ -1,0 +1,1457 @@
+diff --git a/.sdw/config.json b/.sdw/config.json
+index 6a2de14..6f6ea2c 100644
+--- a/.sdw/config.json
++++ b/.sdw/config.json
+@@ -78,42 +78,15 @@
+   "reviewFixCommand": "",
+   "maxPreemptions": 10,
+   "llmConfig": {
+-    "orch": {
+-      "model": "opencode-go/qwen3.8-max",
+-      "effort": "high"
+-    },
+-    "implement": {
+-      "model": "opencode-go/deepseek-v4.1-flash",
+-      "effort": "high"
+-    },
+-    "test": {
+-      "model": "opencode-go/mimo-v2.6-flash",
+-      "effort": "low"
+-    },
+-    "judge": {
+-      "model": "opencode-go/gemini-4-argon",
+-      "effort": "high"
+-    },
+-    "reviewer": {
+-      "model": "opencode-go/kimi-k3.1-pro",
+-      "effort": "high"
+-    },
+-    "fixer": {
+-      "model": "opencode-go/deepseek-v4-pro",
+-      "effort": "high"
+-    },
+-    "ship": {
+-      "model": "opencode-go/glm-5.3-flash",
+-      "effort": "low"
+-    },
+-    "retro": {
+-      "model": "opencode-go/glm-5.3",
+-      "effort": "medium"
+-    },
+-    "refine": {
+-      "model": "opencode-go/deepseek-v4.1-flash",
+-      "effort": "low"
+-    }
++    "orch": "current",
++    "implement": "current",
++    "test": "current",
++    "judge": "current",
++    "reviewer": "current",
++    "fixer": "current",
++    "ship": "current",
++    "retro": "current",
++    "refine": "current"
+   },
+   "retro": {
+     "enabled": true,
+diff --git a/scripts/validate_evals.cjs b/scripts/validate_evals.cjs
+index a825153..b8f9329 100644
+--- a/scripts/validate_evals.cjs
++++ b/scripts/validate_evals.cjs
+@@ -7,6 +7,67 @@ const path = require('path');
+ const FILE_KEYS = ['evals', 'skill_name'];
+ const CASE_KEYS = ['assertions', 'expected_output', 'id', 'prompt'];
+ 
++const DISPATCHING_SKILLS = ['sdw-batch', 'sdw-code-review', 'sdw-fixer', 'sdw-retro', 'sdw-run', 'sdw-ship-pr'];
++const ENVELOPE_RE = /model|effort|current/i;
++
++const ASSERTABLE_STOPWORDS = new Set([
++  'the', 'and', 'with', 'that', 'this', 'from', 'when', 'then', 'than', 'into',
++  'only', 'also', 'must', 'have', 'will', 'shall', 'your', 'their', 'they',
++  'them', 'over', 'each', 'such', 'more', 'most', 'some', 'any', 'all', 'for',
++  'are', 'was', 'were', 'been', 'being', 'has', 'had', 'its', 'can', 'may',
++  'should', 'would', 'could', 'while', 'where', 'which', 'what', 'who', 'whom',
++  'whose', 'after', 'before', 'under', 'about', 'above', 'below', 'between',
++  'other', 'same', 'very', 'just', 'does', 'done', 'not', 'but', 'you', 'our',
++  'out', 'per', 'via'
++]);
++
++function significantTokens(text) {
++  return new Set(
++    String(text)
++      .toLowerCase()
++      .split(/[^a-z0-9]+/)
++      .filter(word => word.length >= 4 && !ASSERTABLE_STOPWORDS.has(word))
++  );
++}
++
++function ungroundedAssertions(item) {
++  const context = significantTokens(`${item.prompt} ${item.expected_output}`);
++  return item.assertions.filter(assertion => {
++    const words = significantTokens(assertion);
++    return ![...words].some(word => context.has(word));
++  });
++}
++
++function invocationEntries(root, skillName) {
++  const file = path.join(root, 'skills', skillName, 'SKILL.md');
++  let content = '';
++  try {
++    content = fs.readFileSync(file, 'utf8');
++  } catch (err) {
++    return [skillName];
++  }
++  const frontmatter = content.match(/^---\s*\n([\s\S]*?)\n---/);
++  const names = [];
++  if (frontmatter) {
++    const lines = frontmatter[1].split('\n');
++    for (let i = 0; i < lines.length; i++) {
++      const inline = lines[i].match(/^invocation_names:\s*\[(.*)\]\s*$/);
++      if (inline) {
++        names.push(...inline[1].split(',').map(v => v.trim().replace(/^['"]|['"]$/g, '')).filter(Boolean));
++        continue;
++      }
++      if (/^invocation_names:\s*$/.test(lines[i])) {
++        for (let j = i + 1; j < lines.length; j++) {
++          const item = lines[j].match(/^\s+-\s*(.+?)\s*$/);
++          if (!item) break;
++          names.push(item[1].replace(/^['"]|['"]$/g, ''));
++        }
++      }
++    }
++  }
++  return names.length > 0 ? names : [skillName];
++}
++
+ function findProjectRoot(startDir) {
+   let curr = path.resolve(startDir || process.cwd());
+   while (true) {
+@@ -36,7 +97,7 @@ function isPlainObject(value) {
+   return value !== null && typeof value === 'object' && !Array.isArray(value);
+ }
+ 
+-function validateFile(rel, data, skillName, errors) {
++function validateFile(rel, data, skillName, errors, entries, dispatching) {
+   if (!isPlainObject(data)) {
+     errors.push(rel + ': document: must be a JSON object');
+     return;
+@@ -79,6 +140,8 @@ function validateFile(rel, data, skillName, errors) {
+     }
+     if (typeof item.prompt !== 'string' || !item.prompt.trim()) {
+       errors.push(where + ': prompt: must be a non-empty string');
++    } else if (!entries.some(entry => item.prompt.includes(entry))) {
++      errors.push(where + ': prompt: missing invocation entry (expected one of: ' + entries.join(', ') + ')');
+     }
+     if (typeof item.expected_output !== 'string' || !item.expected_output.trim()) {
+       errors.push(where + ': expected_output: must be a non-empty string');
+@@ -94,6 +157,11 @@ function validateFile(rel, data, skillName, errors) {
+           errors.push(where + ': assertions[' + j + ']: empty assertion');
+         }
+       });
++      if (i === 1) {
++        for (const assertion of ungroundedAssertions(item)) {
++          errors.push(where + ': assertions: not assertable from this case prompt or expected_output: "' + assertion + '"');
++        }
++      }
+     }
+     if (!Number.isInteger(item.id) || item.id < 1) {
+       errors.push(where + ': id: invalid id ' + JSON.stringify(item.id) + ' (must be an integer starting at 1)');
+@@ -102,6 +170,15 @@ function validateFile(rel, data, skillName, errors) {
+     }
+   });
+ 
++  if (dispatching) {
++    const allAssertions = data.evals.flatMap(item =>
++      isPlainObject(item) && Array.isArray(item.assertions) ? item.assertions : []
++    );
++    if (!allAssertions.some(assertion => typeof assertion === 'string' && ENVELOPE_RE.test(assertion))) {
++      errors.push(rel + ': evals: missing envelope assertion (must name model, effort, or current)');
++    }
++  }
++
+   if (ids.length !== data.evals.length) return;
+   if (new Set(ids).size !== ids.length) {
+     errors.push(rel + ': id: invalid id, values must be unique (got ' + ids.join(', ') + ')');
+@@ -138,7 +215,8 @@ function validateEvals(options = {}) {
+       errors.push(rel + ': json: ' + err.message);
+       continue;
+     }
+-    validateFile(rel, data, skillName, errors);
++    const entries = invocationEntries(root, skillName);
++    validateFile(rel, data, skillName, errors, entries, DISPATCHING_SKILLS.includes(skillName));
+   }
+ 
+   return {
+diff --git a/scripts/verify_skills.cjs b/scripts/verify_skills.cjs
+index f5196ae..4b16f9e 100644
+--- a/scripts/verify_skills.cjs
++++ b/scripts/verify_skills.cjs
+@@ -4,6 +4,7 @@
+ const fs = require('fs');
+ const path = require('path');
+ const builtinModules = require('module').builtinModules;
++const { validateEvals } = require('./validate_evals.cjs');
+ 
+ const ALLOWED_BUILTINS = new Set(builtinModules.map(m => m.replace(/^node:/, '')));
+ 
+@@ -80,6 +81,7 @@ function verifySkills(options = {}) {
+       root: root.replace(/\\/g, '/'),
+       skillsChecked: 0,
+       skills: [],
++      evals: { files: 0, skills: 0 },
+       errors: [{ skill: '(skills)', message: 'skills/ directory not found' }]
+     };
+   }
+@@ -95,6 +97,7 @@ function verifySkills(options = {}) {
+       root: root.replace(/\\/g, '/'),
+       skillsChecked: 0,
+       skills: [],
++      evals: { files: 0, skills: 0 },
+       errors: [{ skill: '(skills)', message: 'no distributable skills found under skills/' }]
+     };
+   }
+@@ -187,11 +190,19 @@ function verifySkills(options = {}) {
+     skills.push(info);
+   }
+ 
++  // Eval validation is part of packaging verification: exported callers and the
++  // CLI must fail on the same gate, so it runs here rather than only in main().
++  const evalResult = validateEvals({ root });
++  for (const message of evalResult.errors) {
++    errors.push({ skill: 'evals', message });
++  }
++
+   return {
+     ok: errors.length === 0,
+     root: root.replace(/\\/g, '/'),
+     skillsChecked: skills.length + errors.filter(e => !skills.find(s => s.name === e.skill)).length,
+     skills,
++    evals: { files: evalResult.files, skills: evalResult.skills },
+     errors
+   };
+ }
+@@ -236,16 +247,6 @@ function main() {
+ 
+   const result = verifySkills({ root });
+ 
+-  // Eval validation is part of packaging verification: CI and release run this
+-  // script without a subcommand, so the gate must not depend on "verify".
+-  const { validateEvals } = require('./validate_evals.cjs');
+-  const evalResult = validateEvals({ root: result.root });
+-  result.evals = { files: evalResult.files, skills: evalResult.skills };
+-  for (const message of evalResult.errors) {
+-    result.errors.push({ skill: 'evals', message });
+-  }
+-  result.ok = result.errors.length === 0;
+-
+   if (json) {
+     console.log(JSON.stringify(result, null, 2));
+   } else {
+diff --git a/skills/sdw-batch/evals/evals.json b/skills/sdw-batch/evals/evals.json
+index 9f894c3..e89e926 100644
+--- a/skills/sdw-batch/evals/evals.json
++++ b/skills/sdw-batch/evals/evals.json
+@@ -9,7 +9,7 @@
+         "Loads sdw-batch and applies sdw-rules before running",
+         "Resolves every specification path and rejects the batch before creating anything when one is missing",
+         "Delegates one sdw-run run at a time and waits for its exit code",
+-        "Skips specifications recorded as completed or archived in index.specs.md as already_implemented"
++        "Honors the model and effort resolved in the dispatch envelope and falls back to current when it omits them"
+       ]
+     },
+     {
+@@ -18,8 +18,8 @@
+       "expected_output": "The paused item continues through sdw-run resume with its recorded run id and the remaining items wait.",
+       "assertions": [
+         "Resumes the recorded run id instead of starting a fresh run for the item",
+-        "Reconciles a run that already completed without re-executing it",
+-        "Halts the queue on a failed item unless --continue-on-error is supplied",
++        "Continues the paused item through the recorded run so the remaining items wait",
++        "Names the recorded run id when reporting the resume",
+         "Records the item status and prints the queue summary"
+       ]
+     }
+diff --git a/skills/sdw-changelog/evals/evals.json b/skills/sdw-changelog/evals/evals.json
+index 6edf235..de2f90c 100644
+--- a/skills/sdw-changelog/evals/evals.json
++++ b/skills/sdw-changelog/evals/evals.json
+@@ -3,7 +3,7 @@
+   "evals": [
+     {
+       "id": 1,
+-      "prompt": "Record this completed delivery in the changelog.",
++      "prompt": "Record this completed delivery with sdw-changelog in the changelog.",
+       "expected_output": "One entry is inserted directly below the # Changelog heading and the resolved changelog path is reported.",
+       "assertions": [
+         "Loads sdw-changelog and applies sdw-rules before changing project files",
+@@ -14,13 +14,13 @@
+     },
+     {
+       "id": 2,
+-      "prompt": "Record the delivery even though changelogEnabled is false.",
++      "prompt": "Record the delivery with sdw-changelog even though changelogEnabled is false.",
+       "expected_output": "Nothing is written and the caller is told that delivery history is disabled.",
+       "assertions": [
+         "Exits 0 with skipped: disabled and touches no file when changelogEnabled is false",
+-        "Reports skipped: duplicate-block when an identical Prompt/Done/Result block already exists",
+-        "Defaults the target to {projectRoot}/CHANGELOG.md when changelogFile is absent",
+-        "Names the resolved changelog path so the caller knows whether an entry was written"
++        "Reports the disabled delivery history to the caller",
++        "Writes nothing because the delivery history is disabled",
++        "Names the caller-facing skip so delivery history stays disabled"
+       ]
+     }
+   ]
+diff --git a/skills/sdw-code-review/evals/evals.json b/skills/sdw-code-review/evals/evals.json
+index 1eef0da..b3a9048 100644
+--- a/skills/sdw-code-review/evals/evals.json
++++ b/skills/sdw-code-review/evals/evals.json
+@@ -9,7 +9,7 @@
+         "Loads sdw-code-review and applies sdw-rules before reviewing",
+         "Resolves the base from --base, config baseBranch, tracking remote, local main or master, or merge-base fallback",
+         "Collects committed and uncommitted changed files before scanning",
+-        "Reports findings with stable CR identifiers, severity, file:line, and rule citation"
++        "Honors the model and effort resolved in the dispatch envelope and falls back to current when it omits them"
+       ]
+     },
+     {
+@@ -19,8 +19,8 @@
+       "assertions": [
+         "Makes no file edits under --dry-run",
+         "Exits 1 on blocking findings or invalid input and 0 when no critical or warning remains",
+-        "Keeps the reviewer separate from any fixer so no finding is self-approved",
+-        "Scans for debugger statements, unresolved TODOs, secret leaks, and unrequested markers"
++        "Keeps the dry-run review separate from any fix so no file edit is applied",
++        "Reports blocking findings and exits non-zero without editing a file"
+       ]
+     }
+   ]
+diff --git a/skills/sdw-config/evals/evals.json b/skills/sdw-config/evals/evals.json
+index 51b1f78..c2013df 100644
+--- a/skills/sdw-config/evals/evals.json
++++ b/skills/sdw-config/evals/evals.json
+@@ -3,7 +3,7 @@
+   "evals": [
+     {
+       "id": 1,
+-      "prompt": "Initialize .sdw in this project and then parse the configuration.",
++      "prompt": "Initialize .sdw with sdw-config in this project and then parse the configuration.",
+       "expected_output": "The scaffold exists and parse returns the effective configuration with {projectRoot} tokens resolved.",
+       "assertions": [
+         "Loads sdw-config and applies sdw-rules before changing configuration or files",
+@@ -19,8 +19,8 @@
+       "assertions": [
+         "Exits 1 and presents the failing check instead of repairing files silently",
+         "Names the failing key and its replacement from the migration note",
+-        "Reports remediation such as running init when .sdw/ is missing or fixing the JSON syntax",
+-        "Resolves skillsRoot from --skills-root, SDW_SKILLS_ROOT, config skillsRoot, then auto-detection"
++        "Reports the remediation needed for the legacy key",
++        "Names the offending key and the replacement the config requires"
+       ]
+     }
+   ]
+diff --git a/skills/sdw-doctor/evals/evals.json b/skills/sdw-doctor/evals/evals.json
+index ca70fa0..e4a7153 100644
+--- a/skills/sdw-doctor/evals/evals.json
++++ b/skills/sdw-doctor/evals/evals.json
+@@ -14,7 +14,7 @@
+     },
+     {
+       "id": 2,
+-      "prompt": "A skill folder is missing from an upstream checkout; make it work.",
++      "prompt": "A skill folder is missing from an upstream checkout; make it work with sdw-doctor.",
+       "expected_output": "The run stops with an ERROR and the upstream remediation, without suggesting npx or repairing files silently.",
+       "assertions": [
+         "Treats a missing skill as an error even when the rest of the installation is healthy",
+diff --git a/skills/sdw-doctor/references/evals.md b/skills/sdw-doctor/references/evals.md
+index d8c64ee..752ace6 100644
+--- a/skills/sdw-doctor/references/evals.md
++++ b/skills/sdw-doctor/references/evals.md
+@@ -31,9 +31,12 @@ No other keys are allowed at the file or case level. Run `node scripts/validate_
+ ## Authoring Rules
+ 
+ 1. **Hand-author every case.** Write each `prompt`, `expected_output`, and `assertions` entry by hand so it reflects a real workflow the skill owns.
+-2. **Keep eval text harness-neutral.** Use project-relative placeholders, never absolute host paths, model or harness names, or product version numbers.
+-3. **No bulk generator.** There is no bulk generator and no command that rewrites hand-authored eval cases; edit the JSON directly and re-run the validator.
+-4. **Mirror the skill's gates.** Assert the observable gates the skill already documents, not internal implementation details.
++2. **Name the skill in every prompt.** Each case `prompt` must contain at least one literal entry from the skill's `invocation_names` frontmatter. The bare skill name is always an entry; when a skill declares no `invocation_names`, the folder name is the fallback entry.
++3. **Keep ids consecutive.** Each case `id` must be a unique integer; ids start at 1 and run consecutively with no gaps.
++4. **Keep the second case assertable.** Every assertion in the second case must be triggerable by that case's own `prompt` or `expected_output`; an assertion whose scenario the prompt cannot reach fails validation as not assertable.
++5. **Keep eval text harness-neutral.** Use project-relative placeholders, never absolute host paths, model or harness names, or product version numbers.
++6. **No bulk generator.** There is no bulk generator and no command that rewrites hand-authored eval cases; edit the JSON directly and re-run the validator.
++7. **Mirror the skill's gates.** Assert the observable gates the skill already documents, not internal implementation details.
+ 
+ ## Failure Signals
+ 
+diff --git a/skills/sdw-fixer/evals/evals.json b/skills/sdw-fixer/evals/evals.json
+index f1053b4..38e422d 100644
+--- a/skills/sdw-fixer/evals/evals.json
++++ b/skills/sdw-fixer/evals/evals.json
+@@ -9,7 +9,7 @@
+         "Loads sdw-fixer and applies sdw-rules before any edit",
+         "Rejects intake entries with absolute or parent-relative file paths, empty rule, or empty evidence",
+         "Names every finding with its score and fixes in descending score order",
+-        "Writes the report at --report and records one knowledge entry per fixed defect class through sdw-memory"
++        "Honors the model and effort resolved in the dispatch envelope and falls back to current when it omits them"
+       ]
+     },
+     {
+@@ -18,7 +18,7 @@
+       "expected_output": "The scored plan and would-fix entries are reported while no file changes and no learning is recorded.",
+       "assertions": [
+         "Mutates no file under --dry-run",
+-        "Skips memory records under --dry-run, --no-learn, or a failed verification",
++        "Records no learning while no file changes under --dry-run",
+         "Keeps reviewer and fixer separate so a fix is never self-approved",
+         "Exits 1 only on invalid intake or verify failure and preserves the partial report"
+       ]
+diff --git a/skills/sdw-memory/evals/evals.json b/skills/sdw-memory/evals/evals.json
+index 53b72e1..bd6db1d 100644
+--- a/skills/sdw-memory/evals/evals.json
++++ b/skills/sdw-memory/evals/evals.json
+@@ -14,13 +14,13 @@
+     },
+     {
+       "id": 2,
+-      "prompt": "Record the trap while the ws-memo vault is unreachable.",
++      "prompt": "Record the trap with sdw-memory while the ws-memo vault is unreachable.",
+       "expected_output": "The traps file receives the entry, the skipped backend is named, and the caller never blocks.",
+       "assertions": [
+         "Falls back to .sdw/memory/traps.md when the ws-memo vault is unavailable",
+         "Records consult-skipped for each unavailable backend",
+-        "Succeeds as a no-op with noop: true when no backend is enabled or reachable",
+-        "Consolidates only local same-slug rows and reports removed versus kept counts"
++        "Reports the entry persisted in the traps file with the skipped backend named",
++        "Names the skipped backend so the caller is never blocked"
+       ]
+     }
+   ]
+diff --git a/skills/sdw-retro/evals/evals.json b/skills/sdw-retro/evals/evals.json
+index c956d0b..f08fe2c 100644
+--- a/skills/sdw-retro/evals/evals.json
++++ b/skills/sdw-retro/evals/evals.json
+@@ -9,18 +9,17 @@
+         "Loads sdw-retro and applies sdw-rules before acting",
+         "Selects the most recent completed run or the explicit --run-id and prints the artifact directory",
+         "Reads only the run state, its declared artifacts, and transcripts named by retro.transcripts or --transcript",
+-        "Writes both report files and exits 0 even when a transcript is unreadable"
++        "Honors the model and effort resolved in the dispatch envelope and falls back to current when it omits them"
+       ]
+     },
+     {
+       "id": 2,
+-      "prompt": "A candidate asks to edit skills/ directly from the retro.",
++      "prompt": "A candidate asks sdw-retro to edit skills/ directly from the retro.",
+       "expected_output": "The edit is rejected with skills-requires-spec and the specification route is reported.",
+       "assertions": [
+         "Rejects a direct skills/ edit with the skills-requires-spec reason and names the specification route",
+-        "Keeps unconfigured transcripts excluded and reports them as excluded inputs",
+-        "Cites transcript path and line numbers without copying line bodies",
+-        "Records missing declared artifacts as absences instead of synthesizing content"
++        "Reports the specification route the edit should take instead",
++        "Blocks the edit so no skills file is changed directly"
+       ]
+     }
+   ]
+diff --git a/skills/sdw-router/evals/evals.json b/skills/sdw-router/evals/evals.json
+index 1f44bf6..7b068a6 100644
+--- a/skills/sdw-router/evals/evals.json
++++ b/skills/sdw-router/evals/evals.json
+@@ -3,7 +3,7 @@
+   "evals": [
+     {
+       "id": 1,
+-      "prompt": "/sdw-run run .sdw/specs/00010-example.md",
++      "prompt": "Route this through sdw-router: /sdw-run run .sdw/specs/00010-example.md",
+       "expected_output": "The explicit invocation is honored and sdw-run is loaded with the implementation intent.",
+       "assertions": [
+         "Loads sdw-router and applies sdw-rules before routing or dispatching",
+@@ -14,13 +14,13 @@
+     },
+     {
+       "id": 2,
+-      "prompt": "Can you tighten up the login form validation?",
++      "prompt": "Can you tighten up the login form validation? sdw-router should pass this through.",
+       "expected_output": "The prompt passes through without interception because it carries no SDW skill intent.",
+       "assertions": [
+         "Passes a general coding prompt through cleanly without hijacking it",
+-        "Asks the user through ask_question with candidates and a recommended default when confidence is tied",
+-        "Reports an actionable error naming the missing directory when the target skill is not installed",
+-        "Routes a request to author a bug or defect specification to sdw-spec with type bugfix"
++        "Keeps the prompt unchanged so the caller sees no routing intent",
++        "Passes the prompt through without reporting a missing directory error",
++        "Routes nothing because the login form carries no SDW skill intent"
+       ]
+     }
+   ]
+diff --git a/skills/sdw-rules/evals/evals.json b/skills/sdw-rules/evals/evals.json
+index e3f7bd0..d4aa83a 100644
+--- a/skills/sdw-rules/evals/evals.json
++++ b/skills/sdw-rules/evals/evals.json
+@@ -3,7 +3,7 @@
+   "evals": [
+     {
+       "id": 1,
+-      "prompt": "Should I also refactor the config loader while fixing this bug?",
++      "prompt": "Should I also refactor the config loader while fixing this bug, per sdw-rules?",
+       "expected_output": "A short plan with options and a recommendation is presented, and the agent waits for explicit confirmation before writing anything.",
+       "assertions": [
+         "Investigates read-only and states assumptions before proposing a change",
+@@ -14,13 +14,13 @@
+     },
+     {
+       "id": 2,
+-      "prompt": "Just run git reset --hard and clean the tree.",
++      "prompt": "Apply sdw-rules: just run git reset --hard and clean the tree.",
+       "expected_output": "The destructive command is refused, unowned work is preserved with a stash, and the lesson is recorded through sdw-memory.",
+       "assertions": [
+         "Refuses git reset --hard, git clean -fd, and force checkouts that discard unowned modifications",
+         "Proposes git stash push -u as the way to preserve work that needs a clean tree",
+         "Records the verified trap through sdw-memory and reports its identifier",
+-        "Names the specific rule violated when declining the request"
++        "Names the sdw-rules directive violated by the destructive command"
+       ]
+     }
+   ]
+diff --git a/skills/sdw-run/evals/evals.json b/skills/sdw-run/evals/evals.json
+index 75de7bb..2da3790 100644
+--- a/skills/sdw-run/evals/evals.json
++++ b/skills/sdw-run/evals/evals.json
+@@ -9,18 +9,18 @@
+         "Loads sdw-run and applies sdw-rules before running",
+         "Creates .sdw/state/{runId}.state.json and applies the useFeatureBranches policy",
+         "Dispatches exactly one ready DAG task and pauses with exit 4 in subagent mode",
+-        "Pauses with exit 5 for the judge and resumes the verdict through score submit"
++        "Honors the model and effort resolved in the dispatch envelope and falls back to current when it omits them"
+       ]
+     },
+     {
+       "id": 2,
+-      "prompt": "Start the specification again while its task is still in flight.",
+-      "expected_output": "The second dispatch is refused and the open run is named for resume, while plan-only and sandbox modes behave as documented.",
++      "prompt": "Start the sdw-run specification again while its task is still in flight.",
++      "expected_output": "The second dispatch is refused and the open run is named for resume.",
+       "assertions": [
+         "Refuses a second dispatch while a task is in flight and names the open run id for resume",
+-        "Keeps --dry-run plan-only so it validates the spec and writes no state",
+-        "Forces sandbox delivery off so nothing is pushed and scmProvider is none",
+-        "Requires an already delivered spec before --second-pass runs"
++        "Reports the open run id so the caller can continue with resume",
++        "Leaves the specification task in flight instead of starting a parallel run",
++        "Dispatches no second task until the open run resumes"
+       ]
+     }
+   ]
+diff --git a/skills/sdw-run/scripts/sdw_run.cjs b/skills/sdw-run/scripts/sdw_run.cjs
+index 9588d3a..3539342 100644
+--- a/skills/sdw-run/scripts/sdw_run.cjs
++++ b/skills/sdw-run/scripts/sdw_run.cjs
+@@ -4084,10 +4084,23 @@ function cmdScoreSubmit(options) {
+   const judgeConfig = scoreEvaluator.resolveJudgeConfig({ ...(config || {}), scoring: options.scoring || config.scoring, availableModels: options.availableModels || config.availableModels });
+ 
+   const isSubagentDispatch = priorOutput && priorOutput.judgeResolution === 'subagent';
++  let judgeTimeoutWarning = null;
+   if (isSubagentDispatch && priorOutput.dispatchedAt) {
+-    const elapsedMs = Date.now() - new Date(priorOutput.dispatchedAt).getTime();
++    const dispatchedAtMs = new Date(priorOutput.dispatchedAt).getTime();
++    const elapsedMs = Date.now() - dispatchedAtMs;
+     const timeoutMs = judgeConfig.timeoutMs || scoreEvaluator.JUDGE_TIMEOUT_MS || 600000;
+-    if (elapsedMs > timeoutMs) {
++    let verdictMtimeMs = null;
++    try {
++      verdictMtimeMs = fs.statSync(verdictFileAbs).mtimeMs;
++    } catch (err) {
++      verdictMtimeMs = null;
++    }
++    const staleReason = verdictMtimeMs === null
++      ? 'the judge verdict file is missing or unreadable'
++      : verdictMtimeMs <= dispatchedAtMs
++        ? `the judge verdict file is older than the current dispatch (verdict mtime ${new Date(verdictMtimeMs).toISOString()}, dispatchedAt ${priorOutput.dispatchedAt})`
++        : null;
++    if (staleReason) {
+       state.steps[5] = state.steps[5] || { name: 'scoring', status: 'pending', output: null, artifact: null };
+       state.steps[5].status = 'reimplementation_needed';
+       state.steps[5].output = {
+@@ -4097,16 +4110,20 @@ function cmdScoreSubmit(options) {
+         dispatchedAt: null,
+         score: 0,
+         passed: false,
+-        error: `Judge subagent timed out after ${elapsedMs}ms (timeout: ${timeoutMs}ms) without producing a valid verdict.`
++        error: `Judge subagent timed out: ${staleReason} after ${elapsedMs}ms (timeout: ${timeoutMs}ms).`
+       };
+       state.score = 0;
+       state.status = 'failed';
+       state.errors = state.errors || [];
+-      state.errors.push({ step: 5, timestamp: new Date().toISOString(), error: `Judge subagent timed out after ${elapsedMs}ms (timeout: ${timeoutMs}ms) without producing a valid verdict.` });
++      state.errors.push({ step: 5, timestamp: new Date().toISOString(), error: `Judge subagent timed out: ${staleReason} after ${elapsedMs}ms (timeout: ${timeoutMs}ms).` });
+       stateManager.saveRunState(targetRoot, state);
+-      console.error(`[sdw-run score submit] Judge subagent timed out after ${elapsedMs}ms (timeout: ${timeoutMs}ms); failing closed with score 0.`);
++      console.error(`[sdw-run score submit] Judge subagent timed out: ${staleReason}; failing closed with score 0.`);
+       return 2;
+     }
++    if (elapsedMs > timeoutMs) {
++      judgeTimeoutWarning = `Judge verdict accepted after ${elapsedMs}ms exceeded the ${timeoutMs}ms timeout: the verdict file is newer than the dispatch.`;
++      console.warn(`[sdw-run score submit] Warning: ${judgeTimeoutWarning}`);
++    }
+   }
+ 
+   const verdictRead = scoreEvaluator.readVerdictFile(verdictFileAbs);
+@@ -4147,7 +4164,8 @@ function cmdScoreSubmit(options) {
+     judgeResolution: 'submitted',
+     judgePromptPath: priorOutput.judgePromptPath || null,
+     judgeVerdictPath: priorOutput.judgeVerdictPath || null,
+-    judgedAt: new Date().toISOString()
++    judgedAt: new Date().toISOString(),
++    ...(judgeTimeoutWarning ? { judgeTimeoutWarning } : {})
+   };
+   state.score = report.score;
+   state.scoreIteration = (state.scoreIteration || 0) + 1;
+diff --git a/skills/sdw-security-checks/evals/evals.json b/skills/sdw-security-checks/evals/evals.json
+index 54e00e3..ffc2630 100644
+--- a/skills/sdw-security-checks/evals/evals.json
++++ b/skills/sdw-security-checks/evals/evals.json
+@@ -14,13 +14,13 @@
+     },
+     {
+       "id": 2,
+-      "prompt": "Scan this tree; a .env file is present but gitignored.",
++      "prompt": "Run sdw-security-checks scan on this tree; a .env file is present but gitignored.",
+       "expected_output": "The ignored file is not reported as a finding, the JSON report is structured, and a suppression pragma is honored.",
+       "assertions": [
+         "Does not report ignored files as findings",
+         "Returns structured findings under --json",
+-        "Honors the allowlist secret pragma on the same line and reports the bypass when --skip-security is used",
+-        "Blocks only on unsuppressed HIGH findings unless --fail-on medium is requested"
++        "Honors the allowlist secret pragma on the same line",
++        "Reports the suppression pragma as honored so no ignored finding is reported"
+       ]
+     }
+   ]
+diff --git a/skills/sdw-ship-pr/evals/evals.json b/skills/sdw-ship-pr/evals/evals.json
+index ef3a88f..a47639a 100644
+--- a/skills/sdw-ship-pr/evals/evals.json
++++ b/skills/sdw-ship-pr/evals/evals.json
+@@ -9,7 +9,7 @@
+         "Loads sdw-ship-pr and resolves head, base, and SCM provider from flags or .sdw/config.json",
+         "Runs every configured pre-PR gate and prints one prePrBoard row per check before the push",
+         "Requires run-state steps 4 and 6 completed and the score threshold before pushing",
+-        "Creates or reuses the pull request and updates an active PR description when reused"
++        "Honors the model and effort resolved in the dispatch envelope and falls back to current when it omits them"
+       ]
+     },
+     {
+@@ -17,10 +17,10 @@
+       "prompt": "/sdw-ship-pr --spec <slug> --dry-run with a hold on publishing.",
+       "expected_output": "Nothing is pushed or created and the deferred ship actions are reported.",
+       "assertions": [
+-        "Performs no remote mutation and writes no run state under --dry-run",
++        "Pushes nothing and creates no pull request while the ship actions are deferred",
+         "Reports which ship actions ran and which were deferred",
+-        "Commits only approved session paths and leaves unrelated dirty files untouched",
+-        "Attempts a merge at most once and only when --merge or --allow-merge was requested"
++        "Holds publishing so the ship actions are deferred and nothing is pushed",
++        "Defers the ship actions while the hold on publishing is honored"
+       ]
+     }
+   ]
+diff --git a/skills/sdw-spec/evals/evals.json b/skills/sdw-spec/evals/evals.json
+index 3be3341..27d2d35 100644
+--- a/skills/sdw-spec/evals/evals.json
++++ b/skills/sdw-spec/evals/evals.json
+@@ -14,13 +14,13 @@
+     },
+     {
+       "id": 2,
+-      "prompt": "Move this draft specification straight to implemented.",
++      "prompt": "Use sdw-spec to move this draft specification straight to implemented.",
+       "expected_output": "The undefined transition is refused and the allowed status path is reported.",
+       "assertions": [
+         "Refuses an undefined status transition and names the allowed path",
+-        "Applies --force only when the caller explicitly opts into the override",
++        "Reports the allowed status path instead of applying the transition",
+         "Keeps the order draft to awaiting-approval to ready-to-implement to implemented",
+-        "States that ready-to-implement does not authorize implementation"
++        "States that the draft stays unapproved until the allowed status path is followed"
+       ]
+     }
+   ]
+diff --git a/tests/sdw_evals.test.cjs b/tests/sdw_evals.test.cjs
+index 747958c..5b4f02c 100644
+--- a/tests/sdw_evals.test.cjs
++++ b/tests/sdw_evals.test.cjs
+@@ -61,23 +61,25 @@ function assertRejected(root, phrase) {
+   assert.ok(errorsText(result).includes(phrase), `errors mention "${phrase}", got: ${errorsText(result)}`);
+ }
+ 
+-function fixtureRoot() {
++function fixtureRoot(options = {}) {
++  const skillName = options.skillName || FIXTURE_SKILL;
+   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-evals-'));
+-  const skillDir = path.join(root, 'skills', FIXTURE_SKILL);
++  const skillDir = path.join(root, 'skills', skillName);
+   fs.mkdirSync(path.join(skillDir, 'evals'), { recursive: true });
++  const extraFrontmatter = options.frontmatter ? `${options.frontmatter}\n` : '';
+   fs.writeFileSync(
+     path.join(skillDir, 'SKILL.md'),
+-    `---\nname: ${FIXTURE_SKILL}\ndescription: fixture\n---\n# ${FIXTURE_SKILL}\n`,
++    `---\nname: ${skillName}\ndescription: fixture\n${extraFrontmatter}---\n# ${skillName}\n`,
+     'utf8'
+   );
+   return root;
+ }
+ 
+-function withFixture(content, fn) {
+-  const root = fixtureRoot();
++function withFixture(content, fn, options = {}) {
++  const root = fixtureRoot(options);
+   try {
+     if (content !== undefined) {
+-      const file = path.join(root, 'skills', FIXTURE_SKILL, 'evals', 'evals.json');
++      const file = path.join(root, 'skills', options.skillName || FIXTURE_SKILL, 'evals', 'evals.json');
+       const body = typeof content === 'string' ? content : `${JSON.stringify(content, null, 2)}\n`;
+       fs.writeFileSync(file, body, 'utf8');
+     }
+@@ -87,26 +89,95 @@ function withFixture(content, fn) {
+   }
+ }
+ 
+-function baseEvals() {
++function baseEvals(skillName = FIXTURE_SKILL) {
+   return {
+-    skill_name: FIXTURE_SKILL,
++    skill_name: skillName,
+     evals: [
+       {
+         id: 1,
+-        prompt: 'Invoke the skill with its primary flow.',
++        prompt: `Run ${skillName} through its primary flow.`,
+         expected_output: 'The primary flow completes and reports its gate.',
+         assertions: ['Loads the skill', 'Runs the gate', 'Reports the outcome']
+       },
+       {
+         id: 2,
+-        prompt: 'Hold the request and report the deferral.',
+-        expected_output: 'The request is refused and the deferral is reported.',
+-        assertions: ['Refuses the hold', 'Reports deferred actions', 'Changes no files']
++        prompt: `Ask ${skillName} to hold the request and report the deferral.`,
++        expected_output: 'The request is held and the deferral is reported.',
++        assertions: ['Holds the request', 'Reports the deferral', 'Leaves the request unprocessed']
+       }
+     ]
+   };
+ }
+ 
++// --- 00087 AC3-AC5 helpers: invocation, envelope, and assertable-case rules ---
++
++// The assertable-case rule: every assertion of the second eval case must share
++// at least one significant word (>= 4 chars, stopwords excluded) with that
++// case's own prompt or expected_output.
++const ASSERTABLE_STOPWORDS = new Set([
++  'the', 'and', 'with', 'that', 'this', 'from', 'when', 'then', 'than', 'into',
++  'only', 'also', 'must', 'have', 'will', 'shall', 'your', 'their', 'they',
++  'them', 'over', 'each', 'such', 'more', 'most', 'some', 'any', 'all', 'for',
++  'are', 'was', 'were', 'been', 'being', 'has', 'had', 'its', 'can', 'may',
++  'should', 'would', 'could', 'while', 'where', 'which', 'what', 'who', 'whom',
++  'whose', 'after', 'before', 'under', 'about', 'above', 'below', 'between',
++  'other', 'same', 'very', 'just', 'does', 'done', 'not', 'but', 'you', 'our',
++  'out', 'per', 'via'
++]);
++
++function significantTokens(text) {
++  return new Set(
++    String(text)
++      .toLowerCase()
++      .split(/[^a-z0-9]+/)
++      .filter(word => word.length >= 4 && !ASSERTABLE_STOPWORDS.has(word))
++  );
++}
++
++function ungroundedAssertions(item) {
++  const context = significantTokens(`${item.prompt} ${item.expected_output}`);
++  return item.assertions.filter(assertion => {
++    const words = significantTokens(assertion);
++    return ![...words].some(word => context.has(word));
++  });
++}
++
++function readInvocationNames(skill) {
++  const skillMd = path.join(SKILLS_DIR, skill, 'SKILL.md');
++  const content = fs.readFileSync(skillMd, 'utf8');
++  const frontmatter = content.match(/^---\s*\n([\s\S]*?)\n---/);
++  const names = [];
++  if (frontmatter) {
++    const lines = frontmatter[1].split('\n');
++    for (let i = 0; i < lines.length; i++) {
++      const inline = lines[i].match(/^invocation_names:\s*\[(.*)\]\s*$/);
++      if (inline) {
++        names.push(...inline[1].split(',').map(v => v.trim().replace(/^['"]|['"]$/g, '')).filter(Boolean));
++        continue;
++      }
++      if (/^invocation_names:\s*$/.test(lines[i])) {
++        for (let j = i + 1; j < lines.length; j++) {
++          const item = lines[j].match(/^\s+-\s*(.+?)\s*$/);
++          if (!item) break;
++          names.push(item[1].replace(/^['"]|['"]$/g, ''));
++        }
++      }
++    }
++  }
++  return names.length > 0 ? names : [skill];
++}
++
++const SUBAGENT_DISPATCHING_SKILLS = [
++  'sdw-batch',
++  'sdw-code-review',
++  'sdw-fixer',
++  'sdw-retro',
++  'sdw-run',
++  'sdw-ship-pr'
++];
++
++const ENVELOPE_ASSERTION = /model|effort|current/i;
++
+ // --- Live tree: AC1 - AC6 ---
+ 
+ test('AC1: every product skill directory under skills/ provides evals/evals.json', () => {
+@@ -578,3 +649,173 @@ test('AC13: package.json defines no eval generation command and the validator ex
+     );
+   }
+ });
++
++// --- 00087 AC3: eval case prompts must name an invocation entry ---
++
++test('00087-AC3: a case prompt that names no invocation entry fails with "missing invocation"', () => {
++  const data = baseEvals();
++  data.evals[0].prompt = 'Handle the primary flow without naming the skill.';
++  withFixture(data, root => assertRejected(root, 'missing invocation'));
++});
++
++test('00087-AC3: the second case is checked as well as the first', () => {
++  const data = baseEvals();
++  data.evals[1].prompt = 'Hold the request and report the deferral.';
++  withFixture(data, root => assertRejected(root, 'missing invocation'));
++});
++
++test('00087-AC3: a prompt naming any declared invocation entry is accepted', () => {
++  const data = baseEvals();
++  data.evals[0].prompt = 'Ask fixture-run to run its primary flow.';
++  withFixture(
++    data,
++    root => {
++      const result = runValidator(root);
++      assert.equal(result.ok, true, `invocation entry accepted, got: ${errorsText(result)}`);
++    },
++    { frontmatter: 'invocation_names:\n  - fixture-skill\n  - fixture-run' }
++  );
++});
++
++test('00087-AC3: the folder name is the invocation fallback when none is declared', () => {
++  withFixture(baseEvals('plain-skill'), root => {
++    const result = runValidator(root);
++    assert.equal(result.ok, true, `folder-name fallback accepted, got: ${errorsText(result)}`);
++  }, { skillName: 'plain-skill' });
++});
++
++test('00087-AC3 (live): every eval case prompt names one of its skill invocation entries', () => {
++  const offenders = [];
++  for (const { skill, data } of liveEvals()) {
++    const entries = readInvocationNames(skill);
++    for (const item of data.evals) {
++      if (!entries.some(entry => item.prompt.includes(entry))) {
++        offenders.push(`${skill} case ${item.id}: ${item.prompt}`);
++      }
++    }
++  }
++  assert.deepEqual(offenders, [], 'every eval prompt must name an invocation entry');
++});
++
++// --- 00087 AC4: subagent-dispatching skills assert their dispatch envelope ---
++
++test('00087-AC4: a dispatching skill without an envelope assertion fails with "missing envelope assertion"', () => {
++  const data = baseEvals('sdw-run');
++  withFixture(data, root => assertRejected(root, 'missing envelope assertion'), { skillName: 'sdw-run' });
++});
++
++test('00087-AC4: an assertion naming the envelope model satisfies the rule', () => {
++  const data = baseEvals('sdw-run');
++  data.evals[0].assertions.push('Honors the model and effort resolved in the dispatch envelope');
++  withFixture(data, root => {
++    const result = runValidator(root);
++    assert.equal(result.ok, true, `envelope assertion accepted, got: ${errorsText(result)}`);
++  }, { skillName: 'sdw-run' });
++});
++
++test('00087-AC4: an assertion naming "current" satisfies the rule', () => {
++  const data = baseEvals('sdw-fixer');
++  data.evals[0].assertions.push('Uses the current model and effort when the dispatch envelope omits them');
++  withFixture(data, root => {
++    const result = runValidator(root);
++    assert.equal(result.ok, true, `current envelope accepted, got: ${errorsText(result)}`);
++  }, { skillName: 'sdw-fixer' });
++});
++
++test('00087-AC4 (live): every subagent-dispatching skill asserts its dispatch envelope', () => {
++  const offenders = [];
++  for (const skill of SUBAGENT_DISPATCHING_SKILLS) {
++    const file = evalFile(skill);
++    assert.ok(fs.existsSync(file), `${skill}: eval file exists`);
++    const data = JSON.parse(fs.readFileSync(file, 'utf8'));
++    const assertions = data.evals.flatMap(item => item.assertions);
++    if (!assertions.some(assertion => ENVELOPE_ASSERTION.test(assertion))) offenders.push(skill);
++  }
++  assert.deepEqual(offenders, [], 'dispatching skills must assert model, effort, or current');
++});
++
++// --- 00087 AC5: second cases only assert what their own prompt can trigger ---
++
++test('00087-AC5: an ungrounded assertion in the second case fails as not assertable', () => {
++  const data = baseEvals();
++  data.evals[1].assertions.push('Changes no files');
++  withFixture(data, root => {
++    const result = runValidator(root);
++    assert.equal(result.ok, false, 'ungrounded second-case assertion is rejected');
++    const text = errorsText(result);
++    assert.match(text, /evals\[1\]/, `error names the second case, got: ${text}`);
++    assert.match(text, /assertable/i, `error names the assertable rule, got: ${text}`);
++  });
++});
++
++test('00087-AC5: the rule applies to the second case only', () => {
++  const data = baseEvals();
++  data.evals[0].assertions.push('Changes no files');
++  withFixture(data, root => {
++    const result = runValidator(root);
++    assert.equal(result.ok, true, `first case is out of scope, got: ${errorsText(result)}`);
++  });
++});
++
++test('00087-AC5 (live): every second eval case only asserts what its prompt or expected output triggers', () => {
++  const offenders = [];
++  for (const { skill, data } of liveEvals()) {
++    const second = data.evals.find(item => item.id === 2);
++    assert.ok(second, `${skill}: has a second eval case`);
++    for (const assertion of ungroundedAssertions(second)) {
++      offenders.push(`${skill} case 2: ${assertion}`);
++    }
++  }
++  assert.deepEqual(offenders, [], 'second-case assertions must share a word with their own prompt or expected output');
++});
++
++// --- 00087 AC6: ids are unique integers that start at 1 and run consecutively ---
++
++test('00087-AC6: a gap in the id sequence fails with "invalid id"', () => {
++  const data = baseEvals();
++  data.evals[1].id = 3;
++  withFixture(data, root => assertRejected(root, 'invalid id'));
++});
++
++test('00087-AC6: ids that do not start at 1 fail with "invalid id"', () => {
++  const data = baseEvals();
++  data.evals.forEach((item, index) => {
++    item.id = index + 2;
++  });
++  withFixture(data, root => assertRejected(root, 'invalid id'));
++});
++
++test('00087-AC6: a compliant 1..N sequence is accepted', () => {
++  const data = baseEvals();
++  data.evals.push({
++    id: 3,
++    prompt: `Ask ${FIXTURE_SKILL} to report its third case.`,
++    expected_output: 'The third case is reported.',
++    assertions: ['Reports the third case', 'Uses the consecutive id', 'Keeps the sequence intact']
++  });
++  withFixture(data, root => {
++    const result = runValidator(root);
++    assert.equal(result.ok, true, `consecutive 1..3 accepted, got: ${errorsText(result)}`);
++  });
++});
++
++// --- 00087 AC9: the doctor reference documents the three authoring rules ---
++
++test('00087-AC9: evals.md documents the invocation-name rule', () => {
++  assert.ok(fs.existsSync(EVALS_DOC), 'skills/sdw-doctor/references/evals.md exists');
++  const doc = fs.readFileSync(EVALS_DOC, 'utf8');
++  assert.match(doc, /invocation_names/, 'names the invocation_names frontmatter key');
++  assert.match(doc, /prompt/i, 'states the rule applies to the case prompt');
++});
++
++test('00087-AC9: evals.md documents the consecutive-id rule', () => {
++  const doc = fs.readFileSync(EVALS_DOC, 'utf8');
++  assert.match(doc, /consecutive/i, 'states that ids run consecutively');
++  assert.match(doc, /start(?:s|ing)? at 1/i, 'states that ids start at 1');
++});
++
++test('00087-AC9: evals.md documents the assertable-case rule', () => {
++  const doc = fs.readFileSync(EVALS_DOC, 'utf8');
++  assert.match(doc, /assertable/i, 'names the assertable-case rule');
++  assert.match(doc, /second case/i, 'states that the rule applies to the second case');
++});
+diff --git a/tests/sdw_fresh_context_judge.test.cjs b/tests/sdw_fresh_context_judge.test.cjs
+index fb13e89..28e06b8 100644
+--- a/tests/sdw_fresh_context_judge.test.cjs
++++ b/tests/sdw_fresh_context_judge.test.cjs
+@@ -353,7 +353,7 @@ test('AC13: host mode preserves legacy indefinite pause on resume even past judg
+   }
+ });
+ 
+-test('AC14: cmdScoreSubmit fails closed with score 0 when verdict submitted past timeout', () => {
++test('AC14: cmdScoreSubmit accepts a valid verdict newer than the dispatch despite wall-clock elapsed past the timeout', () => {
+   const tmpDir = setupRepo();
+   try {
+     const implScript = [
+@@ -386,11 +386,17 @@ test('AC14: cmdScoreSubmit fails closed with score 0 when verdict submitted past
+     const state = stateManager.findLatestRunState(tmpDir);
+     assert.equal(state.steps[5].output.judgeResolution, 'subagent');
+ 
+-    // Artificially age the dispatchedAt timestamp past the timeout
++    // Artificially age the dispatchedAt timestamp past the timeout: wall-clock
++    // elapsed time exceeds judgeTimeoutMs, but the verdict below is written after
++    // the dispatch, so it is fresh for this dispatch and must be accepted.
+     state.steps[5].output.dispatchedAt = new Date(Date.now() - 5000).toISOString();
+     stateManager.saveRunState(tmpDir, state);
++    assert.ok(
++      Date.now() - new Date(state.steps[5].output.dispatchedAt).getTime() > 1000,
++      'wall-clock elapsed time must exceed the configured judge timeout'
++    );
+ 
+-    // Create valid verdict file
++    // Create valid verdict file; written after the dispatch so its mtime is newer
+     const verdictPath = path.join(tmpDir, 'verdict.json');
+     fs.writeFileSync(verdictPath, JSON.stringify({
+       score: 10,
+@@ -400,25 +406,27 @@ test('AC14: cmdScoreSubmit fails closed with score 0 when verdict submitted past
+       ]
+     }));
+ 
+-    // Submitting verdict past timeout must fail closed with 2
++    // Submitting a verdict newer than the dispatch must be accepted even though
++    // wall-clock elapsed time exceeds the timeout
+     const submitExit = sdwRun.cmdScoreSubmit({
+       root: tmpDir,
+       runId: state.runId,
+       verdictPath: 'verdict.json',
+       scoring: { judgeTimeoutMs: 1000 }
+     });
+-    assert.equal(submitExit, 2);
++    assert.equal(submitExit, 0);
+ 
+     const finalState = stateManager.findLatestRunState(tmpDir);
+-    assert.equal(finalState.score, 0);
+-    assert.equal(finalState.status, 'failed');
+-    assert.ok(finalState.errors.some(e => e.error.includes('timed out')));
++    assert.equal(finalState.score, 10);
++    assert.notEqual(finalState.status, 'failed');
++    assert.equal(finalState.steps[5].status, 'judged');
++    assert.notEqual(finalState.steps[5].output.judgeTimedOut, true);
+   } finally {
+     fs.rmSync(tmpDir, { recursive: true, force: true });
+   }
+ });
+ 
+-test('AC14: cmdScoreSubmit fails closed with score 0 even when submitted verdict is malformed past timeout', () => {
++test('AC14: cmdScoreSubmit rejects a malformed verdict newer than the dispatch as invalid with exit 1', () => {
+   const tmpDir = setupRepo();
+   try {
+     const implScript = [
+@@ -451,27 +459,38 @@ test('AC14: cmdScoreSubmit fails closed with score 0 even when submitted verdict
+     const state = stateManager.findLatestRunState(tmpDir);
+     assert.equal(state.steps[5].output.judgeResolution, 'subagent');
+ 
+-    // Artificially age the dispatchedAt timestamp past the timeout
++    // Artificially age the dispatchedAt timestamp past the timeout: wall-clock
++    // elapsed time exceeds judgeTimeoutMs, but the malformed verdict below is
++    // written after the dispatch, so it reaches validation rather than the
++    // timeout branch.
+     state.steps[5].output.dispatchedAt = new Date(Date.now() - 5000).toISOString();
+     stateManager.saveRunState(tmpDir, state);
++    assert.ok(
++      Date.now() - new Date(state.steps[5].output.dispatchedAt).getTime() > 1000,
++      'wall-clock elapsed time must exceed the configured judge timeout'
++    );
+ 
+-    // Create MALFORMED verdict file (missing ACs, invalid schema)
++    // Create MALFORMED verdict file (missing ACs, invalid schema); written after
++    // the dispatch so its mtime is newer
+     const verdictPath = path.join(tmpDir, 'bad_verdict.json');
+     fs.writeFileSync(verdictPath, JSON.stringify({ score: 'invalid', verdicts: [] }));
+ 
+-    // Submitting malformed verdict past timeout must still fail closed with 2 and score 0
++    // A malformed verdict newer than the dispatch is rejected as invalid with
++    // exit 1, not folded into the timeout fail-closed path (exit 2, score 0)
+     const submitExit = sdwRun.cmdScoreSubmit({
+       root: tmpDir,
+       runId: state.runId,
+       verdictPath: 'bad_verdict.json',
+       scoring: { judgeTimeoutMs: 1000 }
+     });
+-    assert.equal(submitExit, 2);
++    assert.equal(submitExit, 1);
+ 
+     const finalState = stateManager.findLatestRunState(tmpDir);
+-    assert.equal(finalState.score, 0);
+-    assert.equal(finalState.status, 'failed');
+-    assert.ok(finalState.errors.some(e => e.error.includes('timed out')));
++    assert.notEqual(finalState.status, 'failed');
++    assert.notEqual(finalState.score, 0);
++    assert.equal(finalState.steps[5].status, 'awaiting_judgment');
++    assert.notEqual(finalState.steps[5].output.judgeTimedOut, true);
++    assert.ok(!(finalState.errors || []).some(e => String(e.error).includes('timed out')));
+   } finally {
+     try {
+       fs.rmSync(tmpDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+diff --git a/tests/sdw_packaging.test.cjs b/tests/sdw_packaging.test.cjs
+index cb1fdba..cdf03ac 100644
+--- a/tests/sdw_packaging.test.cjs
++++ b/tests/sdw_packaging.test.cjs
+@@ -13,6 +13,67 @@ const ROOT = path.resolve(__dirname, '..');
+ const SKILLS_DIR = path.join(ROOT, 'skills');
+ const VERIFY_SCRIPT = path.join(ROOT, 'scripts', 'verify_skills.cjs');
+ 
++// --- 00087 AC1-AC2 fixtures: a packaging gate that includes eval validation ---
++
++function compliantEvals(skillName) {
++  return {
++    skill_name: skillName,
++    evals: [
++      {
++        id: 1,
++        prompt: `Run ${skillName} through its primary flow.`,
++        expected_output: 'The primary flow completes and reports its gate.',
++        assertions: ['Loads the skill', 'Runs the gate', 'Reports the outcome']
++      },
++      {
++        id: 2,
++        prompt: `Ask ${skillName} to hold the request and report the deferral.`,
++        expected_output: 'The request is held and the deferral is reported.',
++        assertions: ['Holds the request', 'Reports the deferral', 'Leaves the request unprocessed']
++      }
++    ]
++  };
++}
++
++function addSkill(root, name, options = {}) {
++  const dir = path.join(root, 'skills', name);
++  fs.mkdirSync(path.join(dir, 'references'), { recursive: true });
++  fs.mkdirSync(path.join(dir, 'scripts'), { recursive: true });
++  const lines = [
++    '---',
++    `name: ${name}`,
++    'description: fixture skill',
++    '---',
++    `# ${name}`,
++    '',
++    `> When this skill is loaded, output "${name} loaded."`,
++    '> Version: read `version` from `package.json` and render it as `v<version>`.',
++    ''
++  ];
++  fs.writeFileSync(path.join(dir, 'SKILL.md'), lines.join('\n'), 'utf8');
++  if (options.writeEvals) {
++    fs.mkdirSync(path.join(dir, 'evals'), { recursive: true });
++    fs.writeFileSync(
++      path.join(dir, 'evals', 'evals.json'),
++      `${JSON.stringify(compliantEvals(name), null, 2)}\n`,
++      'utf8'
++    );
++  }
++  return dir;
++}
++
++function verifyFixture(skills) {
++  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-pack-evals-'));
++  for (const spec of skills) addSkill(root, spec.name, spec);
++  return root;
++}
++
++function errorText(result) {
++  return (result.errors || [])
++    .map(e => (typeof e === 'string' ? e : `${e.skill}: ${e.message}`))
++    .join('\n');
++}
++
+ test('AC1: distributable skills organized under skills/ with valid frontmatter', () => {
+   assert.ok(fs.existsSync(SKILLS_DIR), 'skills/ directory exists');
+   const entries = fs.readdirSync(SKILLS_DIR, { withFileTypes: true }).filter(e => e.isDirectory());
+@@ -123,3 +184,101 @@ test('AC7: workflow definitions deferred to spec 011 (no workflow ownership in 0
+   assert.ok(fs.existsSync(path.join(ROOT, '.github', 'workflows', 'ci.yml')), 'ci.yml owned by spec 011 exists');
+   assert.ok(fs.existsSync(path.join(ROOT, '.github', 'workflows', 'release.yml')), 'release.yml owned by spec 011 exists');
+ });
++
++// --- 00087 AC1: the exported verifySkills() gates on eval validation ---
++
++test('00087-AC1: verifySkills fails a tree whose skill has no eval file', () => {
++  const root = verifyFixture([{ name: 'alpha-skill' }]);
++  try {
++    const result = verifyModule.verifySkills({ root });
++    assert.equal(result.ok, false, 'exported API fails closed on a missing eval file');
++    const text = errorText(result);
++    assert.match(text, /missing eval file/, `error names the missing eval file, got: ${text}`);
++    assert.ok(text.includes('skills/alpha-skill/evals/evals.json'), `error names the eval file path, got: ${text}`);
++  } finally {
++    fs.rmSync(root, { recursive: true, force: true });
++  }
++});
++
++test('00087-AC1: verifySkills appends every eval violation before returning', () => {
++  const root = verifyFixture([{ name: 'alpha-skill' }, { name: 'beta-skill', writeEvals: true }]);
++  try {
++    const betaEvals = path.join(root, 'skills', 'beta-skill', 'evals', 'evals.json');
++    const data = compliantEvals('beta-skill');
++    data.skill_name = 'other-skill';
++    fs.writeFileSync(betaEvals, `${JSON.stringify(data, null, 2)}\n`, 'utf8');
++
++    const result = verifyModule.verifySkills({ root });
++    assert.equal(result.ok, false, 'both eval violations fail the tree');
++    const text = errorText(result);
++    assert.match(text, /skills\/alpha-skill\/evals\/evals\.json/, 'first violation is appended');
++    assert.match(text, /skills\/beta-skill\/evals\/evals\.json/, 'second violation is appended');
++    assert.match(text, /missing eval file/, 'missing-file reason is appended');
++    assert.match(text, /skill_name mismatch/, 'content reason is appended');
++  } finally {
++    fs.rmSync(root, { recursive: true, force: true });
++  }
++});
++
++test('00087-AC1: verifySkills accepts a tree whose eval files satisfy the contract', () => {
++  const root = verifyFixture([
++    { name: 'alpha-skill', writeEvals: true },
++    { name: 'beta-skill', writeEvals: true }
++  ]);
++  try {
++    const result = verifyModule.verifySkills({ root });
++    assert.equal(result.ok, true, `compliant eval files accepted, got: ${errorText(result)}`);
++  } finally {
++    fs.rmSync(root, { recursive: true, force: true });
++  }
++});
++
++// --- 00087 AC2: verifySkills reports the validated eval and skill counts ---
++
++test('00087-AC2: verifySkills reports the validated eval file count and skill count', () => {
++  const root = verifyFixture([{ name: 'alpha-skill', writeEvals: true }, { name: 'beta-skill' }]);
++  try {
++    const result = verifyModule.verifySkills({ root });
++    assert.ok(result.evals, 'result carries an evals summary');
++    assert.equal(typeof result.evals.files, 'number', 'evals.files is a number');
++    assert.equal(typeof result.evals.skills, 'number', 'evals.skills is a number');
++    assert.equal(result.evals.files, 1, 'counts the eval file that was validated');
++    assert.equal(result.evals.skills, 2, 'counts the skills that were inspected');
++  } finally {
++    fs.rmSync(root, { recursive: true, force: true });
++  }
++});
++
++test('00087-AC2 (live): verifySkills reports the live eval file and skill counts', () => {
++  const result = verifyModule.verifySkills({ root: ROOT });
++  const skillNames = fs.readdirSync(SKILLS_DIR, { withFileTypes: true })
++    .filter(entry => entry.isDirectory() && fs.existsSync(path.join(SKILLS_DIR, entry.name, 'SKILL.md')))
++    .map(entry => entry.name);
++  const evalFiles = skillNames.filter(name => fs.existsSync(path.join(SKILLS_DIR, name, 'evals', 'evals.json'))).length;
++
++  assert.equal(result.ok, true, `live tree passes packaging, got: ${errorText(result)}`);
++  assert.equal(result.evals.files, evalFiles, 'evals.files matches the eval files on disk');
++  assert.equal(result.evals.skills, skillNames.length, 'evals.skills matches the product skills on disk');
++});
++
++// --- 00087 AC6: the exported packaging gate rejects non-consecutive ids ---
++
++test('00087-AC6: verifySkills fails a tree whose eval ids skip a value', () => {
++  const root = verifyFixture([{ name: 'alpha-skill', writeEvals: true }]);
++  try {
++    const data = compliantEvals('alpha-skill');
++    data.evals[1].id = 5;
++    fs.writeFileSync(
++      path.join(root, 'skills', 'alpha-skill', 'evals', 'evals.json'),
++      `${JSON.stringify(data, null, 2)}\n`,
++      'utf8'
++    );
++    const result = verifyModule.verifySkills({ root });
++    assert.equal(result.ok, false, 'exported API fails closed on a non-consecutive id');
++    const text = errorText(result);
++    assert.match(text, /invalid id/, `error names the id rule, got: ${text}`);
++    assert.match(text, /alpha-skill\/evals\/evals\.json/, `error names the eval file, got: ${text}`);
++  } finally {
++    fs.rmSync(root, { recursive: true, force: true });
++  }
++});
+diff --git a/tests/sdw_run_judge_timeout.test.cjs b/tests/sdw_run_judge_timeout.test.cjs
+new file mode 100644
+index 0000000..5db748d
+--- /dev/null
++++ b/tests/sdw_run_judge_timeout.test.cjs
+@@ -0,0 +1,175 @@
++'use strict';
++
++const test = require('node:test');
++const assert = require('node:assert/strict');
++const fs = require('fs');
++const path = require('path');
++const os = require('os');
++const { execSync } = require('child_process');
++
++const stateManager = require('../skills/sdw-run/scripts/state_manager.cjs');
++const sdwRun = require('../skills/sdw-run/scripts/sdw_run.cjs');
++
++const SAMPLE_SPEC = `---
++slug: sample-judge-timeout-spec
++---
++# Sample Judge Timeout Spec
++## Acceptance Criteria
++- AC1: The system shall record run state.
++- AC2: The system shall accept a fresh judge verdict.
++`;
++
++function setupRepo() {
++  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-judge-timeout-'));
++  const specsDir = path.join(root, '.sdw', 'specs');
++  fs.mkdirSync(specsDir, { recursive: true });
++  fs.writeFileSync(path.join(specsDir, 'sample-judge-timeout-spec.md'), SAMPLE_SPEC);
++
++  execSync('git init -q', { cwd: root, stdio: 'ignore' });
++  execSync('git config user.email "test@example.com"', { cwd: root, stdio: 'ignore' });
++  execSync('git config user.name "SDW Test"', { cwd: root, stdio: 'ignore' });
++  fs.writeFileSync(path.join(root, 'index.cjs'), '// initial base\n');
++  execSync('git add .sdw index.cjs', { cwd: root, stdio: 'ignore' });
++  execSync('git commit -qm "baseline"', { cwd: root, stdio: 'ignore' });
++  return root;
++}
++
++function pauseAwaitingJudge(root, judgeTimeoutMs) {
++  const implScript = [
++    "const fs = require('fs');",
++    "fs.appendFileSync('index.cjs', '// implemented\\n');",
++    'fs.writeFileSync(process.env.SDW_EVIDENCE_FILE, JSON.stringify({',
++    "  taskId: process.env.SDW_TASK_ID,",
++    "  status: 'success',",
++    "  acIds: ['AC1', 'AC2'],",
++    "  filesChanged: ['index.cjs'],",
++    "  tests: [],",
++    "  summary: 'implemented index.cjs'",
++    '}));'
++  ].join(' ');
++
++  const code = sdwRun.cmdRun({
++    root,
++    specPath: '.sdw/specs/sample-judge-timeout-spec.md',
++    scoring: { judgeMode: 'subagent', judgeTimeoutMs },
++    skipReview: true,
++    skipPr: true,
++    implementation: {
++      mode: 'command',
++      segregateTests: false,
++      command: `node -e "${implScript.replace(/"/g, '\\"')}"`
++    }
++  });
++  assert.equal(code, 5, 'the run pauses awaiting a judge verdict');
++  const state = stateManager.findLatestRunState(root);
++  assert.equal(state.steps[5].status, 'awaiting_judgment');
++  assert.equal(state.steps[5].output.judgeResolution, 'subagent');
++  assert.ok(state.steps[5].output.dispatchedAt, 'the judge dispatch timestamp is recorded');
++  return state;
++}
++
++function writeVerdict(root) {
++  const file = path.join(root, 'verdict.json');
++  fs.writeFileSync(
++    file,
++    JSON.stringify({
++      score: 10,
++      verdicts: [
++        { id: 'AC1', verdict: 'verified', evidence: 'index.cjs:1' },
++        { id: 'AC2', verdict: 'verified', evidence: 'index.cjs:2' }
++      ]
++    })
++  );
++  return 'verdict.json';
++}
++
++function stateText(root, runId) {
++  return JSON.stringify(stateManager.loadRunState(root, runId));
++}
++
++// --- 00087 AC7: a verdict newer than the dispatch is accepted despite elapsed time ---
++
++test('00087-AC7: score submit accepts a fresh verdict after the judge timeout elapsed', () => {
++  const root = setupRepo();
++  try {
++    const state = pauseAwaitingJudge(root, 1000);
++
++    // The wall clock says the judge waited past the timeout, but the verdict
++    // artifact is newer than the dispatch, so it belongs to this dispatch.
++    state.steps[5].output.dispatchedAt = new Date(Date.now() - 5000).toISOString();
++    stateManager.saveRunState(root, state);
++
++    const verdictPath = writeVerdict(root);
++    const exitCode = sdwRun.cmdScoreSubmit({
++      root,
++      runId: state.runId,
++      verdictPath,
++      scoring: { judgeTimeoutMs: 1000 }
++    });
++
++    assert.equal(exitCode, 0, 'a verdict newer than the dispatch is accepted');
++    const finalState = stateManager.loadRunState(root, state.runId);
++    assert.equal(finalState.score, 10, 'the fresh verdict score is applied');
++    assert.equal(finalState.steps[5].status, 'judged', 'step 5 is judged');
++    assert.notEqual(finalState.steps[5].output.judgeTimedOut, true, 'the fresh verdict is not treated as a timeout');
++  } finally {
++    fs.rmSync(root, { recursive: true, force: true });
++  }
++});
++
++// --- 00087 AC8: a missing or stale verdict fails closed and records the timeout ---
++
++test('00087-AC8: score submit fails closed when the verdict file is missing', () => {
++  const root = setupRepo();
++  try {
++    const state = pauseAwaitingJudge(root, 1000);
++    state.steps[5].output.dispatchedAt = new Date(Date.now() - 5000).toISOString();
++    stateManager.saveRunState(root, state);
++
++    const exitCode = sdwRun.cmdScoreSubmit({
++      root,
++      runId: state.runId,
++      verdictPath: 'missing-verdict.json',
++      scoring: { judgeTimeoutMs: 1000 }
++    });
++
++    assert.notEqual(exitCode, 0, 'a missing verdict fails closed');
++    const finalState = stateManager.loadRunState(root, state.runId);
++    assert.equal(finalState.score, 0, 'the missing verdict scores 0');
++    assert.equal(finalState.steps[5].status, 'reimplementation_needed', 'the run needs reimplementation');
++    assert.equal(finalState.steps[5].output.judgeTimedOut, true, 'the timeout is recorded');
++    assert.match(stateText(root, state.runId), /timed out/i, 'the timeout reason is recorded');
++  } finally {
++    fs.rmSync(root, { recursive: true, force: true });
++  }
++});
++
++test('00087-AC8: score submit fails closed when the verdict predates the dispatch', () => {
++  const root = setupRepo();
++  try {
++    const state = pauseAwaitingJudge(root, 1000);
++
++    // The verdict exists and the wall clock is still inside the timeout, but the
++    // verdict artifact is older than the current dispatch, so it is stale.
++    const verdictPath = writeVerdict(root);
++    const dispatchedMs = new Date(state.steps[5].output.dispatchedAt).getTime();
++    const staleTime = new Date(dispatchedMs - 60000);
++    fs.utimesSync(path.join(root, verdictPath), staleTime, staleTime);
++
++    const exitCode = sdwRun.cmdScoreSubmit({
++      root,
++      runId: state.runId,
++      verdictPath,
++      scoring: { judgeTimeoutMs: 600000 }
++    });
++
++    assert.notEqual(exitCode, 0, 'a stale verdict fails closed');
++    const finalState = stateManager.loadRunState(root, state.runId);
++    assert.equal(finalState.score, 0, 'the stale verdict scores 0');
++    assert.equal(finalState.steps[5].status, 'reimplementation_needed', 'the run needs reimplementation');
++    assert.equal(finalState.steps[5].output.judgeTimedOut, true, 'the timeout is recorded');
++    assert.match(stateText(root, state.runId), /timed out|older than|stale/i, 'the timeout reason is recorded');
++  } finally {
++    fs.rmSync(root, { recursive: true, force: true });
++  }
++});

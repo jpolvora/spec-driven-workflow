@@ -1,0 +1,27 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3", "AC4"],
+  "filesChanged": ["tests/sdw_harness_adapters.test.cjs"],
+  "tests": [
+    {
+      "name": "baseline adapter suite before authoring",
+      "status": "passed",
+      "command": "node --test tests/sdw_harness_adapters.test.cjs",
+      "result": "exit 0: 47 tests, 47 pass, 0 fail on Node 22.23.5 (NODE_TEST_CONTEXT unset)"
+    },
+    {
+      "name": "fixture syntax check",
+      "status": "passed",
+      "command": "node --check tests/sdw_harness_adapters.test.cjs",
+      "result": "exit 0: no syntax errors"
+    },
+    {
+      "name": "00187 focused suite with new tests (TDD red)",
+      "status": "failed",
+      "command": "node --test tests/sdw_harness_adapters.test.cjs",
+      "result": "exit 1: 56 tests, 51 pass, 5 fail. Intended reds: 00187 AC1 session marker vs dsh install marker, 00187 AC1 session marker vs dsh+muse markers, 00187 AC2 auto dispatch identity/command, 00187 AC2 sdw-run auto dispatch consumer, 00187 AC1/AC2 re-dispatch stability. Each reports actual 'dsh' where 'opencode' is expected because ~/.dsh/profiles currently wins. The 47 pre-existing tests and 4 non-regression fixtures (AC1 dsh-only, AC1 API-key-only, AC3 generic fallback, AC4 explicit override) pass."
+    }
+  ],
+  "summary": "Appended 9 injected-env/homedir fixture tests to tests/sdw_harness_adapters.test.cjs covering AC1 session-evidence-over-install-marker detection, AC2 opencode inheritance in auto dispatch (direct and sdw-run consumer) plus re-dispatch stability, AC3 exact generic fallback, and AC4 explicit-adapter override. No production code touched; 5 tests are honest TDD reds against the current dsh-wins behavior, and existing assertions are unchanged."
+}

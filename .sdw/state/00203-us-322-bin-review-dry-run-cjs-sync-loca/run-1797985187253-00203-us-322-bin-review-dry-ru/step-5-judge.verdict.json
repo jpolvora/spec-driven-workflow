@@ -1,0 +1,51 @@
+{
+  "score": 10,
+  "verdicts": [
+    {
+      "id": "AC1",
+      "verdict": "verified",
+      "evidence": "bin/review-dry-run.cjs:39; bin/review-dry-run.cjs:94-96; tests/sdw_review_dry_run_parity.test.cjs:182"
+    },
+    {
+      "id": "AC2",
+      "verdict": "verified",
+      "evidence": ".github/workflows/agentic-code-review.yml:51; bin/review-dry-run.cjs:13; bin/review-dry-run.cjs:160-161; tests/sdw_review_dry_run_parity.test.cjs:208; tests/sdw_review_dry_run_parity.test.cjs:220"
+    },
+    {
+      "id": "AC3",
+      "verdict": "verified",
+      "evidence": "bin/review-dry-run.cjs:52-76; bin/review-dry-run.cjs:178-181; tests/sdw_review_dry_run_parity.test.cjs:236; tests/sdw_review_dry_run_parity.test.cjs:252; tests/sdw_review_dry_run_parity.test.cjs:269"
+    },
+    {
+      "id": "AC4",
+      "verdict": "verified",
+      "evidence": "bin/review-dry-run.cjs:107-133; package.json:19; tests/sdw_review_dry_run_parity.test.cjs:313; tests/sdw_review_dry_run_parity.test.cjs:325"
+    },
+    {
+      "id": "AC5",
+      "verdict": "verified",
+      "evidence": "AGENTS.md:161; AGENTS.md:175; AGENTS.md:177; tests/sdw_review_dry_run_parity.test.cjs:352"
+    },
+    {
+      "id": "AC6",
+      "verdict": "verified",
+      "evidence": "bin/review-dry-run.cjs:10-18; bin/review-dry-run.cjs:82-98; bin/review-dry-run.cjs:156-166; .github/workflows/agentic-code-review.yml:48-51; .github/workflows/agentic-code-review.yml:152-163; tests/sdw_review_dry_run_parity.test.cjs:376"
+    },
+    {
+      "id": "AC7",
+      "verdict": "verified",
+      "evidence": "bin/review-dry-run.cjs:164-165; .github/workflows/agentic-code-review.yml:138; tests/sdw_review_dry_run_parity.test.cjs:428; tests/sdw_review_dry_run_parity.test.cjs:456"
+    },
+    {
+      "id": "AC8",
+      "verdict": "verified",
+      "evidence": "tests/sdw_review_dry_run_parity.test.cjs:498; package.json:11"
+    }
+  ],
+  "qualitativeFindings": {
+    "quality": "PR-base resolution is fail-soft (git/gh errors, detached HEAD, or malformed base refs fall back to refs/heads/master) and validates the base ref before use; removing the step-level timeout shadow leaves the single job-level vars.SDW_CODE_REVIEW_TIMEOUT_MS || '180000' source. The version-keyed shim cache avoids stale shims after unpinning (resolvePinnedOpencodeV2 name is now stale). Overflow manual-fix: planner flag plus finish-gate sentinel is sound, but the legacy title-regex fallback in sdw_run is brittle coupling and cmdTaskFinish wiring itself is not directly unit-tested (planner flag and validator sentinel are, tests/sdw_dag_overflow_finish.test.cjs:47,63).",
+    "simplicity": "Changes are surgical for AC1-AC8: pin removal, PR-base fallback, timeout shadow removal, docs, and mapped parity tests using only stubbed curl/bash/gh. The overflow fix is outside AC1-AC8 scope but contained to planner/finish gate with a regression test; the single-use resolvePrBaseTargetBranch helper follows the existing resolve* pattern and is exported for testability, not speculative abstraction.",
+    "performance": "No hot-path cost: PR lookup spawns git+gh only when AGENTIC_CODE_REVIEWERS_TARGET_BRANCH is unset, negligible beside the network runner download; all other changes are constant-time env/arg construction."
+  },
+  "notes": "AC8 full-suite leg relies on the reusable Step 4 gate recorded in the judge prompt for the identical tree (targeted parity and overflow suites also re-run green under Node 22). The two host manual-fix commits in the diff (2.5.1 unpin; overflow-finish gate) were judged like any other change: the unpin satisfies AC4, and the overflow fix shows no AC1-AC8 regression while supporting AC8."
+}

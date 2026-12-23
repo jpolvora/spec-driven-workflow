@@ -1,0 +1,21 @@
+{
+  "modifiedFiles": [
+    "skills/sdw-memory/scripts/sdw_memory.cjs",
+    "tests/sdw_memory_history_workflows.test.cjs"
+  ],
+  "findingsFixed": [
+    "CR-002"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "export PATH=$HOME/.nvm/versions/node/v22.23.5/bin:$PATH; unset NODE_TEST_CONTEXT; node /tmp/opencode/probe7.cjs (pre-fix probe: all round-7 leaks reproduced verbatim)",
+      "export PATH=$HOME/.nvm/versions/node/v22.23.5/bin:$PATH; unset NODE_TEST_CONTEXT; node /tmp/opencode/probe7b.cjs (post-fix targeted matrix incl. guards: 0 leaks, all idempotent)",
+      "export PATH=$HOME/.nvm/versions/node/v22.23.5/bin:$PATH; unset NODE_TEST_CONTEXT; node /tmp/opencode/probe7c.cjs (combinatorial sweep keys x separators x composite shapes x JSON/JSON-note/CRLF/scalar forms: total 6934, fails 0 leaks, all idempotent)",
+      "export PATH=$HOME/.nvm/versions/node/v22.23.5/bin:$PATH; unset NODE_TEST_CONTEXT; node /tmp/opencode/probe7d.cjs (22 exact round-7 regression cases: bad 0)",
+      "export PATH=$HOME/.nvm/versions/node/v22.23.5/bin:$PATH; unset NODE_TEST_CONTEXT; node --test tests/sdw_memory_history_workflows.test.cjs (21 tests, 21 pass, 0 fail)",
+      "export PATH=$HOME/.nvm/versions/node/v22.23.5/bin:$PATH; unset NODE_TEST_CONTEXT; npm test (1613 tests, 1612 pass, 0 fail, 1 skipped)"
+    ]
+  },
+  "summary": "Fixed CR-002 residual in redactHistorySecrets (skills/sdw-memory/scripts/sdw_memory.cjs): composite scanners (scanJsonCompositeValue/scanBareCompositeValue via new scanCompositeStringToken) now allow quoted members to close on a later line and treat a lone quote after bare content before a closer/comma/EOL as that string terminator (terminator-first, without swallowing the ]/} closer or same-line siblings); unbalancedCompositeEnd was rewritten as a single string-aware cross-line scan (in-string state persists across lines, quote-then-closer terminator rule, continuation consumption for in-string/indented/opens-value/mid-value/closer-bearing/quote-terminated/bare-non-fresh-key lines incl. blank-line peek, stopping at fresh key assignments so siblings survive); lexicon gained authorization in HISTORY_SENSITIVE_KEY and isSensitiveHistoryKey, a whitespace separator so spaced api key/access token match, and (?:\\s*[:=]\\s*){1,2} separators so :=/::/= forms redact, with standalone-separator guards in the Authorization scalar regex and scalar fallback to keep := outputs idempotent and Authorization composites/quoted/object values routed to the composite/quoted passes instead of being mangled by the scalar pass. Post-fix re-audit re-checked neighboring producers/consumers of the redactor: redactJsonStringTokens pair context (quoted-key composites still emit parseable \"[redacted]\"), redactQuotedHistoryAssignments, redactCompositeHistoryAssignments ([redacted]-composite exemption intact), the //authority and sk-/Bearer passes, parseHistoryRecord sole gate feeding title/snippet, and all round-2..6 exact-output guards (quoted-key parseability, idempotence, backslash runs, bracketed/\\uXXXX keys, KEY= uppercase, same-line siblings, mention-only prose unchanged, CR-007 artifacts remain no-leak). Same-class sweep shapes considered and probed (6934-combination matrix, 0 leaks/idempotence failures): bare/quoted-key/JSON-note/JSON-in-JSON x colon/equals/:=/::/spaced separators x array/object/nested/single-quoted composites, multiline strings closing on the secret line, at line start, multiple lines later, across blank lines and CRLF, with escaped quotes, bracket/brace-in-string, mixed-quote members, closer on its own line, unbalanced no-final-bracket variants, bare multi-line continuations, scalar multiline quoted values, Authorization/api key/access token/client secret in bare, quoted, JSON-scalar and JSON-composite forms. Added one round-7 regression test (22 exact cases + secrets-absent + idempotence + parse-where-parseable + history-hint integration) in tests/sdw_memory_history_workflows.test.cjs; no existing assertions modified. CR-004 out of scope per brief; no commit/push/PR performed."
+}

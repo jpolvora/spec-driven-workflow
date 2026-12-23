@@ -1,0 +1,28 @@
+{
+  "runId": "run-1797409623450-00175-us-265-feat-sdw-ship-pr-",
+  "iteration": 1,
+  "modifiedFiles": [
+    "skills/sdw-ship-pr/references/ship_protocol.md",
+    "FEATURES.md",
+    "docs/index.html",
+    "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+    "tests/sdw_ship_pr_delivery_summary.test.cjs"
+  ],
+  "findingsFixed": [
+    "CR-001",
+    "CR-004"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --check skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs && node --check tests/sdw_ship_pr_delivery_summary.test.cjs",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node scripts/build-site.cjs",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_ship_pr_delivery_summary.test.cjs tests/sdw_ship_pr_delivery_summary_integration.test.cjs",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_ship_pr_delivery_summary.test.cjs tests/sdw_ship_pr_delivery_summary_integration.test.cjs tests/sdw_ship_pr.test.cjs tests/sdw_ship_pr_convergence_checks.test.cjs tests/sdw_ship_pr_merge_settle.test.cjs tests/sdw_ship_pr_wait_progress.test.cjs",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node --test tests/sdw_rules.test.cjs",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\"; unset NODE_TEST_CONTEXT; node skills/sdw-rules/scripts/sdw_rules.cjs doctor"
+    ]
+  },
+  "summary": "CR-001 fixed by delivering the ordered-step-5 documentation contract: skills/sdw-ship-pr/references/ship_protocol.md §3.1 and its creation-payload row now document placement between `## Summary` and `## Commits`, sources (`### Goal` first two sentences, up to five `### User-visible change` bullets, acceptance-criteria count with compact list or contiguous range, resolved tracker item id, split parent specification and delivered parent AC range), the 12-line/800-character bound, absent/unreadable specification or section omission with no empty heading, and verbatim explicit-body preservation; FEATURES.md gains the ship-pr Spec-Derived Delivery Summary entry; docs/index.html Step 8 copy names the PR-body delivery summary; the skills-data island was regenerated with `node scripts/build-site.cjs`. CR-004 fixed in firstTwoSentences by trimming each matched sentence before joining so multi-sentence goal prose emits one space instead of two. Post-fix re-audit: re-checked producers and consumers of the fix delta — extractSpecSection, readSpecDeliverySummary, buildDeliverySummaryLines, buildPrBody dry-run and GitHub/ADO creation paths, resolveIssueLink tracker-id producer, and documentation/site consumers (ship_protocol.md, FEATURES.md, docs/index.html and site tests). Same-class sweep considered trailing separator whitespace on the final regex branch, tabs/newlines and repeated whitespace inside goal sentences (normalized before matching), bullet extraction and AC-id joins (trimmed values with explicit separators), and intentional blank-line joins in delivery blocks, closing keyword, and turbo disclosure. CR-002/CR-003/CR-005/CR-006 are informational, out of fix scope, and untouched. Regression tests added in tests/sdw_ship_pr_delivery_summary.test.cjs for CR-001 and CR-004; verification passed: delivery-summary 16/16, combined ship-pr suites 143/143, site 65 pass + 1 expected skip, purity 19/19, doctor 0 violations."
+}

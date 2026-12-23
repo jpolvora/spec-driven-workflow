@@ -1,0 +1,29 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": [
+    "AC1",
+    "AC2",
+    "AC3",
+    "AC4",
+    "AC5",
+    "AC6",
+    "AC7",
+    "AC8"
+  ],
+  "filesChanged": [
+    "skills/sdw-config/scripts/llm_config.cjs",
+    "skills/sdw-config/scripts/sdw_config.cjs",
+    "skills/sdw-config/references/config.schema.json",
+    ".sdw/config.schema.json"
+  ],
+  "tests": [
+    {
+      "name": "sdw_llm_profiles + regression suite (config_defaults, config_models, llm_config, llm_config_production_wiring)",
+      "status": "passed",
+      "command": "export NVM_DIR=\"$HOME/.nvm\"; [ -s \"$NVM_DIR/nvm.sh\" ] && . \"$NVM_DIR/nvm.sh\" && nvm use >/dev/null 2>&1; unset NODE_TEST_CONTEXT; node --test tests/sdw_llm_profiles.test.cjs tests/sdw_config_defaults.test.cjs tests/sdw_config_models.test.cjs tests/sdw_llm_config.test.cjs tests/sdw_llm_config_production_wiring.test.cjs",
+      "result": "exit 0 (59 pass, 0 fail)"
+    }
+  ],
+  "summary": "Added activeProfile (default \"default\") and profiles (default, opencode, antigravity presets plus custom 9-role additionalProperties) to .sdw/config.schema.json, skills/sdw-config/references/config.schema.json, and DEFAULT_SCHEMA; added activeProfile: 'default' to DEFAULT_CONFIG (omitting profiles/llmConfig to preserve bare-config legacy flash fallback); added BUILTIN_PROFILES, resolveActiveProfileName, and buildEffectiveLlmConfig in llm_config.cjs with precedence explicit non-'current' llmConfig > profiles[activeProfile] > explicit 'current' llmConfig > legacy > 'current'; and materialized resolved.llmConfig in loadConfig() when rawConfig.profiles is present. Invariants checked: resolveLlmConfig consumers across sdw_config.cjs, sdw_ship_pr.cjs, review_evaluator.cjs, score_evaluator.cjs, prompt_templates.cjs, and harness_adapters.cjs; config_defaults.cjs schema-default walker for init/sync; and existing llmConfig.<role>=\"current\" defaults preserved for tests/sdw_config_defaults.test.cjs."
+}

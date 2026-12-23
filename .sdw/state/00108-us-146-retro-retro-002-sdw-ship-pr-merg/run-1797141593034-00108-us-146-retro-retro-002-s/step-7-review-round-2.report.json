@@ -1,0 +1,46 @@
+{
+  "passed": false,
+  "blockingCount": 1,
+  "findings": [
+    {
+      "id": "CR-201",
+      "defectClass": "provider-parity-regression",
+      "file": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+      "line": 2003,
+      "evidence": "The new settle gate treats an empty check set as never terminal: `checksTerminal` returns false when `status.checks.length === 0` (line 1981), and for non-GitHub providers the unsettled branch (lines 2003-2009) records `awaiting_merge` without ever calling `mergePullRequest`. ADO's `checkPrStatus` reports `completed: policies.length > 0 && pendingCount === 0` (skills/sdw-spec/scripts/providers/ado.cjs:328), so an Azure DevOps pull request whose branch has no configured policies returns `completed: false` forever. The settlement loop therefore always burns the full `--merge-settle-timeout` (30s default) and then refuses to merge, even though there is nothing to wait for. Before this change `--merge` issued `az repos pr update --id <n> --status completed` for such PRs. The GitHub path escapes the same empty-check state only because it still attempts `--auto`; the ADO branch has no equivalent escape. No test covers the ADO merge gate, so the regression is unverified.",
+      "suggestedFix": "-          const checksTerminal = (status) => {\n-            if (!status || !Array.isArray(status.checks) || status.checks.length === 0) return false;\n-            if (typeof status.completed === 'boolean') return status.completed;\n-            if (typeof status.pendingCount === 'number') return status.pendingCount === 0;\n-            return status.allPassed === true;\n-          };\n+          // An empty check set is vacuously settled: there is no required check\n+          // to wait for. Non-empty sets must reach a terminal state.\n+          const checksTerminal = (status) => {\n+            if (!status || !Array.isArray(status.checks)) return false;\n+            if (status.checks.length === 0) {\n+              if (typeof status.pendingCount === 'number') return status.pendingCount === 0;\n+              if (typeof status.completed === 'boolean') return status.completed || status.allPassed === true;\n+              return status.allPassed === true;\n+            }\n+            if (typeof status.completed === 'boolean') return status.completed;\n+            if (typeof status.pendingCount === 'number') return status.pendingCount === 0;\n+            return status.allPassed === true;\n+          };\n\nAdd an ADO regression test in tests/sdw_ship_pr_merge_settle.test.cjs asserting that a PR with zero policies merges (or, if you prefer provider-side enforcement, that the merge is attempted at the settle bound) instead of silently staying awaiting_merge.",
+      "otherLocations": [
+        "skills/sdw-spec/scripts/providers/ado.cjs:328",
+        "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:1981",
+        "tests/sdw_ship_pr_merge_settle.test.cjs:274"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-202",
+      "defectClass": "audit-record-inaccuracy",
+      "file": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+      "line": 1964,
+      "evidence": "`report.merge.attempted = true` is set as soon as the merge branch is entered, before the settle gate runs. In the non-GitHub unsettled branch (lines 2003-2009) no merge command is ever issued, yet the report and `steps[8].output.merge` record `attempted: true` with `ok: false`. SKILL.md Step 5b and the documented merge record define `attempted` as whether the merge was attempted, so a consumer auditing a run cannot distinguish 'provider refused the merge' from 'the merge was never issued because checks were still pending'.",
+      "suggestedFix": "-        report.merge.attempted = true;\n         const mergeStartedAt = Date.now();\n...\n           if (!settled && !isGitHubProvider) {\n+            report.merge.attempted = false;\n             report.merge.ok = false;\n+            // or: keep attempted true and document it as 'merge step entered'\n\nAlternatively move the assignment immediately before each `mergePullRequest` call and leave it false for the skipped branch.",
+      "otherLocations": [
+        "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:2006"
+      ],
+      "severity": "info"
+    },
+    {
+      "id": "CR-203",
+      "defectClass": "state-verdict-inconsistency",
+      "file": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+      "line": 2112,
+      "evidence": "When a run is shipped with `--run-id --merge` and the merge ends as `awaiting_merge`, `report.success` is false and `isStepCompleted` (line 2112) only special-cases `review_pending`. `sdw-ship-pr` therefore writes `steps[8].status = 'failed'` and leaves top-level `state.status` unchanged, while `sdw-run` Step 8 later sees `hasActivePr === true` and rewrites the same step to `completed` (skills/sdw-run/scripts/sdw_run.cjs:3123,3162). The same awaiting-merge outcome is thus recorded as a failure by one caller and a pause by the other, contradicting the spec 00095 pause semantics that `awaiting_merge` represents.",
+      "suggestedFix": "-          const isStepCompleted = report.success || (hasActivePr && report.shipStatus === 'review_pending');\n+          const isStepCompleted = report.success\n+            || (hasActivePr && (report.shipStatus === 'review_pending' || report.shipStatus === 'awaiting_merge'));\n\nNote that the standalone CLI still exits 1 through `report.success === false`, which keeps 'not delivered' explicit.",
+      "otherLocations": [
+        "skills/sdw-run/scripts/sdw_run.cjs:3123",
+        "skills/sdw-ship-pr/SKILL.md:111"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Round 1 findings are resolved: README.md:155, FEATURES.md:121, and the docs/index.html embedded sdw-ship-pr island now describe the settle-gated merge (the island text is byte-identical to skills/sdw-ship-pr/SKILL.md), and the merge poll interval is floored at 1000ms with regression tests. Verified end to end: the gate polls provider checkPrStatus through a late-associating check, issues `gh pr merge <n> --merge --auto` once, records success only after isPullRequestMerged observes MERGED, and maps a refusal or unobserved merge to shipStatus awaiting_merge with success false in the report and steps[8].output. Focused suites and the full `npm test` suite pass under Node 22 (1041 pass, 1 skipped, 0 fail). One blocking finding remains: for Azure DevOps, an empty policy set is never treated as settled, so a PR with no branch policies now waits the whole settle bound and never receives `az repos pr update --status completed`, a regression relative to the previous fire-and-forget merge. Two informational findings cover the `attempted` flag being true when no merge command was issued, and ship-pr recording step 8 as failed for awaiting_merge while sdw-run records it as completed."
+}

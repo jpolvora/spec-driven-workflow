@@ -1,0 +1,55 @@
+{
+  "passed": true,
+  "blockingCount": 0,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "inconsistent-optional-helper-guard",
+      "file": "skills/sdw-config/scripts/sdw_config.cjs",
+      "line": 2874,
+      "evidence": "llmConfigHelper is loaded inside a try/catch (lines 9-14) and guarded before use at every other call site (lines 18, 19, 43, 2223, 3376), but collectConfiguredModels (line 2874) and cmdCheck (line 3281) call llmConfigHelper.resolveActiveProfileName(...) without checking whether llmConfigHelper is non-null. Sibling call sites probed: lines 18, 19, 43, 2223, 3376.",
+      "suggestedFix": "-  const activeName = llmConfigHelper.resolveActiveProfileName(config);\n+  const activeName = llmConfigHelper && typeof llmConfigHelper.resolveActiveProfileName === 'function' ? llmConfigHelper.resolveActiveProfileName(config) : 'default';",
+      "otherLocations": [
+        "skills/sdw-config/scripts/sdw_config.cjs:3281"
+      ],
+      "severity": "info"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "schema-and-preset-duplication",
+      "file": "skills/sdw-config/scripts/llm_config.cjs",
+      "line": 6,
+      "evidence": "BUILTIN_PROFILES (lines 6-40, exported at line 226) is required by spec Task 1 but has zero runtime callers across skills/ and tests/, maintaining a fourth copy of the default/opencode/antigravity presets alongside the three schema copies (verified identical today). In addition, the per-role anyOf schema block is repeated 36 times per schema copy (9 roles x 3 built-in profiles + 9 roles in additionalProperties = 108 copies across the three schemas). No $defs are currently used in .sdw/config.schema.json, so this follows existing schema style. Sibling shapes probed: .sdw/config.schema.json, skills/sdw-config/references/config.schema.json, DEFAULT_SCHEMA in sdw_config.cjs.",
+      "suggestedFix": "- // 108 repeated inline per-role anyOf blocks and unused BUILTIN_PROFILES drift surface\n+ // Consider sharing the role schema via $defs (or a local constant for DEFAULT_SCHEMA) and adding a parity test between BUILTIN_PROFILES and schema defaults.",
+      "otherLocations": [
+        ".sdw/config.schema.json:712",
+        "skills/sdw-config/references/config.schema.json:712",
+        "skills/sdw-config/scripts/sdw_config.cjs:1197"
+      ],
+      "severity": "info"
+    },
+    {
+      "id": "CR-003",
+      "defectClass": "cmd-parse-omitted-active-profile",
+      "file": "skills/sdw-config/scripts/sdw_config.cjs",
+      "line": 3375,
+      "evidence": "When rawConfig defines profiles but omits activeProfile, cmdParse replaces resolved.llmConfig via buildEffectiveLlmConfig(rawConfig) (line 3377) without populating resolved.activeProfile with 'default' (unlike loadConfig(), which merges DEFAULT_CONFIG.activeProfile). Similarly, validateConfigSchema (line 2110) checks activeProfile membership in profiles only when 'activeProfile' in config, so a config with profiles: { opencode: ... } and omitted activeProfile passes validation even though resolveActiveProfileName returns 'default'. Sibling shapes probed: loadConfig (lines 2222-2226), validateConfigSchema (lines 2110-2122), cmdCheck (line 3281).",
+      "suggestedFix": "-  if (rawConfig && rawConfig.profiles && typeof rawConfig.profiles === 'object' && !Array.isArray(rawConfig.profiles)\n-    && llmConfigHelper && typeof llmConfigHelper.buildEffectiveLlmConfig === 'function') {\n-    resolved.llmConfig = llmConfigHelper.buildEffectiveLlmConfig(rawConfig);\n-  }\n+  if (rawConfig && rawConfig.profiles && typeof rawConfig.profiles === 'object' && !Array.isArray(rawConfig.profiles)\n+    && llmConfigHelper && typeof llmConfigHelper.buildEffectiveLlmConfig === 'function') {\n+    if (!('activeProfile' in resolved)) {\n+      resolved.activeProfile = llmConfigHelper.resolveActiveProfileName(rawConfig);\n+    }\n+    resolved.llmConfig = llmConfigHelper.buildEffectiveLlmConfig(rawConfig);\n+  }",
+      "otherLocations": [
+        "skills/sdw-config/scripts/sdw_config.cjs:2110"
+      ],
+      "severity": "info"
+    },
+    {
+      "id": "CR-004",
+      "defectClass": "stale-test-header-comment",
+      "file": "tests/sdw_llm_profiles.test.cjs",
+      "line": 5,
+      "evidence": "The header comment still states '// Task 1 (Test Authoring): TDD red tests strictly asserting AC1-AC8.' even though the test file now covers AC1-AC12 plus round 1 regression tests (CR-001, CR-002, CR-005).",
+      "suggestedFix": "- // Task 1 (Test Authoring): TDD red tests strictly asserting AC1-AC8.\n+ // Tests asserting AC1-AC12 and round 1 review regressions for named LLM profiles.",
+      "otherLocations": [],
+      "severity": "info"
+    }
+  ],
+  "summary": "Round 2 read-only review of 00200-add-named-llm-configuration-profiles-def (branch diff develop...HEAD, 16 files, including round 1 fix commit 32dadb2): PASSED with 0 blocking defects and 4 non-blocking info findings. All round 1 blocking findings (CR-001 cmdParse merge + cmdCheck precedence label, CR-002 empty profiles {} with default activeProfile + 9-role built-in profile schemas, CR-003 unrequested JSON-array branch in parseModelCatalog) and test gaps (CR-005) are resolved. Verification under pinned Node v22.23.5: sdw-rules doctor passed (15 skills, 0 violations); sdw-config check --json passed (activeProfile antigravity, 9/9 roles valid against availableModels; pre-existing warning for 3 absent retro.candidate* defaults); schema parity verified byte-identical between .sdw/config.schema.json and skills/sdw-config/references/config.schema.json and deeply equal with DEFAULT_SCHEMA and BUILTIN_PROFILES; sdw_llm_profiles + site tests 98/99 pass (1 skipped manual post-deploy site test); sdw_config_models + sdw_config_defaults + sdw_llm_config + sdw_config 137/137 pass; sdw_llm_config_production_wiring + sdw_llm_config_workflows + sdw_run_dispatch + sdw_run_dispatch_envelope_visibility 43/43 pass; memo search \"llmConfig profiles\" returned no matching records."
+}

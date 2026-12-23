@@ -1,0 +1,39 @@
+{
+  "taskId": "task-2-impl",
+  "status": "success",
+  "acIds": [
+    "AC4",
+    "AC5"
+  ],
+  "filesChanged": [
+    "FEATURES.md",
+    "README.md"
+  ],
+  "tests": [
+    {
+      "name": "Focused site tests (AC4/AC5 corpus, Node v22.23.5, before and after doc edits)",
+      "status": "passed",
+      "command": "env -u NODE_TEST_CONTEXT node --test tests/sdw_site.test.cjs",
+      "result": "26 pass, 0 fail, 0 skipped (includes 00114 AC4 heading/area-order/table/list/fixture tests and AC5 empty-dependencies stdlib-only test)"
+    },
+    {
+      "name": "Generator idempotency on real tree (AC4 freshness)",
+      "status": "passed",
+      "command": "node scripts/build-site.cjs",
+      "result": "exit 0; generated docs/constitution.html from constitution sources; git status clean afterwards (byte-identical regeneration, no production change needed)"
+    },
+    {
+      "name": "Generator syntax check",
+      "status": "passed",
+      "command": "node --check scripts/build-site.cjs",
+      "result": "syntax OK, exit 0"
+    },
+    {
+      "name": "Full test suite (AC5, Node v22.23.5, run once before reporting)",
+      "status": "passed",
+      "command": "npm test",
+      "result": "1203 tests: 1202 pass, 1 skipped, 0 fail"
+    }
+  ],
+  "summary": "No production code change needed: task-1 scripts/build-site.cjs already satisfies AC4/AC5 (focused site tests 26/26, byte-identical regeneration, full suite green), so this task filled the two genuine remaining documentation sync gaps instead of manufacturing churn: a Website Rendering bullet in FEATURES.md section 19 (sdw-project) and a constitution-page clause in the README presentation-site line. Invariants considered: sdw-project producer order (main constitution.md first, then sorted area-*.md) preserved by the renderer; heading level/text/order, table header/data cells with separator rows excluded, and list group/item counts derived from sources; stdlib-only requires and empty package.json runtime dependencies; graceful page omission when constitution sources are absent. Sibling writers checked: scripts/build-site.cjs is the sole writer of docs/constitution.html (deploy-site.yml invokes it; sdw-project writes only the .md sources; sdw-spec and CI scanners exclude constitution.md, unchanged); .sdw/directory-structure.md left unchanged (inventories the consumer .sdw layout only, constitution sources already listed there) and GLOSSARY.md left unchanged (no concept redefinition); differential diff count n/a because no parsing or mapping logic changed in this task, with the AC4 source-derived corpus tests reporting 0 mismatches."
+}

@@ -1,0 +1,699 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1797520799638-00183-us-287-fix-sdw-run-turbo",
+  "specSlug": "00183-us-287-fix-sdw-run-turbo-runs-persist-r",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00183-us-287-fix-sdw-run-turbo-runs-persist-r.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-17T15:20:00.657Z",
+  "updatedAt": "2026-12-17T15:46:07.961Z",
+  "baseCommit": "2c03fc54055d3d9e4e56f190c74d62fe87ad1b1b",
+  "refineMode": false,
+  "mode": "turbo",
+  "turboForced": false,
+  "turboAuto": true,
+  "turboFallback": null,
+  "verification": {
+    "testScope": "affected",
+    "affectedTestCommandPresent": true,
+    "fullTests": false
+  },
+  "dag": {
+    "maxUnits": 5,
+    "maxAcsPerUnit": 8,
+    "maxFilesPerUnit": 5
+  },
+  "deliveryCommitCreated": true,
+  "branch": "feature/00183-us-287-fix-sdw-run-turbo-runs-persist-r",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00183-us-287-fix-sdw-run-turbo-runs-persist-r",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "synced",
+    "reason": null,
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-17T15:46:02.601Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": {
+    "useWorktrees": false,
+    "useFeatureBranches": true,
+    "worktreesSource": "turbo-default",
+    "featureBranchSource": "config"
+  },
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "0a3c675be5f36ee8cdf41e2fd9fcfa3698674627",
+  "reviewCommit": null,
+  "score": null,
+  "scoreIteration": 0,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-turbo",
+      "title": "Turbo: 00183-us-287-fix-sdw-run-turbo-runs-persist-r",
+      "description": "Implement the whole specification in one task (turbo short path: DAG decomposition skipped). Map every acceptance criterion in evidence acEvidence to an existing project-relative file.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3"
+      ],
+      "dependencies": [],
+      "status": "pending",
+      "level": 0,
+      "parallelizable": false,
+      "turbo": true,
+      "targetFiles": [],
+      "contextPrompt": "You are implementing the feature \"00183-us-287-fix-sdw-run-turbo-runs-persist-r\" in turbo mode. Satisfy every acceptance criterion:\n- AC1: When a turbo specification names a new regression test file in its ordered steps or Exact files, the system shall include that file in the task write set and in the delivered change.\n- AC2: When turbo evidence is submitted without changing a spec-declared regression test file, the system shall reject the evidence and name the unchanged file.\n- AC3: When a turbo specification names no new test file, the system shall dispatch and finish the task exactly as it does today."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00183-us-287-fix-sdw-run-turbo-runs-persist-r/run-1797520799638-00183-us-287-fix-sdw-run-turbo",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-17T15:20:00.662Z",
+      "completedAt": "2026-12-17T15:20:00.669Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-17T15:20:00.671Z",
+      "completedAt": "2026-12-17T15:20:07.765Z",
+      "output": {
+        "hasGaps": true,
+        "gaps": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "options": [
+              "(Recommended) Persist to .sdw/state/{runId}.state.json",
+              "Store ephemeral state in memory without writing to disk",
+              "Persist state to repo root .state.json"
+            ],
+            "defaultChoice": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "gapsResolved": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "chosenOption": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "blueprint": {
+          "targetFiles": [
+            "skills/sdw-run/references/role_briefs.md",
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-run/scripts/evidence_validator.cjs",
+            "tests/sdw_run_turbo.test.cjs",
+            "skills/sdw-spec/scripts/validate_spec.cjs"
+          ],
+          "architecturalApproach": "When a specification requires new regression tests, a turbo delivery shall persist those tests in the repository, so the delivered change keeps the protection the specification ordered.",
+          "testPlan": "Turbo spec declares a test file but the worker only edits production code: expect evidence rejection naming the file."
+        },
+        "advisory": {
+          "signals": [
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-run",
+              "path": ".sdw/specs/constitution/area-sdw-run.md",
+              "specSlug": "00001-sdw-implement-initial-version",
+              "snippet": "Current state sdw-run executes exactly one specification through an eight-step, state-backed pipeline, from ingestion and refinement through implementation, scoring, delivery, review, and pull-request shipping. Step 1 resolves the project root, creates isolated run state under .sdw/state/{runId}.state.json , activates"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-run",
+              "path": ".sdw/specs/constitution/area-sdw-run.md",
+              "specSlug": "00001-sdw-implement-initial-version",
+              "snippet": "Prefix Feature --- --- 00001 SDW Implement Orchestrator Skill 00004 Rename sdw-implement to sdw-orch (sdw-orchestrator) 00005 SDW Orchestrator Multi-Spec Batch Execution 00010 SDW Orchestrator Branch & Worktree Strategy — Configurable Feature Branches and Per-Task Worktrees 00013 SDW Orchestrator Refinement Step & Pre-"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "general",
+              "path": ".sdw/specs/constitution/area-general.md",
+              "specSlug": "00040-sdw-branching-strategy",
+              "snippet": "Current state general collects cross-cutting execution controls that no single sdw- skill token owns: branching, specification metadata, test discipline, quality evaluation, harness dispatch, and model configuration. Branching is configuration-driven: presets and lanes model trunk-based, Git Flow, and environment-lane"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "general",
+              "path": ".sdw/specs/constitution/area-general.md",
+              "specSlug": "00040-sdw-branching-strategy",
+              "snippet": "Prefix Feature --- --- 00027 LLM-Judge Conformance Scoring 00040 SDW Branching Strategy — Configurable Presets, Branch Lanes, and Post-Merge Sync 00041 Versioned spec files for creation, editing, and drift repair 00042 Reduce repeated full test suite runs during task implementation 00063 Orchestrator checkpoint commits"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-batch",
+              "path": ".sdw/specs/constitution/area-sdw-batch.md",
+              "specSlug": "00039-sdw-batch-skill",
+              "snippet": "Current state sdw-batch coordinates a queue of specifications by delegating each item to sdw-run as an independent single-specification run; the batch only queues, waits, and records outcomes. run <specPath...> validates every specification path before creating anything, then writes the queue manifest at .sdw/state/bat"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-batch",
+              "path": ".sdw/specs/constitution/area-sdw-batch.md",
+              "specSlug": "00039-sdw-batch-skill",
+              "snippet": "Prefix Feature --- --- 00039 SDW Batch Skill — Multi-Spec Queue Delegating to Single sdw-orch Runs 00046 Unattended Batch Retro Follow-Up — Queued Specs From Retrospective Candidates 00095 fix: sdw-batch shall await pull-request convergence and merge before starting the next queued spec 00107 Retro RETRO-001: sdw-batch"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-spec",
+              "path": ".sdw/specs/constitution/area-sdw-spec.md",
+              "specSlug": "00002-sdw-spec-management",
+              "snippet": "Current state sdw-spec owns the specification lifecycle: authoring, validation, registry synchronization, status transitions, import, archival, and drift repair. init bootstraps {specsDir}/index.specs.md ; list shows registered specifications with statuses and validation health; sync reconciles the registry against on-"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-spec",
+              "path": ".sdw/specs/constitution/area-sdw-spec.md",
+              "specSlug": "00002-sdw-spec-management",
+              "snippet": "Prefix Feature --- --- 00002 SDW Spec Management Skill 00038 SDW Spec Drift Repair 00077 Bugfix Specification Type and Router Intent Support 00082 sdw-spec: index.specs.md round-trip corrupts rows when a spec title contains a pipe (parse ignores escaped pipes) 00131 sdw-spec import: synthesized acceptance criteria are"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "scm",
+              "path": ".sdw/specs/constitution/area-scm.md",
+              "specSlug": "00051-issue-linkage-imported-scm-issues-close-",
+              "snippet": "Current state scm is the explicit source-control surface: one configured provider drives GitHub or Azure DevOps operations, repository automation runs through GitHub Actions, and imported tracker items close through the delivering pull request. scmProvider in .sdw/config.json selects the active provider ( github or azu"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "scm",
+              "path": ".sdw/specs/constitution/area-scm.md",
+              "specSlug": "00051-issue-linkage-imported-scm-issues-close-",
+              "snippet": "Prefix Feature --- --- 00011 GitHub Actions Integration — CI, Agentic Code Review, and Skills Distribution 00012 SCM Provider Selection — Explicit GitHub/Azure DevOps Routing with Safe Disable 00051 issue linkage: imported SCM issues close automatically when the implementing pull request references the source item id 0"
+            }
+          ]
+        }
+      },
+      "artifact": ".sdw/state/00183-us-287-fix-sdw-run-turbo-runs-persist-r/run-1797520799638-00183-us-287-fix-sdw-run-turbo/00183-us-287-fix-sdw-run-turbo-runs-persist-r-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "skipped",
+      "startedAt": null,
+      "completedAt": "2026-12-17T15:20:07.776Z",
+      "output": {
+        "reason": "turbo",
+        "mode": "turbo",
+        "acCount": 3,
+        "targetFileCount": 0,
+        "acLimit": 20,
+        "targetFileLimit": 12,
+        "targetFiles": [],
+        "guardrail": "pass",
+        "tasks": [
+          {
+            "id": "task-turbo",
+            "title": "Turbo: 00183-us-287-fix-sdw-run-turbo-runs-persist-r",
+            "description": "Implement the whole specification in one task (turbo short path: DAG decomposition skipped). Map every acceptance criterion in evidence acEvidence to an existing project-relative file.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "dependencies": [],
+            "status": "pending",
+            "level": 0,
+            "parallelizable": false,
+            "turbo": true,
+            "targetFiles": [],
+            "contextPrompt": "You are implementing the feature \"00183-us-287-fix-sdw-run-turbo-runs-persist-r\" in turbo mode. Satisfy every acceptance criterion:\n- AC1: When a turbo specification names a new regression test file in its ordered steps or Exact files, the system shall include that file in the task write set and in the delivered change.\n- AC2: When turbo evidence is submitted without changing a spec-declared regression test file, the system shall reject the evidence and name the unchanged file.\n- AC3: When a turbo specification names no new test file, the system shall dispatch and finish the task exactly as it does today."
+          }
+        ],
+        "totalTasks": 1
+      },
+      "artifact": null,
+      "tasks": [
+        {
+          "id": "task-turbo",
+          "title": "Turbo: 00183-us-287-fix-sdw-run-turbo-runs-persist-r",
+          "description": "Implement the whole specification in one task (turbo short path: DAG decomposition skipped). Map every acceptance criterion in evidence acEvidence to an existing project-relative file.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "dependencies": [],
+          "status": "pending",
+          "level": 0,
+          "parallelizable": false,
+          "turbo": true,
+          "targetFiles": [],
+          "contextPrompt": "You are implementing the feature \"00183-us-287-fix-sdw-run-turbo-runs-persist-r\" in turbo mode. Satisfy every acceptance criterion:\n- AC1: When a turbo specification names a new regression test file in its ordered steps or Exact files, the system shall include that file in the task write set and in the delivered change.\n- AC2: When turbo evidence is submitted without changing a spec-declared regression test file, the system shall reject the evidence and name the unchanged file.\n- AC3: When a turbo specification names no new test file, the system shall dispatch and finish the task exactly as it does today."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-17T15:39:41.875Z",
+      "output": {
+        "tasks": {
+          "task-turbo": {
+            "id": "task-turbo",
+            "title": "Turbo: 00183-us-287-fix-sdw-run-turbo-runs-persist-r",
+            "status": "completed",
+            "promptPath": ".sdw/state/00183-us-287-fix-sdw-run-turbo-runs-persist-r/run-1797520799638-00183-us-287-fix-sdw-run-turbo/task-task-turbo.prompt.md",
+            "evidencePath": ".sdw/state/00183-us-287-fix-sdw-run-turbo-runs-persist-r/run-1797520799638-00183-us-287-fix-sdw-run-turbo/task-task-turbo.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-17T15:20:07.781Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/hy4-flash",
+            "effort": "default",
+            "requestedEffort": "default",
+            "effectiveEffort": "default",
+            "commitSha": "63a88e7b525b87245f53166e0177a5916fcda7ab",
+            "checkpointTag": "sdw-checkpoint-run-1797520799638-00183-us-287-fix-sdw-run-turbo-task-turbo",
+            "filesChanged": [
+              "skills/sdw-run/scripts/sdw_run.cjs",
+              "skills/sdw-run/scripts/evidence_validator.cjs",
+              "skills/sdw-run/references/role_briefs.md",
+              "tests/sdw_run_turbo.test.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "acEvidence": {
+              "AC1": "skills/sdw-run/scripts/sdw_run.cjs::declaredRegressionTestFiles",
+              "AC2": "skills/sdw-run/scripts/evidence_validator.cjs::validateEvidence",
+              "AC3": "skills/sdw-run/scripts/sdw_run.cjs::cmdRun byte-identical when no declared test file"
+            },
+            "summary": "Turbo now extracts spec-declared regression test files from ordered steps and Exact files, records them in the synthetic task write set with a scoped brief exception, and fails evidence validation naming any declared test file left unchanged. Specs naming no test file keep the prior dispatch and finish path; full-mode segregation is untouched. Host dispatched a test-capable follow-up that persisted 3 regression tests in tests/sdw_run_turbo.test.cjs covering AC1 dispatch/write-set, AC2 evidence gate reject/accept, and AC3 no-declaration equivalence.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-17T15:29:55.173Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 183104,
+            "scope": "affected",
+            "fallbackReason": "shared-delta",
+            "selected": [],
+            "total": 163,
+            "selectorMs": 324,
+            "treeFingerprint": "020301b75581434824984dda2c53a89260064ad3314c0140f75dd7cfe5fed9a1",
+            "treeHash": "7ccb7492ec011a3c0fb552f525cb2166963ca3b1963860b08bf927e846a8daa3",
+            "head": "5bb2dfa29017b0a5cb0b6b9363aaa759095be48b",
+            "recordedAt": "2026-12-17T15:39:41.869Z",
+            "gateRecordFile": ".sdw/state/00183-us-287-fix-sdw-run-turbo-runs-persist-r.gate-record.json"
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-turbo": {
+          "id": "task-turbo",
+          "title": "Turbo: 00183-us-287-fix-sdw-run-turbo-runs-persist-r",
+          "status": "completed",
+          "promptPath": ".sdw/state/00183-us-287-fix-sdw-run-turbo-runs-persist-r/run-1797520799638-00183-us-287-fix-sdw-run-turbo/task-task-turbo.prompt.md",
+          "evidencePath": ".sdw/state/00183-us-287-fix-sdw-run-turbo-runs-persist-r/run-1797520799638-00183-us-287-fix-sdw-run-turbo/task-task-turbo.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-17T15:20:07.781Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/hy4-flash",
+          "effort": "default",
+          "requestedEffort": "default",
+          "effectiveEffort": "default",
+          "commitSha": "63a88e7b525b87245f53166e0177a5916fcda7ab",
+          "checkpointTag": "sdw-checkpoint-run-1797520799638-00183-us-287-fix-sdw-run-turbo-task-turbo",
+          "filesChanged": [
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-run/scripts/evidence_validator.cjs",
+            "skills/sdw-run/references/role_briefs.md",
+            "tests/sdw_run_turbo.test.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "acEvidence": {
+            "AC1": "skills/sdw-run/scripts/sdw_run.cjs::declaredRegressionTestFiles",
+            "AC2": "skills/sdw-run/scripts/evidence_validator.cjs::validateEvidence",
+            "AC3": "skills/sdw-run/scripts/sdw_run.cjs::cmdRun byte-identical when no declared test file"
+          },
+          "summary": "Turbo now extracts spec-declared regression test files from ordered steps and Exact files, records them in the synthetic task write set with a scoped brief exception, and fails evidence validation naming any declared test file left unchanged. Specs naming no test file keep the prior dispatch and finish path; full-mode segregation is untouched. Host dispatched a test-capable follow-up that persisted 3 regression tests in tests/sdw_run_turbo.test.cjs covering AC1 dispatch/write-set, AC2 evidence gate reject/accept, and AC3 no-declaration equivalence.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-17T15:29:55.173Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 183104,
+          "scope": "affected",
+          "fallbackReason": "shared-delta",
+          "selected": [],
+          "total": 163,
+          "selectorMs": 324,
+          "treeFingerprint": "020301b75581434824984dda2c53a89260064ad3314c0140f75dd7cfe5fed9a1",
+          "treeHash": "7ccb7492ec011a3c0fb552f525cb2166963ca3b1963860b08bf927e846a8daa3",
+          "head": "5bb2dfa29017b0a5cb0b6b9363aaa759095be48b",
+          "recordedAt": "2026-12-17T15:39:41.869Z",
+          "gateRecordFile": ".sdw/state/00183-us-287-fix-sdw-run-turbo-runs-persist-r.gate-record.json"
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "activeTaskIds": [],
+        "sequence": 1,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [],
+          "hashes": {},
+          "head": "2c03fc54055d3d9e4e56f190c74d62fe87ad1b1b"
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "skipped",
+      "startedAt": null,
+      "completedAt": "2026-12-17T15:39:41.936Z",
+      "output": {
+        "reason": "turbo",
+        "mode": "turbo"
+      },
+      "artifact": null
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-17T15:39:42.415Z",
+      "completedAt": "2026-12-17T15:39:42.735Z",
+      "output": {
+        "deliveryCommit": "0a3c675be5f36ee8cdf41e2fd9fcfa3698674627",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "skipped",
+      "startedAt": null,
+      "completedAt": "2026-12-17T15:39:42.737Z",
+      "output": {
+        "reason": "turbo",
+        "mode": "turbo"
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-17T15:46:07.590Z",
+      "completedAt": "2026-12-17T15:46:07.737Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00183-us-287-fix-sdw-run-turbo-runs-persist-r): implement 00183-us-287-fix-sdw-run-turbo-runs-persist-r",
+        "specSlug": "00183-us-287-fix-sdw-run-turbo-runs-persist-r",
+        "head": "feature/00183-us-287-fix-sdw-run-turbo-runs-persist-r",
+        "base": "master",
+        "baseCommit": "2c03fc54055d3d9e4e56f190c74d62fe87ad1b1b",
+        "deliveryCommit": "0a3c675be5f36ee8cdf41e2fd9fcfa3698674627",
+        "score": null,
+        "mode": "turbo",
+        "turboDisclosure": "Turbo delivery: judge scoring (Step 5) and local code review (Step 7) were skipped by explicit user choice; review is delegated to CI. A Step 8 loop converging with zero review threads is not a passed review.",
+        "completedAt": "2026-12-17T15:39:42.741Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "291",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/291",
+          "head": "feature/00183-us-287-fix-sdw-run-turbo-runs-persist-r",
+          "base": "develop",
+          "reused": false,
+          "dryRun": false
+        },
+        "shipStatus": "delivered",
+        "pushedBranch": "feature/00183-us-287-fix-sdw-run-turbo-runs-persist-r",
+        "branchingSync": {
+          "status": "synced",
+          "reason": null,
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-17T15:46:02.601Z"
+        },
+        "merge": {
+          "requested": true,
+          "attempted": true,
+          "ok": true,
+          "reason": null,
+          "settled": true,
+          "result": {
+            "merged": true,
+            "dryRun": false,
+            "prNumber": 291,
+            "method": "merge",
+            "auto": true
+          },
+          "status": "merged",
+          "durationMs": 7989,
+          "branchCleanup": {
+            "enabled": true,
+            "remoteDeleted": true,
+            "localDeleted": false,
+            "skippedReason": "local branch deletion failed: Command failed: git branch -D feature/00183-us-287-fix-sdw-run-turbo-runs-persist-r\nerror: branch 'feature/00183-us-287-fix-sdw-run-turbo-runs-persist-r' not found\n"
+          }
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": true,
+          "rounds": 2,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 6642,
+            "polls": 2
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        }
+      }
+    }
+  },
+  "errors": [],
+  "enableParallelDAG": true,
+  "parallelDag": {
+    "enabled": true,
+    "execMode": "sequential",
+    "fallbackReason": "small-work"
+  },
+  "worktreeDecision": {
+    "effective": false,
+    "source": "parallel-dag",
+    "fallbackReason": "turbo"
+  },
+  "harnessReload": {
+    "previousSlug": "00185-us-289-fix-sdw-spec-issue-create-derive",
+    "changedFiles": [
+      "skills/sdw-spec/scripts/spec_creator.cjs"
+    ],
+    "atHead": "2c03fc54055d3d9e4e56f190c74d62fe87ad1b1b"
+  },
+  "step2": {
+    "advisory": {
+      "signals": [
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-run",
+          "path": ".sdw/specs/constitution/area-sdw-run.md",
+          "specSlug": "00001-sdw-implement-initial-version",
+          "snippet": "Current state sdw-run executes exactly one specification through an eight-step, state-backed pipeline, from ingestion and refinement through implementation, scoring, delivery, review, and pull-request shipping. Step 1 resolves the project root, creates isolated run state under .sdw/state/{runId}.state.json , activates"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-run",
+          "path": ".sdw/specs/constitution/area-sdw-run.md",
+          "specSlug": "00001-sdw-implement-initial-version",
+          "snippet": "Prefix Feature --- --- 00001 SDW Implement Orchestrator Skill 00004 Rename sdw-implement to sdw-orch (sdw-orchestrator) 00005 SDW Orchestrator Multi-Spec Batch Execution 00010 SDW Orchestrator Branch & Worktree Strategy — Configurable Feature Branches and Per-Task Worktrees 00013 SDW Orchestrator Refinement Step & Pre-"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "general",
+          "path": ".sdw/specs/constitution/area-general.md",
+          "specSlug": "00040-sdw-branching-strategy",
+          "snippet": "Current state general collects cross-cutting execution controls that no single sdw- skill token owns: branching, specification metadata, test discipline, quality evaluation, harness dispatch, and model configuration. Branching is configuration-driven: presets and lanes model trunk-based, Git Flow, and environment-lane"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "general",
+          "path": ".sdw/specs/constitution/area-general.md",
+          "specSlug": "00040-sdw-branching-strategy",
+          "snippet": "Prefix Feature --- --- 00027 LLM-Judge Conformance Scoring 00040 SDW Branching Strategy — Configurable Presets, Branch Lanes, and Post-Merge Sync 00041 Versioned spec files for creation, editing, and drift repair 00042 Reduce repeated full test suite runs during task implementation 00063 Orchestrator checkpoint commits"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-batch",
+          "path": ".sdw/specs/constitution/area-sdw-batch.md",
+          "specSlug": "00039-sdw-batch-skill",
+          "snippet": "Current state sdw-batch coordinates a queue of specifications by delegating each item to sdw-run as an independent single-specification run; the batch only queues, waits, and records outcomes. run <specPath...> validates every specification path before creating anything, then writes the queue manifest at .sdw/state/bat"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-batch",
+          "path": ".sdw/specs/constitution/area-sdw-batch.md",
+          "specSlug": "00039-sdw-batch-skill",
+          "snippet": "Prefix Feature --- --- 00039 SDW Batch Skill — Multi-Spec Queue Delegating to Single sdw-orch Runs 00046 Unattended Batch Retro Follow-Up — Queued Specs From Retrospective Candidates 00095 fix: sdw-batch shall await pull-request convergence and merge before starting the next queued spec 00107 Retro RETRO-001: sdw-batch"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-spec",
+          "path": ".sdw/specs/constitution/area-sdw-spec.md",
+          "specSlug": "00002-sdw-spec-management",
+          "snippet": "Current state sdw-spec owns the specification lifecycle: authoring, validation, registry synchronization, status transitions, import, archival, and drift repair. init bootstraps {specsDir}/index.specs.md ; list shows registered specifications with statuses and validation health; sync reconciles the registry against on-"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-spec",
+          "path": ".sdw/specs/constitution/area-sdw-spec.md",
+          "specSlug": "00002-sdw-spec-management",
+          "snippet": "Prefix Feature --- --- 00002 SDW Spec Management Skill 00038 SDW Spec Drift Repair 00077 Bugfix Specification Type and Router Intent Support 00082 sdw-spec: index.specs.md round-trip corrupts rows when a spec title contains a pipe (parse ignores escaped pipes) 00131 sdw-spec import: synthesized acceptance criteria are"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "scm",
+          "path": ".sdw/specs/constitution/area-scm.md",
+          "specSlug": "00051-issue-linkage-imported-scm-issues-close-",
+          "snippet": "Current state scm is the explicit source-control surface: one configured provider drives GitHub or Azure DevOps operations, repository automation runs through GitHub Actions, and imported tracker items close through the delivering pull request. scmProvider in .sdw/config.json selects the active provider ( github or azu"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "scm",
+          "path": ".sdw/specs/constitution/area-scm.md",
+          "specSlug": "00051-issue-linkage-imported-scm-issues-close-",
+          "snippet": "Prefix Feature --- --- 00011 GitHub Actions Integration — CI, Agentic Code Review, and Skills Distribution 00012 SCM Provider Selection — Explicit GitHub/Azure DevOps Routing with Safe Disable 00051 issue linkage: imported SCM issues close automatically when the implementing pull request references the source item id 0"
+        }
+      ]
+    }
+  },
+  "pullRequest": {
+    "number": "291",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/291",
+    "head": "feature/00183-us-287-fix-sdw-run-turbo-runs-persist-r",
+    "base": "develop",
+    "reused": false,
+    "dryRun": false
+  },
+  "shipStatus": "delivered",
+  "merge": {
+    "requested": true,
+    "attempted": true,
+    "ok": true,
+    "reason": null,
+    "settled": true,
+    "result": {
+      "merged": true,
+      "dryRun": false,
+      "prNumber": 291,
+      "method": "merge",
+      "auto": true
+    },
+    "status": "merged",
+    "durationMs": 7989,
+    "branchCleanup": {
+      "enabled": true,
+      "remoteDeleted": true,
+      "localDeleted": false,
+      "skippedReason": "local branch deletion failed: Command failed: git branch -D feature/00183-us-287-fix-sdw-run-turbo-runs-persist-r\nerror: branch 'feature/00183-us-287-fix-sdw-run-turbo-runs-persist-r' not found\n"
+    }
+  },
+  "retro": {
+    "status": "passed",
+    "reportMd": ".sdw/state/00183-us-287-fix-sdw-run-turbo-runs-persist-r/run-1797520799638-00183-us-287-fix-sdw-run-turbo/run-1797520799638-00183-us-287-fix-sdw-run-turbo.retro.md",
+    "reportJson": ".sdw/state/00183-us-287-fix-sdw-run-turbo-runs-persist-r/run-1797520799638-00183-us-287-fix-sdw-run-turbo/run-1797520799638-00183-us-287-fix-sdw-run-turbo.retro.json",
+    "error": null,
+    "ranAt": "2026-12-17T15:46:07.747Z"
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": true,
+    "rounds": 2,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": {
+      "detected": true,
+      "waitedMs": 6642,
+      "polls": 2
+    },
+    "issuesFixed": [],
+    "preemptions": 0,
+    "supersededChecks": []
+  },
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1797520799638-00183-us-287-fix-sdw-run-turbo --root \"/home/jone/source/spec-driven-workflow\""
+}

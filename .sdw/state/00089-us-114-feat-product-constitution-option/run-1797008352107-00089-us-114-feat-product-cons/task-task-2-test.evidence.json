@@ -1,0 +1,12 @@
+{
+  "taskId": "task-2-test",
+  "status": "success",
+  "acIds": ["AC9", "AC10", "AC11", "AC12", "AC13", "AC14", "AC15"],
+  "filesChanged": ["tests/sdw_project_constitution_workflows.test.cjs"],
+  "tests": [
+    { "name": "node --check tests/sdw_project_constitution_workflows.test.cjs", "status": "passed" },
+    { "name": "node --test --test-reporter=tap tests/sdw_project_constitution_workflows.test.cjs (17 tests: 11 pass, 6 fail solely on Task-2 behavior not yet implemented: invalid-config exit-1 ordering in sdw-project check, constitution files in the sdw-ship-pr dirty-commit selection, sdw-run Step 8 constitution doc line, sdw-router constitution keyword routing/matrix/dispatch rows, and the sdw-rules constitution directive)", "status": "failed" },
+    { "name": "node --test --test-reporter=tap tests/*.test.cjs (full suite: 736 tests, 729 pass, 7 fail = 6 intended reds in the new file + 1 pre-existing unrelated sdw_retro zstd failure, confirmed by running tests/sdw_retro.test.cjs separately)", "status": "failed" }
+  ],
+  "summary": "Authored 17 black-box tests in tests/sdw_project_constitution_workflows.test.cjs strictly asserting AC9-AC15 (unchanged-skip reporting with mtime proof, ship-pr update hook and delivery-commit inclusion before push, batch delegation with no batch-specific constitution logic, check drift reporting for missing/orphan/stale entries plus invalid-input rejection, router discovery/routing/docs and sdw-rules directive wiring, non-blocking recorded failure with later check drift, atomic stdlib-only writes) without modifying any production code. 11 tests pass against behavior Task 1 already shipped; the 6 reds each fail solely because the Task-2 wiring does not exist yet, which is the intended red state for the implementation task."
+}

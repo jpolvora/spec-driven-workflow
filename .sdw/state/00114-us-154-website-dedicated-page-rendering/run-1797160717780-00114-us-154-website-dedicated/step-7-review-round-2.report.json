@@ -1,0 +1,20 @@
+{
+  "passed": false,
+  "blockingCount": 1,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "freshness-check-blind-to-removed-source-content",
+      "file": "tests/sdw_site.test.cjs",
+      "line": 544,
+      "evidence": "The AC1/AC3 freshness test only asserts that every current source line appears somewhere in `htmlToText(page)` (`rendered.includes(expected)`); it never asserts the inverse, so content deleted from the constitution sources stays on the committed page with all site tests green. Reproduced on a scratch copy of HEAD (`git archive HEAD | tar -x -C /tmp/00114-check`), from which I deleted the main-document paragraph `The product is currently delivered by 83 implemented specification(s)...` in `.sdw/specs/constitution.md` without regenerating the page: `env -u NODE_TEST_CONTEXT node --test tests/sdw_site.test.cjs` still reports 28/28 pass, while `docs/constitution.html` still renders the removed paragraph (grep count 1 in the page, 0 in the source). AC3 requires site tests to fail when 'rendered content differs from the constitution sources without regeneration', and sdw-project rewrites superseded prose out of the constitution on later areas, so stale paragraphs/blockquotes are the realistic drift direction. The AC4 exact comparisons (headings, tables, lists) cover structure elements only; paragraphs and blockquotes have no exact comparison, so removed (or extra) prose is invisible to the suite.",
+      "suggestedFix": "+test('00114 AC3: committed page equals a fresh render of the current sources (no stale content)', (t) => {\n+  const fixtureRoot = makeConstitutionFixture(t);\n+  const specsDir = path.join(fixtureRoot, '.sdw', 'specs');\n+  fs.copyFileSync(constitutionPath, path.join(specsDir, 'constitution.md'));\n+  for (const name of fs.readdirSync(constitutionAreasDir).filter((n) => /^area-.*\\.md$/.test(n))) {\n+    fs.copyFileSync(path.join(constitutionAreasDir, name), path.join(specsDir, 'constitution', name));\n+  }\n+  const proc = runGeneratorOn(fixtureRoot);\n+  assert.equal(proc.status, 0, `generator must exit 0 on the current sources: ${proc.stdout}${proc.stderr}`);\n+  const fresh = htmlToText(fs.readFileSync(path.join(fixtureRoot, 'docs', 'constitution.html'), 'utf8'));\n+  const page = readRequired(constitutionPagePath, 'docs/constitution.html (00114 AC3 no stale content)');\n+  assert.equal(htmlToText(page), fresh, 'committed page must equal a fresh render of the current constitution sources');\n+});",
+      "otherLocations": [
+        "docs/constitution.html:1",
+        "scripts/build-site.cjs:317"
+      ],
+      "severity": "warning"
+    }
+  ],
+  "summary": "Both round-1 findings are verified fixed. CR-001 (regeneration on delivery): skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:1290-1295 now runs scripts/build-site.cjs after the sdw-project fold, and constitutionDeliveryFiles pushes docs/constitution.html into the same delivery commit; the CR-001 test passes, and a fresh `node scripts/build-site.cjs` on a clean `git archive HEAD` copy produces docs/constitution.html and docs/index.html byte-identical to the committed files. CR-002 (pipe flattening): inlineText no longer splits on pipes, splitTableRow splits only genuine table rows respecting `\\|` and code spans; docs/constitution.html:310 now renders `titles containing | intact`, and the new fixture regressions cover headings, paragraphs, blockquotes, list continuations and table cells. AC1/AC2/AC4/AC5 are satisfied (page generated from the constitution sources at build time, relative links both ways, structure pinned by exact heading/table/list comparisons, zero runtime dependencies). Remaining blocking issue (warning): the AC3 freshness test only checks that current source lines are present, so content removed from the sources stays on the page and the suite still passes (reproduced: deleted a constitution paragraph, 28/28 site tests passed). Full suite on Node 22: 1205 pass, 1 skipped, 0 fail."
+}

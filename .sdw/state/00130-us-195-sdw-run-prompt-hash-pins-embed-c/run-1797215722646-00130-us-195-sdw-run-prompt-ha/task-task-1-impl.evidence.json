@@ -1,0 +1,39 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3"],
+  "filesChanged": ["skills/sdw-run/scripts/implementation_runner.cjs"],
+  "tests": [
+    {
+      "name": "memo search (recall before change)",
+      "status": "passed",
+      "command": "memo search \"normalizePromptPaths prompt hash pins checkout absolute\"",
+      "result": "memo present on PATH; exit 0; no matching records found"
+    },
+    {
+      "name": "focused TDD red run of tests/sdw_run_prompt_templates.test.cjs (pre-fix)",
+      "status": "failed",
+      "command": "source $NVM_DIR/nvm.sh && nvm use && unset NODE_TEST_CONTEXT && node --test tests/sdw_run_prompt_templates.test.cjs",
+      "result": "Node v22.23.5; 11 tests: 4 pass, 7 fail (missing implementationRunner.normalizePromptPaths), confirming the red baseline"
+    },
+    {
+      "name": "syntax check of production file",
+      "status": "passed",
+      "command": "source $NVM_DIR/nvm.sh && nvm use && unset NODE_TEST_CONTEXT && node --check skills/sdw-run/scripts/implementation_runner.cjs",
+      "result": "exit 0; syntax OK on Node v22.23.5"
+    },
+    {
+      "name": "focused run of tests/sdw_run_prompt_templates.test.cjs (post-fix)",
+      "status": "passed",
+      "command": "source $NVM_DIR/nvm.sh && nvm use && unset NODE_TEST_CONTEXT && node --test tests/sdw_run_prompt_templates.test.cjs",
+      "result": "exit 0; 11 tests: 11 pass, 0 fail"
+    },
+    {
+      "name": "full suite before reporting",
+      "status": "passed",
+      "command": "source $NVM_DIR/nvm.sh && nvm use && unset NODE_TEST_CONTEXT && npm test",
+      "result": "exit 0; 1412 tests: 1411 pass, 0 fail, 1 skipped"
+    }
+  ],
+  "summary": "Added normalizePromptPaths(text, checkoutRoot?) to skills/sdw-run/scripts/implementation_runner.cjs: rejects non-string text (string error) and non-string checkoutRoot (checkout error), strips `<checkoutRoot>/` (explicit root or the module-derived repository root) so the finish-command script path and absolute skillsRoot normalize before hashing, and exports it as the shared pin convention. Invariants considered: producer embeddings of checkout-absolute paths (renderTaskPrompt finish-command path; buildSupplementaryJudgePrompt/buildReviewerPrompt/buildFixerPrompt absolute skillsRoot), all sha256 prompt-pin consumers found by grep (only tests/sdw_run_prompt_templates.test.cjs), and sibling writers of prompt/state files (none changed; additive export, no persisted format or production caller altered, so no differential corpus diff applies, diff count 0)."
+}

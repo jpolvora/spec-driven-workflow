@@ -1,0 +1,72 @@
+{
+  "passed": false,
+  "blockingCount": 3,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "prose-only-mention-leak-via-unfiltered-blueprint-ingress",
+      "file": "skills/sdw-run/scripts/dag_planner.cjs",
+      "line": 795,
+      "evidence": "AC5 leak in the real-run path. generateDagPlan blueprint/opts.targetFiles ingress (lines 794-800) applies only the AC1 character filter validCandidatePaths, never a declared-only/prose filter. Real runs pass the Step 2 blueprint from specGrilling.generateRefinementBlueprint (skills/sdw-run/scripts/spec_grilling.cjs:230, whole-spec extractTargetFiles with includeCommandSpans:true; called at skills/sdw-run/scripts/sdw_run.cjs:2357 and consumed at :2555/:2601). Probe on Node 22 with that blueprint: spec 00199 write sets contain skills/sdw-rules/scripts/sdw_rules.cjs, skills/sdw-spec/scripts/validate_spec.cjs, skills/sdw-retro/scripts/find_session_transcript.cjs and .sdw/config.json (the exact paths issue #327/#00202 Why lists as undeclared leaks); spec 00200 write sets contain sdw_rules.cjs, validate_spec.cjs and scripts/build-site.cjs. dag preview diverges from the configured run because sdw_run.cjs:6139 now passes resolveDeclaredTargetFiles as a synthetic blueprint (:6172), contradicting the parity comment at :6140-6141. Sibling shapes probed in the same class: (a) preview still leaks via extractSpecReferencedTargetFiles for 00199 (retro from the 'Evidence sources:' paragraph at spec line 59 under the non-excluded 'Model Evaluation' heading, and .sdw/config.json from descriptive lines 97/202/234/246), because NON_NORMATIVE at dag_planner.cjs:277-288 excludes only listed titles; (b) flat section splitting at :305-314 loses ancestor exclusion, so a '#### Detail' subsection under '### Architectural Design' leaks skills/sdw-rules/scripts/sdw_rules.cjs into the referenced set (fallback scan :371-385 has the same flat-flag flaw); (c) the new AC5 tests cannot catch this because they pass blueprint:{targetFiles:[one declared file]}, bypassing the Step 2 whole-spec blueprint, and place forbidden paths only in a top-level Architectural Design section.",
+      "suggestedFix": "-    defaultTargetFiles = validCandidatePaths(opts.blueprint.targetFiles.slice());\n+    const declaredTargets = new Set(resolveDeclaredTargetFiles(specContent || '', { slug, targetRoot }).map(normalizeCoveragePath));\n+    defaultTargetFiles = validCandidatePaths(opts.blueprint.targetFiles.slice()).filter((f) => declaredTargets.has(normalizeCoveragePath(f)));\n-    defaultTargetFiles = validCandidatePaths(opts.targetFiles.slice());\n+    defaultTargetFiles = validCandidatePaths(opts.targetFiles.slice()).filter((f) => declaredTargets.has(normalizeCoveragePath(f)));\nPlus the same declared-only gate for the referenced/fallback unions: track ancestor headings in the section scanner (exclude a subsection when any ancestor title is non-normative) and skip evidence/descriptive lines, so retro/config mentions in 00199 descriptive sections do not re-enter through extractSpecReferencedTargetFiles at dag_planner.cjs:836.",
+      "otherLocations": [
+        "skills/sdw-run/scripts/spec_grilling.cjs:230",
+        "skills/sdw-run/scripts/sdw_run.cjs:2357",
+        "skills/sdw-run/scripts/sdw_run.cjs:2555",
+        "skills/sdw-run/scripts/sdw_run.cjs:2601",
+        "skills/sdw-run/scripts/sdw_run.cjs:6139",
+        "skills/sdw-run/scripts/dag_planner.cjs:799",
+        "skills/sdw-run/scripts/dag_planner.cjs:277",
+        "skills/sdw-run/scripts/dag_planner.cjs:305",
+        "skills/sdw-run/scripts/dag_planner.cjs:334",
+        "skills/sdw-run/scripts/dag_planner.cjs:371",
+        "skills/sdw-run/scripts/dag_planner.cjs:826"
+      ],
+      "severity": "critical"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "shared-write-set-array-mutation",
+      "file": "skills/sdw-run/scripts/dag_planner.cjs",
+      "line": 1241,
+      "evidence": "Exact-files assignment mutates task.targetFiles in place, but low/standard and segregated tasks share array references, so a file assigned to its matching task also appears in non-matching tasks, violating AC3 matching-task semantics. Probe (6 ACs = standard, segregateTests:true, GLOSSARY.md named only by AC6, blueprint without it): preferredTask.targetFiles.push at :1241 added GLOSSARY.md to task-2-impl and, because both impl tasks share prodTargetFiles (units built at :981-982, assigned at :1039), also to task-1-impl covering AC1-AC3. Same shape at :1212 for test files (all test_author tasks share testTargetFiles assigned at :1019), and at :1060 non-segregated low/standard tasks share defaultTargetFiles. Complex fixtures are unaffected because prodFiles are slices, which is why the new AC3 tests (15 ACs, complex) pass.",
+      "suggestedFix": "-          preferredTask.targetFiles.push(filePath);\n+          preferredTask.targetFiles = [...(preferredTask.targetFiles || []), filePath];\nAnd identically at :1212: replace testTask.targetFiles.push(filePath) with testTask.targetFiles = [...(testTask.targetFiles || []), filePath]; so the copy breaks the shared reference before mutation.",
+      "otherLocations": [
+        "skills/sdw-run/scripts/dag_planner.cjs:1212",
+        "skills/sdw-run/scripts/dag_planner.cjs:981",
+        "skills/sdw-run/scripts/dag_planner.cjs:1019",
+        "skills/sdw-run/scripts/dag_planner.cjs:1039",
+        "skills/sdw-run/scripts/dag_planner.cjs:1060"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-003",
+      "defectClass": "prose-only-line-haystack-false-positive",
+      "file": "skills/sdw-run/scripts/dag_planner.cjs",
+      "line": 247,
+      "evidence": "isProseOnlyMentionClause supplements the sentence clause with the whole line as a haystack (:244-256), so a prose-only marker anywhere on the line excludes every path on that line, including affirmative declarations in a separate clause. Probe: Notes line 'Update `README.md` with the guide; prose-only mentions of `AGENTS.md` stay out of write sets.' yields extractSpecReferencedTargetFiles and resolveDeclaredTargetFiles without README.md, and generateDagPlan omits its fence, although the README clause (bounded by ';') is an update instruction and Notes sections are intentionally kept normative for legacy declarations (:284-286). The fallback scan reuses the same whole-line drop at :383 (isProseOnlyMentionClause(line, 0, 0)), discarding entire mixed lines.",
+      "suggestedFix": "-  const lineStart = source.lastIndexOf('\\n', Math.max(0, tokenIndex - 1)) + 1;\n-  const lineEndAt = source.indexOf('\\n', tokenEnd);\n-  const line = source.slice(lineStart, lineEndAt === -1 ? source.length : lineEndAt);\n-  const haystacks = [clause, line];\n+  const haystacks = [clause];\nFix the underlying boundary bug instead: when locating '.' sentence boundaries, mask periods inside backticked spans (e.g. README.md) so the marker-before-a-sibling case noted at :244-246 still resolves within its own clause without promoting separate ';'-clauses on the same line.",
+      "otherLocations": [
+        "skills/sdw-run/scripts/dag_planner.cjs:250",
+        "skills/sdw-run/scripts/dag_planner.cjs:383"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-004",
+      "defectClass": "mixed-refusal-reason-precedence-masking",
+      "file": "skills/sdw-run/scripts/dag_planner.cjs",
+      "line": 1347,
+      "evidence": "When both refusal kinds apply, exactOverflowRefusal (cap-exceeded/split-required) is returned before the exact-files-uncovered branch, masking genuinely unassignable paths. Probe (heading Exact files = GLOSSARY.md plus the spec's own .sdw/specs/<slug>.md, dag.maxUnits:1): plan.reason is 'cap-exceeded', error/missingExactFiles name only GLOSSARY.md, while exactFileCoverage.uncovered is [GLOSSARY.md, .sdw/specs/<slug>.md]. The own-spec path is skipped in the overflow loop at :1207 and can never be assigned by splitting, yet sdw_run.cjs:1648-1665 distinguishes cap-exceeded from exact-files-uncovered (the single-cause own-spec case at default cap correctly returns exact-files-uncovered, pinned by the new AC4 test). Step 3 still fails and coverage persists, so impact is reason/message fidelity only.",
+      "suggestedFix": "-  if (exactOverflowRefusal) {\n+  const unassignableExactFiles = exactOverflowRefusal\n+    ? uncoveredExactFiles.filter((f) => !exactOverflowRefusal.overflowExactFiles.includes(f))\n+    : uncoveredExactFiles;\n+  if (exactOverflowRefusal && unassignableExactFiles.length === 0) {",
+      "otherLocations": [
+        "skills/sdw-run/scripts/dag_planner.cjs:1207",
+        "skills/sdw-run/scripts/dag_planner.cjs:1366",
+        "skills/sdw-run/scripts/sdw_run.cjs:1648"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Not passed: 1 critical + 2 warnings block. Verified on Node v22.23.5 (NODE_TEST_CONTEXT unset): targeted DAG suites 53/53 pass and full npm test passes (2536 pass, 1 skipped, 0 fail), dag preview on real 00200 is covered, and AC1 character rejection, heading-declared overflow within cap, split-required past cap, and single-cause exact-files-uncovered all reproduce as tested. Blocking defects are outside the new tests' shapes: CR-001 real-run Step 2 blueprint ingress (and descriptive-section/ancestor-heading referenced leaks) still puts issue #327 paths (sdw_rules.cjs, validate_spec.cjs, find_session_transcript.cjs) into write sets while preview diverges; CR-002 exact-assignment push mutates shared write-set arrays so files land in non-matching standard tasks; CR-003 whole-line prose haystack drops affirmative same-line declarations. CR-004 (info) is a mixed-refusal reason-precedence masking issue. headingOnly inline-label handling was probed and not flagged: AC2 is scoped to paths under '### Exact files and symbols' and the distinction preserves the 00169 inline fail-closed suite."
+}

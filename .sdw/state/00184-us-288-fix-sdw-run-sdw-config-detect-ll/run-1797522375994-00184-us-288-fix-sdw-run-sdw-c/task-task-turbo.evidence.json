@@ -1,0 +1,53 @@
+{
+  "taskId": "task-turbo",
+  "status": "success",
+  "acIds": [
+    "AC1",
+    "AC2",
+    "AC3",
+    "AC4"
+  ],
+  "filesChanged": [
+    "skills/sdw-run/scripts/sdw_run.cjs",
+    "skills/sdw-run/scripts/score_evaluator.cjs",
+    "skills/sdw-run/scripts/review_evaluator.cjs",
+    "skills/sdw-batch/scripts/batch_queue.cjs",
+    "skills/sdw-run/references/orchestrator_protocol.md",
+    "tests/sdw_run_turbo.test.cjs",
+    "tests/sdw_run_runtime.test.cjs",
+    "tests/sdw_run_scoring.test.cjs"
+  ],
+  "acEvidence": {
+    "AC1": "tests/sdw_run_runtime.test.cjs::00184 AC1: a dispatch resolves the newest llmConfig and availableModels from disk",
+    "AC2": "tests/sdw_run_runtime.test.cjs::00184 AC2: an in-flight dispatch keeps its model; the next dispatch uses the new model",
+    "AC3": "tests/sdw_run_runtime.test.cjs::00184 AC3: an unchanged config resolves exactly as it does today",
+    "AC4": "tests/sdw_run_runtime.test.cjs::00184 AC4: an unavailable newest model falls back to the current session model"
+  },
+  "tests": [
+    {
+      "name": "declared regression suite (turbo, runtime, scoring)",
+      "status": "passed",
+      "command": "node --test tests/sdw_run_turbo.test.cjs tests/sdw_run_runtime.test.cjs tests/sdw_run_scoring.test.cjs",
+      "result": "exit 0; 54 tests, 54 pass, 0 fail under Node 22.23.5"
+    },
+    {
+      "name": "spec authoring validation",
+      "status": "passed",
+      "command": "node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring .sdw/specs/00184-us-288-fix-sdw-run-sdw-config-detect-ll.md",
+      "result": "exit 0; PASS: .sdw/specs/00184-us-288-fix-sdw-run-sdw-config-detect-ll.md (4 ACs)"
+    },
+    {
+      "name": "node syntax checks on all changed files",
+      "status": "passed",
+      "command": "node --check skills/sdw-run/scripts/sdw_run.cjs skills/sdw-run/scripts/score_evaluator.cjs skills/sdw-run/scripts/review_evaluator.cjs skills/sdw-batch/scripts/batch_queue.cjs tests/sdw_run_runtime.test.cjs tests/sdw_run_turbo.test.cjs tests/sdw_run_scoring.test.cjs",
+      "result": "exit 0; SYNTAX OK"
+    },
+    {
+      "name": "full npm test suite",
+      "status": "passed",
+      "command": "npm test",
+      "result": "exit 0; 2388 tests, 2387 pass, 0 fail, 1 skipped under Node 22.23.5"
+    }
+  ],
+  "summary": "Added resolveDispatchConfig in sdw_run.cjs so Step 4/task-next, judge, and reviewer dispatches resolve llmConfig and availableModels from .sdw/config.json as it reads at dispatch start while preserving all other entry-time config; in-flight envelopes keep their resolved model, unchanged config resolves identically, and the fresh availableModels drives the existing fallback to current. Added spec-aligned notes to the judge, reviewer/fixer, batch delegation, and orchestrator protocol references, plus regression tests in all three declared test files (including the new runtime test file). Host note: first task finish was rejected by the write-set gate because turbo Step 3 derived targetFiles=[.sdw/config.json] only (Exact-files prose not counted); the host corrected the derived run-state write set to the specification Exact files per orchestrator_protocol Exact-files coverage, then resubmitted. No files outside the Exact files were changed."
+}

@@ -1,0 +1,709 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1797491560962-00180-us-280-fix-sdw-ship-pr-o",
+  "specSlug": "00180-us-280-fix-sdw-ship-pr-observe-existing",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00180-us-280-fix-sdw-ship-pr-observe-existing.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-17T07:12:41.875Z",
+  "updatedAt": "2026-12-17T07:39:07.806Z",
+  "baseCommit": "006120737d4919fb8819d23984e1176f329edabf",
+  "refineMode": false,
+  "mode": "turbo",
+  "turboForced": false,
+  "turboAuto": true,
+  "turboFallback": null,
+  "verification": {
+    "testScope": "affected",
+    "affectedTestCommandPresent": true,
+    "fullTests": false
+  },
+  "dag": {
+    "maxUnits": 5,
+    "maxAcsPerUnit": 8,
+    "maxFilesPerUnit": 5
+  },
+  "deliveryCommitCreated": true,
+  "branch": "feature/00180-us-280-fix-sdw-ship-pr-observe-existing",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00180-us-280-fix-sdw-ship-pr-observe-existing",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "blocked",
+    "reason": "working tree is dirty",
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-17T07:39:04.678Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": {
+    "useWorktrees": false,
+    "useFeatureBranches": true,
+    "worktreesSource": "turbo-default",
+    "featureBranchSource": "config"
+  },
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "33e12aeb0144ff8c798be343b0981b34dce68f8f",
+  "reviewCommit": null,
+  "score": null,
+  "scoreIteration": 0,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-turbo",
+      "title": "Turbo: 00180-us-280-fix-sdw-ship-pr-observe-existing",
+      "description": "Implement the whole specification in one task (turbo short path: DAG decomposition skipped). Map every acceptance criterion in evidence acEvidence to an existing project-relative file.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3"
+      ],
+      "dependencies": [],
+      "status": "pending",
+      "level": 0,
+      "parallelizable": false,
+      "turbo": true,
+      "targetFiles": [],
+      "contextPrompt": "You are implementing the feature \"00180-us-280-fix-sdw-ship-pr-observe-existing\" in turbo mode. Satisfy every acceptance criterion:\n- AC1: When a MERGED pull request already exists for the head branch into the base branch, the system shall report that PR and complete successfully without attempting `createPullRequest`.\n- AC2: When no pull request exists for the head branch, the system shall run the existing pre-PR gates and create/reuse flow unchanged.\n- AC3: When `--run-id` is supplied on the already-merged path, the system shall persist the merged PR identity in run state (Step 8 output) as on the normal delivery path."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00180-us-280-fix-sdw-ship-pr-observe-existing/run-1797491560962-00180-us-280-fix-sdw-ship-pr-o",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-17T07:12:41.880Z",
+      "completedAt": "2026-12-17T07:12:41.883Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-17T07:12:41.884Z",
+      "completedAt": "2026-12-17T07:12:50.721Z",
+      "output": {
+        "hasGaps": true,
+        "gaps": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "options": [
+              "(Recommended) Persist to .sdw/state/{runId}.state.json",
+              "Store ephemeral state in memory without writing to disk",
+              "Persist state to repo root .state.json"
+            ],
+            "defaultChoice": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "gapsResolved": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "chosenOption": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "blueprint": {
+          "targetFiles": [
+            "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+            "skills/sdw-ship-pr/references/ship_protocol.md",
+            "skills/sdw-batch/scripts/batch_queue.cjs",
+            "tests/sdw_ship_pr.test.cjs",
+            "tests/sdw_ship_pr_merge_settle.test.cjs",
+            "skills/sdw-spec/scripts/validate_spec.cjs",
+            ".sdw/specs/constitution/area-sdw-run.md"
+          ],
+          "architecturalApproach": "Re-running `sdw-ship-pr` (directly or via `sdw-run` Step 8 resume) for a spec whose pull request already exists shall observe that PR state first and exit cleanly when it is already merged, instead of failing in `createPullRequest` after redundant gate work.",
+          "testPlan": "Branch with a CLOSED (unmerged) PR: expect existing behavior, not a false merged exit."
+        },
+        "advisory": {
+          "signals": [
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-run",
+              "path": ".sdw/specs/constitution/area-sdw-run.md",
+              "specSlug": "00001-sdw-implement-initial-version",
+              "snippet": "Current state sdw-run executes exactly one specification through an eight-step, state-backed pipeline, from ingestion and refinement through implementation, scoring, delivery, review, and pull-request shipping. Step 1 resolves the project root, creates isolated run state under .sdw/state/{runId}.state.json , activates"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-run",
+              "path": ".sdw/specs/constitution/area-sdw-run.md",
+              "specSlug": "00001-sdw-implement-initial-version",
+              "snippet": "Prefix Feature --- --- 00001 SDW Implement Orchestrator Skill 00004 Rename sdw-implement to sdw-orch (sdw-orchestrator) 00005 SDW Orchestrator Multi-Spec Batch Execution 00010 SDW Orchestrator Branch & Worktree Strategy — Configurable Feature Branches and Per-Task Worktrees 00013 SDW Orchestrator Refinement Step & Pre-"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "general",
+              "path": ".sdw/specs/constitution/area-general.md",
+              "specSlug": "00040-sdw-branching-strategy",
+              "snippet": "Current state general collects cross-cutting execution controls that no single sdw- skill token owns: branching, specification metadata, test discipline, quality evaluation, harness dispatch, and model configuration. Branching is configuration-driven: presets and lanes model trunk-based, Git Flow, and environment-lane"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "general",
+              "path": ".sdw/specs/constitution/area-general.md",
+              "specSlug": "00040-sdw-branching-strategy",
+              "snippet": "Prefix Feature --- --- 00027 LLM-Judge Conformance Scoring 00040 SDW Branching Strategy — Configurable Presets, Branch Lanes, and Post-Merge Sync 00041 Versioned spec files for creation, editing, and drift repair 00042 Reduce repeated full test suite runs during task implementation 00063 Orchestrator checkpoint commits"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-batch",
+              "path": ".sdw/specs/constitution/area-sdw-batch.md",
+              "specSlug": "00039-sdw-batch-skill",
+              "snippet": "Current state sdw-batch coordinates a queue of specifications by delegating each item to sdw-run as an independent single-specification run; the batch only queues, waits, and records outcomes. run <specPath...> validates every specification path before creating anything, then writes the queue manifest at .sdw/state/bat"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-batch",
+              "path": ".sdw/specs/constitution/area-sdw-batch.md",
+              "specSlug": "00039-sdw-batch-skill",
+              "snippet": "Prefix Feature --- --- 00039 SDW Batch Skill — Multi-Spec Queue Delegating to Single sdw-orch Runs 00046 Unattended Batch Retro Follow-Up — Queued Specs From Retrospective Candidates 00095 fix: sdw-batch shall await pull-request convergence and merge before starting the next queued spec 00107 Retro RETRO-001: sdw-batch"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-ship-pr",
+              "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+              "specSlug": "00024-sdw-ship-pr",
+              "snippet": "Current state sdw-ship-pr owns the delivery tail: pre-PR verification gates, branch publishing, pull-request creation or reuse, check polling, review-thread convergence, and merge handoff. It runs standalone or as the sdw-run Step 8 delegate, carrying the active run id and specification slug into its gates and evidence"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-ship-pr",
+              "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+              "specSlug": "00024-sdw-ship-pr",
+              "snippet": "Prefix Feature --- --- 00024 SDW Ship PR Skill — Standalone Delivery, SCM Submission, and Review Convergence 00050 sdw-ship-pr native pre-PR enforcement: gate shipping on run-state evidence and discovered consumer prepare obligations 00059 SDW Review Thread Fidelity — Full Thread Content in list-threads and the Fixer I"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-retro",
+              "path": ".sdw/specs/constitution/area-sdw-retro.md",
+              "specSlug": "00045-sdw-retro-auto-run",
+              "snippet": "Current state sdw-retro reviews one completed sdw-run run after delivery, reporting deterministic friction signals and evidence-bound improvement candidates from run state, step artifacts, and named transcripts. When retro.enabled is true , sdw-run runs the retrospective automatically and records the outcome in state.r"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-retro",
+              "path": ".sdw/specs/constitution/area-sdw-retro.md",
+              "specSlug": "00045-sdw-retro-auto-run",
+              "snippet": "Prefix Feature --- --- 00045 Automatic Retrospective After Delivery and Operational-Slip Detection 00047 Host-Aware Session Transcript Discovery and Context Fallback for Retrospectives 00048 Transcript Signal Precision — Command Shape and Repeated Invocation Matching 00049 Agent-Agnostic Transcript Discovery — Environm"
+            }
+          ]
+        }
+      },
+      "artifact": ".sdw/state/00180-us-280-fix-sdw-ship-pr-observe-existing/run-1797491560962-00180-us-280-fix-sdw-ship-pr-o/00180-us-280-fix-sdw-ship-pr-observe-existing-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "skipped",
+      "startedAt": null,
+      "completedAt": "2026-12-17T07:12:50.735Z",
+      "output": {
+        "reason": "turbo",
+        "mode": "turbo",
+        "acCount": 3,
+        "targetFileCount": 0,
+        "acLimit": 20,
+        "targetFileLimit": 12,
+        "targetFiles": [],
+        "guardrail": "pass",
+        "tasks": [
+          {
+            "id": "task-turbo",
+            "title": "Turbo: 00180-us-280-fix-sdw-ship-pr-observe-existing",
+            "description": "Implement the whole specification in one task (turbo short path: DAG decomposition skipped). Map every acceptance criterion in evidence acEvidence to an existing project-relative file.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "dependencies": [],
+            "status": "pending",
+            "level": 0,
+            "parallelizable": false,
+            "turbo": true,
+            "targetFiles": [],
+            "contextPrompt": "You are implementing the feature \"00180-us-280-fix-sdw-ship-pr-observe-existing\" in turbo mode. Satisfy every acceptance criterion:\n- AC1: When a MERGED pull request already exists for the head branch into the base branch, the system shall report that PR and complete successfully without attempting `createPullRequest`.\n- AC2: When no pull request exists for the head branch, the system shall run the existing pre-PR gates and create/reuse flow unchanged.\n- AC3: When `--run-id` is supplied on the already-merged path, the system shall persist the merged PR identity in run state (Step 8 output) as on the normal delivery path."
+          }
+        ],
+        "totalTasks": 1
+      },
+      "artifact": null,
+      "tasks": [
+        {
+          "id": "task-turbo",
+          "title": "Turbo: 00180-us-280-fix-sdw-ship-pr-observe-existing",
+          "description": "Implement the whole specification in one task (turbo short path: DAG decomposition skipped). Map every acceptance criterion in evidence acEvidence to an existing project-relative file.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "dependencies": [],
+          "status": "pending",
+          "level": 0,
+          "parallelizable": false,
+          "turbo": true,
+          "targetFiles": [],
+          "contextPrompt": "You are implementing the feature \"00180-us-280-fix-sdw-ship-pr-observe-existing\" in turbo mode. Satisfy every acceptance criterion:\n- AC1: When a MERGED pull request already exists for the head branch into the base branch, the system shall report that PR and complete successfully without attempting `createPullRequest`.\n- AC2: When no pull request exists for the head branch, the system shall run the existing pre-PR gates and create/reuse flow unchanged.\n- AC3: When `--run-id` is supplied on the already-merged path, the system shall persist the merged PR identity in run state (Step 8 output) as on the normal delivery path."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-17T07:31:19.481Z",
+      "output": {
+        "tasks": {
+          "task-turbo": {
+            "id": "task-turbo",
+            "title": "Turbo: 00180-us-280-fix-sdw-ship-pr-observe-existing",
+            "status": "completed",
+            "promptPath": ".sdw/state/00180-us-280-fix-sdw-ship-pr-observe-existing/run-1797491560962-00180-us-280-fix-sdw-ship-pr-o/task-task-turbo.prompt.md",
+            "evidencePath": ".sdw/state/00180-us-280-fix-sdw-ship-pr-observe-existing/run-1797491560962-00180-us-280-fix-sdw-ship-pr-o/task-task-turbo.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-17T07:12:50.738Z",
+            "harnessAdapter": "dsh",
+            "model": "opencode-go/hy4-flash",
+            "effort": "default",
+            "requestedEffort": "default",
+            "effectiveEffort": "default",
+            "commitSha": "17a74b94b326a65fa07ce0b7f3906e5c7c324b4e",
+            "checkpointTag": "sdw-checkpoint-run-1797491560962-00180-us-280-fix-sdw-ship-pr-o-task-turbo",
+            "filesChanged": [
+              "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+              "skills/sdw-ship-pr/references/ship_protocol.md",
+              "skills/sdw-spec/scripts/providers/base.cjs",
+              "skills/sdw-spec/scripts/providers/github.cjs",
+              "skills/sdw-spec/scripts/providers/ado.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "acEvidence": {
+              "AC1": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs::1661 pre-gate all-states merged-PR observation and early exit; no prePr gates, no createPullRequest",
+              "AC2": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs::1713 no-PR / OPEN / CLOSED paths continue into unchanged Step 1 gates and Step 3 create-reuse",
+              "AC3": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs::1556 persistShipState shared Step 8 writer, called from the merged path at line 1708"
+            },
+            "summary": "Added provider-level all-states PR lookup (gh pr list --state all / az repos pr list --status all) and a pre-gate early exit in sdw-ship-pr that reports an already-MERGED PR and succeeds without running gates or createPullRequest. Reused the normal Step 8 state writer so --run-id records the merged PR identity; no-PR, OPEN, and CLOSED-unmerged paths remain unchanged, and missing run state still fails closed.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-17T07:26:52.428Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 266898,
+            "scope": "affected",
+            "fallbackReason": "shared-delta",
+            "selected": [],
+            "total": 163,
+            "selectorMs": 172,
+            "treeFingerprint": null,
+            "treeHash": "c7b2b201fb7f67188d820f37daeaa50b617dd51c46805d0801ca2101d7e2833c",
+            "head": "17a74b94b326a65fa07ce0b7f3906e5c7c324b4e",
+            "recordedAt": "2026-12-17T07:31:19.475Z",
+            "gateRecordFile": ".sdw/state/00180-us-280-fix-sdw-ship-pr-observe-existing.gate-record.json"
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-turbo": {
+          "id": "task-turbo",
+          "title": "Turbo: 00180-us-280-fix-sdw-ship-pr-observe-existing",
+          "status": "completed",
+          "promptPath": ".sdw/state/00180-us-280-fix-sdw-ship-pr-observe-existing/run-1797491560962-00180-us-280-fix-sdw-ship-pr-o/task-task-turbo.prompt.md",
+          "evidencePath": ".sdw/state/00180-us-280-fix-sdw-ship-pr-observe-existing/run-1797491560962-00180-us-280-fix-sdw-ship-pr-o/task-task-turbo.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-17T07:12:50.738Z",
+          "harnessAdapter": "dsh",
+          "model": "opencode-go/hy4-flash",
+          "effort": "default",
+          "requestedEffort": "default",
+          "effectiveEffort": "default",
+          "commitSha": "17a74b94b326a65fa07ce0b7f3906e5c7c324b4e",
+          "checkpointTag": "sdw-checkpoint-run-1797491560962-00180-us-280-fix-sdw-ship-pr-o-task-turbo",
+          "filesChanged": [
+            "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+            "skills/sdw-ship-pr/references/ship_protocol.md",
+            "skills/sdw-spec/scripts/providers/base.cjs",
+            "skills/sdw-spec/scripts/providers/github.cjs",
+            "skills/sdw-spec/scripts/providers/ado.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "acEvidence": {
+            "AC1": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs::1661 pre-gate all-states merged-PR observation and early exit; no prePr gates, no createPullRequest",
+            "AC2": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs::1713 no-PR / OPEN / CLOSED paths continue into unchanged Step 1 gates and Step 3 create-reuse",
+            "AC3": "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs::1556 persistShipState shared Step 8 writer, called from the merged path at line 1708"
+          },
+          "summary": "Added provider-level all-states PR lookup (gh pr list --state all / az repos pr list --status all) and a pre-gate early exit in sdw-ship-pr that reports an already-MERGED PR and succeeds without running gates or createPullRequest. Reused the normal Step 8 state writer so --run-id records the merged PR identity; no-PR, OPEN, and CLOSED-unmerged paths remain unchanged, and missing run state still fails closed.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-17T07:26:52.428Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 266898,
+          "scope": "affected",
+          "fallbackReason": "shared-delta",
+          "selected": [],
+          "total": 163,
+          "selectorMs": 172,
+          "treeFingerprint": null,
+          "treeHash": "c7b2b201fb7f67188d820f37daeaa50b617dd51c46805d0801ca2101d7e2833c",
+          "head": "17a74b94b326a65fa07ce0b7f3906e5c7c324b4e",
+          "recordedAt": "2026-12-17T07:31:19.475Z",
+          "gateRecordFile": ".sdw/state/00180-us-280-fix-sdw-ship-pr-observe-existing.gate-record.json"
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "activeTaskIds": [],
+        "sequence": 1,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [
+            ".sdw/specs/00147-us-222-feat-check-analyze-and-adapt-pro.md",
+            ".sdw/specs/00150-us-226-chore-scripts-spike-checkjs-typi.md"
+          ],
+          "hashes": {
+            ".sdw/specs/00147-us-222-feat-check-analyze-and-adapt-pro.md": null,
+            ".sdw/specs/00150-us-226-chore-scripts-spike-checkjs-typi.md": null
+          },
+          "head": "006120737d4919fb8819d23984e1176f329edabf"
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "skipped",
+      "startedAt": null,
+      "completedAt": "2026-12-17T07:31:22.562Z",
+      "output": {
+        "reason": "turbo",
+        "mode": "turbo"
+      },
+      "artifact": null
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-17T07:31:22.938Z",
+      "completedAt": "2026-12-17T07:31:23.184Z",
+      "output": {
+        "deliveryCommit": "33e12aeb0144ff8c798be343b0981b34dce68f8f",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "skipped",
+      "startedAt": null,
+      "completedAt": "2026-12-17T07:31:23.186Z",
+      "output": {
+        "reason": "turbo",
+        "mode": "turbo"
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-17T07:39:07.535Z",
+      "completedAt": "2026-12-17T07:39:07.643Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00180-us-280-fix-sdw-ship-pr-observe-existing): implement 00180-us-280-fix-sdw-ship-pr-observe-existing",
+        "specSlug": "00180-us-280-fix-sdw-ship-pr-observe-existing",
+        "head": "feature/00180-us-280-fix-sdw-ship-pr-observe-existing",
+        "base": "master",
+        "baseCommit": "006120737d4919fb8819d23984e1176f329edabf",
+        "deliveryCommit": "33e12aeb0144ff8c798be343b0981b34dce68f8f",
+        "score": null,
+        "mode": "turbo",
+        "turboDisclosure": "Turbo delivery: judge scoring (Step 5) and local code review (Step 7) were skipped by explicit user choice; review is delegated to CI. A Step 8 loop converging with zero review threads is not a passed review.",
+        "completedAt": "2026-12-17T07:31:23.188Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "285",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/285",
+          "head": "feature/00180-us-280-fix-sdw-ship-pr-observe-existing",
+          "base": "develop",
+          "reused": false,
+          "dryRun": false
+        },
+        "shipStatus": "delivered",
+        "pushedBranch": "feature/00180-us-280-fix-sdw-ship-pr-observe-existing",
+        "branchingSync": {
+          "status": "blocked",
+          "reason": "working tree is dirty",
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-17T07:39:04.678Z"
+        },
+        "merge": {
+          "requested": true,
+          "attempted": true,
+          "ok": true,
+          "reason": null,
+          "settled": true,
+          "result": {
+            "merged": true,
+            "dryRun": false,
+            "prNumber": 285,
+            "method": "merge",
+            "auto": true
+          },
+          "status": "merged",
+          "durationMs": 6229,
+          "branchCleanup": {
+            "enabled": true,
+            "remoteDeleted": false,
+            "localDeleted": false,
+            "skippedReason": "branch sync did not succeed (status: blocked)"
+          }
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": true,
+          "rounds": 2,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 6238,
+            "polls": 2
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        }
+      }
+    }
+  },
+  "errors": [],
+  "enableParallelDAG": true,
+  "parallelDag": {
+    "enabled": true,
+    "execMode": "sequential",
+    "fallbackReason": "small-work"
+  },
+  "worktreeDecision": {
+    "effective": false,
+    "source": "parallel-dag",
+    "fallbackReason": "turbo"
+  },
+  "harnessReload": {
+    "previousSlug": "00181-us-281-fix-sdw-spec-emit-the-invariants",
+    "changedFiles": [
+      "skills/sdw-spec/scripts/spec_creator.cjs"
+    ],
+    "atHead": "006120737d4919fb8819d23984e1176f329edabf"
+  },
+  "step2": {
+    "advisory": {
+      "signals": [
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-run",
+          "path": ".sdw/specs/constitution/area-sdw-run.md",
+          "specSlug": "00001-sdw-implement-initial-version",
+          "snippet": "Current state sdw-run executes exactly one specification through an eight-step, state-backed pipeline, from ingestion and refinement through implementation, scoring, delivery, review, and pull-request shipping. Step 1 resolves the project root, creates isolated run state under .sdw/state/{runId}.state.json , activates"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-run",
+          "path": ".sdw/specs/constitution/area-sdw-run.md",
+          "specSlug": "00001-sdw-implement-initial-version",
+          "snippet": "Prefix Feature --- --- 00001 SDW Implement Orchestrator Skill 00004 Rename sdw-implement to sdw-orch (sdw-orchestrator) 00005 SDW Orchestrator Multi-Spec Batch Execution 00010 SDW Orchestrator Branch & Worktree Strategy — Configurable Feature Branches and Per-Task Worktrees 00013 SDW Orchestrator Refinement Step & Pre-"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "general",
+          "path": ".sdw/specs/constitution/area-general.md",
+          "specSlug": "00040-sdw-branching-strategy",
+          "snippet": "Current state general collects cross-cutting execution controls that no single sdw- skill token owns: branching, specification metadata, test discipline, quality evaluation, harness dispatch, and model configuration. Branching is configuration-driven: presets and lanes model trunk-based, Git Flow, and environment-lane"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "general",
+          "path": ".sdw/specs/constitution/area-general.md",
+          "specSlug": "00040-sdw-branching-strategy",
+          "snippet": "Prefix Feature --- --- 00027 LLM-Judge Conformance Scoring 00040 SDW Branching Strategy — Configurable Presets, Branch Lanes, and Post-Merge Sync 00041 Versioned spec files for creation, editing, and drift repair 00042 Reduce repeated full test suite runs during task implementation 00063 Orchestrator checkpoint commits"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-batch",
+          "path": ".sdw/specs/constitution/area-sdw-batch.md",
+          "specSlug": "00039-sdw-batch-skill",
+          "snippet": "Current state sdw-batch coordinates a queue of specifications by delegating each item to sdw-run as an independent single-specification run; the batch only queues, waits, and records outcomes. run <specPath...> validates every specification path before creating anything, then writes the queue manifest at .sdw/state/bat"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-batch",
+          "path": ".sdw/specs/constitution/area-sdw-batch.md",
+          "specSlug": "00039-sdw-batch-skill",
+          "snippet": "Prefix Feature --- --- 00039 SDW Batch Skill — Multi-Spec Queue Delegating to Single sdw-orch Runs 00046 Unattended Batch Retro Follow-Up — Queued Specs From Retrospective Candidates 00095 fix: sdw-batch shall await pull-request convergence and merge before starting the next queued spec 00107 Retro RETRO-001: sdw-batch"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-ship-pr",
+          "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+          "specSlug": "00024-sdw-ship-pr",
+          "snippet": "Current state sdw-ship-pr owns the delivery tail: pre-PR verification gates, branch publishing, pull-request creation or reuse, check polling, review-thread convergence, and merge handoff. It runs standalone or as the sdw-run Step 8 delegate, carrying the active run id and specification slug into its gates and evidence"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-ship-pr",
+          "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+          "specSlug": "00024-sdw-ship-pr",
+          "snippet": "Prefix Feature --- --- 00024 SDW Ship PR Skill — Standalone Delivery, SCM Submission, and Review Convergence 00050 sdw-ship-pr native pre-PR enforcement: gate shipping on run-state evidence and discovered consumer prepare obligations 00059 SDW Review Thread Fidelity — Full Thread Content in list-threads and the Fixer I"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-retro",
+          "path": ".sdw/specs/constitution/area-sdw-retro.md",
+          "specSlug": "00045-sdw-retro-auto-run",
+          "snippet": "Current state sdw-retro reviews one completed sdw-run run after delivery, reporting deterministic friction signals and evidence-bound improvement candidates from run state, step artifacts, and named transcripts. When retro.enabled is true , sdw-run runs the retrospective automatically and records the outcome in state.r"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-retro",
+          "path": ".sdw/specs/constitution/area-sdw-retro.md",
+          "specSlug": "00045-sdw-retro-auto-run",
+          "snippet": "Prefix Feature --- --- 00045 Automatic Retrospective After Delivery and Operational-Slip Detection 00047 Host-Aware Session Transcript Discovery and Context Fallback for Retrospectives 00048 Transcript Signal Precision — Command Shape and Repeated Invocation Matching 00049 Agent-Agnostic Transcript Discovery — Environm"
+        }
+      ]
+    }
+  },
+  "pullRequest": {
+    "number": "285",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/285",
+    "head": "feature/00180-us-280-fix-sdw-ship-pr-observe-existing",
+    "base": "develop",
+    "reused": false,
+    "dryRun": false
+  },
+  "shipStatus": "delivered",
+  "merge": {
+    "requested": true,
+    "attempted": true,
+    "ok": true,
+    "reason": null,
+    "settled": true,
+    "result": {
+      "merged": true,
+      "dryRun": false,
+      "prNumber": 285,
+      "method": "merge",
+      "auto": true
+    },
+    "status": "merged",
+    "durationMs": 6229,
+    "branchCleanup": {
+      "enabled": true,
+      "remoteDeleted": false,
+      "localDeleted": false,
+      "skippedReason": "branch sync did not succeed (status: blocked)"
+    }
+  },
+  "retro": {
+    "status": "passed",
+    "reportMd": ".sdw/state/00180-us-280-fix-sdw-ship-pr-observe-existing/run-1797491560962-00180-us-280-fix-sdw-ship-pr-o/run-1797491560962-00180-us-280-fix-sdw-ship-pr-o.retro.md",
+    "reportJson": ".sdw/state/00180-us-280-fix-sdw-ship-pr-observe-existing/run-1797491560962-00180-us-280-fix-sdw-ship-pr-o/run-1797491560962-00180-us-280-fix-sdw-ship-pr-o.retro.json",
+    "error": null,
+    "ranAt": "2026-12-17T07:39:07.651Z"
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": true,
+    "rounds": 2,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": {
+      "detected": true,
+      "waitedMs": 6238,
+      "polls": 2
+    },
+    "issuesFixed": [],
+    "preemptions": 0,
+    "supersededChecks": []
+  },
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1797491560962-00180-us-280-fix-sdw-ship-pr-o --root \"/home/jone/source/spec-driven-workflow\""
+}

@@ -1,0 +1,77 @@
+{
+  "runId": "run-1797033867839-00094-fix-sdw-run-dispatch-env",
+  "spec": "00094-fix-sdw-run-dispatch-envelopes-hide-reso",
+  "step": "7",
+  "role": "review_fixer",
+  "round": 2,
+  "status": "completed",
+  "filesChanged": [
+    "skills/sdw-run/scripts/sdw_run.cjs"
+  ],
+  "findings": [
+    {
+      "id": "CR-001",
+      "severity": "warning",
+      "title": "evidence-gate-regression",
+      "outcome": "fixed",
+      "files": ["skills/sdw-run/scripts/sdw_run.cjs"],
+      "summary": "dispatchNextTask now persists role: ready.role (the planner-declared role) instead of the inferred taskRole on the run-state task record. The inferred role is retained for envelope and brief formatting only, so bare non-segregated planner tasks (task-1/task-2, no declared role) no longer feed 'implementation' into task finish evidence validation, which previously rejected every test-file edit. Segregated planner tasks still persist their declared role, and the unchanged task-finish -impl/-test suffix inference still enforces segregation for explicitly suffixed ids. evidence_validator.cjs needed no change."
+    }
+  ],
+  "tests": [
+    {
+      "name": "syntax check for edited script",
+      "status": "passed",
+      "command": "node --check skills/sdw-run/scripts/sdw_run.cjs",
+      "result": "exit 0 (SYNTAX_OK)"
+    },
+    {
+      "name": "spec 00094 visibility and sandbox-root dispatch suites",
+      "status": "passed",
+      "command": "node --test tests/sdw_run_dispatch_envelope_visibility.test.cjs tests/sdw_run_dispatch_sandbox_root.test.cjs",
+      "result": "23 tests passed, 0 failed"
+    },
+    {
+      "name": "CR-001 end-to-end repro: non-segregated task-1 finish after editing app.cjs and adding tests/new.test.cjs",
+      "status": "passed",
+      "command": "node /tmp/opencode/repro-00094.cjs",
+      "result": "exit 0; dispatched task-1 record has no persisted role (recordRole null, no role key) while the envelope still shows the inferred role; task finish printed 'successfully accepted' with Files Changed app.cjs, tests/new.test.cjs (finishCode 0)"
+    },
+    {
+      "name": "dispatch and evidence-gate suites",
+      "status": "passed",
+      "command": "node --test tests/sdw_run_dispatch.test.cjs tests/my_test.test.cjs",
+      "result": "30 tests passed, 0 failed"
+    },
+    {
+      "name": "full test suite",
+      "status": "passed",
+      "command": "npm test",
+      "result": "836 tests: 835 passed, 1 skipped, 0 failed"
+    }
+  ],
+  "verification": {
+    "passed": true,
+    "status": "passed",
+    "exitCode": 0,
+    "commands": [
+      {
+        "command": "node --test tests/sdw_run_dispatch_envelope_visibility.test.cjs tests/sdw_run_dispatch_sandbox_root.test.cjs",
+        "exitCode": 0,
+        "result": "23 tests passed, 0 failed"
+      },
+      {
+        "command": "node /tmp/opencode/repro-00094.cjs",
+        "exitCode": 0,
+        "result": "non-segregated task-1 finish accepted a test-file edit; persisted record carries no role"
+      },
+      {
+        "command": "npm test",
+        "exitCode": 0,
+        "result": "836 tests: 835 passed, 1 skipped, 0 failed"
+      }
+    ]
+  },
+  "blockers": [],
+  "notes": "Single surgical change in skills/sdw-run/scripts/sdw_run.cjs (dispatchNextTask persists ready.role); skills/sdw-run/scripts/evidence_validator.cjs untouched. No git commit/push/branch/checkout/tag was run, and review fix-finish was not run; the orchestrator submits it."
+}

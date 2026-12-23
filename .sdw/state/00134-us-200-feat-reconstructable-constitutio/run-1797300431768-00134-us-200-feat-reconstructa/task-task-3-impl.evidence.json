@@ -1,0 +1,50 @@
+{
+  "taskId": "task-3-impl",
+  "status": "success",
+  "acIds": [
+    "AC6",
+    "AC7"
+  ],
+  "filesChanged": [
+    "skills/sdw-project/scripts/sdw_project.cjs"
+  ],
+  "tests": [
+    {
+      "name": "TDD red run: assigned gate/safety suite before fix",
+      "status": "failed",
+      "command": "node --test tests/sdw_project_constitution_reconstructive_gate_safety.test.cjs",
+      "result": "exit 1: 12 pass, 1 fail (AC7 symlink-escape test red by design, bootstrap wrote through escape-link/areas)"
+    },
+    {
+      "name": "Syntax check of modified writer",
+      "status": "passed",
+      "command": "node --check skills/sdw-project/scripts/sdw_project.cjs",
+      "result": "exit 0"
+    },
+    {
+      "name": "Assigned gate/safety suite after fix (AC6 + AC7)",
+      "status": "passed",
+      "command": "node --test tests/sdw_project_constitution_reconstructive_gate_safety.test.cjs",
+      "result": "exit 0: 13 pass, 0 fail"
+    },
+    {
+      "name": "Dangling-symlink escape probe (ad-hoc, resolveConstitutionConfig)",
+      "status": "passed",
+      "command": "node -e <temp project with dangling escape-link -> missing outside dir; constitution.file={projectRoot}/dangle-link/router.md; resolveConstitutionConfig>",
+      "result": "exit 0: errors name constitution.file and constitution.areasDir as resolving outside the project root"
+    },
+    {
+      "name": "Sibling constitution suites (core/workflows/area-inference/reconstructive core+workflows)",
+      "status": "passed",
+      "command": "node --test tests/sdw_project_constitution_core.test.cjs tests/sdw_project_constitution_workflows.test.cjs tests/sdw_project_constitution_area_inference.test.cjs tests/sdw_project_constitution_reconstructive_core.test.cjs tests/sdw_project_constitution_reconstructive_workflows.test.cjs",
+      "result": "exit 0: 92 pass, 0 fail"
+    },
+    {
+      "name": "Full suite (shared isInsideRoot helper changed)",
+      "status": "passed",
+      "command": "npm test",
+      "result": "exit 0: 1540 pass, 1 skipped, 0 fail (1541 tests)"
+    }
+  ],
+  "summary": "AC6 gate behavior already passed; fixed the AC7 symlink escape by making isInsideRoot in sdw_project.cjs symlink-aware: lexical containment plus a resolveThroughSymlinks real-path check (nearest existing ancestor via lstat, dangling-symlink components followed by link target, depth-capped at 40), so constitution.file/constitution.areasDir resolving outside the project root through a symlink are rejected in resolveConstitutionConfig before any write, with the existing error wording preserved. Invariants considered: atomic temp-file-plus-rename writes and standard-library-only requires unchanged; check remains read-only; disabled gating still no-ops exit 0 writing nothing (validation order in main preserved); a project root reached through a symlink resolves consistently on both sides; rename-over-symlink semantics unchanged. Sibling writers checked: sdw_project.cjs writeIfChanged/generate/pruneStaleAreas is the only constitution writer; the sdw-ship-pr hook subprocesses sdw_project update (inherits the rejection; its fallback mirror only lists delivery files and writes nothing); sdw-config duplicates the old lexical check but is a read-only config validator with no constitution writes, so the writer remains the gatekeeper; sdw-changelog renameSync writes a different file domain. Differential/corpus check: not applicable (no inference, mapping, parsing, or classification logic changed). memo was present on PATH and queried (no matching records); no memo skip needed."
+}
