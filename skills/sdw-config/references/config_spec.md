@@ -310,10 +310,11 @@ The configuration file `.sdw/config.json` conforms to `config.schema.json`:
     },
     "profiles": {
       "type": "object",
-      "description": "Named per-role LLM configuration profiles. Built-in presets are \"default\", \"opencode\", and \"antigravity\"; custom keys accept any valid 9-role profile object.",
+      "description": "Named per-role LLM configuration profiles. Built-in presets are \"default\", \"opencode-cheaper\", \"opencode-max\", and \"antigravity\"; custom keys accept any valid 9-role profile object.",
       "properties": {
         "default": { "type": "object", "description": "All 9 roles inherit the host model (\"current\")." },
-        "opencode": { "type": "object", "description": "OpenCode preset using opencode-go/beam-contributor and opencode-go/subq-savant-1.4-free." },
+        "opencode-cheaper": { "type": "object", "description": "OpenCode preset using opencode-go/beam-contributor and opencode-go/subq-savant-1.4-free." },
+        "opencode-max": { "type": "object", "description": "OpenCode preset using opencode-go/muse-ember-1.1, opencode-go/deepseek-v4.1-flash, opencode-go/kimi-k3.1-pro-fast, opencode-go/hy4-flash, and opencode-go/beam-contributor." },
         "antigravity": { "type": "object", "description": "Antigravity preset using gemini-helium-* and gemini-4-hydrogen-low." }
       },
       "additionalProperties": { "type": "object" }
@@ -395,7 +396,7 @@ The configuration file `.sdw/config.json` conforms to `config.schema.json`:
 | `skillsRoot` | `string` | — | Path to the active skills directory (supports `{projectRoot}` and `{skillsRoot}`) |
 | `availableModels` | `string[]` | `[]` | Canonical model IDs used as the catalog for `sdw-config check` when `--models` is absent. Entries match `llmConfig` roles, the active profile, and the ID-valued legacy keys exactly; `harness.subagent.defaultModel` stays a shape-only tier alias |
 | `activeProfile` | `string` | `"default"` | Name of the active LLM profile under `profiles`. Must be a non-empty string present in `profiles`; changing it switches all 9 roles on the next dispatch |
-| `profiles` | `object` | built-in presets | Named 9-role LLM profiles (`default`, `opencode`, `antigravity`, plus custom keys). Schema validation checks every profile; catalog checks apply only to `profiles[activeProfile]` plus explicit non-`"current"` `llmConfig` overrides |
+| `profiles` | `object` | built-in presets | Named 9-role LLM profiles (`default`, `opencode-cheaper`, `opencode-max`, `antigravity`, plus custom keys such as `opencode-power`). Schema validation checks every profile; catalog checks apply only to `profiles[activeProfile]` plus explicit non-`"current"` `llmConfig` overrides. There is no `opencode` builtin, so `activeProfile: "opencode"` fails validation naming the unknown profile unless a consumer-defined `profiles.opencode` key exists (a custom key remains user data) |
 | `llmConfig.<role>.effort` | `string` | — | Per-role reasoning effort for every `llmConfig` role (`orch`, `implement`, `test`, `judge`, `reviewer`, `fixer`, `ship`, `retro`, `refine`): `low`, `medium`, `high`, `xhigh`, `max`, or `default`; carried into dispatch envelopes unless `harness.effortVariants` says the resolved model cannot honor it (then clamped and reported as a deviation). `harness.subagent.defaultEffort` accepts the same effort set |
 | `harness.effortVariants` | `object` | `{}` | Map of canonical model ID to the non-empty unique array of effort values the model or harness supports (`low`, `medium`, `high`, `xhigh`, `max`, `default`). When a requested effort other than `default` is absent, dispatch clamps to the highest supported effort ranked below it (`low` < `medium` < `high` < `xhigh` < `max`), or the lowest listed when none is below. `default` is never clamped; unknown models, absent maps, and empty lists leave the effort unchanged. Prompts render the effective effort and the deviation line when requested and effective differ |
 | `autoResolveGaps` | `boolean` | `true` | Whether to auto-apply recommended grilling defaults when non-interactive |
@@ -510,7 +511,7 @@ The configuration file `.sdw/config.json` conforms to `config.schema.json`:
       "retro": "current",
       "refine": "current"
     },
-    "opencode": {
+    "opencode-cheaper": {
       "orch": { "model": "current" },
       "implement": { "model": "opencode-go/beam-contributor", "effort": "high" },
       "test": { "model": "opencode-go/beam-contributor", "effort": "high" },
@@ -520,6 +521,17 @@ The configuration file `.sdw/config.json` conforms to `config.schema.json`:
       "ship": { "model": "opencode-go/beam-contributor", "effort": "high" },
       "retro": { "model": "opencode-go/beam-contributor", "effort": "high" },
       "refine": { "model": "opencode-go/subq-savant-1.4-free", "effort": "default" }
+    },
+    "opencode-max": {
+      "orch": { "model": "current" },
+      "implement": { "model": "opencode-go/muse-ember-1.1", "effort": "max" },
+      "test": { "model": "opencode-go/deepseek-v4.1-flash", "effort": "max" },
+      "judge": { "model": "opencode-go/kimi-k3.1-pro-fast", "effort": "high" },
+      "reviewer": { "model": "opencode-go/muse-ember-1.1", "effort": "high" },
+      "fixer": { "model": "opencode-go/kimi-k3.1-pro-fast", "effort": "high" },
+      "ship": { "model": "opencode-go/hy4-flash", "effort": "high" },
+      "retro": { "model": "opencode-go/beam-contributor", "effort": "high" },
+      "refine": { "model": "opencode-go/muse-ember-1.1", "effort": "high" }
     },
     "antigravity": {
       "orch": { "model": "current" },

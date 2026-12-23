@@ -682,4 +682,5 @@ dispatch, and model configuration.
 | 00199 | Evaluate Gemini Helium and Hydrogen models for SDW compatibility, improve agy CLI harness and auto-detection, and suggest low-cost high-benefit llmConfig profiles |
 | 00200 | Add named LLM configuration profiles (default, opencode, antigravity) and top-level activeProfile selector in config.json |
 | 00203 | bin/review-dry-run.cjs: sync local dry-run with agentic-code-reviewers PR review workflow |
+| 00201 | Add opencode-cheaper and opencode-max builtin LLM profiles (custom profiles resolve since 00200) |
 <!-- /sdw-constitution:managed -->

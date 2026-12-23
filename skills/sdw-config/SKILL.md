@@ -40,7 +40,7 @@ The active skills directory is resolved from `--skills-root`, then `SDW_SKILLS_R
 4. No catalog: an absent automatic catalog (no `--models`, no `availableModels`, missing or empty host command) skips the check with a warning and an unchanged exit code. An explicitly passed `--models` file that is missing or unreadable fails the check.
 
 `current` is the default for every `llmConfig` role: it inherits the host agent's model and is never looked up in the catalog.
-Switch all 9 roles at once with top-level `activeProfile` (default `"default"`) selecting from `profiles` (`default`, `opencode`, `antigravity`, or custom keys); `check` validates schema shape for every profile and catalog membership only for the active profile plus explicit `llmConfig` overrides.
+Switch all 9 roles at once with top-level `activeProfile` (default `"default"`) selecting from `profiles` (`default`, `opencode-cheaper`, `opencode-max`, `antigravity`, or custom keys such as `opencode-power`); `check` validates schema shape for every profile and catalog membership only for the active profile plus explicit `llmConfig` overrides. There is no `opencode` builtin: `activeProfile: "opencode"` without a consumer-defined `profiles.opencode` key fails `check` naming the unknown profile, while a consumer-defined `profiles.opencode` key remains user data and keeps resolving.
 
 ## Autoload Placement (Optional Session-Start Routing)
 

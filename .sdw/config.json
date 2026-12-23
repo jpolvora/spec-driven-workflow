@@ -147,6 +147,80 @@
         "effort": "high"
       }
     },
+    "opencode-cheaper": {
+      "orch": {
+        "model": "current"
+      },
+      "implement": {
+        "model": "opencode-go/beam-contributor",
+        "effort": "high"
+      },
+      "test": {
+        "model": "opencode-go/beam-contributor",
+        "effort": "high"
+      },
+      "judge": {
+        "model": "opencode-go/subq-savant-1.4-free",
+        "effort": "high"
+      },
+      "reviewer": {
+        "model": "opencode-go/beam-contributor",
+        "effort": "high"
+      },
+      "fixer": {
+        "model": "opencode-go/beam-contributor",
+        "effort": "high"
+      },
+      "ship": {
+        "model": "opencode-go/beam-contributor",
+        "effort": "high"
+      },
+      "retro": {
+        "model": "opencode-go/beam-contributor",
+        "effort": "high"
+      },
+      "refine": {
+        "model": "opencode-go/subq-savant-1.4-free",
+        "effort": "default"
+      }
+    },
+    "opencode-max": {
+      "orch": {
+        "model": "current"
+      },
+      "implement": {
+        "model": "opencode-go/muse-ember-1.1",
+        "effort": "max"
+      },
+      "test": {
+        "model": "opencode-go/deepseek-v4.1-flash",
+        "effort": "max"
+      },
+      "judge": {
+        "model": "opencode-go/kimi-k3.1-pro-fast",
+        "effort": "high"
+      },
+      "reviewer": {
+        "model": "opencode-go/muse-ember-1.1",
+        "effort": "high"
+      },
+      "fixer": {
+        "model": "opencode-go/kimi-k3.1-pro-fast",
+        "effort": "high"
+      },
+      "ship": {
+        "model": "opencode-go/hy4-flash",
+        "effort": "high"
+      },
+      "retro": {
+        "model": "opencode-go/beam-contributor",
+        "effort": "high"
+      },
+      "refine": {
+        "model": "opencode-go/muse-ember-1.1",
+        "effort": "high"
+      }
+    },
     "antigravity": {
       "orch": {
         "model": "current"
@@ -217,11 +291,13 @@
     "opencode-go/beam-contributor",
     "opencode-go/claude-haiku-5-5",
     "opencode-go/deepseek-v4.1-flash",
+    "opencode-go/glm-5.3-fast",
     "opencode-go/glm-5.3-flash",
     "opencode-go/gpt-6-luna",
-    "opencode-go/hy4",
     "opencode-go/hy4-flash",
     "opencode-go/iceman-contributor-free",
+    "opencode-go/kimi-k3.1-pro-fast",
+    "opencode-go/kimi-k3.2-flash",
     "opencode-go/longcat-2.5",
     "opencode-go/mimo-v2.6-flash",
     "opencode-go/minimax-m3.1-flash",

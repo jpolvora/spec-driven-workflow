@@ -1178,7 +1178,7 @@ const DEFAULT_SCHEMA = {
     },
     "profiles": {
       "type": "object",
-      "description": "Named per-role LLM configuration profiles. Built-in presets are \"default\", \"opencode\", and \"antigravity\"; custom keys accept any valid 9-role profile object.",
+      "description": "Named per-role LLM configuration profiles. Built-in presets are \"default\", \"opencode-cheaper\", \"opencode-max\", and \"antigravity\"; custom keys accept any valid 9-role profile object.",
       "properties": {
         "default": {
           "type": "object",
@@ -1207,7 +1207,7 @@ const DEFAULT_SCHEMA = {
           },
           "additionalProperties": false
         },
-        "opencode": {
+        "opencode-cheaper": {
           "type": "object",
           "description": "OpenCode preset using opencode-go/* canonical models.",
           "default": {
@@ -1220,6 +1220,33 @@ const DEFAULT_SCHEMA = {
             "ship": { "model": "opencode-go/beam-contributor", "effort": "high" },
             "retro": { "model": "opencode-go/beam-contributor", "effort": "high" },
             "refine": { "model": "opencode-go/subq-savant-1.4-free", "effort": "default" }
+          },
+          "properties": {
+            "orch": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
+            "implement": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
+            "test": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
+            "judge": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
+            "reviewer": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
+            "fixer": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
+            "ship": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
+            "retro": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },
+            "refine": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] }
+          },
+          "additionalProperties": false
+        },
+        "opencode-max": {
+          "type": "object",
+          "description": "OpenCode preset using opencode-go/* canonical models.",
+          "default": {
+            "orch": { "model": "current" },
+            "implement": { "model": "opencode-go/muse-ember-1.1", "effort": "max" },
+            "test": { "model": "opencode-go/deepseek-v4.1-flash", "effort": "max" },
+            "judge": { "model": "opencode-go/kimi-k3.1-pro-fast", "effort": "high" },
+            "reviewer": { "model": "opencode-go/muse-ember-1.1", "effort": "high" },
+            "fixer": { "model": "opencode-go/kimi-k3.1-pro-fast", "effort": "high" },
+            "ship": { "model": "opencode-go/hy4-flash", "effort": "high" },
+            "retro": { "model": "opencode-go/beam-contributor", "effort": "high" },
+            "refine": { "model": "opencode-go/muse-ember-1.1", "effort": "high" }
           },
           "properties": {
             "orch": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },

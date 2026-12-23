@@ -15,7 +15,7 @@ const BUILTIN_PROFILES = {
     retro: 'current',
     refine: 'current'
   },
-  opencode: {
+  'opencode-cheaper': {
     orch: { model: 'current' },
     implement: { model: 'opencode-go/beam-contributor', effort: 'high' },
     test: { model: 'opencode-go/beam-contributor', effort: 'high' },
@@ -25,6 +25,17 @@ const BUILTIN_PROFILES = {
     ship: { model: 'opencode-go/beam-contributor', effort: 'high' },
     retro: { model: 'opencode-go/beam-contributor', effort: 'high' },
     refine: { model: 'opencode-go/subq-savant-1.4-free', effort: 'default' }
+  },
+  'opencode-max': {
+    orch: { model: 'current' },
+    implement: { model: 'opencode-go/muse-ember-1.1', effort: 'max' },
+    test: { model: 'opencode-go/deepseek-v4.1-flash', effort: 'max' },
+    judge: { model: 'opencode-go/kimi-k3.1-pro-fast', effort: 'high' },
+    reviewer: { model: 'opencode-go/muse-ember-1.1', effort: 'high' },
+    fixer: { model: 'opencode-go/kimi-k3.1-pro-fast', effort: 'high' },
+    ship: { model: 'opencode-go/hy4-flash', effort: 'high' },
+    retro: { model: 'opencode-go/beam-contributor', effort: 'high' },
+    refine: { model: 'opencode-go/muse-ember-1.1', effort: 'high' }
   },
   antigravity: {
     orch: { model: 'current' },
