@@ -32,16 +32,16 @@ try {
 
 function fallbackRedactSecrets(text) {
   let out = String(text || '');
-  out = out.replace(/-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z0-9 ]*PRIVATE KEY-----/g, '[redacted]');
+  out = out.replace(/-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z0-9 ]*PRIVATE KEY-----|$)/g, '[redacted]');
   out = out.replace(/\bBearer\s+[A-Za-z0-9._~+/=-]+/gi, 'Bearer [redacted]');
   out = out.replace(/\bAuthorization\s*:\s*(?:Digest\s+[^\r\n]+|(?:(?:Basic|Bearer)\s+)?[^\s,;"]+)/gi, 'Authorization: [redacted]');
   out = out.replace(
-    /\b([A-Za-z0-9_.-]*(?:token|secret|password|passwd|api[_-]?key|private[_-]?key|access[_-]?key|credential)[A-Za-z0-9_.-]*)(["']?)\s*([:=])\s*(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^\s,;}\]]+)/gi,
+    /\b([A-Za-z0-9_.-]*(?:token|secret|password|passwd|pwd|api[_-]?key|private[_-]?key|access[_-]?key|credential)[A-Za-z0-9_.-]*)(["']?)\s*([:=])\s*(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^\s,;}\]]+)/gi,
     '$1$2$3[redacted]',
   );
   out = out.replace(/(\/\/[^:\s/@"'<>]+:)[^\s/"'<>]+@/gi, '$1[redacted]@');
   out = out.replace(/\bsk-[A-Za-z0-9_-]{4,}/g, '[redacted]');
-  out = out.replace(/\b(?:ghp|github_pat)_[A-Za-z0-9_]+|\bxox[baprs]-[A-Za-z0-9-]+|\bAKIA[0-9A-Z]{16}\b/g, '[redacted]');
+  out = out.replace(/\b(?:gh[pousr]|github_pat)_[A-Za-z0-9_]+|\bxox[baprs]-[A-Za-z0-9-]+|\bAKIA[0-9A-Z]{16}\b/g, '[redacted]');
   return out;
 }
 
@@ -93,6 +93,18 @@ function resolveStateDir(options = {}) {
     return path.resolve(options.stateDir);
   }
   const root = options.root ? path.resolve(options.root) : process.cwd();
+  try {
+    const configPath = path.join(root, '.sdw', 'config.json');
+    if (fs.existsSync(configPath)) {
+      const raw = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+      if (raw && typeof raw.stateDir === 'string' && raw.stateDir.trim()) {
+        const expanded = raw.stateDir.trim().replaceAll('{projectRoot}', root);
+        return path.resolve(root, expanded);
+      }
+    }
+  } catch {
+    // Fail-open to default .sdw/state.
+  }
   return path.join(root, '.sdw', 'state');
 }
 

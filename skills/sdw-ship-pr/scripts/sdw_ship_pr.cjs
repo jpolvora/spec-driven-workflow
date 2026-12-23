@@ -3434,11 +3434,14 @@ async function runShipPr(options = {}, customExecutor = null) {
     // Expose the partial report (including the merge audit record) to callers.
     err.report = report;
 
+    const errTs = new Date().toISOString();
+    let stateBatchId = null;
     if (options.runId && !dryRun) {
       const stateFilePath = locateStateFile(projectRoot, options.runId, specSlug, config);
       if (stateFilePath && fs.existsSync(stateFilePath)) {
         try {
           const stateData = JSON.parse(fs.readFileSync(stateFilePath, 'utf8'));
+          stateBatchId = stateData.batchId || null;
           if (!stateData.errors) stateData.errors = [];
           stateData.status = 'failed';
           stateData.steps = stateData.steps || {};
@@ -3451,7 +3454,7 @@ async function runShipPr(options = {}, customExecutor = null) {
           };
           stateData.errors.push({
             step: 8,
-            timestamp: new Date().toISOString(),
+            timestamp: errTs,
             error: err.message,
             stepFailure: true
           });
@@ -3465,8 +3468,10 @@ async function runShipPr(options = {}, customExecutor = null) {
       severity: 'error',
       category: 'step_failure',
       runId: options && options.runId ? options.runId : null,
+      batchId: stateBatchId,
       specSlug: specSlug || null,
       step: 8,
+      timestamp: errTs,
       message: err && err.message ? err.message : String(err),
       context: { source: 'shipPr', dryRun: Boolean(dryRun) }
     }, { root: projectRoot, stateDir: resolveStateDir(projectRoot, config) });

@@ -918,3 +918,137 @@ test('CR-005: sentinel write failure is attributed to sentinel, not --capture-ou
   assert.match(result.stderr, /Unable to initialize sentinel/i);
   assert.equal(result.stderr.includes('Unable to initialize --capture-out'), false);
 });
+
+test('CR-001 (R2): redacted diffKey/batch_content, batch specSlug fallback, and state_manager batchId deduplicate across restart and sources', (t) => {
+  const { root, stateDir } = makeTempStateDir();
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+
+  const captureOut = path.join(stateDir, 'monitor-events', 'cr001-r2.ndjson');
+  fs.mkdirSync(path.dirname(captureOut), { recursive: true });
+  const monitor = require(MONITOR_PATH);
+  const emitter = require(EMITTER_PATH);
+  const stateManager = require(STATE_MANAGER_PATH);
+
+  const ghOauth = ['gho', 'TestSecretToken123456'].join('_');
+  const secretMsg = `auth failed token=${ghOauth} pwd=myPassValue9`;
+
+  // 1) Cross-source batch_error with secret and slug=null, spec set, runId set.
+  withEnv({ SDW_MONITOR_EVENTS_FILE: captureOut }, () => {
+    const emitted = emitter.emitErrorEvent({
+      timestamp: '2026-12-23T03:00:00.000Z',
+      skill: 'sdw-batch',
+      eventType: 'step_failure',
+      severity: 'error',
+      category: 'step_failure',
+      batchId: 'batch-r2',
+      specSlug: '00205-spec-only',
+      runId: 'run-r2-batch',
+      message: secretMsg,
+    }, { stateDir });
+    assert.equal(emitted, true);
+  });
+
+  const snap = {
+    timestamp: '2026-12-23T03:01:00.000Z',
+    warnings: [{ file: 'corrupt.state.json', message: `Failed to parse corrupt.state.json: ${secretMsg}` }],
+    runs: [],
+    batches: [{
+      batchId: 'batch-r2',
+      file: 'batch-r2.json',
+      items: [{ slug: null, spec: '00205-spec-only', runId: 'run-r2-batch', error: secretMsg }],
+    }],
+  };
+
+  const session1 = monitor.createCaptureSession(captureOut);
+  session1.diffSnapshotErrors({ runs: [], batches: [], warnings: [] }, snap);
+  // Expect 2 records: seeded batch_error (deduplicated against snap) + state_unreadable.
+  const afterS1 = fs.readFileSync(captureOut, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l));
+  assert.equal(afterS1.length, 2);
+
+  // Restarted session must not duplicate either redacted record.
+  const session2 = monitor.createCaptureSession(captureOut);
+  session2.diffSnapshotErrors({ runs: [], batches: [], warnings: [] }, { ...snap, timestamp: '2026-12-23T03:05:00.000Z' });
+  const afterS2 = fs.readFileSync(captureOut, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l));
+  assert.equal(afterS2.length, 2);
+  assert.equal(JSON.stringify(afterS2).includes(ghOauth), false);
+  assert.equal(JSON.stringify(afterS2).includes('myPassValue9'), false);
+
+  // 2) state_manager.recordError includes batchId so monitor snapshot diff deduplicates it.
+  const batchRunEvents = path.join(stateDir, 'monitor-events', 'cr001-r2-run.ndjson');
+  withEnv({ SDW_MONITOR_EVENTS_FILE: batchRunEvents }, () => {
+    const created = stateManager.createRunState({ root, slug: '00205-batched', specPath: '.sdw/specs/00205-batched.md' });
+    const runStatePath = path.join(stateDir, `${created.runId}.state.json`);
+    const loaded = JSON.parse(fs.readFileSync(runStatePath, 'utf8'));
+    loaded.batchId = 'batch-parent-1';
+    fs.writeFileSync(runStatePath, JSON.stringify(loaded, null, 2), 'utf8');
+
+    stateManager.recordError(root, created.runId, 4, 'batched step failure');
+
+    const runSession = monitor.createCaptureSession(batchRunEvents);
+    const runSnap = monitor.collectSnapshot(root, { stateDir, skipGit: true, skipProcesses: true });
+    runSession.diffSnapshotErrors({ runs: [], batches: [], warnings: [] }, runSnap);
+  });
+
+  const runRecords = fs.readFileSync(batchRunEvents, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l));
+  assert.equal(runRecords.length, 1);
+  assert.equal(runRecords[0].batchId, 'batch-parent-1');
+});
+
+test('CR-002 (R2): fallback and primary redactors scrub pwd=, gho_ tokens, and truncated private-key headers', () => {
+  const emitter = require(EMITTER_PATH);
+  const sdwMemory = require(path.resolve(__dirname, '../skills/sdw-memory/scripts/sdw_memory.cjs'));
+
+  const ghOauth = ['gho', 'AlphaBetaGamma12345'].join('_');
+  const ghServer = ['ghs', 'ServerTok67890'].join('_');
+  const truncatedKey = ['-----BEGIN', 'RSA', 'PRIVATE KEY-----\nMIIEowIBAAKCAQEAtrunc'].join(' ');
+  const pwdSample = ['pwd', 'Sup3rS3cret!'].join('=');
+
+  const inputs = [pwdSample, `token=${ghOauth}`, ghOauth, ghServer, truncatedKey];
+  for (const input of inputs) {
+    const primaryOut = sdwMemory.redactHistorySecrets(input);
+    const fallbackOut = emitter.fallbackRedactSecrets(input);
+
+    for (const [label, out] of [['primary', primaryOut], ['fallback', fallbackOut]]) {
+      assert.equal(out.includes('Sup3rS3cret!'), false, `${label} leaked pwd in: ${out}`);
+      assert.equal(out.includes(ghOauth), false, `${label} leaked gho_ in: ${out}`);
+      assert.equal(out.includes(ghServer), false, `${label} leaked ghs_ in: ${out}`);
+      assert.equal(out.includes('MIIEowIBAAKCAQEAtrunc'), false, `${label} leaked truncated key in: ${out}`);
+    }
+  }
+});
+
+test('CR-003 (R2): resolveStateDir honors .sdw/config.json stateDir with {projectRoot} expansion and fails open', (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-cr003-r2-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+
+  const emitter = require(EMITTER_PATH);
+  const sdwDir = path.join(root, '.sdw');
+  const customStateDir = path.join(root, 'alt-state');
+  fs.mkdirSync(sdwDir, { recursive: true });
+  fs.writeFileSync(
+    path.join(sdwDir, 'config.json'),
+    JSON.stringify({ stateDir: '{projectRoot}/alt-state' }),
+    'utf8',
+  );
+
+  // Must not create customStateDir when reading config.
+  withEnv({ SDW_MONITOR_EVENTS_FILE: undefined }, () => {
+    assert.equal(emitter.resolveEventsFile({ root }), null);
+  });
+  assert.equal(fs.existsSync(customStateDir), false, 'resolveStateDir must not mkdirSync');
+
+  const eventsFile = path.join(customStateDir, 'monitor-events', 'sentinel.ndjson');
+  emitter.writeSentinel(customStateDir, eventsFile, { pid: process.pid });
+  withEnv({ SDW_MONITOR_EVENTS_FILE: undefined }, () => {
+    assert.equal(emitter.resolveEventsFile({ root }), eventsFile);
+  });
+
+  // Corrupt config fails open to .sdw/state.
+  const defaultStateDir = path.join(sdwDir, 'state');
+  const defaultEventsFile = path.join(defaultStateDir, 'monitor-events', 'default.ndjson');
+  emitter.writeSentinel(defaultStateDir, defaultEventsFile, { pid: process.pid });
+  fs.writeFileSync(path.join(sdwDir, 'config.json'), '{bad json', 'utf8');
+  withEnv({ SDW_MONITOR_EVENTS_FILE: undefined }, () => {
+    assert.equal(emitter.resolveEventsFile({ root }), defaultEventsFile);
+  });
+});

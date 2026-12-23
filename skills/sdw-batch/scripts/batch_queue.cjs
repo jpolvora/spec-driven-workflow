@@ -660,7 +660,7 @@ function applyRetroFollowUp({ config, manifest, item, options, deps } = {}) {
           severity: 'warning',
           category: 'warning',
           batchId: manifest && manifest.batchId ? manifest.batchId : null,
-          specSlug: item && item.slug ? item.slug : null,
+          specSlug: item ? (item.slug || item.spec || null) : null,
           runId: item && item.runId ? item.runId : null,
           message: msg,
           context: { source: 'applyRetroFollowUp', candidateId }
@@ -684,7 +684,7 @@ function applyRetroFollowUp({ config, manifest, item, options, deps } = {}) {
       severity: 'error',
       category: 'skill_anomaly',
       batchId: manifest && manifest.batchId ? manifest.batchId : null,
-      specSlug: item && item.slug ? item.slug : null,
+      specSlug: item ? (item.slug || item.spec || null) : null,
       runId: item && item.runId ? item.runId : null,
       message: msg,
       context: { source: 'applyRetroFollowUp' }
@@ -1336,7 +1336,7 @@ function finishFailure(manifest, config, item, exitCode, message, options, conti
     severity: 'error',
     category: 'step_failure',
     batchId: manifest && manifest.batchId ? manifest.batchId : null,
-    specSlug: item && item.slug ? item.slug : null,
+    specSlug: item ? (item.slug || item.spec || null) : null,
     runId: item && item.runId ? item.runId : null,
     exitCode: exitCode !== undefined ? exitCode : null,
     message: item.error,

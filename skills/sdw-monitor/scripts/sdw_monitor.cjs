@@ -670,7 +670,7 @@ function createCaptureSession(captureOut) {
           seenDiffKeys.add(existing.context.diffKey);
         }
         if (existing.skill === 'sdw-batch' && existing.batchId && existing.category === 'step_failure') {
-          seenDiffKeys.add(`batch_content|${existing.batchId}|${existing.specSlug || existing.runId || ''}|${existing.message || ''}`);
+          seenDiffKeys.add(`batch_content|${existing.batchId}|${existing.specSlug || existing.runId || ''}|${emitter.redactSecrets(existing.message || '')}`);
         }
       }
     } catch {
@@ -700,6 +700,10 @@ function createCaptureSession(captureOut) {
         : rawEvent;
       const record = emitter.buildEventRecord(eventWithDiffKey);
       const recordFp = emitter.computeEventFingerprint(record);
+      const effectiveDiffKey = (record.context && typeof record.context.diffKey === 'string' && record.context.diffKey)
+        ? record.context.diffKey
+        : null;
+      const effectiveExtraKeys = extraKeys.map((k) => (k ? emitter.redactSecrets(k) : null)).filter(Boolean);
 
       if (explicitEventId) {
         if (seenEventIds.has(explicitEventId)) return false;
@@ -707,16 +711,16 @@ function createCaptureSession(captureOut) {
         if (record.eventId && seenEventIds.has(record.eventId)) return false;
         if (seenFingerprints.has(recordFp)) return false;
       }
-      if (diffKey && seenDiffKeys.has(diffKey)) return false;
-      for (const k of extraKeys) {
-        if (k && seenDiffKeys.has(k)) return false;
+      if (effectiveDiffKey && seenDiffKeys.has(effectiveDiffKey)) return false;
+      for (const k of effectiveExtraKeys) {
+        if (seenDiffKeys.has(k)) return false;
       }
 
       if (record.eventId) seenEventIds.add(record.eventId);
       seenFingerprints.add(recordFp);
-      if (diffKey) seenDiffKeys.add(diffKey);
-      for (const k of extraKeys) {
-        if (k) seenDiffKeys.add(k);
+      if (effectiveDiffKey) seenDiffKeys.add(effectiveDiffKey);
+      for (const k of effectiveExtraKeys) {
+        seenDiffKeys.add(k);
       }
 
       fs.appendFileSync(captureOut, `${JSON.stringify(record)}\n`, 'utf8');
@@ -733,7 +737,7 @@ function createCaptureSession(captureOut) {
       const file = warning && warning.file ? String(warning.file) : '';
       const message = warning && warning.message ? String(warning.message) : '';
       if (/Failed to parse\b/i.test(message) && (/\.state\.json/i.test(file) || /^batch-.*\.json$/i.test(file))) {
-        const fp = `state_unreadable|${file}|${message}`;
+        const fp = `state_unreadable|${file}|${emitter.redactSecrets(message)}`;
         append({
           timestamp: ts,
           skill: 'sdw-monitor',
@@ -762,7 +766,7 @@ function createCaptureSession(captureOut) {
         const severity = (isObj && err.severity) || (category === 'warning' ? 'warning' : 'error');
         const step = isObj && err.step !== undefined ? err.step : run.step;
         const taskId = isObj && err.taskId !== undefined ? err.taskId : null;
-        const fp = `run_error|${run.runId}|${step}|${taskId || ''}|${serialized}`;
+        const fp = `run_error|${run.runId}|${step}|${taskId || ''}|${emitter.redactSecrets(serialized)}`;
         append({
           timestamp: (isObj && err.timestamp) || ts,
           skill: (isObj && err.skill) || 'sdw-run',
@@ -798,8 +802,9 @@ function createCaptureSession(captureOut) {
           : null;
         if (errText === oldErrText) continue;
         const specSlug = item.slug || item.spec || null;
-        const fp = `batch_error|${batch.batchId}|${key}|${errText}`;
-        const contentKey = `batch_content|${batch.batchId}|${specSlug || item.runId || ''}|${errText}`;
+        const redactedErr = emitter.redactSecrets(errText);
+        const fp = `batch_error|${batch.batchId}|${key}|${redactedErr}`;
+        const contentKey = `batch_content|${batch.batchId}|${specSlug || item.runId || ''}|${redactedErr}`;
         append({
           timestamp: ts,
           skill: 'sdw-batch',
