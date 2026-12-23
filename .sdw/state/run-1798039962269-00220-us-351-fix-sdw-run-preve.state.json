@@ -1,0 +1,757 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1798039962269-00220-us-351-fix-sdw-run-preve",
+  "specSlug": "00220-us-351-fix-sdw-run-prevent-duplicate-st",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00220-us-351-fix-sdw-run-prevent-duplicate-st.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-23T15:32:43.429Z",
+  "updatedAt": "2026-12-23T15:55:15.350Z",
+  "baseCommit": "5e652862960243e8f84b638dee41bddc06c5887f",
+  "refineMode": false,
+  "mode": "turbo",
+  "turboForced": false,
+  "turboAuto": true,
+  "turboFallback": null,
+  "verification": {
+    "testScope": "affected",
+    "affectedTestCommandPresent": true,
+    "fullTests": false
+  },
+  "dag": {
+    "maxUnits": 5,
+    "maxAcsPerUnit": 8,
+    "maxFilesPerUnit": 5
+  },
+  "deliveryCommitCreated": true,
+  "branch": "feature/00220-us-351-fix-sdw-run-prevent-duplicate-st",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00220-us-351-fix-sdw-run-prevent-duplicate-st",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "blocked",
+    "reason": "working tree is dirty",
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-23T15:55:11.947Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": {
+    "useWorktrees": false,
+    "useFeatureBranches": true,
+    "worktreesSource": "turbo-default",
+    "featureBranchSource": "config"
+  },
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "8fc913256cee6d8e0da3820fb2076f049c62fcfd",
+  "reviewCommit": null,
+  "score": null,
+  "scoreIteration": 0,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-turbo",
+      "title": "Turbo: 00220-us-351-fix-sdw-run-prevent-duplicate-st",
+      "description": "Implement the whole specification in one task (turbo short path: DAG decomposition skipped). Map every acceptance criterion in evidence acEvidence to an existing project-relative file.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3",
+        "AC4",
+        "AC5"
+      ],
+      "dependencies": [],
+      "status": "pending",
+      "level": 0,
+      "parallelizable": false,
+      "turbo": true,
+      "targetFiles": [
+        "skills/sdw-run/scripts/review_evaluator.cjs",
+        "skills/sdw-run/scripts/sdw_run.cjs",
+        "skills/sdw-run/scripts/sandbox.cjs",
+        "tests/sdw_step7_review_round_integrity.test.cjs",
+        "tests/sdw_fresh_context_code_review.test.cjs",
+        "tests/sdw_review_loop_exhaustion_recovery.test.cjs"
+      ],
+      "declaredTestFiles": [
+        "tests/sdw_step7_review_round_integrity.test.cjs",
+        "tests/sdw_fresh_context_code_review.test.cjs",
+        "tests/sdw_review_loop_exhaustion_recovery.test.cjs"
+      ],
+      "contextPrompt": "You are implementing the feature \"00220-us-351-fix-sdw-run-prevent-duplicate-st\" in turbo mode. Satisfy every acceptance criterion:\n- AC1: When Step 7 dispatches or resumes a review round that already has a recorded entry or existing report artifact for that round number, the system shall allocate a new attempt-suffixed artifact path and shall not overwrite the existing report file.\n- AC2: If `review submit` receives a report for a round number already recorded in `codeReview.rounds`, then the system shall exit non-zero with an actionable error and leave run state and report files unchanged.\n- AC3: When a first-attempt review round runs with no prior entry or artifact, the system shall preserve existing unsuffixed filenames and `round`/`report`/`reportFile` state shape.\n- AC4: When a verified fix advances Step 7, the system shall record the next round exactly once and preserve every earlier round entry and report file.\n- AC5: The system shall include regression tests covering duplicate submission refusal, same-round resume artifact preservation, single-step round advancement, and downstream latest-round consumers.\n\nScoped regression-test exception (turbo): the implementation non-goal \"Does not edit tests\" is waived only for these spec-declared regression test files, which this task must create or modify: tests/sdw_step7_review_round_integrity.test.cjs, tests/sdw_fresh_context_code_review.test.cjs, tests/sdw_review_loop_exhaustion_recovery.test.cjs. All other test files remain out of scope."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00220-us-351-fix-sdw-run-prevent-duplicate-st/run-1798039962269-00220-us-351-fix-sdw-run-preve",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-23T15:32:43.435Z",
+      "completedAt": "2026-12-23T15:32:43.439Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-23T15:32:43.441Z",
+      "completedAt": "2026-12-23T15:33:06.214Z",
+      "output": {
+        "hasGaps": false,
+        "gaps": [],
+        "gapsResolved": [],
+        "blueprint": {
+          "targetFiles": [
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-run/scripts/review_evaluator.cjs",
+            ".sdw/state/run-1798023891108-00218-feat-sdw-yolo-add-sdw-yo.state.json",
+            "skills/sdw-retro/scripts/retro.cjs",
+            "tests/sdw_fresh_context_code_review.test.cjs",
+            "tests/sdw_review_loop_exhaustion_recovery.test.cjs",
+            "tests/sdw_step7_review_round_integrity.test.cjs",
+            "skills/sdw-run/scripts/sandbox.cjs",
+            "skills/sdw-spec/scripts/validate_spec.cjs",
+            "skills/sdw-rules/scripts/sdw_rules.cjs"
+          ],
+          "architecturalApproach": "Goal: Step 7 shall record at most one entry per local review round and shall never overwrite an earlier round's report artifact when a review round is retried or resumed.",
+          "testPlan": "If a resumed same-round dispatch resolves the unsuffixed existing report path, then AC1 verification fails."
+        },
+        "advisory": {
+          "signals": [
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "general",
+              "path": ".sdw/specs/constitution/area-general.md",
+              "specSlug": "00040-sdw-branching-strategy",
+              "snippet": "Current state general collects cross-cutting execution controls that no single sdw- skill token owns: branching, specification metadata, test discipline, quality evaluation, harness dispatch, and model configuration. Branching is configuration-driven: presets and lanes model trunk-based, Git Flow, and environment-lane"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "general",
+              "path": ".sdw/specs/constitution/area-general.md",
+              "specSlug": "00040-sdw-branching-strategy",
+              "snippet": "Prefix Feature --- --- 00027 LLM-Judge Conformance Scoring 00040 SDW Branching Strategy — Configurable Presets, Branch Lanes, and Post-Merge Sync 00041 Versioned spec files for creation, editing, and drift repair 00042 Reduce repeated full test suite runs during task implementation 00063 Orchestrator checkpoint commits"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-run",
+              "path": ".sdw/specs/constitution/area-sdw-run.md",
+              "specSlug": "00001-sdw-implement-initial-version",
+              "snippet": "Current state sdw-run executes exactly one specification through an eight-step, state-backed pipeline, from ingestion and refinement through implementation, scoring, delivery, review, and pull-request shipping. Step 1 resolves the project root, creates isolated run state under .sdw/state/{runId}.state.json , activates"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-run",
+              "path": ".sdw/specs/constitution/area-sdw-run.md",
+              "specSlug": "00001-sdw-implement-initial-version",
+              "snippet": "Prefix Feature --- --- 00001 SDW Implement Orchestrator Skill 00004 Rename sdw-implement to sdw-orch (sdw-orchestrator) 00005 SDW Orchestrator Multi-Spec Batch Execution 00010 SDW Orchestrator Branch & Worktree Strategy — Configurable Feature Branches and Per-Task Worktrees 00013 SDW Orchestrator Refinement Step & Pre-"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-batch",
+              "path": ".sdw/specs/constitution/area-sdw-batch.md",
+              "specSlug": "00039-sdw-batch-skill",
+              "snippet": "Current state sdw-batch coordinates a queue of specifications by delegating each item to sdw-run as an independent single-specification run; the batch only queues, waits, and records outcomes. run <specPath...> validates every specification path before creating anything, then writes the queue manifest at .sdw/state/bat"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-batch",
+              "path": ".sdw/specs/constitution/area-sdw-batch.md",
+              "specSlug": "00039-sdw-batch-skill",
+              "snippet": "Prefix Feature --- --- 00039 SDW Batch Skill — Multi-Spec Queue Delegating to Single sdw-orch Runs 00046 Unattended Batch Retro Follow-Up — Queued Specs From Retrospective Candidates 00095 fix: sdw-batch shall await pull-request convergence and merge before starting the next queued spec 00107 Retro RETRO-001: sdw-batch"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "scm",
+              "path": ".sdw/specs/constitution/area-scm.md",
+              "specSlug": "00011-github-actions-integration",
+              "snippet": "Current state scm is the explicit source-control surface: one configured provider drives GitHub or Azure DevOps operations, repository automation runs through GitHub Actions, and imported tracker items close through the delivering pull request. scmProvider in .sdw/config.json selects the active provider ( github or azu"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "scm",
+              "path": ".sdw/specs/constitution/area-scm.md",
+              "specSlug": "00011-github-actions-integration",
+              "snippet": "Prefix Feature --- --- 00011 GitHub Actions Integration — CI, Agentic Code Review, and Skills Distribution 00012 SCM Provider Selection — Explicit GitHub/Azure DevOps Routing with Safe Disable 00051 issue linkage: imported SCM issues close automatically when the implementing pull request references the source item id 0"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-ship-pr",
+              "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+              "specSlug": "00024-sdw-ship-pr",
+              "snippet": "Current state sdw-ship-pr owns the delivery tail: pre-PR verification gates, branch publishing, pull-request creation or reuse, check polling, review-thread convergence, and merge handoff. It runs standalone or as the sdw-run Step 8 delegate, carrying the active run id and specification slug into its gates and evidence"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-ship-pr",
+              "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+              "specSlug": "00024-sdw-ship-pr",
+              "snippet": "Prefix Feature --- --- 00024 SDW Ship PR Skill — Standalone Delivery, SCM Submission, and Review Convergence 00050 sdw-ship-pr native pre-PR enforcement: gate shipping on run-state evidence and discovered consumer prepare obligations 00059 SDW Review Thread Fidelity — Full Thread Content in list-threads and the Fixer I"
+            }
+          ]
+        }
+      },
+      "artifact": ".sdw/state/00220-us-351-fix-sdw-run-prevent-duplicate-st/run-1798039962269-00220-us-351-fix-sdw-run-preve/00220-us-351-fix-sdw-run-prevent-duplicate-st-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "skipped",
+      "startedAt": null,
+      "completedAt": "2026-12-23T15:33:06.357Z",
+      "output": {
+        "reason": "turbo",
+        "mode": "turbo",
+        "acCount": 5,
+        "targetFileCount": 6,
+        "acLimit": 20,
+        "targetFileLimit": 12,
+        "targetFiles": [
+          "skills/sdw-run/scripts/review_evaluator.cjs",
+          "skills/sdw-run/scripts/sdw_run.cjs",
+          "skills/sdw-run/scripts/sandbox.cjs",
+          "tests/sdw_step7_review_round_integrity.test.cjs",
+          "tests/sdw_fresh_context_code_review.test.cjs",
+          "tests/sdw_review_loop_exhaustion_recovery.test.cjs"
+        ],
+        "guardrail": "pass",
+        "declaredTestFiles": [
+          "tests/sdw_step7_review_round_integrity.test.cjs",
+          "tests/sdw_fresh_context_code_review.test.cjs",
+          "tests/sdw_review_loop_exhaustion_recovery.test.cjs"
+        ],
+        "tasks": [
+          {
+            "id": "task-turbo",
+            "title": "Turbo: 00220-us-351-fix-sdw-run-prevent-duplicate-st",
+            "description": "Implement the whole specification in one task (turbo short path: DAG decomposition skipped). Map every acceptance criterion in evidence acEvidence to an existing project-relative file.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5"
+            ],
+            "dependencies": [],
+            "status": "pending",
+            "level": 0,
+            "parallelizable": false,
+            "turbo": true,
+            "targetFiles": [
+              "skills/sdw-run/scripts/review_evaluator.cjs",
+              "skills/sdw-run/scripts/sdw_run.cjs",
+              "skills/sdw-run/scripts/sandbox.cjs",
+              "tests/sdw_step7_review_round_integrity.test.cjs",
+              "tests/sdw_fresh_context_code_review.test.cjs",
+              "tests/sdw_review_loop_exhaustion_recovery.test.cjs"
+            ],
+            "declaredTestFiles": [
+              "tests/sdw_step7_review_round_integrity.test.cjs",
+              "tests/sdw_fresh_context_code_review.test.cjs",
+              "tests/sdw_review_loop_exhaustion_recovery.test.cjs"
+            ],
+            "contextPrompt": "You are implementing the feature \"00220-us-351-fix-sdw-run-prevent-duplicate-st\" in turbo mode. Satisfy every acceptance criterion:\n- AC1: When Step 7 dispatches or resumes a review round that already has a recorded entry or existing report artifact for that round number, the system shall allocate a new attempt-suffixed artifact path and shall not overwrite the existing report file.\n- AC2: If `review submit` receives a report for a round number already recorded in `codeReview.rounds`, then the system shall exit non-zero with an actionable error and leave run state and report files unchanged.\n- AC3: When a first-attempt review round runs with no prior entry or artifact, the system shall preserve existing unsuffixed filenames and `round`/`report`/`reportFile` state shape.\n- AC4: When a verified fix advances Step 7, the system shall record the next round exactly once and preserve every earlier round entry and report file.\n- AC5: The system shall include regression tests covering duplicate submission refusal, same-round resume artifact preservation, single-step round advancement, and downstream latest-round consumers.\n\nScoped regression-test exception (turbo): the implementation non-goal \"Does not edit tests\" is waived only for these spec-declared regression test files, which this task must create or modify: tests/sdw_step7_review_round_integrity.test.cjs, tests/sdw_fresh_context_code_review.test.cjs, tests/sdw_review_loop_exhaustion_recovery.test.cjs. All other test files remain out of scope."
+          }
+        ],
+        "totalTasks": 1
+      },
+      "artifact": null,
+      "tasks": [
+        {
+          "id": "task-turbo",
+          "title": "Turbo: 00220-us-351-fix-sdw-run-prevent-duplicate-st",
+          "description": "Implement the whole specification in one task (turbo short path: DAG decomposition skipped). Map every acceptance criterion in evidence acEvidence to an existing project-relative file.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5"
+          ],
+          "dependencies": [],
+          "status": "pending",
+          "level": 0,
+          "parallelizable": false,
+          "turbo": true,
+          "targetFiles": [
+            "skills/sdw-run/scripts/review_evaluator.cjs",
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-run/scripts/sandbox.cjs",
+            "tests/sdw_step7_review_round_integrity.test.cjs",
+            "tests/sdw_fresh_context_code_review.test.cjs",
+            "tests/sdw_review_loop_exhaustion_recovery.test.cjs"
+          ],
+          "declaredTestFiles": [
+            "tests/sdw_step7_review_round_integrity.test.cjs",
+            "tests/sdw_fresh_context_code_review.test.cjs",
+            "tests/sdw_review_loop_exhaustion_recovery.test.cjs"
+          ],
+          "contextPrompt": "You are implementing the feature \"00220-us-351-fix-sdw-run-prevent-duplicate-st\" in turbo mode. Satisfy every acceptance criterion:\n- AC1: When Step 7 dispatches or resumes a review round that already has a recorded entry or existing report artifact for that round number, the system shall allocate a new attempt-suffixed artifact path and shall not overwrite the existing report file.\n- AC2: If `review submit` receives a report for a round number already recorded in `codeReview.rounds`, then the system shall exit non-zero with an actionable error and leave run state and report files unchanged.\n- AC3: When a first-attempt review round runs with no prior entry or artifact, the system shall preserve existing unsuffixed filenames and `round`/`report`/`reportFile` state shape.\n- AC4: When a verified fix advances Step 7, the system shall record the next round exactly once and preserve every earlier round entry and report file.\n- AC5: The system shall include regression tests covering duplicate submission refusal, same-round resume artifact preservation, single-step round advancement, and downstream latest-round consumers.\n\nScoped regression-test exception (turbo): the implementation non-goal \"Does not edit tests\" is waived only for these spec-declared regression test files, which this task must create or modify: tests/sdw_step7_review_round_integrity.test.cjs, tests/sdw_fresh_context_code_review.test.cjs, tests/sdw_review_loop_exhaustion_recovery.test.cjs. All other test files remain out of scope."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-23T15:42:26.488Z",
+      "output": {
+        "tasks": {
+          "task-turbo": {
+            "id": "task-turbo",
+            "title": "Turbo: 00220-us-351-fix-sdw-run-prevent-duplicate-st",
+            "status": "completed",
+            "promptPath": ".sdw/state/00220-us-351-fix-sdw-run-prevent-duplicate-st/run-1798039962269-00220-us-351-fix-sdw-run-preve/task-task-turbo.prompt.md",
+            "evidencePath": ".sdw/state/00220-us-351-fix-sdw-run-prevent-duplicate-st/run-1798039962269-00220-us-351-fix-sdw-run-preve/task-task-turbo.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-23T15:33:06.362Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/muse-ember-1.1",
+            "effort": "high",
+            "requestedEffort": "high",
+            "effectiveEffort": "high",
+            "commitSha": "b1f3df34b8b178203f9b2d22b6b37d87043f8c54",
+            "checkpointTag": "sdw-checkpoint-run-1798039962269-00220-us-351-fix-sdw-run-preve-task-turbo",
+            "filesChanged": [
+              "skills/sdw-run/scripts/review_evaluator.cjs",
+              "skills/sdw-run/scripts/sdw_run.cjs",
+              "tests/sdw_step7_review_round_integrity.test.cjs",
+              "tests/sdw_fresh_context_code_review.test.cjs",
+              "tests/sdw_review_loop_exhaustion_recovery.test.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5"
+            ],
+            "acEvidence": {
+              "AC1": "tests/sdw_step7_review_round_integrity.test.cjs::AC1: same-round redispatch allocates attempt-2 paths and preserves the original report bytes",
+              "AC2": "tests/sdw_step7_review_round_integrity.test.cjs::AC2: duplicate review submit for a recorded round is refused without state or file mutation",
+              "AC3": "tests/sdw_step7_review_round_integrity.test.cjs::AC3: first-attempt review paths keep unsuffixed filenames byte-for-byte",
+              "AC4": "tests/sdw_step7_review_round_integrity.test.cjs::AC4: verified fix advances exactly one round and preserves every earlier entry and report file",
+              "AC5": "tests/sdw_step7_review_round_integrity.test.cjs::AC5: downstream latest-round consumers read the final entry with legacy duplicates intact"
+            },
+            "summary": "Step 7 review rounds are now unique and attempt-aware: resolveReviewPaths/buildReviewerEnvelope/buildFixerEnvelope accept an attempt (attempt 1 keeps unsuffixed names, attempt 2+ uses -attempt-K artifacts), sdw_run allocates the next attempt from recorded entries and report files on disk for dispatch/resume and fix-finish, and review submit refuses a duplicate round with exit 1 without mutating state or files. Regression coverage added in the new integrity suite plus both existing declared Step 7 test files.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-23T15:38:37.257Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 228285,
+            "scope": "affected",
+            "fallbackReason": "shared-delta",
+            "selected": [],
+            "total": 190,
+            "selectorMs": 275,
+            "treeFingerprint": "f452563c7d4514e890b6fb0080f932f9d5c1705c3c3f508c4fae9c86d8ff7cef",
+            "treeHash": "7c3e480ee095b28fb25028f5ec8bedde18603b04b33565a682ff0e6063c5c9cd",
+            "head": "b1f3df34b8b178203f9b2d22b6b37d87043f8c54",
+            "recordedAt": "2026-12-23T15:42:26.480Z",
+            "gateRecordFile": ".sdw/state/00220-us-351-fix-sdw-run-prevent-duplicate-st.gate-record.json"
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-turbo": {
+          "id": "task-turbo",
+          "title": "Turbo: 00220-us-351-fix-sdw-run-prevent-duplicate-st",
+          "status": "completed",
+          "promptPath": ".sdw/state/00220-us-351-fix-sdw-run-prevent-duplicate-st/run-1798039962269-00220-us-351-fix-sdw-run-preve/task-task-turbo.prompt.md",
+          "evidencePath": ".sdw/state/00220-us-351-fix-sdw-run-prevent-duplicate-st/run-1798039962269-00220-us-351-fix-sdw-run-preve/task-task-turbo.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-23T15:33:06.362Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/muse-ember-1.1",
+          "effort": "high",
+          "requestedEffort": "high",
+          "effectiveEffort": "high",
+          "commitSha": "b1f3df34b8b178203f9b2d22b6b37d87043f8c54",
+          "checkpointTag": "sdw-checkpoint-run-1798039962269-00220-us-351-fix-sdw-run-preve-task-turbo",
+          "filesChanged": [
+            "skills/sdw-run/scripts/review_evaluator.cjs",
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "tests/sdw_step7_review_round_integrity.test.cjs",
+            "tests/sdw_fresh_context_code_review.test.cjs",
+            "tests/sdw_review_loop_exhaustion_recovery.test.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5"
+          ],
+          "acEvidence": {
+            "AC1": "tests/sdw_step7_review_round_integrity.test.cjs::AC1: same-round redispatch allocates attempt-2 paths and preserves the original report bytes",
+            "AC2": "tests/sdw_step7_review_round_integrity.test.cjs::AC2: duplicate review submit for a recorded round is refused without state or file mutation",
+            "AC3": "tests/sdw_step7_review_round_integrity.test.cjs::AC3: first-attempt review paths keep unsuffixed filenames byte-for-byte",
+            "AC4": "tests/sdw_step7_review_round_integrity.test.cjs::AC4: verified fix advances exactly one round and preserves every earlier entry and report file",
+            "AC5": "tests/sdw_step7_review_round_integrity.test.cjs::AC5: downstream latest-round consumers read the final entry with legacy duplicates intact"
+          },
+          "summary": "Step 7 review rounds are now unique and attempt-aware: resolveReviewPaths/buildReviewerEnvelope/buildFixerEnvelope accept an attempt (attempt 1 keeps unsuffixed names, attempt 2+ uses -attempt-K artifacts), sdw_run allocates the next attempt from recorded entries and report files on disk for dispatch/resume and fix-finish, and review submit refuses a duplicate round with exit 1 without mutating state or files. Regression coverage added in the new integrity suite plus both existing declared Step 7 test files.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-23T15:38:37.257Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 228285,
+          "scope": "affected",
+          "fallbackReason": "shared-delta",
+          "selected": [],
+          "total": 190,
+          "selectorMs": 275,
+          "treeFingerprint": "f452563c7d4514e890b6fb0080f932f9d5c1705c3c3f508c4fae9c86d8ff7cef",
+          "treeHash": "7c3e480ee095b28fb25028f5ec8bedde18603b04b33565a682ff0e6063c5c9cd",
+          "head": "b1f3df34b8b178203f9b2d22b6b37d87043f8c54",
+          "recordedAt": "2026-12-23T15:42:26.480Z",
+          "gateRecordFile": ".sdw/state/00220-us-351-fix-sdw-run-prevent-duplicate-st.gate-record.json"
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "activeTaskIds": [],
+        "sequence": 1,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [],
+          "hashes": {},
+          "head": "5e652862960243e8f84b638dee41bddc06c5887f"
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "skipped",
+      "startedAt": null,
+      "completedAt": "2026-12-23T15:42:32.483Z",
+      "output": {
+        "reason": "turbo",
+        "mode": "turbo"
+      },
+      "artifact": null
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-23T15:42:35.334Z",
+      "completedAt": "2026-12-23T15:42:35.709Z",
+      "output": {
+        "deliveryCommit": "8fc913256cee6d8e0da3820fb2076f049c62fcfd",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "skipped",
+      "startedAt": null,
+      "completedAt": "2026-12-23T15:42:35.712Z",
+      "output": {
+        "reason": "turbo",
+        "mode": "turbo"
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-23T15:55:14.885Z",
+      "completedAt": "2026-12-23T15:55:15.095Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00220-us-351-fix-sdw-run-prevent-duplicate-st): implement 00220-us-351-fix-sdw-run-prevent-duplicate-st",
+        "specSlug": "00220-us-351-fix-sdw-run-prevent-duplicate-st",
+        "head": "feature/00220-us-351-fix-sdw-run-prevent-duplicate-st",
+        "base": "master",
+        "baseCommit": "5e652862960243e8f84b638dee41bddc06c5887f",
+        "deliveryCommit": "8fc913256cee6d8e0da3820fb2076f049c62fcfd",
+        "score": null,
+        "mode": "turbo",
+        "turboDisclosure": "Turbo delivery: judge scoring (Step 5) and local code review (Step 7) were skipped by explicit user choice; review is delegated to CI. A Step 8 loop converging with zero review threads is not a passed review.",
+        "completedAt": "2026-12-23T15:42:35.715Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "358",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/358",
+          "head": "feature/00220-us-351-fix-sdw-run-prevent-duplicate-st",
+          "base": "develop",
+          "reused": false,
+          "dryRun": false
+        },
+        "shipStatus": "delivered",
+        "pushedBranch": "feature/00220-us-351-fix-sdw-run-prevent-duplicate-st",
+        "branchingSync": {
+          "status": "blocked",
+          "reason": "working tree is dirty",
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-23T15:55:11.947Z"
+        },
+        "merge": {
+          "requested": true,
+          "attempted": true,
+          "ok": true,
+          "reason": null,
+          "settled": true,
+          "result": {
+            "merged": true,
+            "dryRun": false,
+            "prNumber": 358,
+            "method": "merge",
+            "auto": true
+          },
+          "status": "merged",
+          "durationMs": 7727,
+          "branchCleanup": {
+            "enabled": true,
+            "remoteDeleted": false,
+            "localDeleted": false,
+            "skippedReason": "branch sync did not succeed (status: blocked)"
+          }
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": true,
+          "rounds": 2,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 6330,
+            "polls": 2
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        }
+      }
+    }
+  },
+  "errors": [],
+  "enableParallelDAG": true,
+  "parallelDag": {
+    "enabled": true,
+    "execMode": "sequential",
+    "fallbackReason": "small-work"
+  },
+  "worktreeDecision": {
+    "effective": false,
+    "source": "parallel-dag",
+    "fallbackReason": "turbo"
+  },
+  "harnessReload": {
+    "previousSlug": "00222-us-353-chore-specs-retire-or-migrate-le",
+    "changedFiles": [
+      "AGENTS.md",
+      "skills/sdw-doctor/references/checks.md",
+      "skills/sdw-doctor/scripts/sdw_doctor.cjs"
+    ],
+    "atHead": "5e652862960243e8f84b638dee41bddc06c5887f"
+  },
+  "step2": {
+    "advisory": {
+      "signals": [
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "general",
+          "path": ".sdw/specs/constitution/area-general.md",
+          "specSlug": "00040-sdw-branching-strategy",
+          "snippet": "Current state general collects cross-cutting execution controls that no single sdw- skill token owns: branching, specification metadata, test discipline, quality evaluation, harness dispatch, and model configuration. Branching is configuration-driven: presets and lanes model trunk-based, Git Flow, and environment-lane"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "general",
+          "path": ".sdw/specs/constitution/area-general.md",
+          "specSlug": "00040-sdw-branching-strategy",
+          "snippet": "Prefix Feature --- --- 00027 LLM-Judge Conformance Scoring 00040 SDW Branching Strategy — Configurable Presets, Branch Lanes, and Post-Merge Sync 00041 Versioned spec files for creation, editing, and drift repair 00042 Reduce repeated full test suite runs during task implementation 00063 Orchestrator checkpoint commits"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-run",
+          "path": ".sdw/specs/constitution/area-sdw-run.md",
+          "specSlug": "00001-sdw-implement-initial-version",
+          "snippet": "Current state sdw-run executes exactly one specification through an eight-step, state-backed pipeline, from ingestion and refinement through implementation, scoring, delivery, review, and pull-request shipping. Step 1 resolves the project root, creates isolated run state under .sdw/state/{runId}.state.json , activates"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-run",
+          "path": ".sdw/specs/constitution/area-sdw-run.md",
+          "specSlug": "00001-sdw-implement-initial-version",
+          "snippet": "Prefix Feature --- --- 00001 SDW Implement Orchestrator Skill 00004 Rename sdw-implement to sdw-orch (sdw-orchestrator) 00005 SDW Orchestrator Multi-Spec Batch Execution 00010 SDW Orchestrator Branch & Worktree Strategy — Configurable Feature Branches and Per-Task Worktrees 00013 SDW Orchestrator Refinement Step & Pre-"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-batch",
+          "path": ".sdw/specs/constitution/area-sdw-batch.md",
+          "specSlug": "00039-sdw-batch-skill",
+          "snippet": "Current state sdw-batch coordinates a queue of specifications by delegating each item to sdw-run as an independent single-specification run; the batch only queues, waits, and records outcomes. run <specPath...> validates every specification path before creating anything, then writes the queue manifest at .sdw/state/bat"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-batch",
+          "path": ".sdw/specs/constitution/area-sdw-batch.md",
+          "specSlug": "00039-sdw-batch-skill",
+          "snippet": "Prefix Feature --- --- 00039 SDW Batch Skill — Multi-Spec Queue Delegating to Single sdw-orch Runs 00046 Unattended Batch Retro Follow-Up — Queued Specs From Retrospective Candidates 00095 fix: sdw-batch shall await pull-request convergence and merge before starting the next queued spec 00107 Retro RETRO-001: sdw-batch"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "scm",
+          "path": ".sdw/specs/constitution/area-scm.md",
+          "specSlug": "00011-github-actions-integration",
+          "snippet": "Current state scm is the explicit source-control surface: one configured provider drives GitHub or Azure DevOps operations, repository automation runs through GitHub Actions, and imported tracker items close through the delivering pull request. scmProvider in .sdw/config.json selects the active provider ( github or azu"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "scm",
+          "path": ".sdw/specs/constitution/area-scm.md",
+          "specSlug": "00011-github-actions-integration",
+          "snippet": "Prefix Feature --- --- 00011 GitHub Actions Integration — CI, Agentic Code Review, and Skills Distribution 00012 SCM Provider Selection — Explicit GitHub/Azure DevOps Routing with Safe Disable 00051 issue linkage: imported SCM issues close automatically when the implementing pull request references the source item id 0"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-ship-pr",
+          "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+          "specSlug": "00024-sdw-ship-pr",
+          "snippet": "Current state sdw-ship-pr owns the delivery tail: pre-PR verification gates, branch publishing, pull-request creation or reuse, check polling, review-thread convergence, and merge handoff. It runs standalone or as the sdw-run Step 8 delegate, carrying the active run id and specification slug into its gates and evidence"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-ship-pr",
+          "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+          "specSlug": "00024-sdw-ship-pr",
+          "snippet": "Prefix Feature --- --- 00024 SDW Ship PR Skill — Standalone Delivery, SCM Submission, and Review Convergence 00050 sdw-ship-pr native pre-PR enforcement: gate shipping on run-state evidence and discovered consumer prepare obligations 00059 SDW Review Thread Fidelity — Full Thread Content in list-threads and the Fixer I"
+        }
+      ]
+    }
+  },
+  "pullRequest": {
+    "number": "358",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/358",
+    "head": "feature/00220-us-351-fix-sdw-run-prevent-duplicate-st",
+    "base": "develop",
+    "reused": false,
+    "dryRun": false
+  },
+  "shipStatus": "delivered",
+  "merge": {
+    "requested": true,
+    "attempted": true,
+    "ok": true,
+    "reason": null,
+    "settled": true,
+    "result": {
+      "merged": true,
+      "dryRun": false,
+      "prNumber": 358,
+      "method": "merge",
+      "auto": true
+    },
+    "status": "merged",
+    "durationMs": 7727,
+    "branchCleanup": {
+      "enabled": true,
+      "remoteDeleted": false,
+      "localDeleted": false,
+      "skippedReason": "branch sync did not succeed (status: blocked)"
+    }
+  },
+  "retro": {
+    "status": "passed",
+    "reportMd": ".sdw/state/00220-us-351-fix-sdw-run-prevent-duplicate-st/run-1798039962269-00220-us-351-fix-sdw-run-preve/run-1798039962269-00220-us-351-fix-sdw-run-preve.retro.md",
+    "reportJson": ".sdw/state/00220-us-351-fix-sdw-run-prevent-duplicate-st/run-1798039962269-00220-us-351-fix-sdw-run-preve/run-1798039962269-00220-us-351-fix-sdw-run-preve.retro.json",
+    "error": null,
+    "ranAt": "2026-12-23T15:55:15.118Z"
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": true,
+    "rounds": 2,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": {
+      "detected": true,
+      "waitedMs": 6330,
+      "polls": 2
+    },
+    "issuesFixed": [],
+    "preemptions": 0,
+    "supersededChecks": []
+  },
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1798039962269-00220-us-351-fix-sdw-run-preve --root \"/home/jone/source/spec-driven-workflow\""
+}

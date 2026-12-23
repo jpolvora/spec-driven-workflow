@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "gate": "test",
+  "status": "passed",
+  "runId": "run-1798037614578-00222-us-353-chore-specs-retir",
+  "specSlug": "00222-us-353-chore-specs-retire-or-migrate-le",
+  "treeHash": "371241bcd94fd174650f6b7dafbf5ede21ed8b818a1b7f37afebf4a887845bde",
+  "head": "f3aa5250edd63597d78a5bf8bd6b31dcb0c7a493",
+  "generatedAt": "2026-12-23T15:00:21.619Z",
+  "evidence": {
+    "scope": "affected",
+    "fallbackReason": null,
+    "selected": [
+      {
+        "file": "tests/sdw_doctor.test.cjs",
+        "reason": "changed-test-file"
+      },
+      {
+        "file": "tests/sdw_llm_config.test.cjs",
+        "reason": "direct-import: skills/sdw-doctor/scripts/sdw_doctor.cjs"
+      }
+    ],
+    "total": 189,
+    "durationMs": 27223,
+    "selectorMs": 230
+  }
+}

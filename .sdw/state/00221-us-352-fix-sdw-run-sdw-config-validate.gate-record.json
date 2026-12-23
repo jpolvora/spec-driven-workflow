@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "gate": "test",
+  "status": "passed",
+  "runId": "run-1798041317504-00221-us-352-fix-sdw-run-sdw-c",
+  "specSlug": "00221-us-352-fix-sdw-run-sdw-config-validate",
+  "treeHash": "c9c01b00a9fc3a0bf26e0b14941b51d3f51129777a107cc65d08cf9273a65944",
+  "head": "3dbd476b906002acb4a1a46c34f6a97b7899f63d",
+  "generatedAt": "2026-12-23T16:13:46.111Z",
+  "evidence": {
+    "scope": "affected",
+    "fallbackReason": "shared-delta",
+    "selected": [],
+    "total": 191,
+    "durationMs": 236035,
+    "selectorMs": 380
+  }
+}

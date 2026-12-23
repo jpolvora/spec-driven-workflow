@@ -1,0 +1,73 @@
+{
+  "taskId": "task-turbo",
+  "status": "success",
+  "acIds": [
+    "AC1",
+    "AC2",
+    "AC3",
+    "AC4",
+    "AC5"
+  ],
+  "filesChanged": [
+    ".sdw/specs/legacy-exemptions.json",
+    "skills/sdw-doctor/scripts/sdw_doctor.cjs",
+    "skills/sdw-doctor/references/checks.md",
+    "tests/sdw_doctor.test.cjs"
+  ],
+  "acEvidence": {
+    "AC1": "tests/sdw_doctor.test.cjs::sdw-doctor: legacy exemptions file contains exact dated slugs without canonical specs",
+    "AC2": "tests/sdw_doctor.test.cjs::sdw-doctor: allowlisted legacy spec is exempt with one aggregate warning",
+    "AC3": "tests/sdw_doctor.test.cjs::sdw-doctor: malformed allowlist fails closed with spec-legacy-exemption-invalid",
+    "AC4": "tests/sdw_doctor.test.cjs::sdw-doctor: versioned revision files of a registered group are not spec-unregistered",
+    "AC5": "tests/sdw_doctor.test.cjs::sdw-doctor: upstream audit passes with aggregate legacy exemptions on this repository"
+  },
+  "exactFileWaivers": [],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "noChangeReason": "",
+  "tests": [
+    {
+      "name": "tests/sdw_doctor.test.cjs focused legacy/group/allowlist tests",
+      "status": "passed",
+      "command": "node --test --test-name-pattern=\"legacy|versioned|unregistered|allowlist|non-allowlisted|malformed|duplicate|upstream audit\" tests/sdw_doctor.test.cjs",
+      "result": "exit 0; 9 pass, 0 fail"
+    },
+    {
+      "name": "tests/sdw_doctor.test.cjs and tests/sdw_spec.test.cjs validation command",
+      "status": "passed",
+      "command": "node --test tests/sdw_doctor.test.cjs tests/sdw_spec.test.cjs",
+      "result": "exit 0; 48 pass, 0 fail"
+    },
+    {
+      "name": "npm test full suite",
+      "status": "passed",
+      "command": "npm test",
+      "result": "exit 0; 2761 tests, 2760 pass, 1 skipped, 0 fail"
+    },
+    {
+      "name": "sdw-doctor check --json on repository",
+      "status": "passed",
+      "command": "node skills/sdw-doctor/scripts/sdw_doctor.cjs check --json",
+      "result": "exit 0; ok: true, errors: 0, warnings: 1 (one spec-legacy-exempt warning: 163 legacy specification(s) exempted by .sdw/specs/legacy-exemptions.json, approvedAt 2026-12-23); git diff shows no historical spec .md modifications"
+    },
+    {
+      "name": "validate_spec authoring for 00222 spec",
+      "status": "passed",
+      "command": "node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring .sdw/specs/00222-us-353-chore-specs-retire-or-migrate-le.md",
+      "result": "exit 0; PASS (5 ACs)"
+    },
+    {
+      "name": "sdw-rules audit-spec for 00222 spec",
+      "status": "passed",
+      "command": "node skills/sdw-rules/scripts/sdw_rules.cjs audit-spec .sdw/specs/00222-us-353-chore-specs-retire-or-migrate-le.md",
+      "result": "exit 0; scope audit passed with 2 advisory warnings"
+    },
+    {
+      "name": "memo bootstrap/search",
+      "status": "skipped",
+      "command": "memo bootstrap",
+      "result": "memo not on PATH under Node 22 (nvm use via .nvmrc, v22.23.5); recorded as skipped per Worker Environment Determinism instead of silently skipping"
+    }
+  ],
+  "summary": "Added a dated exact-slug legacy allowlist (163 entries, approvedAt 2026-12-23), group/prefix-aware registration matching and fail-closed allowlist validation in sdw-doctor (one aggregate spec-legacy-exempt warning, spec-legacy-exemption-invalid on malformed/unknown/duplicate/glob entries), documented the checks, and added regression tests. Doctor exits 0 with zero errors on the repository and no historical spec files were modified."
+}

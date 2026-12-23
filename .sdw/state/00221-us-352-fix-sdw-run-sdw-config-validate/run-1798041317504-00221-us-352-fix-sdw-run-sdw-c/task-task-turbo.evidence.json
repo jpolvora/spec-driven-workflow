@@ -1,0 +1,96 @@
+{
+  "taskId": "task-turbo",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3", "AC4", "AC5"],
+  "filesChanged": [
+    "skills/sdw-config/scripts/llm_config.cjs",
+    "skills/sdw-config/scripts/sdw_config.cjs",
+    "skills/sdw-run/scripts/sdw_run.cjs",
+    "skills/sdw-run/scripts/score_evaluator.cjs",
+    "skills/sdw-config/references/config_spec.md",
+    "skills/sdw-run/references/orchestrator_protocol.md",
+    "tests/sdw_profile_harness_validation.test.cjs",
+    "tests/sdw_llm_profiles.test.cjs",
+    "tests/sdw_llm_config_workflows.test.cjs",
+    "tests/sdw_fresh_context_judge.test.cjs",
+    "tests/sdw_harness_adapters.test.cjs"
+  ],
+  "acEvidence": {
+    "AC1": "tests/sdw_profile_harness_validation.test.cjs::AC1/AC5: sdw-config check fails naming the mismatch under antigravity env, leaves config bytes unchanged, and passes for the matching profile",
+    "AC2": "tests/sdw_profile_harness_validation.test.cjs::AC2: sdw-run cmdRun exits non-zero before run state or prompt writes on harness mismatch",
+    "AC3": "tests/sdw_profile_harness_validation.test.cjs::AC3: matching harness, generic/undetected harness, and current models do not mismatch",
+    "AC4": "tests/sdw_profile_harness_validation.test.cjs::AC4: unavailable judge model records requestedModel, actual model, and fallback true in judge config, envelope, and verdict output",
+    "AC5": "tests/sdw_profile_harness_validation.test.cjs::AC5: compatibility validation is read-only and preserves profiles and overrides"
+  },
+  "exactFileWaivers": [
+    {
+      "path": "skills/sdw-run/scripts/harness_adapters.cjs",
+      "reason": "Verified unchanged: harness detection (detectHarness/resolveCanonicalAdapter) already provides the resolved harness the centralized llm_config.cjs compatibility helper consumes, so no production change was required there."
+    }
+  ],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "tests": [
+    {
+      "name": "tests/sdw_profile_harness_validation.test.cjs",
+      "status": "passed",
+      "command": "node --test tests/sdw_profile_harness_validation.test.cjs",
+      "result": "exit 0, 10 pass 0 fail"
+    },
+    {
+      "name": "tests/sdw_llm_profiles.test.cjs",
+      "status": "passed",
+      "command": "node --test tests/sdw_llm_profiles.test.cjs",
+      "result": "exit 0, 33 pass 0 fail"
+    },
+    {
+      "name": "tests/sdw_llm_config_workflows.test.cjs",
+      "status": "passed",
+      "command": "node --test tests/sdw_llm_config_workflows.test.cjs",
+      "result": "exit 0, 10 pass 0 fail"
+    },
+    {
+      "name": "tests/sdw_fresh_context_judge.test.cjs",
+      "status": "passed",
+      "command": "node --test tests/sdw_fresh_context_judge.test.cjs",
+      "result": "exit 0, 15 pass 0 fail"
+    },
+    {
+      "name": "tests/sdw_harness_adapters.test.cjs",
+      "status": "passed",
+      "command": "node --test tests/sdw_harness_adapters.test.cjs",
+      "result": "exit 0, 70 pass 0 fail"
+    },
+    {
+      "name": "combined declared regression set plus sdw_config_models",
+      "status": "passed",
+      "command": "node --test tests/sdw_profile_harness_validation.test.cjs tests/sdw_config_models.test.cjs tests/sdw_llm_profiles.test.cjs tests/sdw_llm_config_workflows.test.cjs tests/sdw_fresh_context_judge.test.cjs tests/sdw_harness_adapters.test.cjs",
+      "result": "exit 0, 154 pass 0 fail"
+    },
+    {
+      "name": "npm test full suite",
+      "status": "passed",
+      "command": "npm test",
+      "result": "exit 0, 2784 pass 0 fail 1 skipped (2785 tests)"
+    },
+    {
+      "name": "sdw-config check in this OpenCode environment",
+      "status": "passed",
+      "command": "node skills/sdw-config/scripts/sdw_config.cjs check",
+      "result": "exit 0, PASS with llm_profile_harness pass under opencode harness"
+    },
+    {
+      "name": "spec authoring validation",
+      "status": "passed",
+      "command": "node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring .sdw/specs/00221-us-352-fix-sdw-run-sdw-config-validate.md",
+      "result": "exit 0, PASS (5 ACs)"
+    },
+    {
+      "name": "sdw-rules audit-spec",
+      "status": "passed",
+      "command": "node skills/sdw-rules/scripts/sdw_rules.cjs audit-spec .sdw/specs/00221-us-352-fix-sdw-run-sdw-config-validate.md",
+      "result": "exit 0, scope audit passed with 3 advisory warnings"
+    }
+  ],
+  "summary": "Added centralized read-only validateProfileHarnessCompatibility in llm_config.cjs (known harness-specific profiles only; explicit compatible overrides win per role), exposed it as the llm_profile_harness check in sdw-config check, and preflighted sdw-run at run start and at task/judge/reviewer/fixer dispatches before state, branch, or prompt writes. Judge resolution/envelope/verdict now persist requestedModel, actual model, and fallback provenance (applyModelFallback also returns requestedModel/fallback); docs updated in config_spec.md and orchestrator_protocol.md. Note: an initial full-suite run failed 00199 AC12 in tests/sdw_config_models.test.cjs because the model-family rule also applied to the non-harness-specific default profile; narrowing the helper to known harness-specific profiles per the spec design intent fixed it without touching out-of-scope tests."
+}
