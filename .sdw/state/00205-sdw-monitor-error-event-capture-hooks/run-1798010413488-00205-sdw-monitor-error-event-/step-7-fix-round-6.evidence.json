@@ -1,0 +1,22 @@
+{
+  "runId": "run-1798010413488-00205-sdw-monitor-error-event-",
+  "iteration": 6,
+  "modifiedFiles": [
+    "skills/sdw-monitor/scripts/error_event_emitter.cjs",
+    "tests/sdw_monitor_capture.test.cjs"
+  ],
+  "findingsFixed": [
+    "CR-001",
+    "CR-002"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\" && unset NODE_TEST_CONTEXT && node -v && node --test tests/sdw_monitor.test.cjs tests/sdw_monitor_capture.test.cjs",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\" && unset NODE_TEST_CONTEXT && node skills/sdw-security-checks/scripts/sdw_security_checks.cjs scan",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\" && unset NODE_TEST_CONTEXT && node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\" && unset NODE_TEST_CONTEXT && node -e '<matrix probe: 131 checks covering Digest whitespace/escaped-tab/escaped-backslash at plain text and JSON depths 0..3 plus enclosed/nested/unbalanced bracket shapes>'"
+    ]
+  },
+  "summary": "Fixed CR-001 in redactFallbackAuthHeaders by scanning backward over horizontal spaces, literal tabs, and JSON-escaped tab sequences (tabSlashCount = (slashCount + 1) / 2) before checking '=', preventing early exit on Digest headers with whitespace after '=' in plain text and JSON depths 0..3. Fixed CR-002 in redactFallbackKeyValueAssignments by counting unmatched '[' depth in the prefix before match.index and treating '[redacted]]' as already redacted when bracketDepth > 0, keeping enclosed '[<key>=<value>]' shapes balanced and idempotent while preserving Round 4 normalization for unbalanced '<key>=[redacted]]' and composite '<key>=[[redacted]]'. Re-audited neighboring callers buildEventRecord (double-redaction of message and context.diffKey) and sdw_monitor.cjs syncFromFile/effectiveExtraKeys (no edits needed in sdw_monitor.cjs). Same-class shapes considered: Digest space/tab/mixed whitespace before quote in plain text and JSON-escaped depths 0..3 with escaped-backslash usernames and quoted/unquoted trailing params; bracketed '[k=v]', '[k=v,user=x]', '[user=x,k=v]', nested '[[k=v]]', sibling '[arr=[1,2] k=v]', stray prior 'foo] [k=v]', composite 'arr=[k=v]', 'k=[[redacted]]', unbalanced 'k=[redacted]]', and trailing suffix '[k=[redacted]]suffix' and 'k=[redacted]]suffix'. Left informational CR-003 untouched for minimal diff."
+}

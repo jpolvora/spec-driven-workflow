@@ -1,0 +1,43 @@
+{
+  "passed": true,
+  "blockingCount": 0,
+  "findings": [
+    {
+      "id": "CR-004",
+      "defectClass": "doc-drift-zstd-claim",
+      "file": "skills/sdw-retro/SKILL.md",
+      "line": 67,
+      "evidence": "Carried over from Round 1 (intentionally deferred to keep SKILL.md and docs/index.html byte-identical). Line 67 still says retro.cjs 'never discovers either and decodes zstd frames in memory', implying zstd decoding applies to captured event logs as well; collectEventLogs reads event logs as plain UTF-8 via fs.readFileSync (skills/sdw-retro/scripts/retro.cjs:471).",
+      "suggestedFix": "- Name transcripts with `retro.transcripts` or repeated `--transcript`; name captured error-event logs with `retro.events` or repeated `--events`. The script never discovers either and decodes zstd frames in memory.\n+ Name transcripts with `retro.transcripts` or repeated `--transcript`; name captured error-event logs with `retro.events` or repeated `--events`. The script never discovers either. Transcripts decode zstd frames in memory; event logs are read as plain UTF-8 `.ndjson`.",
+      "otherLocations": [],
+      "severity": "info"
+    },
+    {
+      "id": "CR-006",
+      "defectClass": "gfm-code-span-backtick-escape",
+      "file": "skills/sdw-retro/scripts/retro.cjs",
+      "line": 1020,
+      "evidence": "Round 1 CR-003 is verified fixed against the Round 1 suggested fix and regression test: row-splitting pipes and heading-injecting newlines are neutralized. Informational CommonMark/GFM note: inside single-backtick inline code spans (lines 1157 and 1164), backslashes are literal rather than escape characters, so a backtick inside a path or warning value still terminates the code span in strict GFM renderers. Sibling shape probed: if a field value already contains a literal backslash immediately before a pipe, naive replacement yields two backslashes before the pipe, which GFM table parsers treat as an escaped backslash followed by a column break.",
+      "suggestedFix": "- function escapeCodeSpan(value) {\n-   return String(value).replace(/[\\r\\n]+/g, ' ').replace(/`/g, '\\\\`');\n- }\n+ // For strict GFM code spans, wrap with a backtick fence longer than the longest run of backticks inside the value (and pad leading/trailing backticks or spaces), rather than backslash-escaping inside backticks. Note: update the CR-003 assertion in tests/sdw_retro_events.test.cjs if changed.",
+      "otherLocations": [
+        "skills/sdw-retro/scripts/retro.cjs:1024",
+        "skills/sdw-retro/scripts/retro.cjs:1157",
+        "skills/sdw-retro/scripts/retro.cjs:1164"
+      ],
+      "severity": "info"
+    },
+    {
+      "id": "CR-007",
+      "defectClass": "event-log-symlink-dedup",
+      "file": "skills/sdw-retro/scripts/retro.cjs",
+      "line": 449,
+      "evidence": "CR-001 path-boundary checks are verified fixed for relative traversal, {projectRoot}/../ and nested {projectRoot}/sub/../../ traversal, file symlinks, and directory symlinks pointing outside the project root. Informational edge case probed empirically: when both an in-root .ndjson file and an in-root symlink pointing to that same file are supplied explicitly, seen tracks resolved.absolute (line 449) rather than realTarget (line 460), so the file is ingested twice (count: 2).",
+      "suggestedFix": "- if (realRoot !== null && realTarget !== null && !isInside(realRoot, realTarget)) {\n-   warnings.push({ path: resolved.reported, reason: 'outside-project-root' });\n-   continue;\n- }\n+ if (realRoot !== null && realTarget !== null) {\n+   if (!isInside(realRoot, realTarget)) {\n+     warnings.push({ path: resolved.reported, reason: 'outside-project-root' });\n+     continue;\n+   }\n+   if (seen.has(realTarget)) continue;\n+   seen.add(realTarget);\n+ }",
+      "otherLocations": [
+        "skills/sdw-retro/scripts/retro.cjs:464"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Review approved (0 blocking, 3 info) for 00206-us-331-feat-sdw-monitor-add-read-only-r (Round 2). Verified Round 1 fixes hold with zero regressions: CR-001 rejects {projectRoot}/../, nested {projectRoot}/sub/../../, relative ../, file symlinks, and directory symlinks escaping root while keeping literal absolute paths permitted; CR-002 enforces scalar primitive checks, ASCII control-char stripping, optional fail-open redactHistorySecrets redaction, and JSON.stringify tuple grouping keys; CR-003 neutralizes row-splitting pipes, heading-injecting newlines, and backticks in Captured Events table rows, citation paths, and warning lines; CR-005 adds regression tests for CR-001, CR-002, CR-003, and repeatable --events deduplication against retro.events. Verified AC1-AC7: explicit-only ingestion with zero monitor-events/ auto-discovery, HOST_LOG_PATTERNS intact, grouped signals emitted with empty state.errors, raw payload bodies omitted with path/line citations only, AC5 empty/whitespace/--events=/bare --events all exit 1, AC6 missing/malformed lines emit structured event_warnings and exit 0, and AC7 retro.events (default []) is identical across both config.schema.json files, config_spec.md, sdw_config.cjs, and .sdw/config.json. Under Node v22.23.5 (NODE_TEST_CONTEXT unset): 164 tests run (163 pass, 0 fail, 1 manual skip), sdw_config check PASS, sdw_rules doctor PASS (16 skills, 0 violations), validate_spec PASS (7 ACs), docs/index.html sdw-retro island matches SKILL.md verbatim, zero runtime dependencies in retro.cjs, and sdw-security-checks found 0 issues in touched files (1 pre-existing unrelated MEDIUM warning in tests/sdw_security_checks.test.cjs:122). Three non-blocking info notes recorded: CR-004 (carried-over SKILL.md zstd wording), CR-006 (strict GFM code-span backtick/backslash-pipe escaping nuance), and CR-007 (in-root symlink deduplication by realTarget)."
+}

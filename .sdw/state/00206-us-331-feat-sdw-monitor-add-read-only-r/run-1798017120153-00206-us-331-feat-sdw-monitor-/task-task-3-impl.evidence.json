@@ -1,0 +1,67 @@
+{
+  "taskId": "task-3-impl",
+  "status": "success",
+  "acIds": [
+    "AC6",
+    "AC7"
+  ],
+  "filesChanged": [
+    "skills/sdw-config/references/config.schema.json",
+    "skills/sdw-config/references/config_spec.md",
+    "skills/sdw-config/scripts/sdw_config.cjs"
+  ],
+  "exactFileWaivers": [
+    {
+      "path": "skills/sdw-memory/scripts/sdw_memory.cjs",
+      "reason": "Already exports redactHistorySecrets and requires no changes for AC6 or AC7."
+    }
+  ],
+  "writeSetDeclarations": [
+    {
+      "path": "skills/sdw-config/references/config.schema.json",
+      "reason": "Spec-referenced Exact File required by AC7 to define retro.events (default []) matching .sdw/config.schema.json."
+    },
+    {
+      "path": "skills/sdw-config/references/config_spec.md",
+      "reason": "Spec-referenced Exact File required by AC7 to define retro.events (default []) in both the embedded schema and property table."
+    },
+    {
+      "path": "skills/sdw-config/scripts/sdw_config.cjs",
+      "reason": "Spec-referenced Exact File required by AC7 to define retro.events (default []) in DEFAULT_CONFIG and DEFAULT_SCHEMA."
+    }
+  ],
+  "noChange": false,
+  "tests": [
+    {
+      "name": "sdw_retro_events baseline (red)",
+      "status": "failed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\" && unset NODE_TEST_CONTEXT && node --test tests/sdw_retro_events.test.cjs",
+      "result": "exit 1: 9 passed, 1 failed (AC7: skills/sdw-config/references/config.schema.json missing retro.events)"
+    },
+    {
+      "name": "sdw_retro_events",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\" && unset NODE_TEST_CONTEXT && node --test tests/sdw_retro_events.test.cjs",
+      "result": "exit 0: 10/10 passed"
+    },
+    {
+      "name": "sdw_config_defaults",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\" && unset NODE_TEST_CONTEXT && node --test tests/sdw_config_defaults.test.cjs",
+      "result": "exit 0: 11/11 passed"
+    },
+    {
+      "name": "sdw_config check",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\" && unset NODE_TEST_CONTEXT && node skills/sdw-config/scripts/sdw_config.cjs check",
+      "result": "exit 0: Status PASS"
+    },
+    {
+      "name": "sdw_rules doctor",
+      "status": "passed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\" && unset NODE_TEST_CONTEXT && node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "exit 0: 16 skills verified with 0 violations"
+    }
+  ],
+  "summary": "Added retro.events (array of strings, default []) to skills/sdw-config/references/config.schema.json, skills/sdw-config/references/config_spec.md (embedded schema and property table), and skills/sdw-config/scripts/sdw_config.cjs (DEFAULT_CONFIG and DEFAULT_SCHEMA) to satisfy AC7; AC6 already passed in retro.cjs. Invariants checked: retro.events parity across all 5 config/schema files (.sdw/config.schema.json and .sdw/config.json already matched), legacy config omission defaults to [], explicit-only non-discovery description preserved. Sibling writers/consumers swept via grep for retro.transcripts: skills/sdw-retro/scripts/retro.cjs, skills/sdw-retro/SKILL.md, skills/sdw-retro/references/retro_protocol.md, skills/sdw-retro/references/session_discovery.md, skills/sdw-retro/evals/evals.json, skills/sdw-config/references/config_spec.md. memo step: skipped (config parity edit only; no new trap or decision)."
+}

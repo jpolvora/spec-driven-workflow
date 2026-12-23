@@ -1,0 +1,29 @@
+{
+  "passed": false,
+  "blockingCount": 1,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "fallback-redactor-escaped-quote-parity",
+      "file": "skills/sdw-monitor/scripts/error_event_emitter.cjs",
+      "line": 194,
+      "evidence": "In redactFallbackAuthHeaders (added in Round 4), quoted Digest parameter closing checks exact equality (`slashCount === paramSlashCount`) instead of the escape-parity rule already used by findEscapedQuotedValueEnd (`step = 2 * (paramSlashCount + 1)`). When a Digest parameter value ends with an escaped backslash (valid quoted-string syntax at depth 0 or depth 1, e.g., `username=\"a\\\\\"` followed by `realm=\"r\", response=\"example-val\"`), the parser fails to close `inQuoted`, flips quote parity on the next parameter, and exits early, leaking the trailing `response` credential verbatim in both plain text (`Authorization: [redacted]\", response=\"example-val\"`) and escaped JSON (`{\"msg\":\"Authorization: [redacted]\\\", response=\\\"example-val\\\"\",\"ok\":true}`). When the trailing parameter is unquoted inside JSON (`response=example-val`), it also consumes the enclosing JSON closing quote and truncates trailing fields. The primary `redactHistorySecrets` redactor handles all three cases cleanly.",
+      "suggestedFix": "-              if (slashCount === paramSlashCount) {\n+              const step = 2 * (paramSlashCount + 1);\n+              if (slashCount >= paramSlashCount && (slashCount - paramSlashCount) % step === 0) {",
+      "otherLocations": [],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "fallback-redactor-line-end-truncation-in-json",
+      "file": "skills/sdw-monitor/scripts/error_event_emitter.cjs",
+      "line": 125,
+      "evidence": "In redactFallbackKeyValueAssignments, when a quoted value is unclosed (line 125) or a composite value fails balanced scanning due to an apostrophe or missing closing brace (line 149), falling back to findLineEnd consumes the enclosing JSON string delimiter and trailing fields inside an inner JSON string (e.g., `{\"msg\":\"secret={a:1, note:don't} ok\",\"ok\":true}` becomes `{\"msg\":\"secret=[redacted]`). Secrets are still redacted and the outer .ndjson record remains valid JSON because buildEventRecord stringifies the record, so this is non-blocking.",
+      "suggestedFix": "Optional: bound the fallback scan inside JSON-escaped contexts before the enclosing string terminator (or leave as-is since outer .ndjson serialization stays valid and no secret leaks).",
+      "otherLocations": [
+        "skills/sdw-monitor/scripts/error_event_emitter.cjs:149"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Round 5 review found 1 blocking warning (CR-001) and 1 informational note (CR-002). AC1-AC6, AC8, zero runtime dependencies, Node >=22.20.0 compatibility, surgical scope, sdw-rules doctor (16/16), spec authoring validation (8 ACs), and all 36 tests in sdw_monitor.test.cjs and sdw_monitor_capture.test.cjs pass. Prior Round 1-4 fixes in findEscapedQuotedValueEnd, findBalancedCompositeEnd, redactFallbackKeyValueAssignments, diffSnapshotErrors, cross-source deduplication (including batch_content, warning/warning alignment, and batchId propagation), and sentinel lifecycle hold cleanly. One genuine defect remains in Round 4's redactFallbackAuthHeaders: exact backslash-count equality leaks Digest response values when an earlier parameter ends with an escaped backslash; fix is a 2-line parity check matching findEscapedQuotedValueEnd."
+}

@@ -1,0 +1,23 @@
+{
+  "runId": "run-1798017120153-00206-us-331-feat-sdw-monitor-",
+  "iteration": 1,
+  "modifiedFiles": [
+    "skills/sdw-retro/scripts/retro.cjs",
+    "tests/sdw_retro_events.test.cjs"
+  ],
+  "findingsFixed": [
+    "CR-001",
+    "CR-002",
+    "CR-003",
+    "CR-005"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\" && unset NODE_TEST_CONTEXT && node --test tests/sdw_retro_events.test.cjs tests/sdw_retro.test.cjs tests/sdw_retro_autonomous_candidates.test.cjs",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\" && unset NODE_TEST_CONTEXT && node skills/sdw-security-checks/scripts/sdw_security_checks.cjs scan",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\" && unset NODE_TEST_CONTEXT && node skills/sdw-rules/scripts/sdw_rules.cjs doctor"
+    ]
+  },
+  "summary": "Fixed CR-001 ({projectRoot}/../ and symlink escapes rejected as outside-project-root via pre-expansion token detection and realpathSync check), CR-002 (grouping keys normalized via scalar primitive guard, control-char stripping, optional sdw-memory redactHistorySecrets call, and JSON.stringify tuple key), CR-003 (escapeMarkdownCell/escapeCodeSpan applied to event rows, citation paths, and warning paths/reasons in renderMarkdown), and CR-005 (added regression tests including repeatable --events deduplication). Re-audited neighboring paths: resolveTranscript (intentionally allows host paths outside projectRoot, left untouched), collectEventLogs consumers in runRetro and collectSignals (no unescaped or unredacted side channels), and all Captured Events interpolations in renderMarkdown. Same-class sweep shapes considered: {projectRoot}/../ traversal, relative ../ traversal, symlink-to-outside-root, bare CR/LF and control chars, non-finite numbers and boolean scalars, array/object coercion to [object Object], embedded NUL map-key collisions, and pipe characters inside citation paths within Markdown table cells. Out-of-fence/deferred: CR-004 (info, skills/sdw-retro/SKILL.md:67 zstd wording) intentionally left untouched to keep SKILL.md and docs/index.html byte-identical."
+}

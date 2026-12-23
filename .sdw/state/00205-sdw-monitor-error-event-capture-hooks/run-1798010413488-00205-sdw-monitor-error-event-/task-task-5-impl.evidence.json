@@ -1,0 +1,35 @@
+{
+  "taskId": "task-5-impl",
+  "status": "success",
+  "acIds": [],
+  "filesChanged": [],
+  "noChange": true,
+  "noChangeReason": "Audited skills/sdw-monitor/scripts/sdw_monitor.cjs and skills/sdw-monitor/references/monitor_contract.md against every Ordered Step 2 requirement (CLI flags --capture-errors/--capture-out, default capture path, rejecting --once --capture-errors with exit 1, refusing unwritable --capture-out with exit 1, PID-checked sentinel creation/cleanup on exit/SIGINT/SIGTERM/--until match/timeout, secret redaction via error_event_emitter.cjs, deduplication by eventId/fingerprint with count/firstSeen/lastSeen/evidenceRef context metadata, state_unreadable emission, and monitor_contract.md documentation). No real gaps remain; all focused checks pass.",
+  "tests": [
+    {
+      "name": "sdw_monitor.cjs syntax check",
+      "status": "passed",
+      "command": "node --check skills/sdw-monitor/scripts/sdw_monitor.cjs",
+      "result": "exit 0"
+    },
+    {
+      "name": "tests/sdw_monitor_capture.test.cjs",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT; node --test tests/sdw_monitor_capture.test.cjs",
+      "result": "exit 0 (11/11 passed, 0 failed)"
+    },
+    {
+      "name": "tests/sdw_monitor.test.cjs",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT; node --test tests/sdw_monitor.test.cjs",
+      "result": "exit 0 (13/13 passed, 0 failed)"
+    },
+    {
+      "name": "sdw-rules doctor",
+      "status": "passed",
+      "command": "node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "exit 0 (16 skills verified with 0 violations)"
+    }
+  ],
+  "summary": "Audited skills/sdw-monitor/scripts/sdw_monitor.cjs and skills/sdw-monitor/references/monitor_contract.md against Ordered Step 2 with no edits required. Invariants checked: read-only default when --capture-errors is omitted, sentinel ownership on exit/SIGINT/SIGTERM/--until (pid === process.pid), rejection of --once --capture-errors and unwritable --capture-out with exit 1 before sentinel creation, secret redaction through error_event_emitter.cjs, exact-replay deduplication by eventId/fingerprint preserving distinct attempts and post-success failures, and non-crashing state_unreadable emission; sibling producers/consumers checked via grep for createCaptureSession, defaultCapturePath, ensureCaptureFileWritable, monitor-capture.active.json, SDW_MONITOR_EVENTS_FILE, writeSentinel, and removeSentinel across skills/ and tests/ (differential/corpus check not applicable)."
+}

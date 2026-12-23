@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "gate": "test",
+  "status": "passed",
+  "runId": "run-1798010413488-00205-sdw-monitor-error-event-",
+  "specSlug": "00205-sdw-monitor-error-event-capture-hooks",
+  "treeHash": "db278f7feee3416d59adc203ca54c9c409a1c6046345a3be3e1af20a20447328",
+  "head": "035a736de3d9786d05549093f2337f0a03033592",
+  "generatedAt": "2026-12-23T07:52:35.042Z",
+  "evidence": {
+    "scope": "affected",
+    "fallbackReason": "shared-delta",
+    "selected": [],
+    "total": 183,
+    "durationMs": 208346,
+    "selectorMs": 315
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "passed": false,
+  "blockingCount": 1,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "docs-section-misplacement-and-stale-count",
+      "file": "FEATURES.md",
+      "line": 312,
+      "evidence": "Round 1 fix commit fafd6153 inserted '### 20. sdw-monitor' at lines 312-318 inside section 19 ('sdw-project — Optional Product Constitution'), splitting section 19 and leaving its last three Product Constitution bullets ('Current-State Areas' at line 319, 'Drift Check' at line 320, and 'Website Rendering' at line 321) under the sdw-monitor heading. Sibling stale lifecycle sync count in docs/index.html:708 FAQ paragraph still reads '16 discoverable skills: the 15 sdw-* skills plus ws-memo' while the rest of docs/index.html and README.md were updated to 16 sdw-* skills / 17 discoverable. Other skill counts across README.md, docs/index.html, and skills/ are clean.",
+      "suggestedFix": "- Move FEATURES.md lines 312-318 (section 20 sdw-monitor heading, tagline, and 3 bullets) to after line 321 (right before the '---' separator at line 323) so all 6 sdw-project bullets remain under section 19.\n- docs/index.html:708:\n- The recommended install adds 16 discoverable skills: the 15 <code>sdw-*</code> skills plus <code>ws-memo</code>\n+ The recommended install adds 17 discoverable skills: the 16 <code>sdw-*</code> skills plus <code>ws-memo</code>",
+      "otherLocations": [
+        "FEATURES.md:319",
+        "FEATURES.md:320",
+        "FEATURES.md:321",
+        "docs/index.html:708"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "accepted-maintainer-waiver",
+      "file": "tests/sdw_llm_profiles.test.cjs",
+      "line": 1403,
+      "evidence": "Prior round 1 CR-004 (.sdw/config.json:99 from commit 068ab253 and Option A test edits in tests/sdw_llm_profiles.test.cjs:1403 and tests/sdw_rename_guard.test.cjs:17 from commit 9aa84707) is treated as an accepted maintainer waiver (resolved, non-blocking). Probed sibling references: EXPECTED_REPO_CUSTOM_OPENCODE in tests/sdw_llm_profiles.test.cjs remains used at line 1783, so no dead constant was introduced.",
+      "suggestedFix": "- No code change required; preserve commits 068ab253 and 9aa84707 per maintainer direction.",
+      "otherLocations": [
+        ".sdw/config.json:99",
+        "tests/sdw_rename_guard.test.cjs:17"
+      ],
+      "severity": "info"
+    },
+    {
+      "id": "CR-003",
+      "defectClass": "router-intent-matching-edge-cases",
+      "file": "skills/sdw-router/scripts/sdw_router.cjs",
+      "line": 1590,
+      "evidence": "Carried over from round 1 CR-005 (non-blocking): isMonitorSessionPrompt matches 'monitor the tests and run sdw-run 00205' as sdw-monitor (reason: monitor_intent), while 'watch the active run' returns unmatched because INTENT_RULES['sdw-monitor'].primaryKeywords checks 'watch run' rather than 'watch' paired with 'active run'. AC8 queries ('sdw-monitor', 'monitor running sdw-run sessions', 'monitor active sdw-batch queues') all route to sdw-monitor.",
+      "suggestedFix": "- Tighten isMonitorSessionPrompt if incidental 'run sdw-run' references should not route to sdw-monitor, and consider adding 'active run' phrasing support for 'watch the active run'.",
+      "otherLocations": [
+        "skills/sdw-router/scripts/sdw_router.cjs:172"
+      ],
+      "severity": "info"
+    },
+    {
+      "id": "CR-004",
+      "defectClass": "contract-doc-vs-runtime-paths",
+      "file": "skills/sdw-monitor/references/monitor_contract.md",
+      "line": 33,
+      "evidence": "The Snapshot Schema example at lines 33-35 shows relative paths ('.', '.sdw/state', '.sdw/sandbox') whereas collectSnapshot in skills/sdw-monitor/scripts/sdw_monitor.cjs:356-362 emits path.resolve(...) absolute paths in stdout JSON (no repo files are written). Separately, normalizeRun at line 42 checks Array.isArray(data.tasks) without length > 0; 0/117 current .sdw/state/*.state.json files contain a tasks array, so this is latent only.",
+      "suggestedFix": "- Either document that --json emits resolved paths in monitor_contract.md:33-35, or relativize root/stateDir/sandboxDir in collectSnapshot output; optionally guard Array.isArray(data.tasks) && data.tasks.length > 0.",
+      "otherLocations": [
+        "skills/sdw-monitor/scripts/sdw_monitor.cjs:356",
+        "skills/sdw-monitor/scripts/sdw_monitor.cjs:42"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Round 2 review found 1 blocking warning and 3 info items (0 critical). All round 1 code fixes are verified and clean: CR-001 (live steps[4].tasks preference + createdAt fallback; verified on active run run-1798007160561-00204-sdw-monitor-readonly-cor with 10/10 tasks completed and startedAt set), CR-002 (preserveTransientMissing retains prior runs/batches across mid-write parse/stat errors), CR-003 (skipGit/skipProcesses enabled in --until and --ndjson modes), and CR-006 (clampTimerMs bounds timers to MAX_TIMER_MS plus cache-hit/invalidation test coverage). Prior CR-004 is recorded as an accepted maintainer waiver (CR-002 info). Blocking warning CR-001: round 1 fix commit fafd6153 misplaced section 20 (sdw-monitor) inside section 19 (sdw-project) in FEATURES.md:312-321, and docs/index.html:708 still reads '16 discoverable skills: the 15 sdw-* skills plus ws-memo'. Empirically verified under Node v22.23.5: sdw-code-review script passed (0 blocking), sdw-rules doctor passed (16 skills, 0 violations), spec validation passed (8 ACs), and 194/195 tests passed (0 failed, 1 skipped) across monitor, llm-profiles, rename-guard, site, site-interactions, router, and doctor suites. memo search executed (1 record). Strictly read-only on repo files; wrote only this report JSON."
+}

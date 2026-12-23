@@ -1,0 +1,54 @@
+{
+  "taskId": "task-3-impl",
+  "status": "success",
+  "acIds": [
+    "AC7",
+    "AC8"
+  ],
+  "filesChanged": [
+    "skills/sdw-router/references/routing_table.md",
+    "skills/sdw-router/scripts/sdw_router.cjs"
+  ],
+  "exactFileWaivers": [],
+  "writeSetDeclarations": [
+    {
+      "path": "skills/sdw-router/scripts/sdw_router.cjs",
+      "reason": "Fix AC8 routing precedence so monitor intent for running sdw-run/sdw-batch sessions routes to sdw-monitor"
+    }
+  ],
+  "noChange": false,
+  "noChangeReason": "",
+  "tests": [
+    {
+      "name": "sdw_monitor baseline (AC8 red)",
+      "status": "failed",
+      "command": "unset NODE_TEST_CONTEXT && node --test tests/sdw_monitor.test.cjs",
+      "result": "exit 1: 8/9 passed; AC8 failed because sdw-router routed \"monitor running sdw-run sessions\" to sdw-run (explicit_invocation)"
+    },
+    {
+      "name": "tests/sdw_monitor.test.cjs",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT && node --test tests/sdw_monitor.test.cjs",
+      "result": "exit 0: 9/9 passed (AC1-AC8)"
+    },
+    {
+      "name": "tests/sdw_router.test.cjs",
+      "status": "passed",
+      "command": "node --test tests/sdw_router.test.cjs",
+      "result": "exit 0: 12/12 passed (AC1-AC13)"
+    },
+    {
+      "name": "sdw-rules doctor",
+      "status": "passed",
+      "command": "node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "exit 0: 16 skills verified with 0 violations"
+    },
+    {
+      "name": "sdw-router route sdw-monitor",
+      "status": "passed",
+      "command": "node skills/sdw-router/scripts/sdw_router.cjs route \"sdw-monitor\" --json",
+      "result": "exit 0: targetSkill=sdw-monitor, confidence=1, reason=explicit_invocation"
+    }
+  ],
+  "summary": "Added the sdw-monitor dispatch entry to skills/sdw-router/references/routing_table.md and a surgical isMonitorSessionPrompt(lower) check in skills/sdw-router/scripts/sdw_router.cjs so monitor/watch/observe queries mentioning sdw-run or sdw-batch route to sdw-monitor without hijacking explicit /sdw-run or @sdw-run invocations. Invariants checked: AC7 validation in sdw_monitor.cjs was already satisfied and left untouched; explicit invocations, multi-spec batch routing, project-creation routing, and existing sdw-router behavior were preserved (verified via tests/sdw_router.test.cjs). No shared state writers were modified; sibling references to sdw-monitor were checked across skills/ via grep (SKILL.md and knownExplicitSkills already registered sdw-monitor)."
+}

@@ -1,0 +1,29 @@
+{
+  "runId": "run-1798007160561-00204-sdw-monitor-readonly-cor",
+  "iteration": 1,
+  "modifiedFiles": [
+    "skills/sdw-monitor/scripts/sdw_monitor.cjs",
+    "tests/sdw_monitor.test.cjs",
+    "README.md",
+    "FEATURES.md"
+  ],
+  "findingsFixed": [
+    "CR-001",
+    "CR-002",
+    "CR-003",
+    "CR-004",
+    "CR-005",
+    "CR-006"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "unset NODE_TEST_CONTEXT && export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\" && node --check skills/sdw-monitor/scripts/sdw_monitor.cjs",
+      "unset NODE_TEST_CONTEXT && export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\" && node --test tests/sdw_monitor.test.cjs (13/13 pass)",
+      "unset NODE_TEST_CONTEXT && export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\" && node --test tests/sdw_site.test.cjs tests/sdw_site_interactions.test.cjs (108 pass, 1 skipped manual post-deploy AC14)",
+      "unset NODE_TEST_CONTEXT && export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\" && node skills/sdw-rules/scripts/sdw_rules.cjs doctor (16 skills verified, 0 violations)",
+      "node -e verify active run projection: startedAt=2026-12-23T06:26:00.564Z, statuses=[completed], taskCount=10"
+    ]
+  },
+  "summary": "Fixed CR-001 (normalizeRun now prefers live steps[4].tasks over static dagTasks while merging planned metadata without overwriting live status/timestamps, and falls back startedAt to createdAt; sibling normalizeBatch startedAt also updated), CR-002 (added preserveTransientMissing so transient stat/parse/readdir warnings keep prior run/batch snapshot entries across mid-write polls and avoid spurious run_started on recovery while still dropping deleted files), CR-003 (event-only --until and --ndjson modes pass skipGit/skipProcesses to avoid blocking execFileSync calls), CR-005 (updated README.md to 16 sdw-* skills/17 total and added sdw-monitor entries in README.md and FEATURES.md), and CR-006 (added MAX_TIMER_MS=2147483647 clamping via clampTimerMs for setInterval/setTimeout and regression tests for AC2 cache hit/invalidation). CR-004 maintainer waiver: did NOT revert or modify .sdw/config.json or tests/sdw_llm_profiles.test.cjs per explicit maintainer instruction preserving commits 068ab253 and 9aa84707. Post-fix re-audit checked normalizeRun/normalizeBatch producers and diffSnapshots/formatTable/main consumers, plus readJsonWithCache/collectState error handling; same-class sweep considered batch startedAt/createdAt fallback, readdirSync transient failure preservation, and both intervalMs and timeoutMs 32-bit timer overflow. Out-of-fence/unaddressed notes: sdw_router.cjs isMonitorSessionPrompt edge case from CR-005 and sdw_monitor.cjs line-count advisory from CR-006 were left unchanged to stay minimal."
+}

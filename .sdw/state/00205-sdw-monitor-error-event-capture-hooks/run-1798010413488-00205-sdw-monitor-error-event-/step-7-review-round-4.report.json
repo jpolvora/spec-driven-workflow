@@ -1,0 +1,40 @@
+{
+  "passed": false,
+  "blockingCount": 1,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "fallback-redaction-bypass-and-marker-corruption",
+      "file": "skills/sdw-monitor/scripts/error_event_emitter.cjs",
+      "line": 87,
+      "evidence": "Round 3's findEscapedQuotedValueEnd fix passes depth 0..3 escaped JSON string cases (0 failures in matrix testing) and keeps them idempotent, but five sibling shapes in fallbackRedactSecrets/redactFallbackKeyValueAssignments still leak plaintext values or corrupt JSON/markers (all five are handled cleanly by the primary sdw_memory.redactHistorySecrets): (1) Composite array/object values (lines 87-94): unquotedMatch stops at the first quote/brace/bracket, turning nested object or array values (e.g., object-valued secret key or array-valued password key) into '[redacted]' followed by the unredacted inner fields/items, leaking nested values and breaking JSON syntax. (2) Bracket-starting unquoted values and '[redacted]<suffix>' (lines 82-87): unquotedMatch stops before ']', producing the exact '[redacted]]' corruption Round 3 tests guard against (bracketed value becomes '[redacted]]'; '[redacted]' + suffix becomes '[redacted]]' + suffix and leaks the suffix). (3) Unclosed/truncated quoted values (lines 62-87): when findEscapedQuotedValueEnd returns -1, execution falls through and unquotedMatch refuses to start on a quote character, leaving truncated quoted values completely unredacted. (4) Authorization headers in JSON and Digest headers inside JSON (lines 33, 106): 'authorization' is absent from FALLBACK_KEY_ASSIGN_RE and line 106 does not allow a closing quote before ':', so JSON-quoted Authorization fields pass through verbatim; meanwhile Digest matching uses '[^\\r\\n]+', which swallows the closing quote/brace and subsequent JSON fields on the same line (including inside diffKey in fallback mode). (5) Multi-char assignment separators (line 33): '([:=])' consumes only the first separator char, so '::' and '=>' assignments leave the second char and the full plaintext value unredacted after '[redacted]'.",
+      "suggestedFix": "- const FALLBACK_KEY_ASSIGN_RE = /\\b([A-Za-z0-9_.-]*(?:token|secret|password|passwd|pwd|api[_-]?key|private[_-]?key|access[_-]?key|credential)[A-Za-z0-9_.-]*)(\\\\*[\"']?)\\s*([:=])\\s*/gi;\n+ const FALLBACK_KEY_ASSIGN_RE = /\\b([A-Za-z0-9_.-]*(?:token|secret|password|passwd|pwd|api[_-]?key|private[_-]?key|access[_-]?key|credential|authorization)[A-Za-z0-9_.-]*)(\\\\*[\"']?)(?:\\s*[:=]){1,3}\\s*>*\\s*/gi;\n  // In redactFallbackKeyValueAssignments:\n  // - When openMatch succeeds and findEscapedQuotedValueEnd returns -1, redact through the end of the line (or delimiter) instead of leaving the truncated value intact.\n  // - When rest starts with '[' or '{' (and is not exact '[redacted]' followed by delimiter/EOL), scan balanced brackets/braces (honoring nested strings) to replace the full composite with '[redacted]' (or redact through EOL if unbalanced).\n  // - Only short-circuit '[redacted]' when followed by delimiter/EOL; otherwise consume the full token including any suffix after ']' so '[redacted]]' cannot occur.\n- out = out.replace(/\\bAuthorization\\s*:\\s*(?!\\[redacted\\])(?:Digest\\s+[^\\r\\n]+|(?:(?:Basic|Bearer)\\s+)?[^\\s,;\"]+)/gi, 'Authorization: [redacted]');\n+ // Bound Digest header consumption before an unescaped closing JSON quote/brace when embedded inside a quoted JSON string.",
+      "otherLocations": [
+        "skills/sdw-monitor/scripts/error_event_emitter.cjs:33",
+        "skills/sdw-monitor/scripts/error_event_emitter.cjs:62",
+        "skills/sdw-monitor/scripts/error_event_emitter.cjs:82",
+        "skills/sdw-monitor/scripts/error_event_emitter.cjs:106"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "minor-redundancy-and-unreachable-branches",
+      "file": "skills/sdw-monitor/scripts/error_event_emitter.cjs",
+      "line": 250,
+      "evidence": "Non-blocking maintainability/efficiency notes: (1) hasDuplicateInFile re-reads the entire .ndjson log synchronously on every emitErrorEvent call (O(n) per event; acceptable for low-frequency error capture, note for future growth). (2) sdw_monitor.cjs pre-redacts diffKey and contentKey before buildEventRecord/append redact them again, relying on redactor idempotency. (3) state_manager.cjs keeps unreachable 'entry.warning ? ...' ternaries inside blocks already guarded by '!entry.warning'.",
+      "suggestedFix": "No change required for this round; optionally track incremental offset in emitErrorEvent if event volume grows, avoid pre-redacting keys passed through buildEventRecord, and simplify the unreachable ternaries in state_manager.cjs.",
+      "otherLocations": [
+        "skills/sdw-monitor/scripts/sdw_monitor.cjs:706",
+        "skills/sdw-monitor/scripts/sdw_monitor.cjs:740",
+        "skills/sdw-monitor/scripts/sdw_monitor.cjs:769",
+        "skills/sdw-monitor/scripts/sdw_monitor.cjs:806",
+        "skills/sdw-monitor/scripts/sdw_monitor.cjs:807",
+        "skills/sdw-run/scripts/state_manager.cjs:337",
+        "skills/sdw-run/scripts/state_manager.cjs:437"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Round 4 review completed read-only under Node 22.23.5 (sdw-rules doctor: 16 skills, 0 violations; monitor tests: 35/35 passed). Round 1-3 fixes hold cleanly: findEscapedQuotedValueEnd passes depth 0..3 JSON escaping/idempotency matrix with 0 failures, warning/warning dedup matches across state_manager and monitor diffSnapshotErrors, custom stateDir resolution works without mkdirSync side effects, sentinel error attribution and cleanup are clean, and all skill hooks (sdw-batch, sdw-code-review, sdw-fixer, sdw-security-checks, sdw-ship-pr, sdw-spec, sdw-run) fail open with surgical scope. One blocking warning remains (CR-001): fallbackRedactSecrets in error_event_emitter.cjs still leaks plaintext values or corrupts JSON/'[redacted]]' markers on five shapes handled by the primary sdw_memory redactor (composite arrays/objects, bracketed values and '[redacted]<suffix>', unclosed/truncated quotes, JSON-quoted Authorization / Digest-in-JSON, and multi-char '::'/'=>' separators)."
+}

@@ -1,0 +1,28 @@
+{
+  "runId": "run-1798010413488-00205-sdw-monitor-error-event-",
+  "iteration": 1,
+  "modifiedFiles": [
+    "skills/sdw-memory/scripts/sdw_memory.cjs",
+    "skills/sdw-monitor/scripts/error_event_emitter.cjs",
+    "skills/sdw-batch/scripts/batch_queue.cjs",
+    "skills/sdw-run/scripts/state_manager.cjs",
+    "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+    "skills/sdw-monitor/scripts/sdw_monitor.cjs",
+    "tests/sdw_monitor_capture.test.cjs"
+  ],
+  "findingsFixed": [
+    "CR-001",
+    "CR-002",
+    "CR-003",
+    "CR-005"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\" && unset NODE_TEST_CONTEXT && node -v && node --test tests/sdw_monitor_capture.test.cjs tests/sdw_monitor.test.cjs tests/sdw_memory.test.cjs tests/sdw_security_checks.test.cjs tests/sdw_run_status_reconcile.test.cjs tests/sdw_batch.test.cjs (177/177 pass)",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\" && unset NODE_TEST_CONTEXT && node skills/sdw-security-checks/scripts/sdw_security_checks.cjs (0 HIGH findings in modified files; 4 pre-existing HIGH hits only inside .sdw/state/ review artifacts)",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\" && unset NODE_TEST_CONTEXT && node skills/sdw-rules/scripts/sdw_rules.cjs doctor (16 skills verified, 0 violations)"
+    ]
+  },
+  "summary": "Fixed CR-001 (redacted AWS AKIA keys, Slack xox[baprs]- tokens, Digest/Bearer/Basic Authorization headers, and JSON-quoted secret keys in sdw_memory.cjs and error_event_emitter.cjs; added access_key/private_key/credential to HISTORY_SENSITIVE_KEY), CR-002 (routed emitMonitorErrorEvent with root + stateDir in batch_queue.cjs, state_manager.cjs via read-only resolveStateDirPath without mkdirSync side effects and reconcileCompletedState(state, targetRoot), and sdw_ship_pr.cjs), CR-003 (persisted context.diffKey for restart dedup, added batch_content cross-source dedup key matching batch_queue specSlug: item.slug || item.spec, and indexed blank-key batch items with idx:${idx}), and CR-005 (separated sentinel vs --capture-out init error attribution). Re-audited producers/consumers: batch_queue.cjs (applyRetroFollowUp/finishFailure) -> sdw_monitor.cjs normalizeBatch/diffSnapshotErrors, state_manager.cjs (recordError/recordWarning/updateStepState/reconcileCompletedState) -> error_event_emitter.cjs resolveEventsFile, sdw_ship_pr.cjs shipPr catch -> resolveStateDir, and sdw_memory.cjs redactHistorySecrets -> error_event_emitter.cjs redactSecrets. Same-class sweep shapes considered: unquoted vs JSON-quoted secret keys, AWS/Slack/GitHub token prefixes, Digest vs Basic/Bearer auth headers, custom stateDir without sentinel fallback, and timestamp-less/blank-key dedup collisions. Out-of-fence notes: sibling emitMonitorErrorEvent callers in sdw_code_review.cjs, sdw_security_checks.cjs, sdw_fixer.cjs, and sdw_spec.cjs were outside the permitted target files list and left untouched; CR-004 (info, O(N^2) hasDuplicateInFile scan) was not in the requested blocking/optional list and left deferred."
+}

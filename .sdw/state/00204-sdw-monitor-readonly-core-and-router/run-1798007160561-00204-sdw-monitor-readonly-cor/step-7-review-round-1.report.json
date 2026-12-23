@@ -1,0 +1,92 @@
+{
+  "passed": false,
+  "blockingCount": 4,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "stale-task-source-shadowing",
+      "file": "skills/sdw-monitor/scripts/sdw_monitor.cjs",
+      "line": 44,
+      "evidence": "normalizeRun prefers non-empty data.dagTasks over data.steps[4].tasks. In real sdw-run state files, dagTasks is the static planned array (status stays 'pending', no dispatchedAt) while steps[4].tasks holds live execution status and timestamps. Across all 117 .sdw/state/*.state.json files in this repo: withTopTasks=0, withDagTasks=111, withStep4Tasks=112, shadowed=108. On the active run (run-1798007160561-00204-sdw-monitor-readonly-cor), collectSnapshot projects all 10 tasks as 'pending' with startedAt=null even though all 10 entries in steps[4].tasks are 'completed'. Consequently task_completed never fires and dispatchedTaskAgeMs ignores in_progress tasks on real runs. Sibling shape at line 87: startedAt reads only data.startedAt and misses data.createdAt populated by real sdw-run state files. Tests missed this because tests/sdw_monitor.test.cjs fixtures use synthetic top-level tasks arrays (lines 93, 210, 223, 232, 241, 259, 375).",
+      "suggestedFix": "-  } else if (Array.isArray(data.dagTasks) && data.dagTasks.length > 0) {\n-    rawTasks = data.dagTasks;\n-  } else if (step4 && step4.tasks && typeof step4.tasks === 'object' && !Array.isArray(step4.tasks)) {\n+  } else if (step4 && step4.tasks && typeof step4.tasks === 'object' && !Array.isArray(step4.tasks) && Object.keys(step4.tasks).length > 0) {\n     rawTasks = Object.entries(step4.tasks).map(([id, task]) => ({ id, ...(task && typeof task === 'object' ? task : {}) }));\n   } else if (Array.isArray(data.dagTasks)) {\n     rawTasks = data.dagTasks;\n   }\n@@ line 87\n-    startedAt: data.startedAt || null,\n+    startedAt: data.startedAt || data.createdAt || null,",
+      "otherLocations": [
+        "skills/sdw-monitor/scripts/sdw_monitor.cjs:87",
+        "tests/sdw_monitor.test.cjs:93",
+        "tests/sdw_monitor.test.cjs:210"
+      ],
+      "severity": "critical"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "transient-parse-error-drops-state-transitions",
+      "file": "skills/sdw-monitor/scripts/sdw_monitor.cjs",
+      "line": 680,
+      "evidence": "When a *.state.json or batch-*.json file fails stat/JSON.parse during a mid-write on poll N, readJsonWithCache returns null (line 134 path and parse catch) so the run/batch is omitted from next.runs/next.batches. main() unconditionally executes prev = next (line 680), dropping the prior snapshot for that runId/batchId. On poll N+1 when the file becomes valid again, diffSnapshots hits if (!old) ... continue (lines 396, 449), emitting a spurious run_started for the already-active run and permanently losing any step_changed, task_completed, or batch_advanced transition across the write (so --until can miss the event and time out).",
+      "suggestedFix": "-    prev = next;\n+    // Preserve prior entries for files still present in stateDir that hit transient parse/stat errors;\n+    // only drop run/batch entries once their file disappears from stateDir.",
+      "otherLocations": [
+        "skills/sdw-monitor/scripts/sdw_monitor.cjs:134",
+        "skills/sdw-monitor/scripts/sdw_monitor.cjs:396",
+        "skills/sdw-monitor/scripts/sdw_monitor.cjs:449"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-003",
+      "defectClass": "blocking-subprocess-polling-in-event-modes",
+      "file": "skills/sdw-monitor/scripts/sdw_monitor.cjs",
+      "line": 599,
+      "evidence": "main() builds collectOpts without skipGit or skipProcesses and passes it to collectSnapshot on every poll tick (line 660), even in --until and --watch --ndjson modes where diffSnapshots never reads git, processes, or sandboxes. Each tick synchronously runs up to 5 git commands and 1 ps/tasklist command via execFileSync (each timeout: 3000ms, worst-case 18s event-loop block). Short --interval values stall continuously and --until --timeout-ms timers (line 651, AC5) cannot fire promptly while blocked inside execFileSync. collectSnapshot already supports skipGit (line 357) and skipProcesses (line 360), currently unused in production code.",
+      "suggestedFix": "-  const collectOpts = {\n-    cache,\n-    stateDir: opts.stateDir,\n-    sandboxDir: opts.sandboxDir,\n-  };\n+  const eventOnly = opts.mode === 'until' || opts.ndjson;\n+  const collectOpts = {\n+    cache,\n+    stateDir: opts.stateDir,\n+    sandboxDir: opts.sandboxDir,\n+    skipGit: eventOnly,\n+    skipProcesses: eventOnly,\n+  };",
+      "otherLocations": [
+        "skills/sdw-monitor/scripts/sdw_monitor.cjs:357",
+        "skills/sdw-monitor/scripts/sdw_monitor.cjs:360",
+        "skills/sdw-monitor/scripts/sdw_monitor.cjs:651",
+        "skills/sdw-monitor/scripts/sdw_monitor.cjs:660"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-004",
+      "defectClass": "weakened-unrelated-test-assertion",
+      "file": "tests/sdw_llm_profiles.test.cjs",
+      "line": 1403,
+      "evidence": "Commit 9aa84707 modified the unrelated spec 00201 AC8 test, removing assert.equal(config.activeProfile, 'opencode') and assert.deepEqual(config.profiles.opencode, EXPECTED_REPO_CUSTOM_OPENCODE) and replacing them with loose string/object checks to accommodate unrelated commit 068ab253 (.sdw/config.json) on this branch. This violates sdw-rules surgical scope and immutable test assertions (no assertion weakening to force tests green).",
+      "suggestedFix": "-  assert.equal(typeof config.activeProfile, 'string', 'repository activeProfile must be a string');\n-  assert.ok(Object.prototype.hasOwnProperty.call(config.profiles, config.activeProfile), ...);\n-  assert.ok(config.profiles.opencode && typeof config.profiles.opencode === 'object' && !Array.isArray(config.profiles.opencode), ...);\n+  assert.equal(config.activeProfile, 'opencode', 'repository activeProfile must stay \"opencode\"');\n+  assert.deepEqual(config.profiles.opencode, EXPECTED_REPO_CUSTOM_OPENCODE, 'repository custom profiles.opencode rebalanced values must stay unchanged');",
+      "otherLocations": [
+        ".sdw/config.json:99"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-005",
+      "defectClass": "lifecycle-docs-sync-and-routing-edge",
+      "file": "README.md",
+      "line": 36,
+      "evidence": "Spec 00204 specifies lifecycle sync across README.md, FEATURES.md, and docs/index.html. docs/index.html and scripts/build-site.cjs were updated to 16 skills, but README.md:36 still says '15 sdw-* skills' and neither README.md nor FEATURES.md mentions sdw-monitor. Separately, in skills/sdw-router/scripts/sdw_router.cjs:1590, isMonitorSessionPrompt matches 'monitor the tests and run sdw-run 00205' as sdw-monitor (no leading / or @ on sdw-run), whereas 'watch the active run' returns unmatched because primaryKeywords has 'watch run' rather than matching 'watch' with 'active run'.",
+      "suggestedFix": "-# Install all partners (15 sdw-* skills + ws-memo) into ./.agents/skills/\n+# Install all partners (16 sdw-* skills + ws-memo) into ./.agents/skills/",
+      "otherLocations": [
+        "FEATURES.md:1",
+        "skills/sdw-router/scripts/sdw_router.cjs:172",
+        "skills/sdw-router/scripts/sdw_router.cjs:1590"
+      ],
+      "severity": "info"
+    },
+    {
+      "id": "CR-006",
+      "defectClass": "oversized-diff-and-timer-overflow",
+      "file": "skills/sdw-monitor/scripts/sdw_monitor.cjs",
+      "line": 1,
+      "evidence": "sdw-code-review advisory flags sdw_monitor.cjs for adding 695 lines (above 300-line suggestion threshold). Also parseArgs/main (lines 545, 567, 621, 651) do not bound --interval or --timeout-ms to Node's 32-bit signed int timer limit (2147483647ms), so larger values overflow setInterval/setTimeout and fire immediately at 1ms. In addition, tests/sdw_monitor.test.cjs AC2 checks cache population and DEFAULT_INTERVAL_SECONDS but never asserts a cache hit skips re-parsing or that rewriting invalidates the cache.",
+      "suggestedFix": "+const MAX_TIMER_MS = 2147483647;\n-  const intervalMs = Math.max(10, Math.round(opts.intervalSeconds * 1000));\n+  const intervalMs = Math.min(MAX_TIMER_MS, Math.max(10, Math.round(opts.intervalSeconds * 1000)));",
+      "otherLocations": [
+        "skills/sdw-monitor/scripts/sdw_monitor.cjs:545",
+        "skills/sdw-monitor/scripts/sdw_monitor.cjs:567",
+        "skills/sdw-monitor/scripts/sdw_monitor.cjs:621",
+        "skills/sdw-monitor/scripts/sdw_monitor.cjs:651",
+        "tests/sdw_monitor.test.cjs:140"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Review failed with 4 blocking findings (1 critical, 3 warning) and 2 informational notes. Empirically verified under Node v22.23.5: sdw-rules doctor passed (16 skills, 0 violations) and 177/178 tests passed (0 failed, 1 skipped) across monitor, site, rename-guard, llm-profiles, doctor, and router suites. Critical defect CR-001: normalizeRun lets static data.dagTasks shadow live data.steps[4].tasks on 108/117 real .sdw/state/*.state.json files, breaking task_completed events and dispatchedTaskAgeMs. Blocking warnings cover transient mid-write parse errors dropping state transitions (CR-002), unnecessary blocking git/ps execFileSync calls on every tick in --until/--ndjson modes (CR-003), and unrelated assertion weakening in tests/sdw_llm_profiles.test.cjs (CR-004). Informational notes cover README/FEATURES lifecycle sync and minor router keyword edge cases (CR-005), plus oversized diff advisory, 32-bit timer clamping, and AC2 cache-hit test coverage (CR-006). Strictly read-only on repo files; wrote only this report JSON."
+}

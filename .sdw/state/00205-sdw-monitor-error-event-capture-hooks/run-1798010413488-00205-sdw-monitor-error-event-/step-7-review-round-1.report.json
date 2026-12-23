@@ -1,0 +1,87 @@
+{
+  "passed": false,
+  "blockingCount": 3,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "incomplete-secret-redaction",
+      "file": "skills/sdw-memory/scripts/sdw_memory.cjs",
+      "line": 919,
+      "evidence": "AC7 secret redaction leaks real credential shapes in both the primary redactor and fallback. In sdw_memory.cjs:919, token matching covers only ghp_/github_pat_ (omitting AKIA AWS access keys and xox[baprs]- Slack tokens), and HISTORY_SENSITIVE_KEY (sdw_memory.cjs:471) omits access_key/private_key/credential, so redactHistorySecrets('AWS_ACCESS_KEY_ID=AKIA...REDACTED_EXAMPLE'), 'AKIA...REDACTED_EXAMPLE', and 'xoxb-123456-789012-abcdef' pass through verbatim. In error_event_emitter.cjs:38, fallbackRedactSecrets requires [:=] immediately after the key name, so JSON-quoted '\"apiKey\": \"super-secret-value\"' passes through unredacted. In both sdw_memory.cjs:914 and error_event_emitter.cjs:37, Authorization redaction only handles Basic/single-token values, so 'Authorization: Digest username=\"Mufasa\", response=\"6629fae49393a05397450978507c4ef1\"' leaks username and response verbatim.",
+      "suggestedFix": "- // sdw_memory.cjs:914\n- out = out.replace(new RegExp(String.raw`\\bAuthorization${HISTORY_SEPARATOR}(?![\\[\"'{])(?!\\s*[:=>](?:\\s*[:=>])*(?=[\\s\\\"'\\[\\{]|$))(?:Basic\\s+)?[^\\s,;\"]+`, 'gi'), 'Authorization: [redacted]');\n+ out = out.replace(new RegExp(String.raw`\\bAuthorization${HISTORY_SEPARATOR}(?![\\[\"'{])(?!\\s*[:=>](?:\\s*[:=>])*(?=[\\s\\\"'\\[\\{]|$))(?:(?:Basic|Digest|Bearer)\\s+)?[^\\r\\n]+`, 'gi'), 'Authorization: [redacted]');\n- // sdw_memory.cjs:919\n- out = out.replace(/\\b(?:ghp|github_pat)_[A-Za-z0-9_]+/g, '[redacted]');\n+ out = out.replace(/\\b(?:ghp|github_pat|xox[baprs]-|AKIA)[A-Za-z0-9_-]+/g, '[redacted]');\n- // error_event_emitter.cjs:37-44\n- out = out.replace(/\\bAuthorization\\s*:\\s*(?:Basic\\s+)?[^\\s,;\"]+/gi, 'Authorization: [redacted]');\n+ out = out.replace(/\\bAuthorization\\s*:\\s*(?:(?:Basic|Digest|Bearer)\\s+)?[^\\r\\n]+/gi, 'Authorization: [redacted]');\n  // Allow optional closing quote before [:=] in key/value regex at line 38 and include xox[baprs]- alongside ghp|github_pat|AKIA at line 44.",
+      "otherLocations": [
+        "skills/sdw-memory/scripts/sdw_memory.cjs:471",
+        "skills/sdw-memory/scripts/sdw_memory.cjs:914",
+        "skills/sdw-monitor/scripts/error_event_emitter.cjs:37",
+        "skills/sdw-monitor/scripts/error_event_emitter.cjs:38",
+        "skills/sdw-monitor/scripts/error_event_emitter.cjs:44"
+      ],
+      "severity": "critical"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "wrong-root-or-missing-statedir-routing",
+      "file": "skills/sdw-batch/scripts/batch_queue.cjs",
+      "line": 667,
+      "evidence": "batch_queue.cjs loadConfig (lines 109-112) returns { root, specsDir, stateDir, ... } and never defines config.projectRoot, yet all three emitMonitorErrorEvent calls (lines 667, 691, 1344) pass { root: config && config.projectRoot }, which always evaluates to { root: undefined } and routes sentinel lookup to process.cwd()/.sdw/state. Sibling hooks in state_manager.cjs (lines 234, 261, 402, 437) and sdw_ship_pr.cjs (line 3472) pass { root } without stateDir, and state_manager.cjs reconcileCompletedState (line 305) ignores targetRoot from updateStepState (line 445) when state.projectRoot is absent. Verified empirically: emitter.resolveEventsFile({ root }) returns null when monitor-capture.active.json lives in a custom config.stateDir, silently dropping events.",
+      "suggestedFix": "- // batch_queue.cjs:667, 691, 1344\n- }, { root: config && config.projectRoot });\n+ }, { root: config && config.root, stateDir: config && config.stateDir });\n- // state_manager.cjs:234, 261, 402, 437\n- }, { root: targetRoot });\n+ }, { root: targetRoot, stateDir: resolveStateDir(targetRoot) });\n- // state_manager.cjs:305, 445 (resolve stateDir read-only without mkdirSync when standalone)\n- function reconcileCompletedState(state) {\n+ function reconcileCompletedState(state, targetRoot) {\n+   const effectiveRoot = targetRoot || state.projectRoot || undefined;\n- // sdw_ship_pr.cjs:3472\n- }, { root: projectRoot });\n+ }, { root: projectRoot, stateDir: resolveStateDir(projectRoot, config) });",
+      "otherLocations": [
+        "skills/sdw-batch/scripts/batch_queue.cjs:691",
+        "skills/sdw-batch/scripts/batch_queue.cjs:1344",
+        "skills/sdw-run/scripts/state_manager.cjs:234",
+        "skills/sdw-run/scripts/state_manager.cjs:261",
+        "skills/sdw-run/scripts/state_manager.cjs:305",
+        "skills/sdw-run/scripts/state_manager.cjs:402",
+        "skills/sdw-run/scripts/state_manager.cjs:437",
+        "skills/sdw-run/scripts/state_manager.cjs:445",
+        "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs:3472"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-003",
+      "defectClass": "capture-dedup-key-mismatch-and-restart-duplicates",
+      "file": "skills/sdw-monitor/scripts/sdw_monitor.cjs",
+      "line": 710,
+      "evidence": "Three deduplication defects in createCaptureSession.diffSnapshotErrors and computeEventFingerprint violate AC5 replay suppression: (1) seenDiffKeys is in-memory only while computeEventFingerprint (error_event_emitter.cjs:167) hashes timestamp; state_unreadable (line 714), batch_error (line 776), and timestamp-less run_error entries (line 743) use wall-clock next.timestamp, so restarting sdw-monitor --capture-errors against the same --capture-out re-emits duplicates (reproduced: 4 records instead of 2). (2) batch_queue.cjs:1339 emits specSlug: item.slug (e.g. '001-a') while sdw_monitor.cjs:781 emits specSlug: item.spec (e.g. '.sdw/specs/001-a.md') with poll timestamp, so cross-source dedup never collapses them (reproduced: 2 records instead of 1). (3) oldItems at line 764 is keyed by it.spec || it.runId || '', colliding when two items lack both fields and re-emitting unchanged errors on identical snapshots (reproduced: 1 spurious record on unchanged batch).",
+      "suggestedFix": "- // sdw_monitor.cjs: persist/derive stable non-wall-clock diff keys (e.g. store context.diffKey or exclude synthetic poll timestamps from diff fingerprint checks on syncFromFile).\n- // normalizeBatch: preserve slug: item.slug || null and emit specSlug: item.slug || item.spec || null so batch_queue and sdw_monitor share the same specSlug.\n- // sdw_monitor.cjs:764,767\n- const oldItems = new Map(((oldBatch && oldBatch.items) || []).map((it) => [it.spec || it.runId || '', it]));\n+ const oldItems = new Map(((oldBatch && oldBatch.items) || []).map((it, idx) => [it.spec || it.runId || `idx:${idx}`, it]));",
+      "otherLocations": [
+        "skills/sdw-monitor/scripts/sdw_monitor.cjs:117",
+        "skills/sdw-monitor/scripts/sdw_monitor.cjs:714",
+        "skills/sdw-monitor/scripts/sdw_monitor.cjs:743",
+        "skills/sdw-monitor/scripts/sdw_monitor.cjs:764",
+        "skills/sdw-monitor/scripts/sdw_monitor.cjs:767",
+        "skills/sdw-monitor/scripts/sdw_monitor.cjs:776",
+        "skills/sdw-monitor/scripts/sdw_monitor.cjs:781",
+        "skills/sdw-monitor/scripts/error_event_emitter.cjs:167",
+        "skills/sdw-batch/scripts/batch_queue.cjs:1339"
+      ],
+      "severity": "warning"
+    },
+    {
+      "id": "CR-004",
+      "defectClass": "on-disk-dedup-quadratic-scan",
+      "file": "skills/sdw-monitor/scripts/error_event_emitter.cjs",
+      "line": 172,
+      "evidence": "hasDuplicateInFile calls fs.readFileSync(target, 'utf8'), splits all lines, and JSON.parse()s every existing record on every emitErrorEvent() invocation, yielding O(N^2) CPU and synchronous I/O cost as an .ndjson log grows during long runs.",
+      "suggestedFix": "- // Stream-scan or keep a bounded tail window / in-process offset cache keyed by resolved path (invalidated on size < offset) matching createCaptureSession.syncFromFile.",
+      "otherLocations": [],
+      "severity": "info"
+    },
+    {
+      "id": "CR-005",
+      "defectClass": "capture-startup-error-attribution-and-metadata",
+      "file": "skills/sdw-monitor/scripts/sdw_monitor.cjs",
+      "line": 889,
+      "evidence": "In main(), the catch block covering ensureCaptureFileWritable, writeSentinel, createCaptureSession, and initial diffSnapshotErrors always reports 'Unable to initialize --capture-out \"<targetPath>\"', misattributing sentinel write failures (e.g. read-only stateDir). Separately, diffSnapshotErrors (lines 721, 756, 786) populates only context.evidenceRef without count/firstSeen/lastSeen noted in spec 00205 Step 2 (not required by AC1-AC8).",
+      "suggestedFix": "- // Separate try/catch or phase label so sentinel errors report the sentinel path while capture-out errors report --capture-out.",
+      "otherLocations": [
+        "skills/sdw-monitor/scripts/sdw_monitor.cjs:721",
+        "skills/sdw-monitor/scripts/sdw_monitor.cjs:756",
+        "skills/sdw-monitor/scripts/sdw_monitor.cjs:786"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Review failed (3 blocking, 2 info): deterministic sdw_code_review.cjs, sdw_rules.cjs doctor (16 skills, 0 violations), and all 26 tests in tests/sdw_monitor.test.cjs + tests/sdw_monitor_capture.test.cjs pass, but empirical probes identified (CR-001, critical) unredacted AWS AKIA/AWS_ACCESS_KEY_ID, Slack xoxb-, JSON-quoted fallback apiKey, and Authorization: Digest values; (CR-002, warning) batch_queue.cjs passing undefined config.projectRoot and sibling hooks omitting stateDir; and (CR-003, warning) restart duplicates, batch specSlug mismatch, and blank-key collision in diffSnapshotErrors deduplication."
+}

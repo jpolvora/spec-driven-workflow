@@ -1,0 +1,55 @@
+{
+  "taskId": "task-1-impl",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3"],
+  "filesChanged": [
+    "skills/sdw-monitor/scripts/error_event_emitter.cjs",
+    "skills/sdw-monitor/scripts/sdw_monitor.cjs",
+    "skills/sdw-monitor/references/monitor_contract.md"
+  ],
+  "exactFileWaivers": [
+    {
+      "path": "skills/sdw-memory/scripts/sdw_memory.cjs",
+      "reason": "Already exports redactHistorySecrets (verified at line 1570); reused via fail-open require in error_event_emitter.cjs with no modification needed."
+    },
+    {
+      "path": "skills/sdw-run/scripts/state_manager.cjs",
+      "reason": "Pre-prune state_manager.cjs emission hooks belong to AC6 (wired in a subsequent task); AC1-AC3 are completely satisfied without modifying state_manager.cjs."
+    }
+  ],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "tests": [
+    {
+      "name": "node --check monitor scripts",
+      "status": "passed",
+      "command": "node --check skills/sdw-monitor/scripts/error_event_emitter.cjs && node --check skills/sdw-monitor/scripts/sdw_monitor.cjs",
+      "result": "exit 0 (syntax valid)"
+    },
+    {
+      "name": "tests/sdw_monitor_capture.test.cjs",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT; node --test tests/sdw_monitor_capture.test.cjs",
+      "result": "exit 0 (4/4 passed: AC1 inactive zero-write no-op, AC2 env precedence over live-PID sentinel, AC3 dead-PID sentinel ignored, AC3 invalid JSON sentinel ignored)"
+    },
+    {
+      "name": "tests/sdw_monitor.test.cjs",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT; node --test tests/sdw_monitor.test.cjs",
+      "result": "exit 0 (13/13 passed, no regressions in read-only monitor core)"
+    },
+    {
+      "name": "sdw-rules doctor",
+      "status": "passed",
+      "command": "node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "exit 0 (16 skills verified with 0 violations)"
+    },
+    {
+      "name": "CLI smoke check --once --capture-errors and unwritable --capture-out",
+      "status": "passed",
+      "command": "node skills/sdw-monitor/scripts/sdw_monitor.cjs --once --capture-errors; node skills/sdw-monitor/scripts/sdw_monitor.cjs --watch --capture-errors --capture-out /dev/null/cannot-write.ndjson",
+      "result": "exit 1 for both with actionable stderr messages"
+    }
+  ],
+  "summary": "Implemented zero-dependency fail-open error_event_emitter.cjs (env precedence SDW_MONITOR_EVENTS_FILE > live-PID monitor-capture.active.json, dead-PID/invalid-JSON ignored, fail-open redactHistorySecrets reuse with minimal fallback, writeSentinel/removeSentinel helpers), added opt-in --capture-errors/--capture-out support with startup writability check, --once rejection, sentinel ownership cleanup, deduplicated error/state_unreadable diffing in sdw_monitor.cjs, and documented the contract in monitor_contract.md. Invariants checked: inactive zero-write no-op, read-only default, sentinel ownership on clean exit (pid === process.pid), fail-open non-interference on disk errors, and no mutation of run/batch state files. Sibling writers checked via repo-wide grep for monitor-capture.active.json, SDW_MONITOR_EVENTS_FILE, error_event_emitter, and monitor-events (no prior writers existed outside the spec/tests)."
+}

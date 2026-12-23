@@ -1,0 +1,27 @@
+{
+  "runId": "run-1798010413488-00205-sdw-monitor-error-event-",
+  "iteration": 2,
+  "modifiedFiles": [
+    "skills/sdw-monitor/scripts/sdw_monitor.cjs",
+    "skills/sdw-batch/scripts/batch_queue.cjs",
+    "skills/sdw-run/scripts/state_manager.cjs",
+    "skills/sdw-ship-pr/scripts/sdw_ship_pr.cjs",
+    "skills/sdw-monitor/scripts/error_event_emitter.cjs",
+    "skills/sdw-memory/scripts/sdw_memory.cjs",
+    "tests/sdw_monitor_capture.test.cjs"
+  ],
+  "findingsFixed": [
+    "CR-001",
+    "CR-002",
+    "CR-003"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "node --test tests/sdw_monitor_capture.test.cjs tests/sdw_monitor.test.cjs tests/sdw_memory.test.cjs tests/sdw_security_checks.test.cjs tests/sdw_run_status_reconcile.test.cjs tests/sdw_batch.test.cjs",
+      "node skills/sdw-security-checks/scripts/sdw_security_checks.cjs",
+      "node skills/sdw-rules/scripts/sdw_rules.cjs doctor"
+    ]
+  },
+  "summary": "Fixed CR-001 (redacted diffKey/batch_content matching post-buildEventRecord values in sdw_monitor.cjs, aligned batch specSlug fallback across all 3 emitMonitorErrorEvent sites in batch_queue.cjs including sibling applyRetroFollowUp sites, added batchId at all 5 emitMonitorErrorEvent sites in state_manager.cjs, shared errTs and stateBatchId in sdw_ship_pr.cjs), CR-002 (added pwd=, gh[pousr]_, and truncated private-key header redaction in error_event_emitter.cjs fallback and gh[pousr]_ + truncated private-key headers in sdw_memory.cjs), and CR-003 (resolved .sdw/config.json stateDir with {projectRoot} expansion fail-open without mkdirSync in error_event_emitter.cjs resolveStateDir). Re-audited neighboring emitMonitorErrorEvent call sites across batch_queue.cjs, state_manager.cjs, and sdw_ship_pr.cjs and added Round 2 regression tests in tests/sdw_monitor_capture.test.cjs; shapes considered: redacted restart/cross-source batch_content and state_unreadable diffKey, null slug with spec+runId, batched run_error batchId, shared ship-pr timestamp/batchId, pwd=/gho_/ghs_/truncated PEM header without END marker, and custom stateDir with {projectRoot} token and corrupt config fallback. All 180 tests passed under Node v22.23.5, sdw-security-checks reported 0 HIGH findings, and sdw-rules doctor passed with 0 violations."
+}

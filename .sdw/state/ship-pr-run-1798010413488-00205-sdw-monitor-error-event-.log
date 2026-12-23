@@ -1,0 +1,71 @@
+[sdw-ship-pr] progress log: /home/jone/source/spec-driven-workflow/.sdw/state/ship-pr-run-1798010413488-00205-sdw-monitor-error-event-.log
+[sdw-ship-pr] Evaluating pre-PR requirements...
+[sdw-ship-pr] Running runAllTests test gate (npm test); expected duration up to 600000ms (timeout budget); gate record: tree-hash-mismatch.
+[sdw-ship-pr] runAllTests test gate finished after 235479ms.
+[sdw-ship-pr] Evaluating security leak checks...
+[sdw-ship-pr] Run-state gate passed: step 4, step 6 and step 7 completed, score 10 >= scoreMin 10.
+[sdw-ship-pr] No prepare obligations discovered.
+[sdw-ship-pr] Committed 3 run-scope file(s) as d282f36f before pushing; 105 unrelated file(s) left dirty.
+[sdw-ship-pr] Pushing branch feature/00205-sdw-monitor-error-event-capture-hooks to remote origin...
+[sdw-ship-pr] Preparing pull request via github...
+[sdw-ship-pr] Pull request created: https://github.com/jpolvora/spec-driven-workflow/pull/343
+[sdw-ship-pr] SCM review convergence enabled for PR #343.
+[sdw-ship-pr] Native check watch budget: if supported, watching until checks settle (refresh every 20s); otherwise the bounded poll interval (20000ms) applies.
+[sdw-ship-pr] Convergence round 1/3...
+[sdw-ship-pr] Waiting for checks to start: elapsed 596ms; attempt 1; no checks reported yet (checks-start timeout 30000ms).
+[sdw-ship-pr] Waiting for checks to start: elapsed 6340ms; attempt 2; 4 checks (pass: 0, pending: 4, fail: 0) (checks-start timeout 30000ms).
+[sdw-ship-pr] 4 check(s) reported after 6340ms; watching the pipeline.
+[sdw-ship-pr] Waiting with native check watch (github PR #343). Expected wait budget: watching until checks settle, refreshed every 20s.
+[sdw-ship-pr] Waiting for checks: elapsed 0ms; 4 checks (pass: 0, pending: 4, fail: 0) (native check watch, PR #343; poll interval 20000ms).
+[sdw-ship-pr] Waiting for checks: elapsed 41310ms; 4 checks (pass: 0, pending: 4, fail: 0) (native check watch, PR #343; poll interval 20000ms).
+[sdw-ship-pr] Waiting for checks: elapsed 82678ms; 4 checks (pass: 0, pending: 4, fail: 0) (native check watch, PR #343; poll interval 20000ms).
+[sdw-ship-pr] Waiting for checks: elapsed 124062ms; 4 checks (pass: 0, pending: 4, fail: 0) (native check watch, PR #343; poll interval 20000ms).
+[sdw-ship-pr] Waiting for checks: elapsed 165528ms; 4 checks (pass: 2, pending: 2, fail: 0) (native check watch, PR #343; poll interval 20000ms).
+[sdw-ship-pr] Waiting for checks: elapsed 187736ms; 4 checks (pass: 3, pending: 0, fail: 1) (native check watch, PR #343; poll interval 20000ms).
+[sdw-ship-pr] Native check watch reported no successful run watch; falling back to the poll interval.
+[sdw-ship-pr] Waiting for checks: elapsed 0ms; 4 checks (pass: 3, pending: 0, fail: 1) (poll interval 20000ms).
+[sdw-ship-pr] Waiting for checks: elapsed 20018ms; 4 checks (pass: 3, pending: 0, fail: 1) (poll interval 20000ms).
+[sdw-ship-pr] Convergence round 2/3...
+[sdw-ship-pr] Detected 1 active review thread(s).
+[sdw-ship-pr] reviewFixCommand unset; delegating to sdw-fixer: node "/home/jone/source/spec-driven-workflow/skills/sdw-fixer/scripts/sdw_fixer.cjs" run --findings "/tmp/sdw-fixer-xEoLuu/findings.json" --report "/tmp/sdw-fixer-xEoLuu/result.json"
+[sdw-ship-pr] Applying review fixes via review fix command: node "/home/jone/source/spec-driven-workflow/skills/sdw-fixer/scripts/sdw_fixer.cjs" run --findings "/tmp/sdw-fixer-xEoLuu/findings.json" --report "/tmp/sdw-fixer-xEoLuu/result.json"
+[sdw-ship-pr] review fix command finished after 50924ms.
+[sdw-ship-pr] Verifying review fixes with test command: node --test 
+[sdw-ship-pr] review-fix test command finished after 194284ms.
+[sdw-ship-pr] sdw-fixer reported no-op: no deterministic fix applies to these threads; manual agent remediation required (see cooperative protocol above).
+[sdw-ship-pr] sdw-fixer recorded 1 amendment(s) while applying the batch.
+[sdw-ship-pr] reviewFixCommand produced no changes; refusing to resolve review threads.
+[sdw-ship-pr] Pull request did not converge: 1 failing check(s), 1 active thread(s) remain.
+[sdw-ship-pr] Merge skipped: review did not converge.
+[Branch Sync] skipped: the pull request is not MERGED yet.
+[Branch Cleanup] pull request not observed as MERGED
+[sdw-ship-pr] Updated run state at /home/jone/source/spec-driven-workflow/.sdw/state/run-1798010413488-00205-sdw-monitor-error-event-.state.json
+[sdw-ship-pr] progress log: /home/jone/source/spec-driven-workflow/.sdw/state/ship-pr-run-1798010413488-00205-sdw-monitor-error-event-.log
+[sdw-ship-pr] Active pull request #343 exists for feature/00205-sdw-monitor-error-event-capture-hooks -> develop; converging the open PR instead of reporting a historical MERGED delivery.
+[sdw-ship-pr] Evaluating pre-PR requirements...
+[sdw-ship-pr] Running runAllTests test gate (npm test); expected duration up to 600000ms (timeout budget); gate record: tree-hash-mismatch.
+[sdw-ship-pr] runAllTests test gate finished after 214713ms.
+[sdw-ship-pr] Evaluating security leak checks...
+[sdw-ship-pr] Run-state gate passed: step 4, step 6 and step 7 completed, score 10 >= scoreMin 10.
+[sdw-ship-pr] No prepare obligations discovered.
+[sdw-ship-pr] Active PR #343 detected (https://github.com/jpolvora/spec-driven-workflow/pull/343). Notice: Amending an active pull request while review/approval is pending is not a recommended practice, but adapting as a non-blocking operation: complementing PR with new commits and delivery details.
+[sdw-ship-pr] Working tree is dirty; commit skipped (no approved or run-scoped file is currently dirty).
+[sdw-ship-pr] Pushing branch feature/00205-sdw-monitor-error-event-capture-hooks to remote origin (complementing active PR #343)...
+[sdw-ship-pr] Preparing pull request via github...
+[sdw-ship-pr] Pull request reused: https://github.com/jpolvora/spec-driven-workflow/pull/343
+[sdw-ship-pr] Notice: Amending an active pull request while review/approval is pending is not a recommended practice, but adapting as a non-blocking operation: updating PR #343 description with the current head summary...
+[sdw-ship-pr] Successfully updated PR description for PR #343.
+[sdw-ship-pr] SCM review convergence enabled for PR #343.
+[sdw-ship-pr] Native check watch budget: if supported, watching until checks settle (refresh every 20s); otherwise the bounded poll interval (20000ms) applies.
+[sdw-ship-pr] Convergence round 1/3...
+[sdw-ship-pr] All checks passed and 0 active review threads detected; confirming stability before declaring convergence.
+[sdw-ship-pr] Waiting for checks to start: elapsed 779ms; attempt 1; 4 checks (pass: 4, pending: 0, fail: 0) (checks-start timeout 30000ms).
+[sdw-ship-pr] Waiting with native check watch (github PR #343). Expected wait budget: watching until checks settle, refreshed every 20s.
+[sdw-ship-pr] Waiting for checks: elapsed 0ms; 4 checks (pass: 4, pending: 0, fail: 0) (native check watch, PR #343; poll interval 20000ms).
+[sdw-ship-pr] Waiting for checks: elapsed 2996ms; 4 checks (pass: 4, pending: 0, fail: 0) (poll interval 20000ms).
+[sdw-ship-pr] Waiting for checks: elapsed 20002ms; 4 checks (pass: 4, pending: 0, fail: 0) (poll interval 20000ms).
+[sdw-ship-pr] All checks passed and 0 active review threads detected. Review converged successfully.
+[sdw-ship-pr] Merge observed MERGED for PR #343.
+[Branch Sync] blocked: working tree is dirty
+[Branch Cleanup] branch sync did not succeed (status: blocked)
+[sdw-ship-pr] Updated run state at /home/jone/source/spec-driven-workflow/.sdw/state/run-1798010413488-00205-sdw-monitor-error-event-.state.json

@@ -1,0 +1,18 @@
+{
+  "taskId": "task-2-test",
+  "status": "success",
+  "acIds": ["AC4", "AC5", "AC6"],
+  "filesChanged": ["tests/sdw_monitor.test.cjs"],
+  "exactFileWaivers": [],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "tests": [
+    {
+      "name": "tests/sdw_monitor.test.cjs",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT && node --test tests/sdw_monitor.test.cjs",
+      "result": "exit 0 (7 passed, 0 failed)"
+    }
+  ],
+  "summary": "Added AC4 (--until event emission and exit 0), AC5 (--timeout-ms non-zero exit 124 without hanging), and AC6 (--once --json pure JSON snapshot with runs, batches, git, sandboxes, and heuristic: true process hints) tests to tests/sdw_monitor.test.cjs; all 7 tests pass against the task-1-impl baseline."
+}

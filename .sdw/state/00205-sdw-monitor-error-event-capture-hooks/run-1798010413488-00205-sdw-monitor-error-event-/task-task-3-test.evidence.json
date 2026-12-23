@@ -1,0 +1,23 @@
+{
+  "taskId": "task-3-test",
+  "status": "success",
+  "acIds": [
+    "AC7",
+    "AC8"
+  ],
+  "filesChanged": [
+    "tests/sdw_monitor_capture.test.cjs"
+  ],
+  "exactFileWaivers": [],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "tests": [
+    {
+      "name": "tests/sdw_monitor_capture.test.cjs",
+      "status": "failed",
+      "command": "unset NODE_TEST_CONTEXT && node --test tests/sdw_monitor_capture.test.cjs",
+      "result": "exit 1: 10 passed, 1 failed (AC7 emitErrorEvent redaction did not redact Basic auth credential dXNlcjpwYXNz after Authorization: Basic)"
+    }
+  ],
+  "summary": "Added AC7 (redactHistorySecrets and fallback redaction of tokens, API keys, passwords, private keys, and Authorization: Basic) and AC8 (unwritable --capture-out exits 1 from sdw-monitor --capture-errors while emitter stays fail-open) tests to tests/sdw_monitor_capture.test.cjs. The test run exited 1 (10/11 pass) with AC7 failing because Authorization: Basic dXNlcjpwYXNz was not fully redacted."
+}

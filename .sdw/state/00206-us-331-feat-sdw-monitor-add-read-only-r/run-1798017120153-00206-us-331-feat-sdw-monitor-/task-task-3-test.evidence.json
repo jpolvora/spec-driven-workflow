@@ -1,0 +1,23 @@
+{
+  "taskId": "task-3-test",
+  "status": "success",
+  "acIds": [
+    "AC6",
+    "AC7"
+  ],
+  "filesChanged": [
+    "tests/sdw_retro_events.test.cjs"
+  ],
+  "exactFileWaivers": [],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "tests": [
+    {
+      "name": "tests/sdw_retro_events.test.cjs (TDD red run for AC6/AC7)",
+      "status": "failed",
+      "command": "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\" && unset NODE_TEST_CONTEXT && node --test tests/sdw_retro_events.test.cjs",
+      "result": "exit 1: 9 passed, 1 failed (AC7 fails because skills/sdw-config/references/config.schema.json lacks properties.retro.properties.events)"
+    }
+  ],
+  "summary": "Added AC6 warning-signal tests (unreadable --events file and malformed .ndjson lines) and AC7 cross-file retro.events parity test to tests/sdw_retro_events.test.cjs. AC6 passes against current retro.cjs; AC7 fails red as expected because skills/sdw-config/references/config.schema.json lacks retro.events. memo step: skipped (not needed for focused test authoring)."
+}

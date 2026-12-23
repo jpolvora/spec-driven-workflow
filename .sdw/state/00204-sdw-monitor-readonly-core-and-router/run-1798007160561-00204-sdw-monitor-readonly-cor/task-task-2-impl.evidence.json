@@ -1,0 +1,36 @@
+{
+  "taskId": "task-2-impl",
+  "status": "success",
+  "acIds": [
+    "AC4",
+    "AC5",
+    "AC6"
+  ],
+  "filesChanged": [
+    "skills/sdw-router/SKILL.md"
+  ],
+  "exactFileWaivers": [],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "tests": [
+    {
+      "name": "tests/sdw_monitor.test.cjs",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT && node --test tests/sdw_monitor.test.cjs",
+      "result": "exit 0 (7/7 passed: AC1x2, AC2, AC3, AC4, AC5, AC6)"
+    },
+    {
+      "name": "sdw-rules doctor",
+      "status": "passed",
+      "command": "node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "exit 0 (16 skills verified with 0 violations)"
+    },
+    {
+      "name": "sdw-router route sdw-monitor",
+      "status": "passed",
+      "command": "node skills/sdw-router/scripts/sdw_router.cjs route \"sdw-monitor\" --json",
+      "result": "exit 0 (matched: true, targetSkill: sdw-monitor, confidence: 1, reason: explicit_invocation)"
+    }
+  ],
+  "summary": "Added the sdw-monitor row to the Routing Matrix in skills/sdw-router/SKILL.md to document read-only monitoring, live polling, and --until dispatch alongside the existing sdw_router.cjs entries. Verified AC4 (--until event emission and exit 0), AC5 (--timeout-ms exit 124 without hanging), and AC6 (--once --json pure JSON snapshot with runs, batches, git, sandboxes, and heuristic: true process hints) pass unmodified in tests/sdw_monitor.test.cjs. Invariants checked: read-only monitor behavior (no writes to .sdw/state, .sdw/sandbox, or .git), sdw-rules doctor line budget (skills/sdw-router/SKILL.md is 75 lines, <= 120), zero runtime dependencies; sibling writers checked: none (skills/sdw-router/SKILL.md is static documentation; skills/sdw-router/scripts/sdw_router.cjs already registers sdw-monitor keywords and knownExplicitSkills)."
+}

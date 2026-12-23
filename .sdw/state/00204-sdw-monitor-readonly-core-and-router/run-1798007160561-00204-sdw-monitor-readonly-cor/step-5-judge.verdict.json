@@ -1,0 +1,51 @@
+{
+  "score": 10,
+  "verdicts": [
+    {
+      "id": "AC1",
+      "verdict": "verified",
+      "evidence": "skills/sdw-monitor/scripts/sdw_monitor.cjs:156-367,599-615; tests/sdw_monitor.test.cjs:62-135. collectSnapshot reads {stateDir} (*.state.json, batch-*.json), git metadata (rev-parse, status --porcelain, log -n 5, worktree list), {sandboxDir} entries, and heuristic host processes (ps/tasklist) with zero fs write/delete/lock calls. Handles missing dirs, corrupt JSON (warnings), non-git repos (available: false), and process command errors cleanly. Verified on temp fixtures and repo root (117 runs, 22 batches, git.available=true, 3 sandboxes, heuristic=true, 0 warnings)."
+    },
+    {
+      "id": "AC2",
+      "verdict": "verified",
+      "evidence": "skills/sdw-monitor/scripts/sdw_monitor.cjs:8,122-154,184-188,511,592,617,646; tests/sdw_monitor.test.cjs:137-167. DEFAULT_INTERVAL_SECONDS is 10; --watch uses setInterval with an in-memory Map cache keyed by fullPath storing { mtimeMs, size, data, error } and skips fs.readFileSync/JSON.parse when mtimeMs and size are unchanged, pruning deleted paths. Empirically verified: 2 unchanged polls issued 1 readFileSync call on the state file."
+    },
+    {
+      "id": "AC3",
+      "verdict": "verified",
+      "evidence": "skills/sdw-monitor/scripts/sdw_monitor.cjs:10-21,378-466,646-663; tests/sdw_monitor.test.cjs:169-297. LIFECYCLE_EVENTS and diffSnapshots emit UTC-timestamped { timestamp, event, type, ...details } objects for all 8 events (run_started, step_changed, task_completed, run_paused, run_failed, run_finished, batch_advanced, batch_finished) across --ndjson and --until."
+    },
+    {
+      "id": "AC4",
+      "verdict": "verified",
+      "evidence": "skills/sdw-monitor/scripts/sdw_monitor.cjs:651-658; tests/sdw_monitor.test.cjs:299-344. When --until <event> matches an emitted transition event, cleanup() clears both timers, writes the JSON event to stdout, and exits 0."
+    },
+    {
+      "id": "AC5",
+      "verdict": "verified",
+      "evidence": "skills/sdw-monitor/scripts/sdw_monitor.cjs:553-559,638-644; tests/sdw_monitor.test.cjs:346-374. On --timeout-ms expiration before match, cleanup() clears timers, writes timeout message to stderr, and exits 124 without hanging. Invalid --timeout-ms values exit 1."
+    },
+    {
+      "id": "AC6",
+      "verdict": "verified",
+      "evidence": "skills/sdw-monitor/scripts/sdw_monitor.cjs:336-367,599-603; tests/sdw_monitor.test.cjs:376-409. --once --json writes only pure formatted JSON to stdout (empty stderr) containing runs, batches, git snapshot, sandboxes, processes with heuristic: true, and warnings."
+    },
+    {
+      "id": "AC7",
+      "verdict": "verified",
+      "evidence": "skills/sdw-monitor/scripts/sdw_monitor.cjs:536-552,579-583; tests/sdw_monitor.test.cjs:411-432. parseArgs rejects non-positive, non-numeric, or missing --interval values and unknown/missing --until events; main() prints an actionable Error message to stderr and exits 1."
+    },
+    {
+      "id": "AC8",
+      "verdict": "verified",
+      "evidence": "skills/sdw-router/scripts/sdw_router.cjs:171-175,1590-1593,1612-1626,1692; skills/sdw-router/SKILL.md:31; skills/sdw-router/references/routing_table.md:58-67; tests/sdw_monitor.test.cjs:434-454. Verified routing for sdw-monitor, /sdw-monitor, @sdw-monitor, sdw-monitor --once, monitor running sdw-run sessions, monitor active sdw-batch queues, watch sdw-run, observe sdw-batch (all -> sdw-monitor), and negative control /sdw-run monitor (-> sdw-run)."
+    }
+  ],
+  "qualitativeFindings": {
+    "quality": "Core sdw-monitor and sdw-router code is clean, well-structured, zero-dependency Node.js >= 22.20 CommonJS with good error degradation for missing dirs, corrupt JSON, non-git repos, and unavailable process tools. Minor hardening opportunities: (1) collectGit runs git status --porcelain without --no-optional-locks (defense-in-depth for strict read-only .git); (2) formatTable omits the heuristic process summary in text mode; (3) in sdw_router.cjs:1614-1625, if sdw-monitor were missing on disk, isMonitorSessionPrompt falls through instead of failing closed naming sdw-monitor; (4) skills/sdw-router/SKILL.md:69 Step 3 list was not updated to mention sdw-monitor; (5) tests/sdw_monitor.test.cjs AC2 test checks cache metadata without asserting skipped fs.readFileSync on poll 2. Scope-hygiene warning (sdw-rules anti-patterns #4 and #7): the supplied branch diff also contains unrelated changes to .sdw/config.json (commit 068ab253), loosened assertions in tests/sdw_llm_profiles.test.cjs and a .sdw/state/ exclusion in tests/sdw_rename_guard.test.cjs (commit 9aa84707), and status changes on specs 00205/00206.",
+    "simplicity": "YAGNI compliance is strong in skills/sdw-monitor/scripts/sdw_monitor.cjs: single cohesive module with plain functions, no class hierarchies, no speculative config keys, no external dependencies, and minimal CLI flags matching the contract. SKILL.md is 46 lines (well under the 120-line budget). sdw_router.cjs adds a focused 4-line helper and minimal rule entry.",
+    "performance": "In-memory mtimeMs/size cache prevents redundant fs.readFileSync and JSON.parse calls for unchanged state files (verified empirically: 1 read across 2 polls) and caches parse errors until file metadata changes while pruning removed paths. Process list is capped at 25 items and git/process execFileSync calls carry 3000ms timeouts. Note: diffSnapshots runs O(runs + tasks) per poll, which is negligible for typical state directories."
+  },
+  "notes": "Embedded diff in step-5-judge.prompt.md was truncated at 120000 bytes (mid-sdw_monitor.cjs, largely due to the 94950-byte docs/index.html island); remaining hunks were verified from step-5-judge-uncapped.diff.txt and direct file inspection on disk. Step 4 gate record reused (passed, affected scope, 182 tests, 191924ms). Targeted checks executed on Node v22.23.5 with NODE_TEST_CONTEXT unset: tests/sdw_monitor.test.cjs (9/9 passed), sdw-rules doctor (16 skills, 0 violations), extra sdw-router checks, cache-skip check, and real-repo --once --json check. Environment note: memo CLI was absent on PATH (memo step skipped explicitly per Worker Environment Determinism)."
+}

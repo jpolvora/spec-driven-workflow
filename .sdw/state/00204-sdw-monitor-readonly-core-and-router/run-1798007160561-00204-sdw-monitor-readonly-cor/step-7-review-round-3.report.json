@@ -1,0 +1,55 @@
+{
+  "passed": true,
+  "blockingCount": 0,
+  "findings": [
+    {
+      "id": "CR-001",
+      "defectClass": "accepted-maintainer-waiver",
+      "file": "tests/sdw_llm_profiles.test.cjs",
+      "line": 1403,
+      "evidence": "Round 1 CR-004 (.sdw/config.json:99 from commit 068ab253 and tests/sdw_llm_profiles.test.cjs:1403 plus tests/sdw_rename_guard.test.cjs:17 from commit 9aa84707) is recorded as an accepted maintainer waiver (non-blocking).",
+      "suggestedFix": "- No code change required; preserve commits 068ab253 and 9aa84707 per maintainer direction.",
+      "otherLocations": [
+        ".sdw/config.json:99",
+        "tests/sdw_rename_guard.test.cjs:17"
+      ],
+      "severity": "info"
+    },
+    {
+      "id": "CR-002",
+      "defectClass": "out-of-fence-stale-count",
+      "file": "docs/llms.txt",
+      "line": 10,
+      "evidence": "docs/llms.txt:10 still reads '15 sdw-* skills, installable with npx skills (16 discoverable including ws-memo)' while README.md, docs/index.html, and the generated skills-data island are updated to 16 sdw-* skills / 17 discoverable. Out-of-fence advisory for spec 00204.",
+      "suggestedFix": "- 15 sdw-* skills, installable with `npx skills` (16 discoverable including ws-memo)\n+ 16 sdw-* skills, installable with `npx skills` (17 discoverable including ws-memo)",
+      "otherLocations": [],
+      "severity": "info"
+    },
+    {
+      "id": "CR-003",
+      "defectClass": "oversized-diff-advisory",
+      "file": "skills/sdw-monitor/scripts/sdw_monitor.cjs",
+      "line": 1,
+      "evidence": "Deterministic sdw_code_review.cjs flags skills/sdw-monitor/scripts/sdw_monitor.cjs as a suggestion (adds 748 lines vs base, above the 300-line heuristic threshold). No critical or warning findings from the scanner.",
+      "suggestedFix": "- Optional future follow-up: split collectors/formatters if growth continues under later specs (e.g., 00205).",
+      "otherLocations": [],
+      "severity": "info"
+    },
+    {
+      "id": "CR-004",
+      "defectClass": "minor-docs-and-edge-notes",
+      "file": "FEATURES.md",
+      "line": 311,
+      "evidence": "Non-blocking polish carried forward from round 2 and round 2 fix commit aae9fc45: (1) FEATURES.md:311 has an extra blank line between bullets inside section 19; (2) skills/sdw-monitor/references/monitor_contract.md:33-35 shows relative paths while collectSnapshot emits path.resolve(...) paths in stdout JSON; (3) skills/sdw-monitor/scripts/sdw_monitor.cjs:42 checks Array.isArray(data.tasks) without length > 0 (0/117 real state files contain data.tasks); (4) skills/sdw-router/scripts/sdw_router.cjs:1590/172 edge phrasings ('watch the active run' and incidental 'run sdw-run') remain non-blocking.",
+      "suggestedFix": "- Optional cleanup in a later polish commit; no action required for 00204 approval.",
+      "otherLocations": [
+        "skills/sdw-monitor/references/monitor_contract.md:33",
+        "skills/sdw-monitor/scripts/sdw_monitor.cjs:42",
+        "skills/sdw-router/scripts/sdw_router.cjs:1590",
+        "skills/sdw-router/scripts/sdw_router.cjs:172"
+      ],
+      "severity": "info"
+    }
+  ],
+  "summary": "Round 3 review passed with 0 blocking findings (0 critical, 0 warning, 4 info). Verified round 2 fix commit aae9fc45 resolved CR-001 cleanly: FEATURES.md section 19 (sdw-project) now retains all 6 bullets (lines 308-314) ahead of section 20 (sdw-monitor, lines 316-322), and docs/index.html lines 633, 700, and 708 (plus meta/schema/badge) consistently report 16 sdw-* skills / 17 discoverable skills (remaining '15' matches are turbo guardrail AC limits). Verified docs/index.html skills-data island has 16 keys matching skills/sdw-*. All round 1 code fixes remain intact in skills/sdw-monitor/scripts/sdw_monitor.cjs (strictly read-only, Node stdlib only, live steps[4].tasks preference + createdAt fallback, preserveTransientMissing, event-only skipGit/skipProcesses, clampTimerMs). Empirically verified under Node v22.23.5: sdw_code_review.cjs passed (0 critical, 0 warning, 1 suggestion; report written to /tmp/sdw-review-r3.md), sdw_rules.cjs doctor passed (16 skills, 0 violations), validate_spec.cjs passed (8 ACs), hygiene scan clean, memo search executed (1 record), and 181/182 targeted tests passed (0 failed, 1 skipped AC14 manual post-deploy) across monitor, site, site-interactions, router, doctor, llm-profiles, and rename-guard suites. Strictly read-only on repository files; wrote only this report JSON."
+}

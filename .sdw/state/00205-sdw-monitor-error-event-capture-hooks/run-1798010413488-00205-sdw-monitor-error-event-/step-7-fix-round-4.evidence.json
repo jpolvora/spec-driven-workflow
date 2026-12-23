@@ -1,0 +1,20 @@
+{
+  "runId": "run-1798010413488-00205-sdw-monitor-error-event-",
+  "iteration": 4,
+  "modifiedFiles": [
+    "skills/sdw-monitor/scripts/error_event_emitter.cjs",
+    "tests/sdw_monitor_capture.test.cjs"
+  ],
+  "findingsFixed": [
+    "CR-001"
+  ],
+  "verification": {
+    "passed": true,
+    "commands": [
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\" && unset NODE_TEST_CONTEXT && node --test tests/sdw_monitor.test.cjs tests/sdw_monitor_capture.test.cjs",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\" && unset NODE_TEST_CONTEXT && node skills/sdw-security-checks/scripts/sdw_security_checks.cjs scan",
+      "export PATH=\"$HOME/.nvm/versions/node/v22.23.5/bin:$PATH\" && unset NODE_TEST_CONTEXT && node skills/sdw-rules/scripts/sdw_rules.cjs doctor"
+    ]
+  },
+  "summary": "Resolved CR-001 in skills/sdw-monitor/scripts/error_event_emitter.cjs across all five fallback-redaction shapes (composite array/object values with balanced scanning and quote preservation for valid JSON, bracketed unquoted values and marker-with-suffix without double-bracket corruption, unclosed/truncated quoted values redacted to end-of-line, JSON-quoted Authorization keys plus depth-aware Digest header scanning in redactFallbackAuthHeaders so trailing JSON fields survive across nesting depths 0..3, and multi-char separators including '::', '=>', ':=', '==', '==='). Left non-blocking CR-002 untouched. Re-audited neighboring producers/consumers (sdw_monitor.cjs diffKey/contentKey and state_manager.cjs error/warning emitters rely on redactSecrets/fallbackRedactSecrets idempotency; buildEventRecord and emitErrorEvent remain compatible). Same-class sweep considered balanced and unbalanced composites, single-quoted composite members, nested escaped JSON at depths 0..3, unclosed single/double/escaped quotes, Digest with escaped inner quotes and trailing JSON fields, Authorization Bearer/Basic inside JSON strings and keys, marker followed by delimiter/comma/brace/suffix/double-bracket, multi-char assignment separators, and prior shapes (AWS-style, GitHub-style, Slack-style, URL creds, truncated PEM, pwd=); out-of-fence note: primary sdw_memory.redactHistorySecrets does not consume trailing suffixes after bracketed values or unclosed double-quoted tail text in the matrix probe, left untouched as outside the scope fence. Added regression test CR-001 (R4) in tests/sdw_monitor_capture.test.cjs with dynamically built fixtures; all 36 monitor tests, security scan (0 HIGH, 0 on touched files), and sdw-rules doctor (16 skills, 0 violations) passed under Node 22.23.5."
+}

@@ -1,0 +1,2531 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1798017120153-00206-us-331-feat-sdw-monitor-",
+  "specSlug": "00206-us-331-feat-sdw-monitor-add-read-only-r",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00206-us-331-feat-sdw-monitor-add-read-only-r.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-23T09:12:00.156Z",
+  "updatedAt": "2026-12-23T09:48:46.121Z",
+  "baseCommit": "3cf0727ba4cb306a698d20b491a26bebfe10efbd",
+  "refineMode": false,
+  "mode": "full",
+  "turboForced": false,
+  "turboAuto": false,
+  "turboFallback": null,
+  "verification": {
+    "testScope": "affected",
+    "affectedTestCommandPresent": true,
+    "fullTests": false
+  },
+  "dag": {
+    "maxUnits": 5,
+    "maxAcsPerUnit": 8,
+    "maxFilesPerUnit": 5
+  },
+  "deliveryCommitCreated": true,
+  "branch": "feature/00206-us-331-feat-sdw-monitor-add-read-only-r",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00206-us-331-feat-sdw-monitor-add-read-only-r",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "blocked",
+    "reason": "working tree is dirty",
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-23T09:48:42.310Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": null,
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "17f694f076e1fed9e8ffc74a7154181be57e2768",
+  "reviewCommit": "23f823ad06267e56bb4ab06731da3f8f0b984a4b",
+  "score": 10,
+  "scoreIteration": 2,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-1-test",
+      "role": "test_author",
+      "title": "00206-us-331-feat-sdw-monitor-add-read-only-r — Test Authoring (Core Logic & Foundation)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3"
+      ],
+      "level": 0,
+      "parallelizable": false,
+      "dependencies": [],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_retro_events.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "**Goal:** Extend `sdw-retro` to ingest captured `sdw-monitor` `.ndjson` error-event logs passed explicitly via `--events <path>` or configured via `retro.events`, surfacing grouped transient error and skill-anomaly signals in retrospective reports without weakening host-log exclusions or adding auto-discovery.",
+      "testPlan": "Unconfigured `retro.cjs run` with a `.jsonl` host session log and an unreferenced `.sdw/state/monitor-events/foo.ndjson` present: reads neither file.",
+      "contextPrompt": "You are authoring tests for Task 1 of \"00206-us-331-feat-sdw-monitor-add-read-only-r\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When `sdw-retro run` receives `--events <path>` or `retro.events` entries, the system shall ingest only those explicitly declared `.ndjson` files and perform no auto-discovery of `{stateDir}/monitor-events/`.\n- AC2: While no `--events` flag and no `retro.events` config entries are supplied, the system shall leave unconfigured host logs matching `HOST_LOG_PATTERNS` excluded and unread.\n- AC3: When declared event logs contain captured error records, the system shall emit grouped signals by `skill`, `category`, `step`, `runId`, and `count` in `<runId>.retro.md` and `<runId>.retro.json` even when `state.errors` is empty.\n\nArchitectural Approach:\n**Goal:** Extend `sdw-retro` to ingest captured `sdw-monitor` `.ndjson` error-event logs passed explicitly via `--events <path>` or configured via `retro.events`, surfacing grouped transient error and skill-anomaly signals in retrospective reports without weakening host-log exclusions or adding auto-discovery.\n\nTest Plan:\nUnconfigured `retro.cjs run` with a `.jsonl` host session log and an unreferenced `.sdw/state/monitor-events/foo.ndjson` present: reads neither file."
+    },
+    {
+      "id": "task-1-impl",
+      "role": "implementation",
+      "title": "00206-us-331-feat-sdw-monitor-add-read-only-r — Core Logic & Foundation",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3"
+      ],
+      "level": 1,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-retro/scripts/retro.cjs",
+        ".sdw/config.schema.json",
+        ".sdw/config.json",
+        "skills/sdw-retro/SKILL.md",
+        "skills/sdw-retro/references/retro_protocol.md"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "**Goal:** Extend `sdw-retro` to ingest captured `sdw-monitor` `.ndjson` error-event logs passed explicitly via `--events <path>` or configured via `retro.events`, surfacing grouped transient error and skill-anomaly signals in retrospective reports without weakening host-log exclusions or adding auto-discovery.",
+      "testPlan": "Unconfigured `retro.cjs run` with a `.jsonl` host session log and an unreferenced `.sdw/state/monitor-events/foo.ndjson` present: reads neither file.",
+      "contextPrompt": "You are implementing Task 1 for \"00206-us-331-feat-sdw-monitor-add-read-only-r\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: When `sdw-retro run` receives `--events <path>` or `retro.events` entries, the system shall ingest only those explicitly declared `.ndjson` files and perform no auto-discovery of `{stateDir}/monitor-events/`.\n- AC2: While no `--events` flag and no `retro.events` config entries are supplied, the system shall leave unconfigured host logs matching `HOST_LOG_PATTERNS` excluded and unread.\n- AC3: When declared event logs contain captured error records, the system shall emit grouped signals by `skill`, `category`, `step`, `runId`, and `count` in `<runId>.retro.md` and `<runId>.retro.json` even when `state.errors` is empty.\n\nArchitectural Approach:\n**Goal:** Extend `sdw-retro` to ingest captured `sdw-monitor` `.ndjson` error-event logs passed explicitly via `--events <path>` or configured via `retro.events`, surfacing grouped transient error and skill-anomaly signals in retrospective reports without weakening host-log exclusions or adding auto-discovery.\n\nTest Plan:\nUnconfigured `retro.cjs run` with a `.jsonl` host session log and an unreferenced `.sdw/state/monitor-events/foo.ndjson` present: reads neither file."
+    },
+    {
+      "id": "task-2-test",
+      "role": "test_author",
+      "title": "00206-us-331-feat-sdw-monitor-add-read-only-r — Test Authoring (Workflows & Integration)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC4",
+        "AC5"
+      ],
+      "level": 2,
+      "parallelizable": false,
+      "dependencies": [
+        "task-1-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_retro_events.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "**Goal:** Extend `sdw-retro` to ingest captured `sdw-monitor` `.ndjson` error-event logs passed explicitly via `--events <path>` or configured via `retro.events`, surfacing grouped transient error and skill-anomaly signals in retrospective reports without weakening host-log exclusions or adding auto-discovery.",
+      "testPlan": "Unconfigured `retro.cjs run` with a `.jsonl` host session log and an unreferenced `.sdw/state/monitor-events/foo.ndjson` present: reads neither file.",
+      "contextPrompt": "You are authoring tests for Task 2 of \"00206-us-331-feat-sdw-monitor-add-read-only-r\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC4: The system shall cite only capture file paths and line numbers for ingested events and redact any emitted summary text via `redactHistorySecrets` (or omit raw payload bodies) so secrets never leak into retro reports.\n- AC5: If `--events` is passed with an empty value, then the system shall reject the invocation with exit code `1`.\n\nArchitectural Approach:\n**Goal:** Extend `sdw-retro` to ingest captured `sdw-monitor` `.ndjson` error-event logs passed explicitly via `--events <path>` or configured via `retro.events`, surfacing grouped transient error and skill-anomaly signals in retrospective reports without weakening host-log exclusions or adding auto-discovery.\n\nTest Plan:\nUnconfigured `retro.cjs run` with a `.jsonl` host session log and an unreferenced `.sdw/state/monitor-events/foo.ndjson` present: reads neither file."
+    },
+    {
+      "id": "task-2-impl",
+      "role": "implementation",
+      "title": "00206-us-331-feat-sdw-monitor-add-read-only-r — Workflows & Integration",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC4",
+        "AC5"
+      ],
+      "level": 3,
+      "parallelizable": false,
+      "dependencies": [
+        "task-2-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-config/references/config.schema.json",
+        "skills/sdw-config/references/config_spec.md",
+        "skills/sdw-config/scripts/sdw_config.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "**Goal:** Extend `sdw-retro` to ingest captured `sdw-monitor` `.ndjson` error-event logs passed explicitly via `--events <path>` or configured via `retro.events`, surfacing grouped transient error and skill-anomaly signals in retrospective reports without weakening host-log exclusions or adding auto-discovery.",
+      "testPlan": "Unconfigured `retro.cjs run` with a `.jsonl` host session log and an unreferenced `.sdw/state/monitor-events/foo.ndjson` present: reads neither file.",
+      "contextPrompt": "You are implementing Task 2 for \"00206-us-331-feat-sdw-monitor-add-read-only-r\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC4: The system shall cite only capture file paths and line numbers for ingested events and redact any emitted summary text via `redactHistorySecrets` (or omit raw payload bodies) so secrets never leak into retro reports.\n- AC5: If `--events` is passed with an empty value, then the system shall reject the invocation with exit code `1`.\n\nArchitectural Approach:\n**Goal:** Extend `sdw-retro` to ingest captured `sdw-monitor` `.ndjson` error-event logs passed explicitly via `--events <path>` or configured via `retro.events`, surfacing grouped transient error and skill-anomaly signals in retrospective reports without weakening host-log exclusions or adding auto-discovery.\n\nTest Plan:\nUnconfigured `retro.cjs run` with a `.jsonl` host session log and an unreferenced `.sdw/state/monitor-events/foo.ndjson` present: reads neither file."
+    },
+    {
+      "id": "task-3-test",
+      "role": "test_author",
+      "title": "00206-us-331-feat-sdw-monitor-add-read-only-r — Test Authoring (Task 3)",
+      "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+      "coveredAcs": [
+        "AC6",
+        "AC7"
+      ],
+      "level": 4,
+      "parallelizable": false,
+      "dependencies": [
+        "task-2-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_retro_events.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "**Goal:** Extend `sdw-retro` to ingest captured `sdw-monitor` `.ndjson` error-event logs passed explicitly via `--events <path>` or configured via `retro.events`, surfacing grouped transient error and skill-anomaly signals in retrospective reports without weakening host-log exclusions or adding auto-discovery.",
+      "testPlan": "Unconfigured `retro.cjs run` with a `.jsonl` host session log and an unreferenced `.sdw/state/monitor-events/foo.ndjson` present: reads neither file.",
+      "contextPrompt": "You are authoring tests for Task 3 of \"00206-us-331-feat-sdw-monitor-add-read-only-r\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC6: If a declared `--events` file is unreadable or contains malformed `.ndjson` lines, then the system shall report a structured warning signal without failing the retrospective command.\n- AC7: The system shall define `retro.events` (default `[]`) consistently in `.sdw/config.schema.json`, `skills/sdw-config/references/config.schema.json`, `skills/sdw-config/references/config_spec.md`, `skills/sdw-config/scripts/sdw_config.cjs`, and `.sdw/config.json`.\n\nArchitectural Approach:\n**Goal:** Extend `sdw-retro` to ingest captured `sdw-monitor` `.ndjson` error-event logs passed explicitly via `--events <path>` or configured via `retro.events`, surfacing grouped transient error and skill-anomaly signals in retrospective reports without weakening host-log exclusions or adding auto-discovery.\n\nTest Plan:\nUnconfigured `retro.cjs run` with a `.jsonl` host session log and an unreferenced `.sdw/state/monitor-events/foo.ndjson` present: reads neither file."
+    },
+    {
+      "id": "task-3-impl",
+      "role": "implementation",
+      "title": "00206-us-331-feat-sdw-monitor-add-read-only-r — Task 3",
+      "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+      "coveredAcs": [
+        "AC6",
+        "AC7"
+      ],
+      "level": 5,
+      "parallelizable": false,
+      "dependencies": [
+        "task-3-test"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-memory/scripts/sdw_memory.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "**Goal:** Extend `sdw-retro` to ingest captured `sdw-monitor` `.ndjson` error-event logs passed explicitly via `--events <path>` or configured via `retro.events`, surfacing grouped transient error and skill-anomaly signals in retrospective reports without weakening host-log exclusions or adding auto-discovery.",
+      "testPlan": "Unconfigured `retro.cjs run` with a `.jsonl` host session log and an unreferenced `.sdw/state/monitor-events/foo.ndjson` present: reads neither file.",
+      "contextPrompt": "You are implementing Task 3 for \"00206-us-331-feat-sdw-monitor-add-read-only-r\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC6: If a declared `--events` file is unreadable or contains malformed `.ndjson` lines, then the system shall report a structured warning signal without failing the retrospective command.\n- AC7: The system shall define `retro.events` (default `[]`) consistently in `.sdw/config.schema.json`, `skills/sdw-config/references/config.schema.json`, `skills/sdw-config/references/config_spec.md`, `skills/sdw-config/scripts/sdw_config.cjs`, and `.sdw/config.json`.\n\nArchitectural Approach:\n**Goal:** Extend `sdw-retro` to ingest captured `sdw-monitor` `.ndjson` error-event logs passed explicitly via `--events <path>` or configured via `retro.events`, surfacing grouped transient error and skill-anomaly signals in retrospective reports without weakening host-log exclusions or adding auto-discovery.\n\nTest Plan:\nUnconfigured `retro.cjs run` with a `.jsonl` host session log and an unreferenced `.sdw/state/monitor-events/foo.ndjson` present: reads neither file."
+    },
+    {
+      "id": "task-4-impl",
+      "role": "implementation",
+      "title": "00206-us-331-feat-sdw-monitor-add-read-only-r — Ordered Step 2",
+      "description": "Execute the ordered-step deliverable assigned to this task unit.",
+      "coveredAcs": [],
+      "orderedStepNumber": 2,
+      "level": 6,
+      "parallelizable": false,
+      "dependencies": [
+        "task-3-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-retro/scripts/retro.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "**Goal:** Extend `sdw-retro` to ingest captured `sdw-monitor` `.ndjson` error-event logs passed explicitly via `--events <path>` or configured via `retro.events`, surfacing grouped transient error and skill-anomaly signals in retrospective reports without weakening host-log exclusions or adding auto-discovery.",
+      "testPlan": "Unconfigured `retro.cjs run` with a `.jsonl` host session log and an unreferenced `.sdw/state/monitor-events/foo.ndjson` present: reads neither file.",
+      "contextPrompt": "You are implementing ordered step 2 for \"00206-us-331-feat-sdw-monitor-add-read-only-r\". Satisfy the ordered-step deliverable without modifying test files:\n\nOrdered-step deliverable (step 2): **Add explicit `--events` and `readConfiguredEvents` in `skills/sdw-retro/scripts/retro.cjs`** Update `USAGE` (line 27) and `parseArgs` (line 1146) to accept repeatable `--events <path>` / `--events=<path>` (rejecting empty values with exit `1`). Add `readConfiguredEvents(root)` mirroring `readConfiguredTranscripts(root)` (line 375). Keep `HOST_LOG_PATTERNS` (lines 59-63) unchanged and perform zero directory discovery under `{stateDir}/monitor-events/`. Resolve `{projectRoot}` and keep relative paths inside the project root. Read each declared `.ndjson` file line by line, skipping malformed lines with a structured warning signal rather than aborting `retro.cjs run`. - Done when: `retro.cjs run` ingests only explicitly named `--events` / `retro.events` paths and continues to exclude unconfigured host logs.\n\nArchitectural Approach:\n**Goal:** Extend `sdw-retro` to ingest captured `sdw-monitor` `.ndjson` error-event logs passed explicitly via `--events <path>` or configured via `retro.events`, surfacing grouped transient error and skill-anomaly signals in retrospective reports without weakening host-log exclusions or adding auto-discovery.\n\nTest Plan:\nUnconfigured `retro.cjs run` with a `.jsonl` host session log and an unreferenced `.sdw/state/monitor-events/foo.ndjson` present: reads neither file."
+    },
+    {
+      "id": "task-5-impl",
+      "role": "implementation",
+      "title": "00206-us-331-feat-sdw-monitor-add-read-only-r — Ordered Step 3",
+      "description": "Execute the ordered-step deliverable assigned to this task unit.",
+      "coveredAcs": [],
+      "orderedStepNumber": 3,
+      "level": 7,
+      "parallelizable": false,
+      "dependencies": [
+        "task-4-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "skills/sdw-memory/scripts/sdw_memory.cjs",
+        "skills/sdw-retro/SKILL.md",
+        "skills/sdw-retro/references/retro_protocol.md"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "**Goal:** Extend `sdw-retro` to ingest captured `sdw-monitor` `.ndjson` error-event logs passed explicitly via `--events <path>` or configured via `retro.events`, surfacing grouped transient error and skill-anomaly signals in retrospective reports without weakening host-log exclusions or adding auto-discovery.",
+      "testPlan": "Unconfigured `retro.cjs run` with a `.jsonl` host session log and an unreferenced `.sdw/state/monitor-events/foo.ndjson` present: reads neither file.",
+      "contextPrompt": "You are implementing ordered step 3 for \"00206-us-331-feat-sdw-monitor-add-read-only-r\". Satisfy the ordered-step deliverable without modifying test files:\n\nOrdered-step deliverable (step 3): **Emit grouped captured-error signals and update `sdw-retro` documentation** Extend `collectSignals` (line 657) and report serialization to group ingested `.ndjson` events by `skill`, `category`, `step`, `runId`, and `count`, citing capture path and 1-based line numbers only (never dumping raw secret values or unredacted message bodies; apply fail-open `redactHistorySecrets` from `skills/sdw-memory/scripts/sdw_memory.cjs` if any summary text is emitted). Keep `sdw-retro` strictly advisory (`validate_candidates.cjs` still rejects direct `skills/` edits and nothing auto-files GitHub issues). Update `skills/sdw-retro/SKILL.md` and `skills/sdw-retro/references/retro_protocol.md` to document `--events <path>` and `retro.events`. - Done when: `retro.cjs run --run-id <id> --events <capture.ndjson>` surfaces grouped error/anomaly signals in `<runId>.retro.md` and `<runId>.retro.json` even when `state.errors` is empty.\n\nArchitectural Approach:\n**Goal:** Extend `sdw-retro` to ingest captured `sdw-monitor` `.ndjson` error-event logs passed explicitly via `--events <path>` or configured via `retro.events`, surfacing grouped transient error and skill-anomaly signals in retrospective reports without weakening host-log exclusions or adding auto-discovery.\n\nTest Plan:\nUnconfigured `retro.cjs run` with a `.jsonl` host session log and an unreferenced `.sdw/state/monitor-events/foo.ndjson` present: reads neither file."
+    },
+    {
+      "id": "task-6-impl",
+      "role": "implementation",
+      "title": "00206-us-331-feat-sdw-monitor-add-read-only-r — Ordered Step 4",
+      "description": "Execute the ordered-step deliverable assigned to this task unit.",
+      "coveredAcs": [],
+      "orderedStepNumber": 4,
+      "level": 8,
+      "parallelizable": false,
+      "dependencies": [
+        "task-5-impl"
+      ],
+      "status": "pending",
+      "targetFiles": [
+        "tests/sdw_retro_events.test.cjs"
+      ],
+      "testPatterns": [
+        "tests/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "architecturalApproach": "**Goal:** Extend `sdw-retro` to ingest captured `sdw-monitor` `.ndjson` error-event logs passed explicitly via `--events <path>` or configured via `retro.events`, surfacing grouped transient error and skill-anomaly signals in retrospective reports without weakening host-log exclusions or adding auto-discovery.",
+      "testPlan": "Unconfigured `retro.cjs run` with a `.jsonl` host session log and an unreferenced `.sdw/state/monitor-events/foo.ndjson` present: reads neither file.",
+      "contextPrompt": "You are implementing ordered step 4 for \"00206-us-331-feat-sdw-monitor-add-read-only-r\". Satisfy the ordered-step deliverable without modifying test files:\n\nOrdered-step deliverable (step 4): **Add unit tests in `tests/sdw_retro_events.test.cjs`** Cover repeatable `--events`, `retro.events` config loading with `{projectRoot}`, grouped signal output in `.retro.md`/`.retro.json` for runs with empty `state.errors`, malformed `.ndjson` line tolerance, missing/unreadable `--events` path reporting without failing retro, zero auto-discovery of `{stateDir}/monitor-events/*.ndjson`, unchanged exclusion of unconfigured `.jsonl` host logs, secret-safe path/line citations, empty `--events` CLI rejection, and `retro.events` schema consistency across both schema copies and `sdw_config.cjs`. - Done when: `node --test tests/sdw_retro_events.test.cjs`, `node --test tests/sdw_retro.test.cjs`, `node --test tests/sdw_config_defaults.test.cjs`, and `node skills/sdw-rules/scripts/sdw_rules.cjs doctor` all exit `0`.\n\nArchitectural Approach:\n**Goal:** Extend `sdw-retro` to ingest captured `sdw-monitor` `.ndjson` error-event logs passed explicitly via `--events <path>` or configured via `retro.events`, surfacing grouped transient error and skill-anomaly signals in retrospective reports without weakening host-log exclusions or adding auto-discovery.\n\nTest Plan:\nUnconfigured `retro.cjs run` with a `.jsonl` host session log and an unreferenced `.sdw/state/monitor-events/foo.ndjson` present: reads neither file."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00206-us-331-feat-sdw-monitor-add-read-only-r/run-1798017120153-00206-us-331-feat-sdw-monitor-",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-23T09:12:00.169Z",
+      "completedAt": "2026-12-23T09:12:00.173Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-23T09:12:00.176Z",
+      "completedAt": "2026-12-23T09:12:16.230Z",
+      "output": {
+        "hasGaps": false,
+        "gaps": [],
+        "gapsResolved": [],
+        "blueprint": {
+          "targetFiles": [
+            "skills/sdw-retro/scripts/retro.cjs",
+            ".sdw/config.schema.json",
+            ".sdw/config.json",
+            "skills/sdw-retro/SKILL.md",
+            "skills/sdw-retro/references/retro_protocol.md",
+            "skills/sdw-config/references/config.schema.json",
+            "skills/sdw-config/references/config_spec.md",
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            "tests/sdw_retro_events.test.cjs",
+            "skills/sdw-memory/scripts/sdw_memory.cjs",
+            "skills/sdw-retro/scripts/validate_candidates.cjs",
+            "tests/sdw_retro.test.cjs",
+            "tests/sdw_config_defaults.test.cjs",
+            "skills/sdw-rules/scripts/sdw_rules.cjs",
+            ".sdw/state/monitor-events/foo.ndjson",
+            "skills/sdw-spec/scripts/validate_spec.cjs",
+            ".sdw/specs/constitution/area-sdw-run.md"
+          ],
+          "architecturalApproach": "**Goal:** Extend `sdw-retro` to ingest captured `sdw-monitor` `.ndjson` error-event logs passed explicitly via `--events <path>` or configured via `retro.events`, surfacing grouped transient error and skill-anomaly signals in retrospective reports without weakening host-log exclusions or adding auto-discovery.",
+          "testPlan": "Unconfigured `retro.cjs run` with a `.jsonl` host session log and an unreferenced `.sdw/state/monitor-events/foo.ndjson` present: reads neither file."
+        },
+        "advisory": {
+          "signals": [
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-run",
+              "path": ".sdw/specs/constitution/area-sdw-run.md",
+              "specSlug": "00001-sdw-implement-initial-version",
+              "snippet": "Current state sdw-run executes exactly one specification through an eight-step, state-backed pipeline, from ingestion and refinement through implementation, scoring, delivery, review, and pull-request shipping. Step 1 resolves the project root, creates isolated run state under .sdw/state/{runId}.state.json , activates"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-run",
+              "path": ".sdw/specs/constitution/area-sdw-run.md",
+              "specSlug": "00001-sdw-implement-initial-version",
+              "snippet": "Prefix Feature --- --- 00001 SDW Implement Orchestrator Skill 00004 Rename sdw-implement to sdw-orch (sdw-orchestrator) 00005 SDW Orchestrator Multi-Spec Batch Execution 00010 SDW Orchestrator Branch & Worktree Strategy — Configurable Feature Branches and Per-Task Worktrees 00013 SDW Orchestrator Refinement Step & Pre-"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "general",
+              "path": ".sdw/specs/constitution/area-general.md",
+              "specSlug": "00040-sdw-branching-strategy",
+              "snippet": "Current state general collects cross-cutting execution controls that no single sdw- skill token owns: branching, specification metadata, test discipline, quality evaluation, harness dispatch, and model configuration. Branching is configuration-driven: presets and lanes model trunk-based, Git Flow, and environment-lane"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "general",
+              "path": ".sdw/specs/constitution/area-general.md",
+              "specSlug": "00040-sdw-branching-strategy",
+              "snippet": "Prefix Feature --- --- 00027 LLM-Judge Conformance Scoring 00040 SDW Branching Strategy — Configurable Presets, Branch Lanes, and Post-Merge Sync 00041 Versioned spec files for creation, editing, and drift repair 00042 Reduce repeated full test suite runs during task implementation 00063 Orchestrator checkpoint commits"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-retro",
+              "path": ".sdw/specs/constitution/area-sdw-retro.md",
+              "specSlug": "00045-sdw-retro-auto-run",
+              "snippet": "Current state sdw-retro reviews one completed sdw-run run after delivery, reporting deterministic friction signals and evidence-bound improvement candidates from run state, step artifacts, and named transcripts. When retro.enabled is true , sdw-run runs the retrospective automatically and records the outcome in state.r"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-retro",
+              "path": ".sdw/specs/constitution/area-sdw-retro.md",
+              "specSlug": "00045-sdw-retro-auto-run",
+              "snippet": "Prefix Feature --- --- 00045 Automatic Retrospective After Delivery and Operational-Slip Detection 00047 Host-Aware Session Transcript Discovery and Context Fallback for Retrospectives 00048 Transcript Signal Precision — Command Shape and Repeated Invocation Matching 00049 Agent-Agnostic Transcript Discovery — Environm"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "scm",
+              "path": ".sdw/specs/constitution/area-scm.md",
+              "specSlug": "00011-github-actions-integration",
+              "snippet": "Current state scm is the explicit source-control surface: one configured provider drives GitHub or Azure DevOps operations, repository automation runs through GitHub Actions, and imported tracker items close through the delivering pull request. scmProvider in .sdw/config.json selects the active provider ( github or azu"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "scm",
+              "path": ".sdw/specs/constitution/area-scm.md",
+              "specSlug": "00011-github-actions-integration",
+              "snippet": "Prefix Feature --- --- 00011 GitHub Actions Integration — CI, Agentic Code Review, and Skills Distribution 00012 SCM Provider Selection — Explicit GitHub/Azure DevOps Routing with Safe Disable 00051 issue linkage: imported SCM issues close automatically when the implementing pull request references the source item id 0"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-ship-pr",
+              "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+              "specSlug": "00024-sdw-ship-pr",
+              "snippet": "Current state sdw-ship-pr owns the delivery tail: pre-PR verification gates, branch publishing, pull-request creation or reuse, check polling, review-thread convergence, and merge handoff. It runs standalone or as the sdw-run Step 8 delegate, carrying the active run id and specification slug into its gates and evidence"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-ship-pr",
+              "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+              "specSlug": "00024-sdw-ship-pr",
+              "snippet": "Prefix Feature --- --- 00024 SDW Ship PR Skill — Standalone Delivery, SCM Submission, and Review Convergence 00050 sdw-ship-pr native pre-PR enforcement: gate shipping on run-state evidence and discovered consumer prepare obligations 00059 SDW Review Thread Fidelity — Full Thread Content in list-threads and the Fixer I"
+            }
+          ]
+        }
+      },
+      "artifact": ".sdw/state/00206-us-331-feat-sdw-monitor-add-read-only-r/run-1798017120153-00206-us-331-feat-sdw-monitor-/00206-us-331-feat-sdw-monitor-add-read-only-r-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "completed",
+      "startedAt": "2026-12-23T09:12:16.234Z",
+      "completedAt": "2026-12-23T09:12:16.601Z",
+      "output": {
+        "complexity": {
+          "acCount": 7,
+          "touchpoints": [
+            "cli",
+            "state",
+            "vcs",
+            "pr",
+            "ui"
+          ],
+          "level": "complex",
+          "isComplex": true
+        },
+        "execMode": "sequential",
+        "taskCount": 3,
+        "totalTasks": 9,
+        "levels": [
+          [
+            "task-1-test"
+          ],
+          [
+            "task-1-impl"
+          ],
+          [
+            "task-2-test"
+          ],
+          [
+            "task-2-impl"
+          ],
+          [
+            "task-3-test"
+          ],
+          [
+            "task-3-impl"
+          ],
+          [
+            "task-4-impl"
+          ],
+          [
+            "task-5-impl"
+          ],
+          [
+            "task-6-impl"
+          ]
+        ],
+        "fileDisjointness": {
+          "disjoint": true,
+          "disjointPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ],
+            [
+              "task-1-test",
+              "task-2-test"
+            ],
+            [
+              "task-1-impl",
+              "task-2-test"
+            ]
+          ],
+          "overlappingPairs": []
+        },
+        "taskFileDisjointness": {
+          "disjoint": false,
+          "disjointPairs": [
+            [
+              "task-1-test",
+              "task-1-impl"
+            ],
+            [
+              "task-1-test",
+              "task-2-impl"
+            ],
+            [
+              "task-1-test",
+              "task-3-impl"
+            ],
+            [
+              "task-1-test",
+              "task-4-impl"
+            ],
+            [
+              "task-1-test",
+              "task-5-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-2-test"
+            ],
+            [
+              "task-1-impl",
+              "task-2-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-3-test"
+            ],
+            [
+              "task-1-impl",
+              "task-3-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-6-impl"
+            ],
+            [
+              "task-2-test",
+              "task-2-impl"
+            ],
+            [
+              "task-2-test",
+              "task-3-impl"
+            ],
+            [
+              "task-2-test",
+              "task-4-impl"
+            ],
+            [
+              "task-2-test",
+              "task-5-impl"
+            ],
+            [
+              "task-2-impl",
+              "task-3-test"
+            ],
+            [
+              "task-2-impl",
+              "task-3-impl"
+            ],
+            [
+              "task-2-impl",
+              "task-4-impl"
+            ],
+            [
+              "task-2-impl",
+              "task-5-impl"
+            ],
+            [
+              "task-2-impl",
+              "task-6-impl"
+            ],
+            [
+              "task-3-test",
+              "task-3-impl"
+            ],
+            [
+              "task-3-test",
+              "task-4-impl"
+            ],
+            [
+              "task-3-test",
+              "task-5-impl"
+            ],
+            [
+              "task-3-impl",
+              "task-4-impl"
+            ],
+            [
+              "task-3-impl",
+              "task-6-impl"
+            ],
+            [
+              "task-4-impl",
+              "task-5-impl"
+            ],
+            [
+              "task-4-impl",
+              "task-6-impl"
+            ],
+            [
+              "task-5-impl",
+              "task-6-impl"
+            ]
+          ],
+          "overlappingPairs": [
+            [
+              "task-1-test",
+              "task-2-test"
+            ],
+            [
+              "task-1-test",
+              "task-3-test"
+            ],
+            [
+              "task-1-test",
+              "task-6-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-4-impl"
+            ],
+            [
+              "task-1-impl",
+              "task-5-impl"
+            ],
+            [
+              "task-2-test",
+              "task-3-test"
+            ],
+            [
+              "task-2-test",
+              "task-6-impl"
+            ],
+            [
+              "task-3-test",
+              "task-6-impl"
+            ],
+            [
+              "task-3-impl",
+              "task-5-impl"
+            ]
+          ]
+        },
+        "exactFileCoverage": {
+          "exactFiles": [],
+          "entries": [],
+          "uncovered": [],
+          "note": "n/a: no Exact files declared"
+        },
+        "orderedStepCoverage": [
+          {
+            "step": 1,
+            "taskId": "task-1-impl",
+            "targetFiles": [
+              ".sdw/config.schema.json",
+              "skills/sdw-config/references/config.schema.json",
+              "skills/sdw-config/references/config_spec.md",
+              "skills/sdw-config/scripts/sdw_config.cjs",
+              ".sdw/config.json"
+            ]
+          },
+          {
+            "step": 2,
+            "taskId": "task-4-impl",
+            "targetFiles": [
+              "skills/sdw-retro/scripts/retro.cjs"
+            ]
+          },
+          {
+            "step": 3,
+            "taskId": "task-5-impl",
+            "targetFiles": [
+              "skills/sdw-memory/scripts/sdw_memory.cjs",
+              "skills/sdw-retro/SKILL.md",
+              "skills/sdw-retro/references/retro_protocol.md"
+            ]
+          },
+          {
+            "step": 4,
+            "taskId": "task-6-impl",
+            "targetFiles": [
+              "tests/sdw_retro_events.test.cjs"
+            ]
+          }
+        ],
+        "tasks": [
+          {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00206-us-331-feat-sdw-monitor-add-read-only-r — Test Authoring (Core Logic & Foundation)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "level": 0,
+            "parallelizable": false,
+            "dependencies": [],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_retro_events.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "**Goal:** Extend `sdw-retro` to ingest captured `sdw-monitor` `.ndjson` error-event logs passed explicitly via `--events <path>` or configured via `retro.events`, surfacing grouped transient error and skill-anomaly signals in retrospective reports without weakening host-log exclusions or adding auto-discovery.",
+            "testPlan": "Unconfigured `retro.cjs run` with a `.jsonl` host session log and an unreferenced `.sdw/state/monitor-events/foo.ndjson` present: reads neither file.",
+            "contextPrompt": "You are authoring tests for Task 1 of \"00206-us-331-feat-sdw-monitor-add-read-only-r\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When `sdw-retro run` receives `--events <path>` or `retro.events` entries, the system shall ingest only those explicitly declared `.ndjson` files and perform no auto-discovery of `{stateDir}/monitor-events/`.\n- AC2: While no `--events` flag and no `retro.events` config entries are supplied, the system shall leave unconfigured host logs matching `HOST_LOG_PATTERNS` excluded and unread.\n- AC3: When declared event logs contain captured error records, the system shall emit grouped signals by `skill`, `category`, `step`, `runId`, and `count` in `<runId>.retro.md` and `<runId>.retro.json` even when `state.errors` is empty.\n\nArchitectural Approach:\n**Goal:** Extend `sdw-retro` to ingest captured `sdw-monitor` `.ndjson` error-event logs passed explicitly via `--events <path>` or configured via `retro.events`, surfacing grouped transient error and skill-anomaly signals in retrospective reports without weakening host-log exclusions or adding auto-discovery.\n\nTest Plan:\nUnconfigured `retro.cjs run` with a `.jsonl` host session log and an unreferenced `.sdw/state/monitor-events/foo.ndjson` present: reads neither file."
+          },
+          {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00206-us-331-feat-sdw-monitor-add-read-only-r — Core Logic & Foundation",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "level": 1,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-retro/scripts/retro.cjs",
+              ".sdw/config.schema.json",
+              ".sdw/config.json",
+              "skills/sdw-retro/SKILL.md",
+              "skills/sdw-retro/references/retro_protocol.md"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "**Goal:** Extend `sdw-retro` to ingest captured `sdw-monitor` `.ndjson` error-event logs passed explicitly via `--events <path>` or configured via `retro.events`, surfacing grouped transient error and skill-anomaly signals in retrospective reports without weakening host-log exclusions or adding auto-discovery.",
+            "testPlan": "Unconfigured `retro.cjs run` with a `.jsonl` host session log and an unreferenced `.sdw/state/monitor-events/foo.ndjson` present: reads neither file.",
+            "contextPrompt": "You are implementing Task 1 for \"00206-us-331-feat-sdw-monitor-add-read-only-r\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: When `sdw-retro run` receives `--events <path>` or `retro.events` entries, the system shall ingest only those explicitly declared `.ndjson` files and perform no auto-discovery of `{stateDir}/monitor-events/`.\n- AC2: While no `--events` flag and no `retro.events` config entries are supplied, the system shall leave unconfigured host logs matching `HOST_LOG_PATTERNS` excluded and unread.\n- AC3: When declared event logs contain captured error records, the system shall emit grouped signals by `skill`, `category`, `step`, `runId`, and `count` in `<runId>.retro.md` and `<runId>.retro.json` even when `state.errors` is empty.\n\nArchitectural Approach:\n**Goal:** Extend `sdw-retro` to ingest captured `sdw-monitor` `.ndjson` error-event logs passed explicitly via `--events <path>` or configured via `retro.events`, surfacing grouped transient error and skill-anomaly signals in retrospective reports without weakening host-log exclusions or adding auto-discovery.\n\nTest Plan:\nUnconfigured `retro.cjs run` with a `.jsonl` host session log and an unreferenced `.sdw/state/monitor-events/foo.ndjson` present: reads neither file."
+          },
+          {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00206-us-331-feat-sdw-monitor-add-read-only-r — Test Authoring (Workflows & Integration)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC4",
+              "AC5"
+            ],
+            "level": 2,
+            "parallelizable": false,
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_retro_events.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "**Goal:** Extend `sdw-retro` to ingest captured `sdw-monitor` `.ndjson` error-event logs passed explicitly via `--events <path>` or configured via `retro.events`, surfacing grouped transient error and skill-anomaly signals in retrospective reports without weakening host-log exclusions or adding auto-discovery.",
+            "testPlan": "Unconfigured `retro.cjs run` with a `.jsonl` host session log and an unreferenced `.sdw/state/monitor-events/foo.ndjson` present: reads neither file.",
+            "contextPrompt": "You are authoring tests for Task 2 of \"00206-us-331-feat-sdw-monitor-add-read-only-r\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC4: The system shall cite only capture file paths and line numbers for ingested events and redact any emitted summary text via `redactHistorySecrets` (or omit raw payload bodies) so secrets never leak into retro reports.\n- AC5: If `--events` is passed with an empty value, then the system shall reject the invocation with exit code `1`.\n\nArchitectural Approach:\n**Goal:** Extend `sdw-retro` to ingest captured `sdw-monitor` `.ndjson` error-event logs passed explicitly via `--events <path>` or configured via `retro.events`, surfacing grouped transient error and skill-anomaly signals in retrospective reports without weakening host-log exclusions or adding auto-discovery.\n\nTest Plan:\nUnconfigured `retro.cjs run` with a `.jsonl` host session log and an unreferenced `.sdw/state/monitor-events/foo.ndjson` present: reads neither file."
+          },
+          {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00206-us-331-feat-sdw-monitor-add-read-only-r — Workflows & Integration",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC4",
+              "AC5"
+            ],
+            "level": 3,
+            "parallelizable": false,
+            "dependencies": [
+              "task-2-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-config/references/config.schema.json",
+              "skills/sdw-config/references/config_spec.md",
+              "skills/sdw-config/scripts/sdw_config.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "**Goal:** Extend `sdw-retro` to ingest captured `sdw-monitor` `.ndjson` error-event logs passed explicitly via `--events <path>` or configured via `retro.events`, surfacing grouped transient error and skill-anomaly signals in retrospective reports without weakening host-log exclusions or adding auto-discovery.",
+            "testPlan": "Unconfigured `retro.cjs run` with a `.jsonl` host session log and an unreferenced `.sdw/state/monitor-events/foo.ndjson` present: reads neither file.",
+            "contextPrompt": "You are implementing Task 2 for \"00206-us-331-feat-sdw-monitor-add-read-only-r\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC4: The system shall cite only capture file paths and line numbers for ingested events and redact any emitted summary text via `redactHistorySecrets` (or omit raw payload bodies) so secrets never leak into retro reports.\n- AC5: If `--events` is passed with an empty value, then the system shall reject the invocation with exit code `1`.\n\nArchitectural Approach:\n**Goal:** Extend `sdw-retro` to ingest captured `sdw-monitor` `.ndjson` error-event logs passed explicitly via `--events <path>` or configured via `retro.events`, surfacing grouped transient error and skill-anomaly signals in retrospective reports without weakening host-log exclusions or adding auto-discovery.\n\nTest Plan:\nUnconfigured `retro.cjs run` with a `.jsonl` host session log and an unreferenced `.sdw/state/monitor-events/foo.ndjson` present: reads neither file."
+          },
+          {
+            "id": "task-3-test",
+            "role": "test_author",
+            "title": "00206-us-331-feat-sdw-monitor-add-read-only-r — Test Authoring (Task 3)",
+            "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+            "coveredAcs": [
+              "AC6",
+              "AC7"
+            ],
+            "level": 4,
+            "parallelizable": false,
+            "dependencies": [
+              "task-2-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_retro_events.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "**Goal:** Extend `sdw-retro` to ingest captured `sdw-monitor` `.ndjson` error-event logs passed explicitly via `--events <path>` or configured via `retro.events`, surfacing grouped transient error and skill-anomaly signals in retrospective reports without weakening host-log exclusions or adding auto-discovery.",
+            "testPlan": "Unconfigured `retro.cjs run` with a `.jsonl` host session log and an unreferenced `.sdw/state/monitor-events/foo.ndjson` present: reads neither file.",
+            "contextPrompt": "You are authoring tests for Task 3 of \"00206-us-331-feat-sdw-monitor-add-read-only-r\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC6: If a declared `--events` file is unreadable or contains malformed `.ndjson` lines, then the system shall report a structured warning signal without failing the retrospective command.\n- AC7: The system shall define `retro.events` (default `[]`) consistently in `.sdw/config.schema.json`, `skills/sdw-config/references/config.schema.json`, `skills/sdw-config/references/config_spec.md`, `skills/sdw-config/scripts/sdw_config.cjs`, and `.sdw/config.json`.\n\nArchitectural Approach:\n**Goal:** Extend `sdw-retro` to ingest captured `sdw-monitor` `.ndjson` error-event logs passed explicitly via `--events <path>` or configured via `retro.events`, surfacing grouped transient error and skill-anomaly signals in retrospective reports without weakening host-log exclusions or adding auto-discovery.\n\nTest Plan:\nUnconfigured `retro.cjs run` with a `.jsonl` host session log and an unreferenced `.sdw/state/monitor-events/foo.ndjson` present: reads neither file."
+          },
+          {
+            "id": "task-3-impl",
+            "role": "implementation",
+            "title": "00206-us-331-feat-sdw-monitor-add-read-only-r — Task 3",
+            "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+            "coveredAcs": [
+              "AC6",
+              "AC7"
+            ],
+            "level": 5,
+            "parallelizable": false,
+            "dependencies": [
+              "task-3-test"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-memory/scripts/sdw_memory.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "**Goal:** Extend `sdw-retro` to ingest captured `sdw-monitor` `.ndjson` error-event logs passed explicitly via `--events <path>` or configured via `retro.events`, surfacing grouped transient error and skill-anomaly signals in retrospective reports without weakening host-log exclusions or adding auto-discovery.",
+            "testPlan": "Unconfigured `retro.cjs run` with a `.jsonl` host session log and an unreferenced `.sdw/state/monitor-events/foo.ndjson` present: reads neither file.",
+            "contextPrompt": "You are implementing Task 3 for \"00206-us-331-feat-sdw-monitor-add-read-only-r\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC6: If a declared `--events` file is unreadable or contains malformed `.ndjson` lines, then the system shall report a structured warning signal without failing the retrospective command.\n- AC7: The system shall define `retro.events` (default `[]`) consistently in `.sdw/config.schema.json`, `skills/sdw-config/references/config.schema.json`, `skills/sdw-config/references/config_spec.md`, `skills/sdw-config/scripts/sdw_config.cjs`, and `.sdw/config.json`.\n\nArchitectural Approach:\n**Goal:** Extend `sdw-retro` to ingest captured `sdw-monitor` `.ndjson` error-event logs passed explicitly via `--events <path>` or configured via `retro.events`, surfacing grouped transient error and skill-anomaly signals in retrospective reports without weakening host-log exclusions or adding auto-discovery.\n\nTest Plan:\nUnconfigured `retro.cjs run` with a `.jsonl` host session log and an unreferenced `.sdw/state/monitor-events/foo.ndjson` present: reads neither file."
+          },
+          {
+            "id": "task-4-impl",
+            "role": "implementation",
+            "title": "00206-us-331-feat-sdw-monitor-add-read-only-r — Ordered Step 2",
+            "description": "Execute the ordered-step deliverable assigned to this task unit.",
+            "coveredAcs": [],
+            "orderedStepNumber": 2,
+            "level": 6,
+            "parallelizable": false,
+            "dependencies": [
+              "task-3-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-retro/scripts/retro.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "**Goal:** Extend `sdw-retro` to ingest captured `sdw-monitor` `.ndjson` error-event logs passed explicitly via `--events <path>` or configured via `retro.events`, surfacing grouped transient error and skill-anomaly signals in retrospective reports without weakening host-log exclusions or adding auto-discovery.",
+            "testPlan": "Unconfigured `retro.cjs run` with a `.jsonl` host session log and an unreferenced `.sdw/state/monitor-events/foo.ndjson` present: reads neither file.",
+            "contextPrompt": "You are implementing ordered step 2 for \"00206-us-331-feat-sdw-monitor-add-read-only-r\". Satisfy the ordered-step deliverable without modifying test files:\n\nOrdered-step deliverable (step 2): **Add explicit `--events` and `readConfiguredEvents` in `skills/sdw-retro/scripts/retro.cjs`** Update `USAGE` (line 27) and `parseArgs` (line 1146) to accept repeatable `--events <path>` / `--events=<path>` (rejecting empty values with exit `1`). Add `readConfiguredEvents(root)` mirroring `readConfiguredTranscripts(root)` (line 375). Keep `HOST_LOG_PATTERNS` (lines 59-63) unchanged and perform zero directory discovery under `{stateDir}/monitor-events/`. Resolve `{projectRoot}` and keep relative paths inside the project root. Read each declared `.ndjson` file line by line, skipping malformed lines with a structured warning signal rather than aborting `retro.cjs run`. - Done when: `retro.cjs run` ingests only explicitly named `--events` / `retro.events` paths and continues to exclude unconfigured host logs.\n\nArchitectural Approach:\n**Goal:** Extend `sdw-retro` to ingest captured `sdw-monitor` `.ndjson` error-event logs passed explicitly via `--events <path>` or configured via `retro.events`, surfacing grouped transient error and skill-anomaly signals in retrospective reports without weakening host-log exclusions or adding auto-discovery.\n\nTest Plan:\nUnconfigured `retro.cjs run` with a `.jsonl` host session log and an unreferenced `.sdw/state/monitor-events/foo.ndjson` present: reads neither file."
+          },
+          {
+            "id": "task-5-impl",
+            "role": "implementation",
+            "title": "00206-us-331-feat-sdw-monitor-add-read-only-r — Ordered Step 3",
+            "description": "Execute the ordered-step deliverable assigned to this task unit.",
+            "coveredAcs": [],
+            "orderedStepNumber": 3,
+            "level": 7,
+            "parallelizable": false,
+            "dependencies": [
+              "task-4-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "skills/sdw-memory/scripts/sdw_memory.cjs",
+              "skills/sdw-retro/SKILL.md",
+              "skills/sdw-retro/references/retro_protocol.md"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "**Goal:** Extend `sdw-retro` to ingest captured `sdw-monitor` `.ndjson` error-event logs passed explicitly via `--events <path>` or configured via `retro.events`, surfacing grouped transient error and skill-anomaly signals in retrospective reports without weakening host-log exclusions or adding auto-discovery.",
+            "testPlan": "Unconfigured `retro.cjs run` with a `.jsonl` host session log and an unreferenced `.sdw/state/monitor-events/foo.ndjson` present: reads neither file.",
+            "contextPrompt": "You are implementing ordered step 3 for \"00206-us-331-feat-sdw-monitor-add-read-only-r\". Satisfy the ordered-step deliverable without modifying test files:\n\nOrdered-step deliverable (step 3): **Emit grouped captured-error signals and update `sdw-retro` documentation** Extend `collectSignals` (line 657) and report serialization to group ingested `.ndjson` events by `skill`, `category`, `step`, `runId`, and `count`, citing capture path and 1-based line numbers only (never dumping raw secret values or unredacted message bodies; apply fail-open `redactHistorySecrets` from `skills/sdw-memory/scripts/sdw_memory.cjs` if any summary text is emitted). Keep `sdw-retro` strictly advisory (`validate_candidates.cjs` still rejects direct `skills/` edits and nothing auto-files GitHub issues). Update `skills/sdw-retro/SKILL.md` and `skills/sdw-retro/references/retro_protocol.md` to document `--events <path>` and `retro.events`. - Done when: `retro.cjs run --run-id <id> --events <capture.ndjson>` surfaces grouped error/anomaly signals in `<runId>.retro.md` and `<runId>.retro.json` even when `state.errors` is empty.\n\nArchitectural Approach:\n**Goal:** Extend `sdw-retro` to ingest captured `sdw-monitor` `.ndjson` error-event logs passed explicitly via `--events <path>` or configured via `retro.events`, surfacing grouped transient error and skill-anomaly signals in retrospective reports without weakening host-log exclusions or adding auto-discovery.\n\nTest Plan:\nUnconfigured `retro.cjs run` with a `.jsonl` host session log and an unreferenced `.sdw/state/monitor-events/foo.ndjson` present: reads neither file."
+          },
+          {
+            "id": "task-6-impl",
+            "role": "implementation",
+            "title": "00206-us-331-feat-sdw-monitor-add-read-only-r — Ordered Step 4",
+            "description": "Execute the ordered-step deliverable assigned to this task unit.",
+            "coveredAcs": [],
+            "orderedStepNumber": 4,
+            "level": 8,
+            "parallelizable": false,
+            "dependencies": [
+              "task-5-impl"
+            ],
+            "status": "pending",
+            "targetFiles": [
+              "tests/sdw_retro_events.test.cjs"
+            ],
+            "testPatterns": [
+              "tests/**",
+              "**/*.test.*",
+              "**/*.spec.*"
+            ],
+            "architecturalApproach": "**Goal:** Extend `sdw-retro` to ingest captured `sdw-monitor` `.ndjson` error-event logs passed explicitly via `--events <path>` or configured via `retro.events`, surfacing grouped transient error and skill-anomaly signals in retrospective reports without weakening host-log exclusions or adding auto-discovery.",
+            "testPlan": "Unconfigured `retro.cjs run` with a `.jsonl` host session log and an unreferenced `.sdw/state/monitor-events/foo.ndjson` present: reads neither file.",
+            "contextPrompt": "You are implementing ordered step 4 for \"00206-us-331-feat-sdw-monitor-add-read-only-r\". Satisfy the ordered-step deliverable without modifying test files:\n\nOrdered-step deliverable (step 4): **Add unit tests in `tests/sdw_retro_events.test.cjs`** Cover repeatable `--events`, `retro.events` config loading with `{projectRoot}`, grouped signal output in `.retro.md`/`.retro.json` for runs with empty `state.errors`, malformed `.ndjson` line tolerance, missing/unreadable `--events` path reporting without failing retro, zero auto-discovery of `{stateDir}/monitor-events/*.ndjson`, unchanged exclusion of unconfigured `.jsonl` host logs, secret-safe path/line citations, empty `--events` CLI rejection, and `retro.events` schema consistency across both schema copies and `sdw_config.cjs`. - Done when: `node --test tests/sdw_retro_events.test.cjs`, `node --test tests/sdw_retro.test.cjs`, `node --test tests/sdw_config_defaults.test.cjs`, and `node skills/sdw-rules/scripts/sdw_rules.cjs doctor` all exit `0`.\n\nArchitectural Approach:\n**Goal:** Extend `sdw-retro` to ingest captured `sdw-monitor` `.ndjson` error-event logs passed explicitly via `--events <path>` or configured via `retro.events`, surfacing grouped transient error and skill-anomaly signals in retrospective reports without weakening host-log exclusions or adding auto-discovery.\n\nTest Plan:\nUnconfigured `retro.cjs run` with a `.jsonl` host session log and an unreferenced `.sdw/state/monitor-events/foo.ndjson` present: reads neither file."
+          }
+        ],
+        "fallbackReason": "no-worktrees"
+      },
+      "artifact": ".sdw/state/00206-us-331-feat-sdw-monitor-add-read-only-r/run-1798017120153-00206-us-331-feat-sdw-monitor-/00206-us-331-feat-sdw-monitor-add-read-only-r-step-3.md",
+      "tasks": [
+        {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00206-us-331-feat-sdw-monitor-add-read-only-r — Test Authoring (Core Logic & Foundation)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "level": 0,
+          "parallelizable": false,
+          "dependencies": [],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_retro_events.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "**Goal:** Extend `sdw-retro` to ingest captured `sdw-monitor` `.ndjson` error-event logs passed explicitly via `--events <path>` or configured via `retro.events`, surfacing grouped transient error and skill-anomaly signals in retrospective reports without weakening host-log exclusions or adding auto-discovery.",
+          "testPlan": "Unconfigured `retro.cjs run` with a `.jsonl` host session log and an unreferenced `.sdw/state/monitor-events/foo.ndjson` present: reads neither file.",
+          "contextPrompt": "You are authoring tests for Task 1 of \"00206-us-331-feat-sdw-monitor-add-read-only-r\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC1: When `sdw-retro run` receives `--events <path>` or `retro.events` entries, the system shall ingest only those explicitly declared `.ndjson` files and perform no auto-discovery of `{stateDir}/monitor-events/`.\n- AC2: While no `--events` flag and no `retro.events` config entries are supplied, the system shall leave unconfigured host logs matching `HOST_LOG_PATTERNS` excluded and unread.\n- AC3: When declared event logs contain captured error records, the system shall emit grouped signals by `skill`, `category`, `step`, `runId`, and `count` in `<runId>.retro.md` and `<runId>.retro.json` even when `state.errors` is empty.\n\nArchitectural Approach:\n**Goal:** Extend `sdw-retro` to ingest captured `sdw-monitor` `.ndjson` error-event logs passed explicitly via `--events <path>` or configured via `retro.events`, surfacing grouped transient error and skill-anomaly signals in retrospective reports without weakening host-log exclusions or adding auto-discovery.\n\nTest Plan:\nUnconfigured `retro.cjs run` with a `.jsonl` host session log and an unreferenced `.sdw/state/monitor-events/foo.ndjson` present: reads neither file."
+        },
+        {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00206-us-331-feat-sdw-monitor-add-read-only-r — Core Logic & Foundation",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "level": 1,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-retro/scripts/retro.cjs",
+            ".sdw/config.schema.json",
+            ".sdw/config.json",
+            "skills/sdw-retro/SKILL.md",
+            "skills/sdw-retro/references/retro_protocol.md"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "**Goal:** Extend `sdw-retro` to ingest captured `sdw-monitor` `.ndjson` error-event logs passed explicitly via `--events <path>` or configured via `retro.events`, surfacing grouped transient error and skill-anomaly signals in retrospective reports without weakening host-log exclusions or adding auto-discovery.",
+          "testPlan": "Unconfigured `retro.cjs run` with a `.jsonl` host session log and an unreferenced `.sdw/state/monitor-events/foo.ndjson` present: reads neither file.",
+          "contextPrompt": "You are implementing Task 1 for \"00206-us-331-feat-sdw-monitor-add-read-only-r\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC1: When `sdw-retro run` receives `--events <path>` or `retro.events` entries, the system shall ingest only those explicitly declared `.ndjson` files and perform no auto-discovery of `{stateDir}/monitor-events/`.\n- AC2: While no `--events` flag and no `retro.events` config entries are supplied, the system shall leave unconfigured host logs matching `HOST_LOG_PATTERNS` excluded and unread.\n- AC3: When declared event logs contain captured error records, the system shall emit grouped signals by `skill`, `category`, `step`, `runId`, and `count` in `<runId>.retro.md` and `<runId>.retro.json` even when `state.errors` is empty.\n\nArchitectural Approach:\n**Goal:** Extend `sdw-retro` to ingest captured `sdw-monitor` `.ndjson` error-event logs passed explicitly via `--events <path>` or configured via `retro.events`, surfacing grouped transient error and skill-anomaly signals in retrospective reports without weakening host-log exclusions or adding auto-discovery.\n\nTest Plan:\nUnconfigured `retro.cjs run` with a `.jsonl` host session log and an unreferenced `.sdw/state/monitor-events/foo.ndjson` present: reads neither file."
+        },
+        {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00206-us-331-feat-sdw-monitor-add-read-only-r — Test Authoring (Workflows & Integration)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC4",
+            "AC5"
+          ],
+          "level": 2,
+          "parallelizable": false,
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_retro_events.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "**Goal:** Extend `sdw-retro` to ingest captured `sdw-monitor` `.ndjson` error-event logs passed explicitly via `--events <path>` or configured via `retro.events`, surfacing grouped transient error and skill-anomaly signals in retrospective reports without weakening host-log exclusions or adding auto-discovery.",
+          "testPlan": "Unconfigured `retro.cjs run` with a `.jsonl` host session log and an unreferenced `.sdw/state/monitor-events/foo.ndjson` present: reads neither file.",
+          "contextPrompt": "You are authoring tests for Task 2 of \"00206-us-331-feat-sdw-monitor-add-read-only-r\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC4: The system shall cite only capture file paths and line numbers for ingested events and redact any emitted summary text via `redactHistorySecrets` (or omit raw payload bodies) so secrets never leak into retro reports.\n- AC5: If `--events` is passed with an empty value, then the system shall reject the invocation with exit code `1`.\n\nArchitectural Approach:\n**Goal:** Extend `sdw-retro` to ingest captured `sdw-monitor` `.ndjson` error-event logs passed explicitly via `--events <path>` or configured via `retro.events`, surfacing grouped transient error and skill-anomaly signals in retrospective reports without weakening host-log exclusions or adding auto-discovery.\n\nTest Plan:\nUnconfigured `retro.cjs run` with a `.jsonl` host session log and an unreferenced `.sdw/state/monitor-events/foo.ndjson` present: reads neither file."
+        },
+        {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00206-us-331-feat-sdw-monitor-add-read-only-r — Workflows & Integration",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC4",
+            "AC5"
+          ],
+          "level": 3,
+          "parallelizable": false,
+          "dependencies": [
+            "task-2-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-config/references/config.schema.json",
+            "skills/sdw-config/references/config_spec.md",
+            "skills/sdw-config/scripts/sdw_config.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "**Goal:** Extend `sdw-retro` to ingest captured `sdw-monitor` `.ndjson` error-event logs passed explicitly via `--events <path>` or configured via `retro.events`, surfacing grouped transient error and skill-anomaly signals in retrospective reports without weakening host-log exclusions or adding auto-discovery.",
+          "testPlan": "Unconfigured `retro.cjs run` with a `.jsonl` host session log and an unreferenced `.sdw/state/monitor-events/foo.ndjson` present: reads neither file.",
+          "contextPrompt": "You are implementing Task 2 for \"00206-us-331-feat-sdw-monitor-add-read-only-r\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC4: The system shall cite only capture file paths and line numbers for ingested events and redact any emitted summary text via `redactHistorySecrets` (or omit raw payload bodies) so secrets never leak into retro reports.\n- AC5: If `--events` is passed with an empty value, then the system shall reject the invocation with exit code `1`.\n\nArchitectural Approach:\n**Goal:** Extend `sdw-retro` to ingest captured `sdw-monitor` `.ndjson` error-event logs passed explicitly via `--events <path>` or configured via `retro.events`, surfacing grouped transient error and skill-anomaly signals in retrospective reports without weakening host-log exclusions or adding auto-discovery.\n\nTest Plan:\nUnconfigured `retro.cjs run` with a `.jsonl` host session log and an unreferenced `.sdw/state/monitor-events/foo.ndjson` present: reads neither file."
+        },
+        {
+          "id": "task-3-test",
+          "role": "test_author",
+          "title": "00206-us-331-feat-sdw-monitor-add-read-only-r — Test Authoring (Task 3)",
+          "description": "Write failing tests strictly asserting assigned acceptance criteria without modifying production code.",
+          "coveredAcs": [
+            "AC6",
+            "AC7"
+          ],
+          "level": 4,
+          "parallelizable": false,
+          "dependencies": [
+            "task-2-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_retro_events.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "**Goal:** Extend `sdw-retro` to ingest captured `sdw-monitor` `.ndjson` error-event logs passed explicitly via `--events <path>` or configured via `retro.events`, surfacing grouped transient error and skill-anomaly signals in retrospective reports without weakening host-log exclusions or adding auto-discovery.",
+          "testPlan": "Unconfigured `retro.cjs run` with a `.jsonl` host session log and an unreferenced `.sdw/state/monitor-events/foo.ndjson` present: reads neither file.",
+          "contextPrompt": "You are authoring tests for Task 3 of \"00206-us-331-feat-sdw-monitor-add-read-only-r\". Write failing tests strictly asserting assigned acceptance criteria without modifying production code:\n- AC6: If a declared `--events` file is unreadable or contains malformed `.ndjson` lines, then the system shall report a structured warning signal without failing the retrospective command.\n- AC7: The system shall define `retro.events` (default `[]`) consistently in `.sdw/config.schema.json`, `skills/sdw-config/references/config.schema.json`, `skills/sdw-config/references/config_spec.md`, `skills/sdw-config/scripts/sdw_config.cjs`, and `.sdw/config.json`.\n\nArchitectural Approach:\n**Goal:** Extend `sdw-retro` to ingest captured `sdw-monitor` `.ndjson` error-event logs passed explicitly via `--events <path>` or configured via `retro.events`, surfacing grouped transient error and skill-anomaly signals in retrospective reports without weakening host-log exclusions or adding auto-discovery.\n\nTest Plan:\nUnconfigured `retro.cjs run` with a `.jsonl` host session log and an unreferenced `.sdw/state/monitor-events/foo.ndjson` present: reads neither file."
+        },
+        {
+          "id": "task-3-impl",
+          "role": "implementation",
+          "title": "00206-us-331-feat-sdw-monitor-add-read-only-r — Task 3",
+          "description": "Execute implementation to satisfy the test suite for assigned acceptance criteria without modifying test files.",
+          "coveredAcs": [
+            "AC6",
+            "AC7"
+          ],
+          "level": 5,
+          "parallelizable": false,
+          "dependencies": [
+            "task-3-test"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-memory/scripts/sdw_memory.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "**Goal:** Extend `sdw-retro` to ingest captured `sdw-monitor` `.ndjson` error-event logs passed explicitly via `--events <path>` or configured via `retro.events`, surfacing grouped transient error and skill-anomaly signals in retrospective reports without weakening host-log exclusions or adding auto-discovery.",
+          "testPlan": "Unconfigured `retro.cjs run` with a `.jsonl` host session log and an unreferenced `.sdw/state/monitor-events/foo.ndjson` present: reads neither file.",
+          "contextPrompt": "You are implementing Task 3 for \"00206-us-331-feat-sdw-monitor-add-read-only-r\". Satisfy the existing test suite without modifying test files. Focus strictly on:\n- AC6: If a declared `--events` file is unreadable or contains malformed `.ndjson` lines, then the system shall report a structured warning signal without failing the retrospective command.\n- AC7: The system shall define `retro.events` (default `[]`) consistently in `.sdw/config.schema.json`, `skills/sdw-config/references/config.schema.json`, `skills/sdw-config/references/config_spec.md`, `skills/sdw-config/scripts/sdw_config.cjs`, and `.sdw/config.json`.\n\nArchitectural Approach:\n**Goal:** Extend `sdw-retro` to ingest captured `sdw-monitor` `.ndjson` error-event logs passed explicitly via `--events <path>` or configured via `retro.events`, surfacing grouped transient error and skill-anomaly signals in retrospective reports without weakening host-log exclusions or adding auto-discovery.\n\nTest Plan:\nUnconfigured `retro.cjs run` with a `.jsonl` host session log and an unreferenced `.sdw/state/monitor-events/foo.ndjson` present: reads neither file."
+        },
+        {
+          "id": "task-4-impl",
+          "role": "implementation",
+          "title": "00206-us-331-feat-sdw-monitor-add-read-only-r — Ordered Step 2",
+          "description": "Execute the ordered-step deliverable assigned to this task unit.",
+          "coveredAcs": [],
+          "orderedStepNumber": 2,
+          "level": 6,
+          "parallelizable": false,
+          "dependencies": [
+            "task-3-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-retro/scripts/retro.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "**Goal:** Extend `sdw-retro` to ingest captured `sdw-monitor` `.ndjson` error-event logs passed explicitly via `--events <path>` or configured via `retro.events`, surfacing grouped transient error and skill-anomaly signals in retrospective reports without weakening host-log exclusions or adding auto-discovery.",
+          "testPlan": "Unconfigured `retro.cjs run` with a `.jsonl` host session log and an unreferenced `.sdw/state/monitor-events/foo.ndjson` present: reads neither file.",
+          "contextPrompt": "You are implementing ordered step 2 for \"00206-us-331-feat-sdw-monitor-add-read-only-r\". Satisfy the ordered-step deliverable without modifying test files:\n\nOrdered-step deliverable (step 2): **Add explicit `--events` and `readConfiguredEvents` in `skills/sdw-retro/scripts/retro.cjs`** Update `USAGE` (line 27) and `parseArgs` (line 1146) to accept repeatable `--events <path>` / `--events=<path>` (rejecting empty values with exit `1`). Add `readConfiguredEvents(root)` mirroring `readConfiguredTranscripts(root)` (line 375). Keep `HOST_LOG_PATTERNS` (lines 59-63) unchanged and perform zero directory discovery under `{stateDir}/monitor-events/`. Resolve `{projectRoot}` and keep relative paths inside the project root. Read each declared `.ndjson` file line by line, skipping malformed lines with a structured warning signal rather than aborting `retro.cjs run`. - Done when: `retro.cjs run` ingests only explicitly named `--events` / `retro.events` paths and continues to exclude unconfigured host logs.\n\nArchitectural Approach:\n**Goal:** Extend `sdw-retro` to ingest captured `sdw-monitor` `.ndjson` error-event logs passed explicitly via `--events <path>` or configured via `retro.events`, surfacing grouped transient error and skill-anomaly signals in retrospective reports without weakening host-log exclusions or adding auto-discovery.\n\nTest Plan:\nUnconfigured `retro.cjs run` with a `.jsonl` host session log and an unreferenced `.sdw/state/monitor-events/foo.ndjson` present: reads neither file."
+        },
+        {
+          "id": "task-5-impl",
+          "role": "implementation",
+          "title": "00206-us-331-feat-sdw-monitor-add-read-only-r — Ordered Step 3",
+          "description": "Execute the ordered-step deliverable assigned to this task unit.",
+          "coveredAcs": [],
+          "orderedStepNumber": 3,
+          "level": 7,
+          "parallelizable": false,
+          "dependencies": [
+            "task-4-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "skills/sdw-memory/scripts/sdw_memory.cjs",
+            "skills/sdw-retro/SKILL.md",
+            "skills/sdw-retro/references/retro_protocol.md"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "**Goal:** Extend `sdw-retro` to ingest captured `sdw-monitor` `.ndjson` error-event logs passed explicitly via `--events <path>` or configured via `retro.events`, surfacing grouped transient error and skill-anomaly signals in retrospective reports without weakening host-log exclusions or adding auto-discovery.",
+          "testPlan": "Unconfigured `retro.cjs run` with a `.jsonl` host session log and an unreferenced `.sdw/state/monitor-events/foo.ndjson` present: reads neither file.",
+          "contextPrompt": "You are implementing ordered step 3 for \"00206-us-331-feat-sdw-monitor-add-read-only-r\". Satisfy the ordered-step deliverable without modifying test files:\n\nOrdered-step deliverable (step 3): **Emit grouped captured-error signals and update `sdw-retro` documentation** Extend `collectSignals` (line 657) and report serialization to group ingested `.ndjson` events by `skill`, `category`, `step`, `runId`, and `count`, citing capture path and 1-based line numbers only (never dumping raw secret values or unredacted message bodies; apply fail-open `redactHistorySecrets` from `skills/sdw-memory/scripts/sdw_memory.cjs` if any summary text is emitted). Keep `sdw-retro` strictly advisory (`validate_candidates.cjs` still rejects direct `skills/` edits and nothing auto-files GitHub issues). Update `skills/sdw-retro/SKILL.md` and `skills/sdw-retro/references/retro_protocol.md` to document `--events <path>` and `retro.events`. - Done when: `retro.cjs run --run-id <id> --events <capture.ndjson>` surfaces grouped error/anomaly signals in `<runId>.retro.md` and `<runId>.retro.json` even when `state.errors` is empty.\n\nArchitectural Approach:\n**Goal:** Extend `sdw-retro` to ingest captured `sdw-monitor` `.ndjson` error-event logs passed explicitly via `--events <path>` or configured via `retro.events`, surfacing grouped transient error and skill-anomaly signals in retrospective reports without weakening host-log exclusions or adding auto-discovery.\n\nTest Plan:\nUnconfigured `retro.cjs run` with a `.jsonl` host session log and an unreferenced `.sdw/state/monitor-events/foo.ndjson` present: reads neither file."
+        },
+        {
+          "id": "task-6-impl",
+          "role": "implementation",
+          "title": "00206-us-331-feat-sdw-monitor-add-read-only-r — Ordered Step 4",
+          "description": "Execute the ordered-step deliverable assigned to this task unit.",
+          "coveredAcs": [],
+          "orderedStepNumber": 4,
+          "level": 8,
+          "parallelizable": false,
+          "dependencies": [
+            "task-5-impl"
+          ],
+          "status": "pending",
+          "targetFiles": [
+            "tests/sdw_retro_events.test.cjs"
+          ],
+          "testPatterns": [
+            "tests/**",
+            "**/*.test.*",
+            "**/*.spec.*"
+          ],
+          "architecturalApproach": "**Goal:** Extend `sdw-retro` to ingest captured `sdw-monitor` `.ndjson` error-event logs passed explicitly via `--events <path>` or configured via `retro.events`, surfacing grouped transient error and skill-anomaly signals in retrospective reports without weakening host-log exclusions or adding auto-discovery.",
+          "testPlan": "Unconfigured `retro.cjs run` with a `.jsonl` host session log and an unreferenced `.sdw/state/monitor-events/foo.ndjson` present: reads neither file.",
+          "contextPrompt": "You are implementing ordered step 4 for \"00206-us-331-feat-sdw-monitor-add-read-only-r\". Satisfy the ordered-step deliverable without modifying test files:\n\nOrdered-step deliverable (step 4): **Add unit tests in `tests/sdw_retro_events.test.cjs`** Cover repeatable `--events`, `retro.events` config loading with `{projectRoot}`, grouped signal output in `.retro.md`/`.retro.json` for runs with empty `state.errors`, malformed `.ndjson` line tolerance, missing/unreadable `--events` path reporting without failing retro, zero auto-discovery of `{stateDir}/monitor-events/*.ndjson`, unchanged exclusion of unconfigured `.jsonl` host logs, secret-safe path/line citations, empty `--events` CLI rejection, and `retro.events` schema consistency across both schema copies and `sdw_config.cjs`. - Done when: `node --test tests/sdw_retro_events.test.cjs`, `node --test tests/sdw_retro.test.cjs`, `node --test tests/sdw_config_defaults.test.cjs`, and `node skills/sdw-rules/scripts/sdw_rules.cjs doctor` all exit `0`.\n\nArchitectural Approach:\n**Goal:** Extend `sdw-retro` to ingest captured `sdw-monitor` `.ndjson` error-event logs passed explicitly via `--events <path>` or configured via `retro.events`, surfacing grouped transient error and skill-anomaly signals in retrospective reports without weakening host-log exclusions or adding auto-discovery.\n\nTest Plan:\nUnconfigured `retro.cjs run` with a `.jsonl` host session log and an unreferenced `.sdw/state/monitor-events/foo.ndjson` present: reads neither file."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-23T09:29:36.176Z",
+      "output": {
+        "tasks": {
+          "task-1-test": {
+            "id": "task-1-test",
+            "role": "test_author",
+            "title": "00206-us-331-feat-sdw-monitor-add-read-only-r — Test Authoring (Core Logic & Foundation)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00206-us-331-feat-sdw-monitor-add-read-only-r/run-1798017120153-00206-us-331-feat-sdw-monitor-/task-task-1-test.prompt.md",
+            "evidencePath": ".sdw/state/00206-us-331-feat-sdw-monitor-add-read-only-r/run-1798017120153-00206-us-331-feat-sdw-monitor-/task-task-1-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-23T09:12:16.607Z",
+            "harnessAdapter": "antigravity",
+            "model": "gemini-helium-low",
+            "effort": "low",
+            "requestedEffort": "low",
+            "effectiveEffort": "low",
+            "commitSha": "e62eaa6f78f155f685bb7ad3f00209e6029dcff8",
+            "checkpointTag": "sdw-checkpoint-run-1798017120153-00206-us-331-feat-sdw-monitor-task-1-test",
+            "filesChanged": [
+              "tests/sdw_retro_events.test.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "summary": "Authored failing-first unit tests in tests/sdw_retro_events.test.cjs covering AC1 (explicit --events and retro.events with no auto-discovery), AC2 (unconfigured .jsonl host logs and monitor-events/*.ndjson excluded), and AC3 (grouped signals by skill, category, step, runId, and count with empty state.errors).",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-23T09:13:06.806Z"
+          },
+          "task-1-impl": {
+            "id": "task-1-impl",
+            "role": "implementation",
+            "title": "00206-us-331-feat-sdw-monitor-add-read-only-r — Core Logic & Foundation",
+            "status": "completed",
+            "promptPath": ".sdw/state/00206-us-331-feat-sdw-monitor-add-read-only-r/run-1798017120153-00206-us-331-feat-sdw-monitor-/task-task-1-impl.prompt.md",
+            "evidencePath": ".sdw/state/00206-us-331-feat-sdw-monitor-add-read-only-r/run-1798017120153-00206-us-331-feat-sdw-monitor-/task-task-1-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "dependencies": [
+              "task-1-test"
+            ],
+            "sequence": 2,
+            "dispatchedAt": "2026-12-23T09:13:07.019Z",
+            "harnessAdapter": "antigravity",
+            "model": "gemini-helium-medium",
+            "effort": "medium",
+            "requestedEffort": "medium",
+            "effectiveEffort": "medium",
+            "commitSha": "fc1156314d422852b1ca28877665046cf3b11700",
+            "checkpointTag": "sdw-checkpoint-run-1798017120153-00206-us-331-feat-sdw-monitor-task-1-impl",
+            "filesChanged": [
+              "skills/sdw-retro/scripts/retro.cjs",
+              ".sdw/config.schema.json",
+              ".sdw/config.json",
+              "skills/sdw-retro/SKILL.md",
+              "skills/sdw-retro/references/retro_protocol.md"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3"
+            ],
+            "summary": "Implemented explicit --events <path> / retro.events ingestion, readConfiguredEvents, collectEventLogs (no auto-discovery, HOST_LOG_PATTERNS intact, path+line-only citations), signals.events and signals.event_warnings in retro.cjs, retro.events in .sdw/config.schema.json and .sdw/config.json, and updated SKILL.md and retro_protocol.md. Blocked on AC3 test assertion conflict: tests/sdw_retro_events.test.cjs:244 expects reportJson.signals to be an Array, which contradicts the existing retro_protocol.md object contract asserted by tests/sdw_retro.test.cjs and tests/sdw_retro_autonomous_candidates.test.cjs. Invariant sweep checked retro.transcripts, readConfiguredTranscripts, HOST_LOG_PATTERNS, and .signals consumers across skills/, .sdw/config*.json, and tests/sdw_retro*.test.cjs; sibling writers checked: none (only retro.cjs writes <runId>.retro.json/.md). No test files modified.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-23T09:15:15.788Z"
+          },
+          "task-2-test": {
+            "id": "task-2-test",
+            "role": "test_author",
+            "title": "00206-us-331-feat-sdw-monitor-add-read-only-r — Test Authoring (Workflows & Integration)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00206-us-331-feat-sdw-monitor-add-read-only-r/run-1798017120153-00206-us-331-feat-sdw-monitor-/task-task-2-test.prompt.md",
+            "evidencePath": ".sdw/state/00206-us-331-feat-sdw-monitor-add-read-only-r/run-1798017120153-00206-us-331-feat-sdw-monitor-/task-task-2-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC4",
+              "AC5"
+            ],
+            "dependencies": [
+              "task-1-impl"
+            ],
+            "sequence": 3,
+            "dispatchedAt": "2026-12-23T09:15:15.965Z",
+            "harnessAdapter": "antigravity",
+            "model": "gemini-helium-low",
+            "effort": "low",
+            "requestedEffort": "low",
+            "effectiveEffort": "low",
+            "commitSha": "58c965faaa60c06ebfb37c421953371467ef9b72",
+            "checkpointTag": "sdw-checkpoint-run-1798017120153-00206-us-331-feat-sdw-monitor-task-2-test",
+            "filesChanged": [
+              "tests/sdw_retro_events.test.cjs"
+            ],
+            "acIds": [
+              "AC4",
+              "AC5"
+            ],
+            "summary": "Added AC4 (path+line-only citations and raw payload secret omission using dynamically constructed synthetic tokens) and AC5 (empty and whitespace-only --events rejected with exit code 1) tests to tests/sdw_retro_events.test.cjs. All 7 tests pass on Node 22.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-23T09:16:16.258Z"
+          },
+          "task-2-impl": {
+            "id": "task-2-impl",
+            "role": "implementation",
+            "title": "00206-us-331-feat-sdw-monitor-add-read-only-r — Workflows & Integration",
+            "status": "completed",
+            "promptPath": ".sdw/state/00206-us-331-feat-sdw-monitor-add-read-only-r/run-1798017120153-00206-us-331-feat-sdw-monitor-/task-task-2-impl.prompt.md",
+            "evidencePath": ".sdw/state/00206-us-331-feat-sdw-monitor-add-read-only-r/run-1798017120153-00206-us-331-feat-sdw-monitor-/task-task-2-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC4",
+              "AC5"
+            ],
+            "dependencies": [
+              "task-2-test"
+            ],
+            "sequence": 4,
+            "dispatchedAt": "2026-12-23T09:16:16.449Z",
+            "harnessAdapter": "antigravity",
+            "model": "gemini-helium-medium",
+            "effort": "medium",
+            "requestedEffort": "medium",
+            "effectiveEffort": "medium",
+            "commitSha": "58c965faaa60c06ebfb37c421953371467ef9b72",
+            "checkpointTag": null,
+            "filesChanged": [],
+            "acIds": [
+              "AC4",
+              "AC5"
+            ],
+            "summary": "No production changes needed (noChange: true): AC4 and AC5 are already implemented in skills/sdw-retro/scripts/retro.cjs by task-1-impl (fc115631) and verified by tests/sdw_retro_events.test.cjs (7/7 pass). Invariants checked: secret-safety (raw event payloads and message fields are never persisted or rendered in collectEventLogs/renderMarkdown), CLI rejection (parseArgs rejects empty, whitespace-only, and missing --events values with exit code 1), and config parity (the three skills/sdw-config/* target files lack retro.events and remain untouched here because AC7 is assigned to another task; recorded in exactFileWaivers). Sibling writers checked: .sdw/config.schema.json and .sdw/config.json already carry retro.events from task-1-impl; skills/sdw-config/* files were read only. memo step: skipped (not needed for read-only no-change verification in this worker turn).",
+            "evidenceStatus": "success",
+            "noChange": true,
+            "noChangeReason": "Both assigned criteria (AC4 and AC5) are already satisfied by commit fc115631 (task-1-impl) in skills/sdw-retro/scripts/retro.cjs: collectEventLogs omits raw message/payload bodies and emits only {skill, category, step, runId, count, citations: [{path, lines}]}, and parseArgs rejects missing/empty/whitespace --events values with exit code 1. All 7 tests in tests/sdw_retro_events.test.cjs pass with no changes.",
+            "completedAt": "2026-12-23T09:17:06.364Z"
+          },
+          "task-3-test": {
+            "id": "task-3-test",
+            "role": "test_author",
+            "title": "00206-us-331-feat-sdw-monitor-add-read-only-r — Test Authoring (Task 3)",
+            "status": "completed",
+            "promptPath": ".sdw/state/00206-us-331-feat-sdw-monitor-add-read-only-r/run-1798017120153-00206-us-331-feat-sdw-monitor-/task-task-3-test.prompt.md",
+            "evidencePath": ".sdw/state/00206-us-331-feat-sdw-monitor-add-read-only-r/run-1798017120153-00206-us-331-feat-sdw-monitor-/task-task-3-test.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC6",
+              "AC7"
+            ],
+            "dependencies": [
+              "task-2-impl"
+            ],
+            "sequence": 5,
+            "dispatchedAt": "2026-12-23T09:17:06.539Z",
+            "harnessAdapter": "antigravity",
+            "model": "gemini-helium-low",
+            "effort": "low",
+            "requestedEffort": "low",
+            "effectiveEffort": "low",
+            "commitSha": "ffc9299cf01cb430bb51bfb1584c199d461adee9",
+            "checkpointTag": "sdw-checkpoint-run-1798017120153-00206-us-331-feat-sdw-monitor-task-3-test",
+            "filesChanged": [
+              "tests/sdw_retro_events.test.cjs"
+            ],
+            "acIds": [
+              "AC6",
+              "AC7"
+            ],
+            "summary": "Added AC6 warning-signal tests (unreadable --events file and malformed .ndjson lines) and AC7 cross-file retro.events parity test to tests/sdw_retro_events.test.cjs. AC6 passes against current retro.cjs; AC7 fails red as expected because skills/sdw-config/references/config.schema.json lacks retro.events. memo step: skipped (not needed for focused test authoring).",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-23T09:18:08.095Z"
+          },
+          "task-3-impl": {
+            "id": "task-3-impl",
+            "role": "implementation",
+            "title": "00206-us-331-feat-sdw-monitor-add-read-only-r — Task 3",
+            "status": "completed",
+            "promptPath": ".sdw/state/00206-us-331-feat-sdw-monitor-add-read-only-r/run-1798017120153-00206-us-331-feat-sdw-monitor-/task-task-3-impl.prompt.md",
+            "evidencePath": ".sdw/state/00206-us-331-feat-sdw-monitor-add-read-only-r/run-1798017120153-00206-us-331-feat-sdw-monitor-/task-task-3-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC6",
+              "AC7"
+            ],
+            "dependencies": [
+              "task-3-test"
+            ],
+            "sequence": 6,
+            "dispatchedAt": "2026-12-23T09:18:08.278Z",
+            "harnessAdapter": "antigravity",
+            "model": "gemini-helium-medium",
+            "effort": "medium",
+            "requestedEffort": "medium",
+            "effectiveEffort": "medium",
+            "commitSha": "fcab9146ed34aed54182b1a2bd99ba3a868d47f0",
+            "checkpointTag": "sdw-checkpoint-run-1798017120153-00206-us-331-feat-sdw-monitor-task-3-impl",
+            "filesChanged": [
+              "skills/sdw-config/references/config.schema.json",
+              "skills/sdw-config/references/config_spec.md",
+              "skills/sdw-config/scripts/sdw_config.cjs"
+            ],
+            "acIds": [
+              "AC6",
+              "AC7"
+            ],
+            "writeSetExtensions": [
+              {
+                "path": "skills/sdw-config/references/config.schema.json",
+                "reason": "Spec-referenced Exact File required by AC7 to define retro.events (default []) matching .sdw/config.schema.json."
+              },
+              {
+                "path": "skills/sdw-config/references/config_spec.md",
+                "reason": "Spec-referenced Exact File required by AC7 to define retro.events (default []) in both the embedded schema and property table."
+              },
+              {
+                "path": "skills/sdw-config/scripts/sdw_config.cjs",
+                "reason": "Spec-referenced Exact File required by AC7 to define retro.events (default []) in DEFAULT_CONFIG and DEFAULT_SCHEMA."
+              }
+            ],
+            "summary": "Added retro.events (array of strings, default []) to skills/sdw-config/references/config.schema.json, skills/sdw-config/references/config_spec.md (embedded schema and property table), and skills/sdw-config/scripts/sdw_config.cjs (DEFAULT_CONFIG and DEFAULT_SCHEMA) to satisfy AC7; AC6 already passed in retro.cjs. Invariants checked: retro.events parity across all 5 config/schema files (.sdw/config.schema.json and .sdw/config.json already matched), legacy config omission defaults to [], explicit-only non-discovery description preserved. Sibling writers/consumers swept via grep for retro.transcripts: skills/sdw-retro/scripts/retro.cjs, skills/sdw-retro/SKILL.md, skills/sdw-retro/references/retro_protocol.md, skills/sdw-retro/references/session_discovery.md, skills/sdw-retro/evals/evals.json, skills/sdw-config/references/config_spec.md. memo step: skipped (config parity edit only; no new trap or decision).",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-23T09:19:18.012Z"
+          },
+          "task-4-impl": {
+            "id": "task-4-impl",
+            "role": "implementation",
+            "title": "00206-us-331-feat-sdw-monitor-add-read-only-r — Ordered Step 2",
+            "status": "completed",
+            "promptPath": ".sdw/state/00206-us-331-feat-sdw-monitor-add-read-only-r/run-1798017120153-00206-us-331-feat-sdw-monitor-/task-task-4-impl.prompt.md",
+            "evidencePath": ".sdw/state/00206-us-331-feat-sdw-monitor-add-read-only-r/run-1798017120153-00206-us-331-feat-sdw-monitor-/task-task-4-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [],
+            "dependencies": [
+              "task-3-impl"
+            ],
+            "sequence": 7,
+            "dispatchedAt": "2026-12-23T09:19:18.209Z",
+            "harnessAdapter": "antigravity",
+            "model": "gemini-helium-medium",
+            "effort": "medium",
+            "requestedEffort": "medium",
+            "effectiveEffort": "medium",
+            "commitSha": "fcab9146ed34aed54182b1a2bd99ba3a868d47f0",
+            "checkpointTag": null,
+            "filesChanged": [],
+            "acIds": [],
+            "orderedStepNumber": 2,
+            "summary": "No production change required for Ordered Step 2: skills/sdw-retro/scripts/retro.cjs already implements repeatable --events/--events= parsing with empty-value rejection, readConfiguredEvents(root), resolveEventPath({projectRoot} expansion and inside-root check for relative paths), collectEventLogs (line-by-line .ndjson parsing with structured warnings), and unchanged HOST_LOG_PATTERNS with zero monitor-events/ auto-discovery. Invariants checked: explicit-only opt-in, host-log exclusion regex intact, secret-safe path/line citations, legacy config defaulting. Sibling writers/consumers swept via grep across skills/, tests/, and .sdw/config*: retro.cjs, SKILL.md, retro_protocol.md, config_spec.md, monitor_contract.md, error_event_emitter.cjs, sdw_retro_events.test.cjs. memo step: skipped (no-change verification task; no new trap or decision).",
+            "evidenceStatus": "success",
+            "noChange": true,
+            "noChangeReason": "Ordered Step 2 requirements are already implemented in skills/sdw-retro/scripts/retro.cjs: USAGE includes [--events <path>]..., parseArgs accepts repeatable --events <path> and --events=<path> and rejects missing/empty/whitespace values with exit 1, readConfiguredEvents(root) mirrors readConfiguredTranscripts(root), HOST_LOG_PATTERNS is unchanged with zero auto-discovery under {stateDir}/monitor-events/, resolveEventPath expands {projectRoot} and rejects relative paths escaping the project root, and collectEventLogs reads declared .ndjson files line by line with malformed-json and read-error warnings. All 40 tests in tests/sdw_retro_events.test.cjs and tests/sdw_retro.test.cjs pass.",
+            "completedAt": "2026-12-23T09:20:02.579Z"
+          },
+          "task-5-impl": {
+            "id": "task-5-impl",
+            "role": "implementation",
+            "title": "00206-us-331-feat-sdw-monitor-add-read-only-r — Ordered Step 3",
+            "status": "completed",
+            "promptPath": ".sdw/state/00206-us-331-feat-sdw-monitor-add-read-only-r/run-1798017120153-00206-us-331-feat-sdw-monitor-/task-task-5-impl.prompt.md",
+            "evidencePath": ".sdw/state/00206-us-331-feat-sdw-monitor-add-read-only-r/run-1798017120153-00206-us-331-feat-sdw-monitor-/task-task-5-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [],
+            "dependencies": [
+              "task-4-impl"
+            ],
+            "sequence": 8,
+            "dispatchedAt": "2026-12-23T09:20:02.744Z",
+            "harnessAdapter": "antigravity",
+            "model": "gemini-helium-medium",
+            "effort": "medium",
+            "requestedEffort": "medium",
+            "effectiveEffort": "medium",
+            "commitSha": "fcab9146ed34aed54182b1a2bd99ba3a868d47f0",
+            "checkpointTag": null,
+            "filesChanged": [],
+            "acIds": [],
+            "orderedStepNumber": 3,
+            "summary": "No production change required for Ordered Step 3: grouped event signal emission in collectSignals/renderMarkdown, advisory SKILL.md and retro_protocol.md docs for --events and retro.events, and the redactHistorySecrets export in sdw_memory.cjs are already implemented and verified. Invariants considered: explicit-only opt-in (zero monitor-events/ auto-discovery), HOST_LOG_PATTERNS exclusion intact, advisory-only retro (no direct skills/ edits or auto-filed issues), secret-safe path/line citations only (no raw payload bodies emitted), and deterministic ordering by count descending then skill/category/step/runId ascending. Sibling writers/consumers swept via grep across skills/, tests/, and .sdw/config*: sdw-retro/scripts/retro.cjs, sdw-retro/SKILL.md, sdw-retro/references/retro_protocol.md, sdw-memory/scripts/sdw_memory.cjs, sdw-monitor/scripts/error_event_emitter.cjs, sdw-monitor/references/monitor_contract.md, sdw-config/references/config_spec.md, and tests/sdw_retro_events.test.cjs. memo step: skipped (no-change verification task; no new trap or decision).",
+            "evidenceStatus": "success",
+            "noChange": true,
+            "noChangeReason": "Everything required for Ordered Step 3 is already present in the repository baseline with zero production changes needed: skills/sdw-retro/scripts/retro.cjs already extends collectSignals and renderMarkdown to group ingested .ndjson events by skill, category, step, runId, and count with path and 1-based line citations only (no raw payload bodies or secrets); skills/sdw-retro/SKILL.md and skills/sdw-retro/references/retro_protocol.md already document --events <path>, retro.events, events, and event_warnings; skills/sdw-memory/scripts/sdw_memory.cjs already exports redactHistorySecrets; and tests/sdw_retro_events.test.cjs, tests/sdw_retro.test.cjs, and sdw_rules.cjs doctor all pass.",
+            "completedAt": "2026-12-23T09:20:48.794Z"
+          },
+          "task-6-impl": {
+            "id": "task-6-impl",
+            "role": "implementation",
+            "title": "00206-us-331-feat-sdw-monitor-add-read-only-r — Ordered Step 4",
+            "status": "completed",
+            "promptPath": ".sdw/state/00206-us-331-feat-sdw-monitor-add-read-only-r/run-1798017120153-00206-us-331-feat-sdw-monitor-/task-task-6-impl.prompt.md",
+            "evidencePath": ".sdw/state/00206-us-331-feat-sdw-monitor-add-read-only-r/run-1798017120153-00206-us-331-feat-sdw-monitor-/task-task-6-impl.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [],
+            "dependencies": [
+              "task-5-impl"
+            ],
+            "sequence": 9,
+            "dispatchedAt": "2026-12-23T09:20:48.977Z",
+            "harnessAdapter": "antigravity",
+            "model": "gemini-helium-medium",
+            "effort": "medium",
+            "requestedEffort": "medium",
+            "effectiveEffort": "medium",
+            "commitSha": "fcab9146ed34aed54182b1a2bd99ba3a868d47f0",
+            "checkpointTag": null,
+            "filesChanged": [],
+            "acIds": [],
+            "orderedStepNumber": 4,
+            "summary": "No production change required for Ordered Step 4: tests/sdw_retro_events.test.cjs already exists and passes 10/10 alongside tests/sdw_retro.test.cjs (30/30), tests/sdw_config_defaults.test.cjs (11/11), and sdw-rules doctor (16 skills, 0 violations). Invariants considered: explicit-only opt-in with zero monitor-events/ auto-discovery, HOST_LOG_PATTERNS exclusion intact, advisory-only sdw-retro behavior, secret-safe path/line citations, repeatable --events parsing in skills/sdw-retro/scripts/retro.cjs (lines 1339-1343, 1352, 1357), and retro.events default [] parity across both schema copies, config_spec.md, sdw_config.cjs, and .sdw/config.json. Sibling writers/consumers checked: skills/sdw-retro/scripts/retro.cjs and tests/sdw_retro_events.test.cjs (note: tests/sdw_retro_events.test.cjs exercises single --events per test case; not modified because tests/** is read-only for this task). memo step: skipped (no-change verification task; no new trap or decision).",
+            "evidenceStatus": "success",
+            "noChange": true,
+            "noChangeReason": "Ordered Step 4 target tests/sdw_retro_events.test.cjs already exists on the baseline and covers AC1-AC7 with all 10 tests passing; all four Ordered Step 4 validation commands exit 0 with zero production changes required, and modifying test files (tests/**) is prohibited for this implementation task.",
+            "completedAt": "2026-12-23T09:21:42.994Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 233190,
+            "scope": "affected",
+            "fallbackReason": "shared-delta",
+            "selected": [],
+            "total": 184,
+            "selectorMs": 175,
+            "treeFingerprint": "9d50ee555cc40626f2b8fbd8dc9da3c12075eb0bc01330a1fcda2457bed26b3c",
+            "treeHash": "232ce426e016e38f2c32c1049b79b604fdacf7a42efac5b3341e3f697a2b3a2a",
+            "head": "869999960638f8727b22f9422f6f83e62b994248",
+            "recordedAt": "2026-12-23T09:29:36.167Z",
+            "gateRecordFile": ".sdw/state/00206-us-331-feat-sdw-monitor-add-read-only-r.gate-record.json"
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-1-test": {
+          "id": "task-1-test",
+          "role": "test_author",
+          "title": "00206-us-331-feat-sdw-monitor-add-read-only-r — Test Authoring (Core Logic & Foundation)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00206-us-331-feat-sdw-monitor-add-read-only-r/run-1798017120153-00206-us-331-feat-sdw-monitor-/task-task-1-test.prompt.md",
+          "evidencePath": ".sdw/state/00206-us-331-feat-sdw-monitor-add-read-only-r/run-1798017120153-00206-us-331-feat-sdw-monitor-/task-task-1-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-23T09:12:16.607Z",
+          "harnessAdapter": "antigravity",
+          "model": "gemini-helium-low",
+          "effort": "low",
+          "requestedEffort": "low",
+          "effectiveEffort": "low",
+          "commitSha": "e62eaa6f78f155f685bb7ad3f00209e6029dcff8",
+          "checkpointTag": "sdw-checkpoint-run-1798017120153-00206-us-331-feat-sdw-monitor-task-1-test",
+          "filesChanged": [
+            "tests/sdw_retro_events.test.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "summary": "Authored failing-first unit tests in tests/sdw_retro_events.test.cjs covering AC1 (explicit --events and retro.events with no auto-discovery), AC2 (unconfigured .jsonl host logs and monitor-events/*.ndjson excluded), and AC3 (grouped signals by skill, category, step, runId, and count with empty state.errors).",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-23T09:13:06.806Z"
+        },
+        "task-1-impl": {
+          "id": "task-1-impl",
+          "role": "implementation",
+          "title": "00206-us-331-feat-sdw-monitor-add-read-only-r — Core Logic & Foundation",
+          "status": "completed",
+          "promptPath": ".sdw/state/00206-us-331-feat-sdw-monitor-add-read-only-r/run-1798017120153-00206-us-331-feat-sdw-monitor-/task-task-1-impl.prompt.md",
+          "evidencePath": ".sdw/state/00206-us-331-feat-sdw-monitor-add-read-only-r/run-1798017120153-00206-us-331-feat-sdw-monitor-/task-task-1-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "dependencies": [
+            "task-1-test"
+          ],
+          "sequence": 2,
+          "dispatchedAt": "2026-12-23T09:13:07.019Z",
+          "harnessAdapter": "antigravity",
+          "model": "gemini-helium-medium",
+          "effort": "medium",
+          "requestedEffort": "medium",
+          "effectiveEffort": "medium",
+          "commitSha": "fc1156314d422852b1ca28877665046cf3b11700",
+          "checkpointTag": "sdw-checkpoint-run-1798017120153-00206-us-331-feat-sdw-monitor-task-1-impl",
+          "filesChanged": [
+            "skills/sdw-retro/scripts/retro.cjs",
+            ".sdw/config.schema.json",
+            ".sdw/config.json",
+            "skills/sdw-retro/SKILL.md",
+            "skills/sdw-retro/references/retro_protocol.md"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3"
+          ],
+          "summary": "Implemented explicit --events <path> / retro.events ingestion, readConfiguredEvents, collectEventLogs (no auto-discovery, HOST_LOG_PATTERNS intact, path+line-only citations), signals.events and signals.event_warnings in retro.cjs, retro.events in .sdw/config.schema.json and .sdw/config.json, and updated SKILL.md and retro_protocol.md. Blocked on AC3 test assertion conflict: tests/sdw_retro_events.test.cjs:244 expects reportJson.signals to be an Array, which contradicts the existing retro_protocol.md object contract asserted by tests/sdw_retro.test.cjs and tests/sdw_retro_autonomous_candidates.test.cjs. Invariant sweep checked retro.transcripts, readConfiguredTranscripts, HOST_LOG_PATTERNS, and .signals consumers across skills/, .sdw/config*.json, and tests/sdw_retro*.test.cjs; sibling writers checked: none (only retro.cjs writes <runId>.retro.json/.md). No test files modified.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-23T09:15:15.788Z"
+        },
+        "task-2-test": {
+          "id": "task-2-test",
+          "role": "test_author",
+          "title": "00206-us-331-feat-sdw-monitor-add-read-only-r — Test Authoring (Workflows & Integration)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00206-us-331-feat-sdw-monitor-add-read-only-r/run-1798017120153-00206-us-331-feat-sdw-monitor-/task-task-2-test.prompt.md",
+          "evidencePath": ".sdw/state/00206-us-331-feat-sdw-monitor-add-read-only-r/run-1798017120153-00206-us-331-feat-sdw-monitor-/task-task-2-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC4",
+            "AC5"
+          ],
+          "dependencies": [
+            "task-1-impl"
+          ],
+          "sequence": 3,
+          "dispatchedAt": "2026-12-23T09:15:15.965Z",
+          "harnessAdapter": "antigravity",
+          "model": "gemini-helium-low",
+          "effort": "low",
+          "requestedEffort": "low",
+          "effectiveEffort": "low",
+          "commitSha": "58c965faaa60c06ebfb37c421953371467ef9b72",
+          "checkpointTag": "sdw-checkpoint-run-1798017120153-00206-us-331-feat-sdw-monitor-task-2-test",
+          "filesChanged": [
+            "tests/sdw_retro_events.test.cjs"
+          ],
+          "acIds": [
+            "AC4",
+            "AC5"
+          ],
+          "summary": "Added AC4 (path+line-only citations and raw payload secret omission using dynamically constructed synthetic tokens) and AC5 (empty and whitespace-only --events rejected with exit code 1) tests to tests/sdw_retro_events.test.cjs. All 7 tests pass on Node 22.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-23T09:16:16.258Z"
+        },
+        "task-2-impl": {
+          "id": "task-2-impl",
+          "role": "implementation",
+          "title": "00206-us-331-feat-sdw-monitor-add-read-only-r — Workflows & Integration",
+          "status": "completed",
+          "promptPath": ".sdw/state/00206-us-331-feat-sdw-monitor-add-read-only-r/run-1798017120153-00206-us-331-feat-sdw-monitor-/task-task-2-impl.prompt.md",
+          "evidencePath": ".sdw/state/00206-us-331-feat-sdw-monitor-add-read-only-r/run-1798017120153-00206-us-331-feat-sdw-monitor-/task-task-2-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC4",
+            "AC5"
+          ],
+          "dependencies": [
+            "task-2-test"
+          ],
+          "sequence": 4,
+          "dispatchedAt": "2026-12-23T09:16:16.449Z",
+          "harnessAdapter": "antigravity",
+          "model": "gemini-helium-medium",
+          "effort": "medium",
+          "requestedEffort": "medium",
+          "effectiveEffort": "medium",
+          "commitSha": "58c965faaa60c06ebfb37c421953371467ef9b72",
+          "checkpointTag": null,
+          "filesChanged": [],
+          "acIds": [
+            "AC4",
+            "AC5"
+          ],
+          "summary": "No production changes needed (noChange: true): AC4 and AC5 are already implemented in skills/sdw-retro/scripts/retro.cjs by task-1-impl (fc115631) and verified by tests/sdw_retro_events.test.cjs (7/7 pass). Invariants checked: secret-safety (raw event payloads and message fields are never persisted or rendered in collectEventLogs/renderMarkdown), CLI rejection (parseArgs rejects empty, whitespace-only, and missing --events values with exit code 1), and config parity (the three skills/sdw-config/* target files lack retro.events and remain untouched here because AC7 is assigned to another task; recorded in exactFileWaivers). Sibling writers checked: .sdw/config.schema.json and .sdw/config.json already carry retro.events from task-1-impl; skills/sdw-config/* files were read only. memo step: skipped (not needed for read-only no-change verification in this worker turn).",
+          "evidenceStatus": "success",
+          "noChange": true,
+          "noChangeReason": "Both assigned criteria (AC4 and AC5) are already satisfied by commit fc115631 (task-1-impl) in skills/sdw-retro/scripts/retro.cjs: collectEventLogs omits raw message/payload bodies and emits only {skill, category, step, runId, count, citations: [{path, lines}]}, and parseArgs rejects missing/empty/whitespace --events values with exit code 1. All 7 tests in tests/sdw_retro_events.test.cjs pass with no changes.",
+          "completedAt": "2026-12-23T09:17:06.364Z"
+        },
+        "task-3-test": {
+          "id": "task-3-test",
+          "role": "test_author",
+          "title": "00206-us-331-feat-sdw-monitor-add-read-only-r — Test Authoring (Task 3)",
+          "status": "completed",
+          "promptPath": ".sdw/state/00206-us-331-feat-sdw-monitor-add-read-only-r/run-1798017120153-00206-us-331-feat-sdw-monitor-/task-task-3-test.prompt.md",
+          "evidencePath": ".sdw/state/00206-us-331-feat-sdw-monitor-add-read-only-r/run-1798017120153-00206-us-331-feat-sdw-monitor-/task-task-3-test.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC6",
+            "AC7"
+          ],
+          "dependencies": [
+            "task-2-impl"
+          ],
+          "sequence": 5,
+          "dispatchedAt": "2026-12-23T09:17:06.539Z",
+          "harnessAdapter": "antigravity",
+          "model": "gemini-helium-low",
+          "effort": "low",
+          "requestedEffort": "low",
+          "effectiveEffort": "low",
+          "commitSha": "ffc9299cf01cb430bb51bfb1584c199d461adee9",
+          "checkpointTag": "sdw-checkpoint-run-1798017120153-00206-us-331-feat-sdw-monitor-task-3-test",
+          "filesChanged": [
+            "tests/sdw_retro_events.test.cjs"
+          ],
+          "acIds": [
+            "AC6",
+            "AC7"
+          ],
+          "summary": "Added AC6 warning-signal tests (unreadable --events file and malformed .ndjson lines) and AC7 cross-file retro.events parity test to tests/sdw_retro_events.test.cjs. AC6 passes against current retro.cjs; AC7 fails red as expected because skills/sdw-config/references/config.schema.json lacks retro.events. memo step: skipped (not needed for focused test authoring).",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-23T09:18:08.095Z"
+        },
+        "task-3-impl": {
+          "id": "task-3-impl",
+          "role": "implementation",
+          "title": "00206-us-331-feat-sdw-monitor-add-read-only-r — Task 3",
+          "status": "completed",
+          "promptPath": ".sdw/state/00206-us-331-feat-sdw-monitor-add-read-only-r/run-1798017120153-00206-us-331-feat-sdw-monitor-/task-task-3-impl.prompt.md",
+          "evidencePath": ".sdw/state/00206-us-331-feat-sdw-monitor-add-read-only-r/run-1798017120153-00206-us-331-feat-sdw-monitor-/task-task-3-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC6",
+            "AC7"
+          ],
+          "dependencies": [
+            "task-3-test"
+          ],
+          "sequence": 6,
+          "dispatchedAt": "2026-12-23T09:18:08.278Z",
+          "harnessAdapter": "antigravity",
+          "model": "gemini-helium-medium",
+          "effort": "medium",
+          "requestedEffort": "medium",
+          "effectiveEffort": "medium",
+          "commitSha": "fcab9146ed34aed54182b1a2bd99ba3a868d47f0",
+          "checkpointTag": "sdw-checkpoint-run-1798017120153-00206-us-331-feat-sdw-monitor-task-3-impl",
+          "filesChanged": [
+            "skills/sdw-config/references/config.schema.json",
+            "skills/sdw-config/references/config_spec.md",
+            "skills/sdw-config/scripts/sdw_config.cjs"
+          ],
+          "acIds": [
+            "AC6",
+            "AC7"
+          ],
+          "writeSetExtensions": [
+            {
+              "path": "skills/sdw-config/references/config.schema.json",
+              "reason": "Spec-referenced Exact File required by AC7 to define retro.events (default []) matching .sdw/config.schema.json."
+            },
+            {
+              "path": "skills/sdw-config/references/config_spec.md",
+              "reason": "Spec-referenced Exact File required by AC7 to define retro.events (default []) in both the embedded schema and property table."
+            },
+            {
+              "path": "skills/sdw-config/scripts/sdw_config.cjs",
+              "reason": "Spec-referenced Exact File required by AC7 to define retro.events (default []) in DEFAULT_CONFIG and DEFAULT_SCHEMA."
+            }
+          ],
+          "summary": "Added retro.events (array of strings, default []) to skills/sdw-config/references/config.schema.json, skills/sdw-config/references/config_spec.md (embedded schema and property table), and skills/sdw-config/scripts/sdw_config.cjs (DEFAULT_CONFIG and DEFAULT_SCHEMA) to satisfy AC7; AC6 already passed in retro.cjs. Invariants checked: retro.events parity across all 5 config/schema files (.sdw/config.schema.json and .sdw/config.json already matched), legacy config omission defaults to [], explicit-only non-discovery description preserved. Sibling writers/consumers swept via grep for retro.transcripts: skills/sdw-retro/scripts/retro.cjs, skills/sdw-retro/SKILL.md, skills/sdw-retro/references/retro_protocol.md, skills/sdw-retro/references/session_discovery.md, skills/sdw-retro/evals/evals.json, skills/sdw-config/references/config_spec.md. memo step: skipped (config parity edit only; no new trap or decision).",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-23T09:19:18.012Z"
+        },
+        "task-4-impl": {
+          "id": "task-4-impl",
+          "role": "implementation",
+          "title": "00206-us-331-feat-sdw-monitor-add-read-only-r — Ordered Step 2",
+          "status": "completed",
+          "promptPath": ".sdw/state/00206-us-331-feat-sdw-monitor-add-read-only-r/run-1798017120153-00206-us-331-feat-sdw-monitor-/task-task-4-impl.prompt.md",
+          "evidencePath": ".sdw/state/00206-us-331-feat-sdw-monitor-add-read-only-r/run-1798017120153-00206-us-331-feat-sdw-monitor-/task-task-4-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [],
+          "dependencies": [
+            "task-3-impl"
+          ],
+          "sequence": 7,
+          "dispatchedAt": "2026-12-23T09:19:18.209Z",
+          "harnessAdapter": "antigravity",
+          "model": "gemini-helium-medium",
+          "effort": "medium",
+          "requestedEffort": "medium",
+          "effectiveEffort": "medium",
+          "commitSha": "fcab9146ed34aed54182b1a2bd99ba3a868d47f0",
+          "checkpointTag": null,
+          "filesChanged": [],
+          "acIds": [],
+          "orderedStepNumber": 2,
+          "summary": "No production change required for Ordered Step 2: skills/sdw-retro/scripts/retro.cjs already implements repeatable --events/--events= parsing with empty-value rejection, readConfiguredEvents(root), resolveEventPath({projectRoot} expansion and inside-root check for relative paths), collectEventLogs (line-by-line .ndjson parsing with structured warnings), and unchanged HOST_LOG_PATTERNS with zero monitor-events/ auto-discovery. Invariants checked: explicit-only opt-in, host-log exclusion regex intact, secret-safe path/line citations, legacy config defaulting. Sibling writers/consumers swept via grep across skills/, tests/, and .sdw/config*: retro.cjs, SKILL.md, retro_protocol.md, config_spec.md, monitor_contract.md, error_event_emitter.cjs, sdw_retro_events.test.cjs. memo step: skipped (no-change verification task; no new trap or decision).",
+          "evidenceStatus": "success",
+          "noChange": true,
+          "noChangeReason": "Ordered Step 2 requirements are already implemented in skills/sdw-retro/scripts/retro.cjs: USAGE includes [--events <path>]..., parseArgs accepts repeatable --events <path> and --events=<path> and rejects missing/empty/whitespace values with exit 1, readConfiguredEvents(root) mirrors readConfiguredTranscripts(root), HOST_LOG_PATTERNS is unchanged with zero auto-discovery under {stateDir}/monitor-events/, resolveEventPath expands {projectRoot} and rejects relative paths escaping the project root, and collectEventLogs reads declared .ndjson files line by line with malformed-json and read-error warnings. All 40 tests in tests/sdw_retro_events.test.cjs and tests/sdw_retro.test.cjs pass.",
+          "completedAt": "2026-12-23T09:20:02.579Z"
+        },
+        "task-5-impl": {
+          "id": "task-5-impl",
+          "role": "implementation",
+          "title": "00206-us-331-feat-sdw-monitor-add-read-only-r — Ordered Step 3",
+          "status": "completed",
+          "promptPath": ".sdw/state/00206-us-331-feat-sdw-monitor-add-read-only-r/run-1798017120153-00206-us-331-feat-sdw-monitor-/task-task-5-impl.prompt.md",
+          "evidencePath": ".sdw/state/00206-us-331-feat-sdw-monitor-add-read-only-r/run-1798017120153-00206-us-331-feat-sdw-monitor-/task-task-5-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [],
+          "dependencies": [
+            "task-4-impl"
+          ],
+          "sequence": 8,
+          "dispatchedAt": "2026-12-23T09:20:02.744Z",
+          "harnessAdapter": "antigravity",
+          "model": "gemini-helium-medium",
+          "effort": "medium",
+          "requestedEffort": "medium",
+          "effectiveEffort": "medium",
+          "commitSha": "fcab9146ed34aed54182b1a2bd99ba3a868d47f0",
+          "checkpointTag": null,
+          "filesChanged": [],
+          "acIds": [],
+          "orderedStepNumber": 3,
+          "summary": "No production change required for Ordered Step 3: grouped event signal emission in collectSignals/renderMarkdown, advisory SKILL.md and retro_protocol.md docs for --events and retro.events, and the redactHistorySecrets export in sdw_memory.cjs are already implemented and verified. Invariants considered: explicit-only opt-in (zero monitor-events/ auto-discovery), HOST_LOG_PATTERNS exclusion intact, advisory-only retro (no direct skills/ edits or auto-filed issues), secret-safe path/line citations only (no raw payload bodies emitted), and deterministic ordering by count descending then skill/category/step/runId ascending. Sibling writers/consumers swept via grep across skills/, tests/, and .sdw/config*: sdw-retro/scripts/retro.cjs, sdw-retro/SKILL.md, sdw-retro/references/retro_protocol.md, sdw-memory/scripts/sdw_memory.cjs, sdw-monitor/scripts/error_event_emitter.cjs, sdw-monitor/references/monitor_contract.md, sdw-config/references/config_spec.md, and tests/sdw_retro_events.test.cjs. memo step: skipped (no-change verification task; no new trap or decision).",
+          "evidenceStatus": "success",
+          "noChange": true,
+          "noChangeReason": "Everything required for Ordered Step 3 is already present in the repository baseline with zero production changes needed: skills/sdw-retro/scripts/retro.cjs already extends collectSignals and renderMarkdown to group ingested .ndjson events by skill, category, step, runId, and count with path and 1-based line citations only (no raw payload bodies or secrets); skills/sdw-retro/SKILL.md and skills/sdw-retro/references/retro_protocol.md already document --events <path>, retro.events, events, and event_warnings; skills/sdw-memory/scripts/sdw_memory.cjs already exports redactHistorySecrets; and tests/sdw_retro_events.test.cjs, tests/sdw_retro.test.cjs, and sdw_rules.cjs doctor all pass.",
+          "completedAt": "2026-12-23T09:20:48.794Z"
+        },
+        "task-6-impl": {
+          "id": "task-6-impl",
+          "role": "implementation",
+          "title": "00206-us-331-feat-sdw-monitor-add-read-only-r — Ordered Step 4",
+          "status": "completed",
+          "promptPath": ".sdw/state/00206-us-331-feat-sdw-monitor-add-read-only-r/run-1798017120153-00206-us-331-feat-sdw-monitor-/task-task-6-impl.prompt.md",
+          "evidencePath": ".sdw/state/00206-us-331-feat-sdw-monitor-add-read-only-r/run-1798017120153-00206-us-331-feat-sdw-monitor-/task-task-6-impl.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [],
+          "dependencies": [
+            "task-5-impl"
+          ],
+          "sequence": 9,
+          "dispatchedAt": "2026-12-23T09:20:48.977Z",
+          "harnessAdapter": "antigravity",
+          "model": "gemini-helium-medium",
+          "effort": "medium",
+          "requestedEffort": "medium",
+          "effectiveEffort": "medium",
+          "commitSha": "fcab9146ed34aed54182b1a2bd99ba3a868d47f0",
+          "checkpointTag": null,
+          "filesChanged": [],
+          "acIds": [],
+          "orderedStepNumber": 4,
+          "summary": "No production change required for Ordered Step 4: tests/sdw_retro_events.test.cjs already exists and passes 10/10 alongside tests/sdw_retro.test.cjs (30/30), tests/sdw_config_defaults.test.cjs (11/11), and sdw-rules doctor (16 skills, 0 violations). Invariants considered: explicit-only opt-in with zero monitor-events/ auto-discovery, HOST_LOG_PATTERNS exclusion intact, advisory-only sdw-retro behavior, secret-safe path/line citations, repeatable --events parsing in skills/sdw-retro/scripts/retro.cjs (lines 1339-1343, 1352, 1357), and retro.events default [] parity across both schema copies, config_spec.md, sdw_config.cjs, and .sdw/config.json. Sibling writers/consumers checked: skills/sdw-retro/scripts/retro.cjs and tests/sdw_retro_events.test.cjs (note: tests/sdw_retro_events.test.cjs exercises single --events per test case; not modified because tests/** is read-only for this task). memo step: skipped (no-change verification task; no new trap or decision).",
+          "evidenceStatus": "success",
+          "noChange": true,
+          "noChangeReason": "Ordered Step 4 target tests/sdw_retro_events.test.cjs already exists on the baseline and covers AC1-AC7 with all 10 tests passing; all four Ordered Step 4 validation commands exit 0 with zero production changes required, and modifying test files (tests/**) is prohibited for this implementation task.",
+          "completedAt": "2026-12-23T09:21:42.994Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 233190,
+          "scope": "affected",
+          "fallbackReason": "shared-delta",
+          "selected": [],
+          "total": 184,
+          "selectorMs": 175,
+          "treeFingerprint": "9d50ee555cc40626f2b8fbd8dc9da3c12075eb0bc01330a1fcda2457bed26b3c",
+          "treeHash": "232ce426e016e38f2c32c1049b79b604fdacf7a42efac5b3341e3f697a2b3a2a",
+          "head": "869999960638f8727b22f9422f6f83e62b994248",
+          "recordedAt": "2026-12-23T09:29:36.167Z",
+          "gateRecordFile": ".sdw/state/00206-us-331-feat-sdw-monitor-add-read-only-r.gate-record.json"
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "activeTaskIds": [],
+        "sequence": 9,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [
+            ".sdw/specs/00206-us-331-feat-sdw-monitor-add-read-only-r.md"
+          ],
+          "hashes": {
+            ".sdw/specs/00206-us-331-feat-sdw-monitor-add-read-only-r.md": "954f42ff516b90655a0f1d4007d986085ffc0f5574f68d005f0cd7261e62b2e2"
+          },
+          "head": "fcab9146ed34aed54182b1a2bd99ba3a868d47f0"
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "completed",
+      "startedAt": "2026-12-23T09:29:36.265Z",
+      "completedAt": "2026-12-23T09:31:10.295Z",
+      "output": {
+        "score": 10,
+        "passed": true,
+        "minScore": 10,
+        "totalAcs": 7,
+        "verifiedCount": 7,
+        "failingCount": 0,
+        "verifiedAcs": [
+          {
+            "id": "AC1",
+            "text": "When `sdw-retro run` receives `--events <path>` or `retro.events` entries, the system shall ingest only those explicitly declared `.ndjson` files and perform no auto-discovery of `{stateDir}/monitor-events/`.",
+            "evidence": "skills/sdw-retro/scripts/retro.cjs:391-430,1223-1226 (readConfiguredEvents reads only config.retro.events; runRetro passes only configured and --events entries to collectEventLogs; no directory scan or auto-discovery of monitor-events/ exists; duplicates deduplicated by resolved absolute path). Verified by tests/sdw_retro_events.test.cjs (2 AC1 tests passed)."
+          },
+          {
+            "id": "AC2",
+            "text": "While no `--events` flag and no `retro.events` config entries are supplied, the system shall leave unconfigured host logs matching `HOST_LOG_PATTERNS` excluded and unread.",
+            "evidence": "skills/sdw-retro/scripts/retro.cjs:59-72,732,1223-1226 (HOST_LOG_PATTERNS, isHostLogPath, and inspectArtifacts host-log exclusion are unchanged; when no --events flag or retro.events entries are configured, collectEventLogs iterates zero entries and leaves unconfigured host logs excluded and unread). Verified by tests/sdw_retro_events.test.cjs (AC2) and tests/sdw_retro.test.cjs (AC3)."
+          },
+          {
+            "id": "AC3",
+            "text": "When declared event logs contain captured error records, the system shall emit grouped signals by `skill`, `category`, `step`, `runId`, and `count` in `<runId>.retro.md` and `<runId>.retro.json` even when `state.errors` is empty.",
+            "evidence": "skills/sdw-retro/scripts/retro.cjs:457-504,917-918,1111-1132 (collectEventLogs groups records by skill, category, step, and runId with count and sorted file:line citations independently of state.errors; collectSignals emits signals.events; renderMarkdown writes the Captured Events table with Skill, Category, Step, Run ID, Count, and Citations columns in <runId>.retro.md and writeReports writes <runId>.retro.json). Verified by tests/sdw_retro_events.test.cjs (AC3)."
+          },
+          {
+            "id": "AC4",
+            "text": "The system shall cite only capture file paths and line numbers for ingested events and redact any emitted summary text via `redactHistorySecrets` (or omit raw payload bodies) so secrets never leak into retro reports.",
+            "evidence": "skills/sdw-retro/scripts/retro.cjs:446-504,1117-1130 (collectEventLogs omits message, payload, context, commandOrTool, files, and raw malformed line text completely; only grouping keys skill, category, step, runId, count, and citations {path, lines} are emitted in both JSON and Markdown reports, satisfying the omit-raw-payload-bodies clause without emitting summary text). Verified by tests/sdw_retro_events.test.cjs (AC4)."
+          },
+          {
+            "id": "AC5",
+            "text": "If `--events` is passed with an empty value, then the system shall reject the invocation with exit code `1`.",
+            "evidence": "skills/sdw-retro/scripts/retro.cjs:1339-1343,1352,1364-1368 (parseArgs rejects missing --events value, empty --events=, and empty/whitespace-only --events values; main writes the error to stderr and exits with code 1). Verified by tests/sdw_retro_events.test.cjs (2 AC5 tests passed)."
+          },
+          {
+            "id": "AC6",
+            "text": "If a declared `--events` file is unreadable or contains malformed `.ndjson` lines, then the system shall report a structured warning signal without failing the retrospective command.",
+            "evidence": "skills/sdw-retro/scripts/retro.cjs:427-456,918,1117-1120 (collectEventLogs catches ENOENT/read errors as not-found/read-error, relative escapes as outside-project-root, and invalid JSON or non-object lines as malformed-json with 1-based line numbers in signals.event_warnings without throwing or failing the command; valid lines in the same file remain grouped). Verified by tests/sdw_retro_events.test.cjs (2 AC6 tests passed)."
+          },
+          {
+            "id": "AC7",
+            "text": "The system shall define `retro.events` (default `[]`) consistently in `.sdw/config.schema.json`, `skills/sdw-config/references/config.schema.json`, `skills/sdw-config/references/config_spec.md`, `skills/sdw-config/scripts/sdw_config.cjs`, and `.sdw/config.json`.",
+            "evidence": ".sdw/config.json:310; .sdw/config.schema.json:174-181; skills/sdw-config/references/config.schema.json:174-181; skills/sdw-config/references/config_spec.md:88-95,390; skills/sdw-config/scripts/sdw_config.cjs:589,1065-1069 (all 5 files define retro.events as string array with default [] consistently; repo and skill schemas match byte-for-byte on retro.events; sdw_config.cjs check reports valid: true). Verified by tests/sdw_retro_events.test.cjs (AC7)."
+          }
+        ],
+        "failingAcs": [],
+        "touchedFiles": [
+          ".sdw/config.json",
+          ".sdw/config.schema.json",
+          ".sdw/specs/00206-us-331-feat-sdw-monitor-add-read-only-r.md",
+          "docs/index.html",
+          "skills/sdw-config/references/config.schema.json",
+          "skills/sdw-config/references/config_spec.md",
+          "skills/sdw-config/scripts/sdw_config.cjs",
+          "skills/sdw-retro/SKILL.md",
+          "skills/sdw-retro/references/retro_protocol.md",
+          "skills/sdw-retro/scripts/retro.cjs",
+          "tests/sdw_retro_events.test.cjs",
+          ".sdw/state/00204-sdw-monitor-readonly-core-and-router.gate-record.json",
+          ".sdw/state/00204-sdw-monitor-readonly-core-and-router/",
+          ".sdw/state/00205-sdw-monitor-error-event-capture-hooks.gate-record.json",
+          ".sdw/state/00205-sdw-monitor-error-event-capture-hooks/",
+          ".sdw/state/00206-us-331-feat-sdw-monitor-add-read-only-r.gate-record.json",
+          ".sdw/state/00206-us-331-feat-sdw-monitor-add-read-only-r/",
+          ".sdw/state/code-review.report.md",
+          ".sdw/state/run-1798007160561-00204-sdw-monitor-readonly-cor.state.json",
+          ".sdw/state/run-1798010413488-00205-sdw-monitor-error-event-.state.json",
+          ".sdw/state/run-1798017120153-00206-us-331-feat-sdw-monitor-.state.json",
+          ".sdw/state/scm-created/18791e66c58c1992815e05104feeef97b69ea687123dfd0acf9283149f286364.json",
+          ".sdw/state/scm-created/72d7624e1cfc2dc3d925f77df43cf284fb0f7aa13ec181639d3c82cbdeb2deec.json",
+          ".sdw/state/scm-created/d4e62a351316ee0c53611cf039f3fdc13d7344abdb47453b20ed3f57f3a951a6.json",
+          ".sdw/state/scm-created/f642772d5106049cb5ec70c3bb07787e032cef05a2c98ece857b3fab8c5ea6aa.json",
+          ".sdw/state/ship-pr-run-1798007160561-00204-sdw-monitor-readonly-cor.log",
+          ".sdw/state/ship-pr-run-1798010413488-00205-sdw-monitor-error-event-.log"
+        ],
+        "evidenceLinks": {},
+        "judge": {
+          "mode": "submitted",
+          "criticity": "strict",
+          "model": "gemini-helium-high",
+          "provider": null,
+          "effort": "high",
+          "apiEndpoint": null,
+          "reportedScore": 10,
+          "scoreMismatch": false,
+          "notes": "Strict judge evaluation against the full visible diff (11 files, untruncated in prompt chunks). Step 4 gate passed on identical tree (184 tests, scope affected). Targeted checks run read-only on Node v22.23.5 with NODE_TEST_CONTEXT unset: tests/sdw_retro*.test.cjs (74/74 passed, including 10/10 in tests/sdw_retro_events.test.cjs), sdw-rules doctor (16 skills, 0 violations), and sdw_config.cjs check --json (valid: true). Note: sdw_config.cjs check emitted an unrelated pre-existing warning about absent retro.candidateMode/candidateModel/candidateEffort keys in .sdw/config.json. Verdict: 7/7 verified, score 10/10.",
+          "diffBytes": 116976,
+          "diffTruncated": false
+        },
+        "feedback": "Conformance score is 10/10 (meets or exceeds required threshold 10/10). 7/7 acceptance criteria judged verified against the diff.",
+        "verdict": {
+          "score": 10,
+          "verdicts": [
+            {
+              "id": "AC1",
+              "verdict": "verified",
+              "evidence": "skills/sdw-retro/scripts/retro.cjs:391-430,1223-1226 (readConfiguredEvents reads only config.retro.events; runRetro passes only configured and --events entries to collectEventLogs; no directory scan or auto-discovery of monitor-events/ exists; duplicates deduplicated by resolved absolute path). Verified by tests/sdw_retro_events.test.cjs (2 AC1 tests passed)."
+            },
+            {
+              "id": "AC2",
+              "verdict": "verified",
+              "evidence": "skills/sdw-retro/scripts/retro.cjs:59-72,732,1223-1226 (HOST_LOG_PATTERNS, isHostLogPath, and inspectArtifacts host-log exclusion are unchanged; when no --events flag or retro.events entries are configured, collectEventLogs iterates zero entries and leaves unconfigured host logs excluded and unread). Verified by tests/sdw_retro_events.test.cjs (AC2) and tests/sdw_retro.test.cjs (AC3)."
+            },
+            {
+              "id": "AC3",
+              "verdict": "verified",
+              "evidence": "skills/sdw-retro/scripts/retro.cjs:457-504,917-918,1111-1132 (collectEventLogs groups records by skill, category, step, and runId with count and sorted file:line citations independently of state.errors; collectSignals emits signals.events; renderMarkdown writes the Captured Events table with Skill, Category, Step, Run ID, Count, and Citations columns in <runId>.retro.md and writeReports writes <runId>.retro.json). Verified by tests/sdw_retro_events.test.cjs (AC3)."
+            },
+            {
+              "id": "AC4",
+              "verdict": "verified",
+              "evidence": "skills/sdw-retro/scripts/retro.cjs:446-504,1117-1130 (collectEventLogs omits message, payload, context, commandOrTool, files, and raw malformed line text completely; only grouping keys skill, category, step, runId, count, and citations {path, lines} are emitted in both JSON and Markdown reports, satisfying the omit-raw-payload-bodies clause without emitting summary text). Verified by tests/sdw_retro_events.test.cjs (AC4)."
+            },
+            {
+              "id": "AC5",
+              "verdict": "verified",
+              "evidence": "skills/sdw-retro/scripts/retro.cjs:1339-1343,1352,1364-1368 (parseArgs rejects missing --events value, empty --events=, and empty/whitespace-only --events values; main writes the error to stderr and exits with code 1). Verified by tests/sdw_retro_events.test.cjs (2 AC5 tests passed)."
+            },
+            {
+              "id": "AC6",
+              "verdict": "verified",
+              "evidence": "skills/sdw-retro/scripts/retro.cjs:427-456,918,1117-1120 (collectEventLogs catches ENOENT/read errors as not-found/read-error, relative escapes as outside-project-root, and invalid JSON or non-object lines as malformed-json with 1-based line numbers in signals.event_warnings without throwing or failing the command; valid lines in the same file remain grouped). Verified by tests/sdw_retro_events.test.cjs (2 AC6 tests passed)."
+            },
+            {
+              "id": "AC7",
+              "verdict": "verified",
+              "evidence": ".sdw/config.json:310; .sdw/config.schema.json:174-181; skills/sdw-config/references/config.schema.json:174-181; skills/sdw-config/references/config_spec.md:88-95,390; skills/sdw-config/scripts/sdw_config.cjs:589,1065-1069 (all 5 files define retro.events as string array with default [] consistently; repo and skill schemas match byte-for-byte on retro.events; sdw_config.cjs check reports valid: true). Verified by tests/sdw_retro_events.test.cjs (AC7)."
+            }
+          ],
+          "qualitativeFindings": {
+            "quality": "Sound, consistent with existing retro.cjs conventions (mirrors readConfiguredTranscripts/resolveTranscript/collectTranscripts), zero runtime dependencies, Node built-ins only, and deterministic sorting of groups and line citations. Minor hardening notes (non-blocking): (1) redactHistorySecrets is not invoked on the 4 grouping keys (skill, category, step, runId), so a manually crafted unredacted .ndjson embedding a secret in one of those metadata fields would pass through verbatim; (2) renderMarkdown does not escape pipe characters or newlines in those 4 keys; (3) explicit absolute paths outside project root are allowed by resolveEventPath while relative traversal escapes emit outside-project-root (matching existing resolveTranscript behavior).",
+            "simplicity": "Follows YAGNI: minimal additive helpers (readConfiguredEvents, resolveEventPath, collectEventLogs), no unrequested subcommands, no speculative config keys, no wrapper classes. Skills/docs/schema updates are scoped strictly to retro.events and --events, plus the regenerated docs/index.html skills-data island; sdw-rules doctor passes with 0 violations across 16 skills.",
+            "performance": "Single pass per deduplicated declared file with O(n) Map grouping and deterministic sort of grouped entries. Minor redundant read: readProjectConfig(root) is called three times per run (readConfiguredTranscripts, readConfiguredEvents, and runRetro), which matches the existing pattern and is negligible for a small JSON config file. A very large non-JSON/binary file passed to --events could emit many malformed-json warning entries because line warnings are uncapped."
+          },
+          "notes": "Strict judge evaluation against the full visible diff (11 files, untruncated in prompt chunks). Step 4 gate passed on identical tree (184 tests, scope affected). Targeted checks run read-only on Node v22.23.5 with NODE_TEST_CONTEXT unset: tests/sdw_retro*.test.cjs (74/74 passed, including 10/10 in tests/sdw_retro_events.test.cjs), sdw-rules doctor (16 skills, 0 violations), and sdw_config.cjs check --json (valid: true). Note: sdw_config.cjs check emitted an unrelated pre-existing warning about absent retro.candidateMode/candidateModel/candidateEffort keys in .sdw/config.json. Verdict: 7/7 verified, score 10/10."
+        },
+        "judgeResolution": "submitted",
+        "judgePromptPath": ".sdw/state/00206-us-331-feat-sdw-monitor-add-read-only-r/run-1798017120153-00206-us-331-feat-sdw-monitor-/step-5-judge.prompt.md",
+        "judgeVerdictPath": ".sdw/state/00206-us-331-feat-sdw-monitor-add-read-only-r/run-1798017120153-00206-us-331-feat-sdw-monitor-/step-5-judge.verdict.json",
+        "judgeAcIds": [
+          "AC1",
+          "AC2",
+          "AC3",
+          "AC4",
+          "AC5",
+          "AC6",
+          "AC7"
+        ],
+        "judgedAt": "2026-12-23T09:31:10.291Z"
+      },
+      "artifact": ".sdw/state/00206-us-331-feat-sdw-monitor-add-read-only-r/run-1798017120153-00206-us-331-feat-sdw-monitor-/00206-us-331-feat-sdw-monitor-add-read-only-r-step-5.md"
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-23T09:31:13.694Z",
+      "completedAt": "2026-12-23T09:31:13.999Z",
+      "output": {
+        "deliveryCommit": "17f694f076e1fed9e8ffc74a7154181be57e2768",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": null,
+      "output": {
+        "passed": true,
+        "blockingCount": 0,
+        "findings": [
+          {
+            "id": "CR-004",
+            "defectClass": "doc-drift-zstd-claim",
+            "file": "skills/sdw-retro/SKILL.md",
+            "line": 67,
+            "evidence": "Carried over from Round 1 (intentionally deferred to keep SKILL.md and docs/index.html byte-identical). Line 67 still says retro.cjs 'never discovers either and decodes zstd frames in memory', implying zstd decoding applies to captured event logs as well; collectEventLogs reads event logs as plain UTF-8 via fs.readFileSync (skills/sdw-retro/scripts/retro.cjs:471).",
+            "suggestedFix": "- Name transcripts with `retro.transcripts` or repeated `--transcript`; name captured error-event logs with `retro.events` or repeated `--events`. The script never discovers either and decodes zstd frames in memory.\n+ Name transcripts with `retro.transcripts` or repeated `--transcript`; name captured error-event logs with `retro.events` or repeated `--events`. The script never discovers either. Transcripts decode zstd frames in memory; event logs are read as plain UTF-8 `.ndjson`.",
+            "otherLocations": [],
+            "severity": "info"
+          },
+          {
+            "id": "CR-006",
+            "defectClass": "gfm-code-span-backtick-escape",
+            "file": "skills/sdw-retro/scripts/retro.cjs",
+            "line": 1020,
+            "evidence": "Round 1 CR-003 is verified fixed against the Round 1 suggested fix and regression test: row-splitting pipes and heading-injecting newlines are neutralized. Informational CommonMark/GFM note: inside single-backtick inline code spans (lines 1157 and 1164), backslashes are literal rather than escape characters, so a backtick inside a path or warning value still terminates the code span in strict GFM renderers. Sibling shape probed: if a field value already contains a literal backslash immediately before a pipe, naive replacement yields two backslashes before the pipe, which GFM table parsers treat as an escaped backslash followed by a column break.",
+            "suggestedFix": "- function escapeCodeSpan(value) {\n-   return String(value).replace(/[\\r\\n]+/g, ' ').replace(/`/g, '\\\\`');\n- }\n+ // For strict GFM code spans, wrap with a backtick fence longer than the longest run of backticks inside the value (and pad leading/trailing backticks or spaces), rather than backslash-escaping inside backticks. Note: update the CR-003 assertion in tests/sdw_retro_events.test.cjs if changed.",
+            "otherLocations": [
+              "skills/sdw-retro/scripts/retro.cjs:1024",
+              "skills/sdw-retro/scripts/retro.cjs:1157",
+              "skills/sdw-retro/scripts/retro.cjs:1164"
+            ],
+            "severity": "info"
+          },
+          {
+            "id": "CR-007",
+            "defectClass": "event-log-symlink-dedup",
+            "file": "skills/sdw-retro/scripts/retro.cjs",
+            "line": 449,
+            "evidence": "CR-001 path-boundary checks are verified fixed for relative traversal, {projectRoot}/../ and nested {projectRoot}/sub/../../ traversal, file symlinks, and directory symlinks pointing outside the project root. Informational edge case probed empirically: when both an in-root .ndjson file and an in-root symlink pointing to that same file are supplied explicitly, seen tracks resolved.absolute (line 449) rather than realTarget (line 460), so the file is ingested twice (count: 2).",
+            "suggestedFix": "- if (realRoot !== null && realTarget !== null && !isInside(realRoot, realTarget)) {\n-   warnings.push({ path: resolved.reported, reason: 'outside-project-root' });\n-   continue;\n- }\n+ if (realRoot !== null && realTarget !== null) {\n+   if (!isInside(realRoot, realTarget)) {\n+     warnings.push({ path: resolved.reported, reason: 'outside-project-root' });\n+     continue;\n+   }\n+   if (seen.has(realTarget)) continue;\n+   seen.add(realTarget);\n+ }",
+            "otherLocations": [
+              "skills/sdw-retro/scripts/retro.cjs:464"
+            ],
+            "severity": "info"
+          }
+        ],
+        "summary": "Review approved (0 blocking, 3 info) for 00206-us-331-feat-sdw-monitor-add-read-only-r (Round 2). Verified Round 1 fixes hold with zero regressions: CR-001 rejects {projectRoot}/../, nested {projectRoot}/sub/../../, relative ../, file symlinks, and directory symlinks escaping root while keeping literal absolute paths permitted; CR-002 enforces scalar primitive checks, ASCII control-char stripping, optional fail-open redactHistorySecrets redaction, and JSON.stringify tuple grouping keys; CR-003 neutralizes row-splitting pipes, heading-injecting newlines, and backticks in Captured Events table rows, citation paths, and warning lines; CR-005 adds regression tests for CR-001, CR-002, CR-003, and repeatable --events deduplication against retro.events. Verified AC1-AC7: explicit-only ingestion with zero monitor-events/ auto-discovery, HOST_LOG_PATTERNS intact, grouped signals emitted with empty state.errors, raw payload bodies omitted with path/line citations only, AC5 empty/whitespace/--events=/bare --events all exit 1, AC6 missing/malformed lines emit structured event_warnings and exit 0, and AC7 retro.events (default []) is identical across both config.schema.json files, config_spec.md, sdw_config.cjs, and .sdw/config.json. Under Node v22.23.5 (NODE_TEST_CONTEXT unset): 164 tests run (163 pass, 0 fail, 1 manual skip), sdw_config check PASS, sdw_rules doctor PASS (16 skills, 0 violations), validate_spec PASS (7 ACs), docs/index.html sdw-retro island matches SKILL.md verbatim, zero runtime dependencies in retro.cjs, and sdw-security-checks found 0 issues in touched files (1 pre-existing unrelated MEDIUM warning in tests/sdw_security_checks.test.cjs:122). Three non-blocking info notes recorded: CR-004 (carried-over SKILL.md zstd wording), CR-006 (strict GFM code-span backtick/backslash-pipe escaping nuance), and CR-007 (in-root symlink deduplication by realTarget).",
+        "codeReview": {
+          "mode": "subagent",
+          "round": 2,
+          "maxIterations": 5,
+          "status": "completed",
+          "rounds": [
+            {
+              "round": 1,
+              "report": {
+                "passed": false,
+                "blockingCount": 3,
+                "findings": [
+                  {
+                    "id": "CR-001",
+                    "defectClass": "path-boundary-bypass",
+                    "file": "skills/sdw-retro/scripts/retro.cjs",
+                    "line": 405,
+                    "evidence": "resolveEventPath expands the {projectRoot} token before computing path.isAbsolute(expanded) (lines 406-407). A project-relative traversal written as {projectRoot}/../outside.ndjson therefore evaluates isAbsolute as true and inside as false, bypassing the guard at line 427 (if (!resolved.isAbsolute && !resolved.inside)). Verified empirically: ../outside.ndjson returned warning outside-project-root (0 events), whereas {projectRoot}/../outside.ndjson ingested the external file (1 event, 0 warnings). This contradicts the retro.events schema contract that project-relative paths stay inside the project root. Sibling shapes probed: a symlink inside the project root pointing outside also bypassed the lexical isInside check (1 event, 0 warnings), while literal absolute paths are intentionally permitted (mirroring resolveTranscript at line 507).",
+                    "suggestedFix": "- function resolveEventPath(root, declared) {\n-   const expanded = String(declared).trim().replace(/\\{projectRoot\\}/g, normalizePath(root));\n-   const isAbs = path.isAbsolute(expanded);\n-   const absolute = isAbs ? path.normalize(expanded) : path.resolve(root, expanded);\n-   const inside = isInside(root, absolute);\n-   return {\n-     absolute,\n-     isAbsolute: isAbs,\n-     inside,\n-     reported: inside ? normalizePath(path.relative(root, absolute)) : normalizePath(expanded)\n-   };\n- }\n+ function resolveEventPath(root, declared) {\n+   const raw = String(declared).trim();\n+   const usesProjectRootToken = /\\{projectRoot\\}/.test(raw);\n+   const expanded = raw.replace(/\\{projectRoot\\}/g, normalizePath(root));\n+   const isLiteralAbsolute = !usesProjectRootToken && path.isAbsolute(expanded);\n+   const absolute = isLiteralAbsolute ? path.normalize(expanded) : path.resolve(root, expanded);\n+   const inside = isInside(root, absolute);\n+   return {\n+     absolute,\n+     isAbsolute: isLiteralAbsolute,\n+     inside,\n+     reported: inside ? normalizePath(path.relative(root, absolute)) : normalizePath(expanded)\n+   };\n+ }\n  // Also verify fs.realpathSync(resolved.absolute) stays inside fs.realpathSync(root) when !resolved.isAbsolute and the file exists, reporting outside-project-root if a symlink escapes the root.",
+                    "otherLocations": [
+                      "skills/sdw-retro/scripts/retro.cjs:427",
+                      "skills/sdw-retro/scripts/retro.cjs:433"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-002",
+                    "defectClass": "unredacted-event-fields",
+                    "file": "skills/sdw-retro/scripts/retro.cjs",
+                    "line": 457,
+                    "evidence": "Raw message and payload bodies are omitted, but collectEventLogs copies skill, category, step, and runId into both reportJson.signals.events and the Markdown report without calling redactHistorySecrets (from skills/sdw-memory/scripts/sdw_memory.cjs) and without checking for primitive types (lines 457-468). Verified empirically: an authorization-header-shaped credential placed in category was emitted verbatim into events[0].category, and non-primitive values (arrays/objects) were coerced via String(...) into joined strings or [object Object] (so an array carrying sensitive text would emit it). Sibling shape probed: line 469 joins grouping keys with NUL (\\0), which collided two distinct tuples containing embedded NUL bytes into a single group.",
+                    "suggestedFix": "+ let redactHistorySecretsFn = null;\n+ try {\n+   const sdwMemory = require(path.join(__dirname, '..', '..', 'sdw-memory', 'scripts', 'sdw_memory.cjs'));\n+   if (sdwMemory && typeof sdwMemory.redactHistorySecrets === 'function') redactHistorySecretsFn = sdwMemory.redactHistorySecrets;\n+ } catch {\n+   redactHistorySecretsFn = null;\n+ }\n+ function normalizeEventField(value) {\n+   if (typeof value !== 'string' && typeof value !== 'number') return 'unknown';\n+   const trimmed = String(value).trim();\n+   if (!trimmed) return 'unknown';\n+   return redactHistorySecretsFn ? redactHistorySecretsFn(trimmed) : trimmed;\n+ }\n- const key = `${skill}\\0${category}\\0${step}\\0${runId}`;\n+ const skill = normalizeEventField(record.skill);\n+ const category = normalizeEventField(record.category);\n+ const step = normalizeEventField(record.step);\n+ const runId = normalizeEventField(record.runId);\n+ const key = JSON.stringify([skill, category, step, runId]);",
+                    "otherLocations": [
+                      "skills/sdw-retro/scripts/retro.cjs:460",
+                      "skills/sdw-retro/scripts/retro.cjs:463",
+                      "skills/sdw-retro/scripts/retro.cjs:466",
+                      "skills/sdw-retro/scripts/retro.cjs:469"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-003",
+                    "defectClass": "markdown-injection-unescaped",
+                    "file": "skills/sdw-retro/scripts/retro.cjs",
+                    "line": 1128,
+                    "evidence": "renderMarkdown interpolates event fields (skill, category, step, runId), citation paths, and warning paths directly into Markdown table cells and inline backtick code spans without escaping pipes, newlines, or backticks. Verified empirically: a step value containing a pipe and a newline followed by a Markdown heading split the table row and injected a heading into the rendered Captured Events section; a warning path containing a backtick broke out of the inline code span.",
+                    "suggestedFix": "+ function escapeMarkdownCell(value) {\n+   return String(value).replace(/\\r?\\n/g, ' ').replace(/\\|/g, '\\\\|').replace(/`/g, '\\\\`');\n+ }\n+ function escapeCodeSpan(value) {\n+   return String(value).replace(/\\r?\\n/g, ' ').replace(/`/g, '\\\\`');\n+ }\n- lines.push(`- \\`${warning.path}${lineRef}\\`: event log warning (${warning.reason}).`);\n+ lines.push(`- \\`${escapeCodeSpan(warning.path)}${lineRef}\\`: event log warning (${escapeMarkdownCell(warning.reason)}).`);\n- .map((c) => `\\`${c.path}:${toArray(c.lines).join(',')}\\``)\n+ .map((c) => `\\`${escapeCodeSpan(c.path)}:${toArray(c.lines).join(',')}\\``)\n- lines.push(`| ${item.skill} | ${item.category} | ${item.step} | ${item.runId} | ${item.count} | ${cites} |`);\n+ lines.push(`| ${escapeMarkdownCell(item.skill)} | ${escapeMarkdownCell(item.category)} | ${escapeMarkdownCell(item.step)} | ${escapeMarkdownCell(item.runId)} | ${item.count} | ${cites} |`);",
+                    "otherLocations": [
+                      "skills/sdw-retro/scripts/retro.cjs:1119",
+                      "skills/sdw-retro/scripts/retro.cjs:1126"
+                    ],
+                    "severity": "warning"
+                  },
+                  {
+                    "id": "CR-004",
+                    "defectClass": "doc-drift-zstd-claim",
+                    "file": "skills/sdw-retro/SKILL.md",
+                    "line": 67,
+                    "evidence": "SKILL.md line 67 states that retro.cjs 'never discovers either and decodes zstd frames in memory', implying zstd decoding applies to both transcripts and captured event logs. In practice, collectEventLogs reads event logs as plain UTF-8 via fs.readFileSync(resolved.absolute, 'utf8') (retro.cjs:433); only collectTranscripts decodes zstd frames.",
+                    "suggestedFix": "- Name transcripts with `retro.transcripts` or repeated `--transcript`; name captured error-event logs with `retro.events` or repeated `--events`. The script never discovers either and decodes zstd frames in memory.\n+ Name transcripts with `retro.transcripts` or repeated `--transcript`; name captured error-event logs with `retro.events` or repeated `--events`. The script never discovers either. Transcripts decode zstd frames in memory; event logs are read as plain UTF-8 `.ndjson`.",
+                    "otherLocations": [],
+                    "severity": "info"
+                  },
+                  {
+                    "id": "CR-005",
+                    "defectClass": "test-coverage-gap",
+                    "file": "tests/sdw_retro_events.test.cjs",
+                    "line": 1,
+                    "evidence": "The new test suite passes all 10 cases, and sdw_retro, sdw_config_defaults, sdw_site, sdw_site_interactions, sdw_config check, sdw_rules doctor, and validate_spec all pass (159/159 run, 1 manual skip). However, it omits coverage for repeatable --events flags and deduplication across retro.events and --events, path traversal (../ and {projectRoot}/../ and symlinks), credential-shaped text or non-primitive values in grouping keys, and Markdown escaping for pipes/newlines/backticks in renderMarkdown.",
+                    "suggestedFix": "+ Add test cases in tests/sdw_retro_events.test.cjs covering: (1) repeatable --events plus deduplication with retro.events, (2) outside-project-root rejection for ../ and {projectRoot}/../ and symlink escapes, (3) redaction/primitive normalization on skill/category/step/runId grouping keys, and (4) Markdown table and code-span escaping when event fields or paths contain pipes, newlines, or backticks.",
+                    "otherLocations": [],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "Review blocked (3 warnings, 2 info) for 00206-us-331-feat-sdw-monitor-add-read-only-r. Verified clean: explicit-only --events and retro.events ingestion with zero auto-discovery of monitor-events/, HOST_LOG_PATTERNS intact, raw message/payload omitted, AC5 empty-flag rejection, AC6 missing/malformed line warnings, AC7 parity across all 5 config/schema files (two config.schema.json copies byte-identical), docs/index.html byte-identical to build-site.cjs output, zero runtime deps in retro.cjs, and 159 passing tests (1 manual skip) plus passing sdw_config check, sdw_rules doctor, and validate_spec. Blocking issues: (CR-001) {projectRoot}/../ and symlink traversal bypass the outside-project-root guard, (CR-002) grouping keys skip redactHistorySecrets and coerce non-primitives while using a NUL-delimited map key, and (CR-003) renderMarkdown does not escape pipes, newlines, or backticks in event rows or warning/citation spans."
+              },
+              "reportFile": ".sdw/state/00206-us-331-feat-sdw-monitor-add-read-only-r/run-1798017120153-00206-us-331-feat-sdw-monitor-/step-7-review-round-1.report.json"
+            },
+            {
+              "round": 2,
+              "report": {
+                "passed": true,
+                "blockingCount": 0,
+                "findings": [
+                  {
+                    "id": "CR-004",
+                    "defectClass": "doc-drift-zstd-claim",
+                    "file": "skills/sdw-retro/SKILL.md",
+                    "line": 67,
+                    "evidence": "Carried over from Round 1 (intentionally deferred to keep SKILL.md and docs/index.html byte-identical). Line 67 still says retro.cjs 'never discovers either and decodes zstd frames in memory', implying zstd decoding applies to captured event logs as well; collectEventLogs reads event logs as plain UTF-8 via fs.readFileSync (skills/sdw-retro/scripts/retro.cjs:471).",
+                    "suggestedFix": "- Name transcripts with `retro.transcripts` or repeated `--transcript`; name captured error-event logs with `retro.events` or repeated `--events`. The script never discovers either and decodes zstd frames in memory.\n+ Name transcripts with `retro.transcripts` or repeated `--transcript`; name captured error-event logs with `retro.events` or repeated `--events`. The script never discovers either. Transcripts decode zstd frames in memory; event logs are read as plain UTF-8 `.ndjson`.",
+                    "otherLocations": [],
+                    "severity": "info"
+                  },
+                  {
+                    "id": "CR-006",
+                    "defectClass": "gfm-code-span-backtick-escape",
+                    "file": "skills/sdw-retro/scripts/retro.cjs",
+                    "line": 1020,
+                    "evidence": "Round 1 CR-003 is verified fixed against the Round 1 suggested fix and regression test: row-splitting pipes and heading-injecting newlines are neutralized. Informational CommonMark/GFM note: inside single-backtick inline code spans (lines 1157 and 1164), backslashes are literal rather than escape characters, so a backtick inside a path or warning value still terminates the code span in strict GFM renderers. Sibling shape probed: if a field value already contains a literal backslash immediately before a pipe, naive replacement yields two backslashes before the pipe, which GFM table parsers treat as an escaped backslash followed by a column break.",
+                    "suggestedFix": "- function escapeCodeSpan(value) {\n-   return String(value).replace(/[\\r\\n]+/g, ' ').replace(/`/g, '\\\\`');\n- }\n+ // For strict GFM code spans, wrap with a backtick fence longer than the longest run of backticks inside the value (and pad leading/trailing backticks or spaces), rather than backslash-escaping inside backticks. Note: update the CR-003 assertion in tests/sdw_retro_events.test.cjs if changed.",
+                    "otherLocations": [
+                      "skills/sdw-retro/scripts/retro.cjs:1024",
+                      "skills/sdw-retro/scripts/retro.cjs:1157",
+                      "skills/sdw-retro/scripts/retro.cjs:1164"
+                    ],
+                    "severity": "info"
+                  },
+                  {
+                    "id": "CR-007",
+                    "defectClass": "event-log-symlink-dedup",
+                    "file": "skills/sdw-retro/scripts/retro.cjs",
+                    "line": 449,
+                    "evidence": "CR-001 path-boundary checks are verified fixed for relative traversal, {projectRoot}/../ and nested {projectRoot}/sub/../../ traversal, file symlinks, and directory symlinks pointing outside the project root. Informational edge case probed empirically: when both an in-root .ndjson file and an in-root symlink pointing to that same file are supplied explicitly, seen tracks resolved.absolute (line 449) rather than realTarget (line 460), so the file is ingested twice (count: 2).",
+                    "suggestedFix": "- if (realRoot !== null && realTarget !== null && !isInside(realRoot, realTarget)) {\n-   warnings.push({ path: resolved.reported, reason: 'outside-project-root' });\n-   continue;\n- }\n+ if (realRoot !== null && realTarget !== null) {\n+   if (!isInside(realRoot, realTarget)) {\n+     warnings.push({ path: resolved.reported, reason: 'outside-project-root' });\n+     continue;\n+   }\n+   if (seen.has(realTarget)) continue;\n+   seen.add(realTarget);\n+ }",
+                    "otherLocations": [
+                      "skills/sdw-retro/scripts/retro.cjs:464"
+                    ],
+                    "severity": "info"
+                  }
+                ],
+                "summary": "Review approved (0 blocking, 3 info) for 00206-us-331-feat-sdw-monitor-add-read-only-r (Round 2). Verified Round 1 fixes hold with zero regressions: CR-001 rejects {projectRoot}/../, nested {projectRoot}/sub/../../, relative ../, file symlinks, and directory symlinks escaping root while keeping literal absolute paths permitted; CR-002 enforces scalar primitive checks, ASCII control-char stripping, optional fail-open redactHistorySecrets redaction, and JSON.stringify tuple grouping keys; CR-003 neutralizes row-splitting pipes, heading-injecting newlines, and backticks in Captured Events table rows, citation paths, and warning lines; CR-005 adds regression tests for CR-001, CR-002, CR-003, and repeatable --events deduplication against retro.events. Verified AC1-AC7: explicit-only ingestion with zero monitor-events/ auto-discovery, HOST_LOG_PATTERNS intact, grouped signals emitted with empty state.errors, raw payload bodies omitted with path/line citations only, AC5 empty/whitespace/--events=/bare --events all exit 1, AC6 missing/malformed lines emit structured event_warnings and exit 0, and AC7 retro.events (default []) is identical across both config.schema.json files, config_spec.md, sdw_config.cjs, and .sdw/config.json. Under Node v22.23.5 (NODE_TEST_CONTEXT unset): 164 tests run (163 pass, 0 fail, 1 manual skip), sdw_config check PASS, sdw_rules doctor PASS (16 skills, 0 violations), validate_spec PASS (7 ACs), docs/index.html sdw-retro island matches SKILL.md verbatim, zero runtime dependencies in retro.cjs, and sdw-security-checks found 0 issues in touched files (1 pre-existing unrelated MEDIUM warning in tests/sdw_security_checks.test.cjs:122). Three non-blocking info notes recorded: CR-004 (carried-over SKILL.md zstd wording), CR-006 (strict GFM code-span backtick/backslash-pipe escaping nuance), and CR-007 (in-root symlink deduplication by realTarget)."
+              },
+              "reportFile": ".sdw/state/00206-us-331-feat-sdw-monitor-add-read-only-r/run-1798017120153-00206-us-331-feat-sdw-monitor-/step-7-review-round-2.report.json"
+            }
+          ],
+          "skillsRoot": "skills"
+        }
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-23T09:48:45.515Z",
+      "completedAt": "2026-12-23T09:48:45.793Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00206-us-331-feat-sdw-monitor-add-read-only-r): implement 00206-us-331-feat-sdw-monitor-add-read-only-r",
+        "specSlug": "00206-us-331-feat-sdw-monitor-add-read-only-r",
+        "head": "feature/00206-us-331-feat-sdw-monitor-add-read-only-r",
+        "base": "master",
+        "baseCommit": "3cf0727ba4cb306a698d20b491a26bebfe10efbd",
+        "deliveryCommit": "17f694f076e1fed9e8ffc74a7154181be57e2768",
+        "score": 10,
+        "mode": "full",
+        "completedAt": "2026-12-23T09:40:57.697Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "344",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/344",
+          "head": "feature/00206-us-331-feat-sdw-monitor-add-read-only-r",
+          "base": "develop",
+          "reused": false,
+          "dryRun": false
+        },
+        "shipStatus": "delivered",
+        "pushedBranch": "feature/00206-us-331-feat-sdw-monitor-add-read-only-r",
+        "branchingSync": {
+          "status": "blocked",
+          "reason": "working tree is dirty",
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-23T09:48:42.310Z"
+        },
+        "merge": {
+          "requested": true,
+          "attempted": true,
+          "ok": true,
+          "reason": null,
+          "settled": true,
+          "result": {
+            "merged": true,
+            "dryRun": false,
+            "prNumber": 344,
+            "method": "merge",
+            "auto": true
+          },
+          "status": "merged",
+          "durationMs": 6501,
+          "branchCleanup": {
+            "enabled": true,
+            "remoteDeleted": false,
+            "localDeleted": false,
+            "skippedReason": "branch sync did not succeed (status: blocked)"
+          }
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": true,
+          "rounds": 2,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 6322,
+            "polls": 2
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        }
+      }
+    }
+  },
+  "errors": [],
+  "enableParallelDAG": true,
+  "parallelDag": {
+    "enabled": true,
+    "execMode": "sequential",
+    "fallbackReason": "no-worktrees"
+  },
+  "worktreeDecision": {
+    "effective": false,
+    "source": "parallel-dag",
+    "fallbackReason": "no-worktrees"
+  },
+  "step2": {
+    "advisory": {
+      "signals": [
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-run",
+          "path": ".sdw/specs/constitution/area-sdw-run.md",
+          "specSlug": "00001-sdw-implement-initial-version",
+          "snippet": "Current state sdw-run executes exactly one specification through an eight-step, state-backed pipeline, from ingestion and refinement through implementation, scoring, delivery, review, and pull-request shipping. Step 1 resolves the project root, creates isolated run state under .sdw/state/{runId}.state.json , activates"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-run",
+          "path": ".sdw/specs/constitution/area-sdw-run.md",
+          "specSlug": "00001-sdw-implement-initial-version",
+          "snippet": "Prefix Feature --- --- 00001 SDW Implement Orchestrator Skill 00004 Rename sdw-implement to sdw-orch (sdw-orchestrator) 00005 SDW Orchestrator Multi-Spec Batch Execution 00010 SDW Orchestrator Branch & Worktree Strategy — Configurable Feature Branches and Per-Task Worktrees 00013 SDW Orchestrator Refinement Step & Pre-"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "general",
+          "path": ".sdw/specs/constitution/area-general.md",
+          "specSlug": "00040-sdw-branching-strategy",
+          "snippet": "Current state general collects cross-cutting execution controls that no single sdw- skill token owns: branching, specification metadata, test discipline, quality evaluation, harness dispatch, and model configuration. Branching is configuration-driven: presets and lanes model trunk-based, Git Flow, and environment-lane"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "general",
+          "path": ".sdw/specs/constitution/area-general.md",
+          "specSlug": "00040-sdw-branching-strategy",
+          "snippet": "Prefix Feature --- --- 00027 LLM-Judge Conformance Scoring 00040 SDW Branching Strategy — Configurable Presets, Branch Lanes, and Post-Merge Sync 00041 Versioned spec files for creation, editing, and drift repair 00042 Reduce repeated full test suite runs during task implementation 00063 Orchestrator checkpoint commits"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-retro",
+          "path": ".sdw/specs/constitution/area-sdw-retro.md",
+          "specSlug": "00045-sdw-retro-auto-run",
+          "snippet": "Current state sdw-retro reviews one completed sdw-run run after delivery, reporting deterministic friction signals and evidence-bound improvement candidates from run state, step artifacts, and named transcripts. When retro.enabled is true , sdw-run runs the retrospective automatically and records the outcome in state.r"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-retro",
+          "path": ".sdw/specs/constitution/area-sdw-retro.md",
+          "specSlug": "00045-sdw-retro-auto-run",
+          "snippet": "Prefix Feature --- --- 00045 Automatic Retrospective After Delivery and Operational-Slip Detection 00047 Host-Aware Session Transcript Discovery and Context Fallback for Retrospectives 00048 Transcript Signal Precision — Command Shape and Repeated Invocation Matching 00049 Agent-Agnostic Transcript Discovery — Environm"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "scm",
+          "path": ".sdw/specs/constitution/area-scm.md",
+          "specSlug": "00011-github-actions-integration",
+          "snippet": "Current state scm is the explicit source-control surface: one configured provider drives GitHub or Azure DevOps operations, repository automation runs through GitHub Actions, and imported tracker items close through the delivering pull request. scmProvider in .sdw/config.json selects the active provider ( github or azu"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "scm",
+          "path": ".sdw/specs/constitution/area-scm.md",
+          "specSlug": "00011-github-actions-integration",
+          "snippet": "Prefix Feature --- --- 00011 GitHub Actions Integration — CI, Agentic Code Review, and Skills Distribution 00012 SCM Provider Selection — Explicit GitHub/Azure DevOps Routing with Safe Disable 00051 issue linkage: imported SCM issues close automatically when the implementing pull request references the source item id 0"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-ship-pr",
+          "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+          "specSlug": "00024-sdw-ship-pr",
+          "snippet": "Current state sdw-ship-pr owns the delivery tail: pre-PR verification gates, branch publishing, pull-request creation or reuse, check polling, review-thread convergence, and merge handoff. It runs standalone or as the sdw-run Step 8 delegate, carrying the active run id and specification slug into its gates and evidence"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-ship-pr",
+          "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+          "specSlug": "00024-sdw-ship-pr",
+          "snippet": "Prefix Feature --- --- 00024 SDW Ship PR Skill — Standalone Delivery, SCM Submission, and Review Convergence 00050 sdw-ship-pr native pre-PR enforcement: gate shipping on run-state evidence and discovered consumer prepare obligations 00059 SDW Review Thread Fidelity — Full Thread Content in list-threads and the Fixer I"
+        }
+      ]
+    }
+  },
+  "exactFileCoverage": {
+    "exactFiles": [],
+    "entries": [],
+    "uncovered": [],
+    "note": "n/a: no Exact files declared"
+  },
+  "orderedStepCoverage": [
+    {
+      "step": 1,
+      "taskId": "task-1-impl",
+      "targetFiles": [
+        ".sdw/config.schema.json",
+        "skills/sdw-config/references/config.schema.json",
+        "skills/sdw-config/references/config_spec.md",
+        "skills/sdw-config/scripts/sdw_config.cjs",
+        ".sdw/config.json"
+      ]
+    },
+    {
+      "step": 2,
+      "taskId": "task-4-impl",
+      "targetFiles": [
+        "skills/sdw-retro/scripts/retro.cjs"
+      ]
+    },
+    {
+      "step": 3,
+      "taskId": "task-5-impl",
+      "targetFiles": [
+        "skills/sdw-memory/scripts/sdw_memory.cjs",
+        "skills/sdw-retro/SKILL.md",
+        "skills/sdw-retro/references/retro_protocol.md"
+      ]
+    },
+    {
+      "step": 4,
+      "taskId": "task-6-impl",
+      "targetFiles": [
+        "tests/sdw_retro_events.test.cjs"
+      ]
+    }
+  ],
+  "codeReviewSkillsRoot": "skills",
+  "pullRequest": {
+    "number": "344",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/344",
+    "head": "feature/00206-us-331-feat-sdw-monitor-add-read-only-r",
+    "base": "develop",
+    "reused": false,
+    "dryRun": false
+  },
+  "shipStatus": "delivered",
+  "merge": {
+    "requested": true,
+    "attempted": true,
+    "ok": true,
+    "reason": null,
+    "settled": true,
+    "result": {
+      "merged": true,
+      "dryRun": false,
+      "prNumber": 344,
+      "method": "merge",
+      "auto": true
+    },
+    "status": "merged",
+    "durationMs": 6501,
+    "branchCleanup": {
+      "enabled": true,
+      "remoteDeleted": false,
+      "localDeleted": false,
+      "skippedReason": "branch sync did not succeed (status: blocked)"
+    }
+  },
+  "retro": {
+    "status": "passed",
+    "reportMd": ".sdw/state/00206-us-331-feat-sdw-monitor-add-read-only-r/run-1798017120153-00206-us-331-feat-sdw-monitor-/run-1798017120153-00206-us-331-feat-sdw-monitor-.retro.md",
+    "reportJson": ".sdw/state/00206-us-331-feat-sdw-monitor-add-read-only-r/run-1798017120153-00206-us-331-feat-sdw-monitor-/run-1798017120153-00206-us-331-feat-sdw-monitor-.retro.json",
+    "error": null,
+    "ranAt": "2026-12-23T09:48:45.829Z"
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": true,
+    "rounds": 2,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": {
+      "detected": true,
+      "waitedMs": 6322,
+      "polls": 2
+    },
+    "issuesFixed": [],
+    "preemptions": 0,
+    "supersededChecks": []
+  },
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1798017120153-00206-us-331-feat-sdw-monitor- --root \"/home/jone/source/spec-driven-workflow\""
+}

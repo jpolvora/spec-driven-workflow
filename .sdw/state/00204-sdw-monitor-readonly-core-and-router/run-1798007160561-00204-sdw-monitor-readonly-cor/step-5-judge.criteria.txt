@@ -1,0 +1,8 @@
+- AC1: When `sdw-monitor --once` is run, the system shall inspect `{stateDir}` run and batch manifests, git state, `{sandboxDir}` entries, and heuristic host processes without writing or modifying any file on disk.
+- AC2: When `sdw-monitor --watch` is run without `--interval`, the system shall poll every 10 seconds using an in-memory `mtimeMs`/`size` cache that skips re-parsing unchanged state files.
+- AC3: When `sdw-monitor --ndjson` or `--until <event>` observes state transitions between polls, the system shall emit structured events for `run_started`, `step_changed`, `task_completed`, `run_paused`, `run_failed`, `run_finished`, `batch_advanced`, and `batch_finished`.
+- AC4: When `sdw-monitor --until <event>` observes the requested event, the system shall emit the event and exit `0`.
+- AC5: If `--timeout-ms` expires before `sdw-monitor --until <event>` observes the requested event, then the system shall exit non-zero without hanging.
+- AC6: Where `--json` is passed with `--once`, the system shall emit valid pure JSON containing detected runs, batches, git snapshot, sandboxes, and `heuristic: true` process hints.
+- AC7: If `--interval` is non-positive or non-numeric, or if `--until` names an unknown event, then the system shall reject the invocation with exit code `1` and an actionable error message.
+- AC8: When a user invokes `sdw-monitor` or asks to monitor running `sdw-run` or `sdw-batch` sessions, the system shall route the intent to `sdw-monitor` via `sdw-router`.

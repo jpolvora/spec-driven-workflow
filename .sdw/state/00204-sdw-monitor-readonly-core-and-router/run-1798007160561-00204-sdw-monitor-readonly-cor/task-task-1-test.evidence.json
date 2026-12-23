@@ -1,0 +1,18 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3"],
+  "filesChanged": ["tests/sdw_monitor.test.cjs"],
+  "exactFileWaivers": [],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "tests": [
+    {
+      "name": "tests/sdw_monitor.test.cjs (TDD red)",
+      "status": "failed",
+      "command": "env -u NODE_TEST_CONTEXT node --test tests/sdw_monitor.test.cjs",
+      "result": "exit 1: 4 tests failed (0 passed) as expected because skills/sdw-monitor/scripts/sdw_monitor.cjs is not yet implemented"
+    }
+  ],
+  "summary": "Authored failing-first unit tests in tests/sdw_monitor.test.cjs covering AC1 (read-only --once inspection, empty state, legacy/corrupt state, sandbox, non-git fallback, heuristic processes), AC2 (default 10s interval and mtimeMs/size cache), and AC3 (--ndjson lifecycle transition events for all 8 event types). Confirmed TDD red state with zero production file edits."
+}
