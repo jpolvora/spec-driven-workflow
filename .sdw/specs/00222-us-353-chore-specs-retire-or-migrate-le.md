@@ -7,10 +7,9 @@ sourceIssue: 353
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/353
 type: task
-status: draft
+status: implemented
 specDate: 2026-12-23
 ---
-
 # chore(specs): retire or migrate legacy spec-invalid and spec-unregistered doctor findings
 
 Goal: Make `sdw-doctor check` exit 0 on the canonical repository by explicitly exempting only historical pre-canonical specification files with a dated, bounded allowlist while keeping strict authoring validation for every current and future specification.

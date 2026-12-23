@@ -1,10 +1,10 @@
 # Product Constitution — spec-driven-workflow
 <!-- sdw-constitution:managed -->
-- Updated: 2026-12-23 · Specs folded: 177 · Areas: 16
+- Updated: 2026-12-23 · Specs folded: 178 · Areas: 16
 
 ## Project summary
 
-The product is currently delivered by 177 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
+The product is currently delivered by 178 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
 
 ## Project architecture
 
@@ -23,7 +23,7 @@ The product is currently delivered by 177 implemented specification(s) across 16
 | scm | `scm` is the explicit source-control surface: one configured provider drives GitHub or | 7 | [area-scm.md](constitution/area-scm.md) |
 | sdw-ship-pr | `sdw-ship-pr` owns the delivery tail: pre-PR verification gates, branch publishing, | 13 | [area-sdw-ship-pr.md](constitution/area-sdw-ship-pr.md) |
 | review-quality | `review-quality` is `sdw-code-review`, the standalone deep reviewer for committed and | 1 | [area-review-quality.md](constitution/area-review-quality.md) |
-| general | `general` collects cross-cutting execution controls that no single `sdw-*` skill token | 55 | [area-general.md](constitution/area-general.md) |
+| general | `general` collects cross-cutting execution controls that no single `sdw-*` skill token | 56 | [area-general.md](constitution/area-general.md) |
 | sdw-fixer | `sdw-fixer` is the single remediation authority for review, verification, and ship | 2 | [area-sdw-fixer.md](constitution/area-sdw-fixer.md) |
 | sdw-memory | `sdw-memory` is the central product-knowledge wrapper: `query`, `record`, `consolidate`, | 2 | [area-sdw-memory.md](constitution/area-sdw-memory.md) |
 | sdw-changelog | `sdw-changelog` appends delivery records to the project changelog: one prompt, work, and | 1 | [area-sdw-changelog.md](constitution/area-sdw-changelog.md) |
@@ -213,6 +213,7 @@ The product is currently delivered by 177 implemented specification(s) across 16
 | 175 | 00214 | 00214-sdw-run-review-fix-dirty-baseline | fix(sdw-run): ignore pre-existing unowned dirt in review fix-finish fence | sdw-run |
 | 176 | 00212 | 00212-test-memo-vault-isolation | fix(tests): keep sdw-fixer memo tests from minting vault projects | sdw-fixer |
 | 177 | 00219 | 00219-us-350-fix-sdw-retro-aggregate-local-st | fix(sdw-retro): aggregate local Step 7 code-review rounds and findings | sdw-retro |
+| 178 | 00222 | 00222-us-353-chore-specs-retire-or-migrate-le | chore(specs): retire or migrate legacy spec-invalid and spec-unregistered doctor findings | general |
 
 ## Delivered features
 
@@ -395,4 +396,5 @@ The product is currently delivered by 177 implemented specification(s) across 16
 | 00214-sdw-run-review-fix-dirty-baseline | 00214 | fix(sdw-run): ignore pre-existing unowned dirt in review fix-finish fence |
 | 00212-test-memo-vault-isolation | 00212 | fix(tests): keep sdw-fixer memo tests from minting vault projects |
 | 00219-us-350-fix-sdw-retro-aggregate-local-st | 00219 | fix(sdw-retro): aggregate local Step 7 code-review rounds and findings |
+| 00222-us-353-chore-specs-retire-or-migrate-le | 00222 | chore(specs): retire or migrate legacy spec-invalid and spec-unregistered doctor findings |
 <!-- /sdw-constitution:managed -->
