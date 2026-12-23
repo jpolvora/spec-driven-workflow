@@ -4,10 +4,9 @@ slug: 00214-sdw-run-review-fix-dirty-baseline
 title: "fix(sdw-run): ignore pre-existing unowned dirt in review fix-finish fence"
 source: local
 type: bugfix
-status: draft
+status: implemented
 specDate: 2026-12-23
 ---
-
 # fix(sdw-run): ignore pre-existing unowned dirt in review fix-finish fence
 
 ## Description
