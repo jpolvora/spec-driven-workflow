@@ -371,6 +371,54 @@ Locally authored; its id is a sequence number, not a tracker reference.
   }
 });
 
+test('00211 AC4 & AC6: new allocates distinct sequential prefixes back-to-back and retries a raced target path', () => {
+  const { tmpDir, specsDir } = setupTestWorkspace();
+  try {
+    const first = createNewSpec('Concurrent allocation demo', {
+      root: tmpDir,
+      title: 'Concurrent Allocation Demo'
+    });
+    const second = createNewSpec('Concurrent allocation demo', {
+      root: tmpDir,
+      title: 'Concurrent Allocation Demo'
+    });
+
+    assert.equal(first.prefix, '00001');
+    assert.equal(second.prefix, '00002');
+    assert.notEqual(first.filePath, second.filePath);
+    assert.ok(fs.existsSync(first.filePath));
+    assert.ok(fs.existsSync(second.filePath));
+    assert.match(fs.readFileSync(first.filePath, 'utf8'), /^slug: 00001-concurrent-allocation-demo$/m);
+    assert.match(fs.readFileSync(second.filePath, 'utf8'), /^slug: 00002-concurrent-allocation-demo$/m);
+
+    // Simulate a concurrent writer that creates the candidate target path
+    // after prefix selection but before the exclusive write.
+    const origWrite = fs.writeFileSync;
+    const racedPath = path.join(specsDir, '00003-raced-create.md');
+    let injected = false;
+    fs.writeFileSync = function (file, data, options) {
+      if (!injected && file === racedPath && options && options.flag === 'wx') {
+        injected = true;
+        origWrite.call(fs, file, 'RACER-SENTINEL', 'utf8');
+      }
+      return origWrite.apply(fs, arguments);
+    };
+    let raced;
+    try {
+      raced = createNewSpec('Raced create', { root: tmpDir, title: 'Raced Create' });
+    } finally {
+      fs.writeFileSync = origWrite;
+    }
+
+    assert.equal(injected, true, 'raced candidate target path was attempted');
+    assert.equal(raced.prefix, '00004');
+    assert.equal(fs.readFileSync(racedPath, 'utf8'), 'RACER-SENTINEL', 'existing raced file was not overwritten');
+    assert.ok(fs.existsSync(raced.filePath));
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
 test('AC18, AC19, AC20, AC21 & AC22: Synchronization & Reconciliation', () => {
   const { tmpDir, specsDir, stateDir } = setupTestWorkspace();
   try {

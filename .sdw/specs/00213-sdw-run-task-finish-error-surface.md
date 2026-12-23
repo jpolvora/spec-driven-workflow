@@ -4,10 +4,9 @@ slug: 00213-sdw-run-task-finish-error-surface
 title: "fix(sdw-run): surface git commit stderr in task finish checkpoint failures"
 source: local
 type: bugfix
-status: draft
+status: implemented
 specDate: 2026-12-23
 ---
-
 # fix(sdw-run): surface git commit stderr in task finish checkpoint failures
 
 ## Description

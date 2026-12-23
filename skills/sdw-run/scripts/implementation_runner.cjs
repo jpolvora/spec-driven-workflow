@@ -735,16 +735,23 @@ function integrateTaskWorktree(options) {
   const root = targetRoot ? path.resolve(targetRoot) : process.cwd();
 
   // 1. Commit inside task worktree (argv form: no shell interpolation of specSlug/taskId)
-  const addProc = spawnSync('git', ['add', '-A'], { cwd: taskWorktreeAbs, stdio: 'ignore' });
+  const addProc = spawnSync('git', ['add', '-A'], {
+    cwd: taskWorktreeAbs,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe']
+  });
   if (addProc.status !== 0) {
-    throw new Error(`Failed to stage changes for task ${taskId} in worktree ${taskWorktreeRel}.`);
+    const stderr = String(addProc.stderr || '').trim();
+    throw new Error(`Failed to stage changes for task ${taskId} in worktree ${taskWorktreeRel}.${stderr ? ` ${stderr}` : ''}`);
   }
   const commitProc = spawnSync('git', ['commit', '-m', `task(${specSlug}): ${taskId}`], {
     cwd: taskWorktreeAbs,
-    stdio: 'ignore'
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe']
   });
   if (commitProc.status !== 0) {
-    throw new Error(`Failed to commit changes for task ${taskId} in worktree ${taskWorktreeRel}.`);
+    const stderr = String(commitProc.stderr || '').trim();
+    throw new Error(`Failed to commit changes for task ${taskId} in worktree ${taskWorktreeRel}.${stderr ? ` ${stderr}` : ''}`);
   }
   const revProc = spawnSync('git', ['rev-parse', 'HEAD'], {
     cwd: taskWorktreeAbs,
@@ -756,10 +763,15 @@ function integrateTaskWorktree(options) {
   const taskCommitSha = String(revProc.stdout).trim();
 
   // 2. Cherry-pick into primary tree (argv form: commit SHA passed without shell)
-  const cherryProc = spawnSync('git', ['cherry-pick', taskCommitSha], { cwd: root, stdio: 'ignore' });
+  const cherryProc = spawnSync('git', ['cherry-pick', taskCommitSha], {
+    cwd: root,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe']
+  });
   if (cherryProc.status !== 0) {
     // Preserves worktree for inspection on conflict
-    const conflictErr = new Error(`Cherry-pick conflict during integration of task ${taskId} (commit ${taskCommitSha}). Worktree preserved at ${taskWorktreeRel}.`);
+    const stderr = String(cherryProc.stderr || '').trim();
+    const conflictErr = new Error(`Cherry-pick conflict during integration of task ${taskId} (commit ${taskCommitSha}). Worktree preserved at ${taskWorktreeRel}.${stderr ? ` ${stderr}` : ''}`);
     conflictErr.isConflict = true;
     conflictErr.commitSha = taskCommitSha;
     throw conflictErr;

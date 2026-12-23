@@ -1,0 +1,1 @@
+{"passed":true,"blockingCount":0,"findings":[],"summary":"Round 5 CR-001 verified fixed: routePrompt forwards homeDir (when present in options) and ignoreGlobal to scanSkills, matching scanSkills option semantics. tests/sdw_yolo.test.cjs and router tests pass (86/86 in the router+yolo run). No new issues found."}

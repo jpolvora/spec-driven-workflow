@@ -1,0 +1,45 @@
+{
+  "taskId": "task-1-test",
+  "status": "success",
+  "acIds": [
+    "AC1",
+    "AC2",
+    "AC3"
+  ],
+  "filesChanged": [
+    "tests/sdw_yolo.test.cjs"
+  ],
+  "exactFileWaivers": [
+    {
+      "path": "tests/sdw_site.test.cjs",
+      "reason": "Site catalog skill-count and Orchestration assertions (16 -> 17 skills) belong to AC7 / Step 4, not Task 1 (AC1-AC3). Left untouched to preserve the existing 16-skill baseline and avoid modifying another task's criterion."
+    },
+    {
+      "path": "tests/sdw_site_interactions.test.cjs",
+      "reason": "Site catalog card/island skill-count and Orchestration assertions (16 -> 17 skills) belong to AC7 / Step 4, not Task 1 (AC1-AC3). Left untouched to preserve the existing 16-skill baseline and avoid modifying another task's criterion."
+    }
+  ],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "tests": [
+    {
+      "name": "tests/sdw_yolo.test.cjs (TDD red)",
+      "status": "failed",
+      "command": "unset NODE_TEST_CONTEXT; node --test tests/sdw_yolo.test.cjs",
+      "result": "exit 1; 8 tests, 0 passed, 8 failed (expected TDD red: AC1 missing sdw-yolo dir and sdw-spec hijack, AC2 sdw-run hijack on skip workflow, AC3 skills/sdw-yolo/scripts/sdw_yolo.cjs missing)"
+    },
+    {
+      "name": "tests/sdw_site.test.cjs",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT; node --test tests/sdw_site.test.cjs",
+      "result": "exit 0; 79 tests, 79 passed, 0 failed"
+    },
+    {
+      "name": "tests/sdw_site_interactions.test.cjs",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT; node --test tests/sdw_site_interactions.test.cjs",
+      "result": "exit 0; 30 tests, 29 passed, 0 failed, 1 skipped (AC14 manual post-deploy)"
+    }
+  ],
+  "summary": "Authored failing-first tests for AC1-AC3 in tests/sdw_yolo.test.cjs covering sdw-router explicit invocation precedence, natural-language skip/yolo intent routing, missing-skill fallbacks, and read-only sdw_yolo.cjs plan rendering plus empty/prefix-only prompt rejection. All 8 new tests fail red for the intended missing implementation; tests/sdw_site.test.cjs and tests/sdw_site_interactions.test.cjs remain untouched and passing, with exactFileWaivers pointing to AC7 / Step 4."
+}

@@ -1,0 +1,46 @@
+{
+  "score": 10,
+  "verdicts": [
+    {
+      "id": "AC1",
+      "verdict": "verified",
+      "evidence": "skills/sdw-router/scripts/sdw_router.cjs:1619-1643 routes leading /sdw-yolo, @sdw-yolo, and bare sdw-yolo (case-insensitive) to targetSkill 'sdw-yolo' with confidence 1.0 and reason 'explicit_invocation' before isMonitorSessionPrompt and the availableSkills loop, so later SDW skill names cannot hijack it. Missing or missing-SKILL.md failure path returns hasError: true naming 'sdw-yolo' (also listed in knownExplicitSkills at line 1725). CLI check passed for '/sdw-yolo fix sdw-spec formatting'; tests/sdw_yolo.test.cjs AC1 tests passed."
+    },
+    {
+      "id": "AC2",
+      "verdict": "verified",
+      "evidence": "skills/sdw-router/scripts/sdw_router.cjs:186-190 registers INTENT_RULES['sdw-yolo'] with primaryKeywords ['skip workflow', 'skip sdw workflow', 'yolo mode', 'run yolo', 'bypass sdw workflow'] (+3 each, beating sdw-run secondary 'workflow' at +1). Missing-skill failure path is handled at lines 1936-1944 with hasError: true naming 'sdw-yolo'. CLI check passed for 'bypass sdw workflow for tiny typo' (reason: intent_match, confidence: 0.5); tests/sdw_yolo.test.cjs AC2 tests passed."
+    },
+    {
+      "id": "AC3",
+      "verdict": "verified",
+      "evidence": "skills/sdw-yolo/scripts/sdw_yolo.cjs:16-71 strips a single leading /sdw-yolo, @sdw-yolo, or sdw-yolo prefix (stripInvocationPrefix), collapses/truncates to one line at 140 chars (summarizePrompt), renders bulleted --step items (defaulting to 'Execute the confirmed request directly.'), optional --recommend items, canonical SKIPPED_STEPS (sdw-spec, sdw-run, sdw-code-review, sdw-ship-pr), responsibilityNotice, and confirmationQuestion. The script has zero require() calls and performs zero disk writes; spot-check CLI output and tests/sdw_yolo.test.cjs AC3 tests passed."
+    },
+    {
+      "id": "AC4",
+      "verdict": "verified",
+      "evidence": "skills/sdw-yolo/scripts/sdw_yolo.cjs:148-159 emits pure JSON on --json with exact keys skill ('sdw-yolo'), requestSummary, steps, recommendations, skippedSteps, confirmationPrompt (rendered Markdown), confirmed: false, and writesPerformed: false. Spot-check CLI output for '@sdw-yolo fix typo --json' and tests/sdw_yolo.test.cjs AC4 tests passed."
+    },
+    {
+      "id": "AC5",
+      "verdict": "verified",
+      "evidence": "skills/sdw-yolo/scripts/sdw_yolo.cjs:27-31,87-166 exits 1 with actionable stderr and empty stdout on missing/unknown subcommand, missing/empty/whitespace/prefix-only prompts, unknown flags (--*, -*), and --step/--recommend missing, blank, or '--*'-followed values (including --step=/--recommend=). Spot-checked 6 error invocations and tests/sdw_yolo.test.cjs AC5 tests passed."
+    },
+    {
+      "id": "AC6",
+      "verdict": "verified",
+      "evidence": "skills/sdw-yolo/SKILL.md:14,22-24 and skills/sdw-yolo/references/yolo_protocol.md:20-33 explicitly forbid file edits, commits, pushes, or workflow dispatches until explicit affirmative confirmation; decline, silence, questions, or ambiguous replies execute nothing, and unowned working-tree edits plus secrets remain protected. skills/sdw-yolo/evals/evals.json asserts zero edits/writes before confirmation, and sdw_yolo.cjs never auto-confirms and rejects --yes/--confirm/--auto-confirm/--force with exit 1."
+    },
+    {
+      "id": "AC7",
+      "verdict": "verified",
+      "evidence": "skills/sdw-doctor/scripts/sdw_doctor.cjs:29 adds 'sdw-yolo' (17 expected skills), scripts/build-site.cjs:15 adds 'sdw-yolo' under Orchestration, and docs/index.html, docs/llms.txt, README.md, FEATURES.md, GLOSSARY.md, tests/sdw_site.test.cjs, and tests/sdw_site_interactions.test.cjs reflect 17 sdw-* skills (18 discoverable including ws-memo) with zero stale 16-skill/17-discoverable claims. Verified: sdw-rules doctor exited 0 (17 skills, 0 violations); verify_skills.cjs verify exited 0 (17 skills, 17 evals, PASS); targeted tests/sdw_yolo.test.cjs + tests/sdw_site.test.cjs + tests/sdw_site_interactions.test.cjs passed 126/126 (1 manual skip AC14); sdw-doctor check reported Skills: 17/17 present with 0 skill findings and 0 findings on sdw-yolo/00218 (CLI exited 1 solely due to pre-existing unrelated spec debt: 163 spec-invalid errors in 00001-00175 and 6 spec-unregistered warnings in 00140-00148, outside this diff's scope)."
+    }
+  ],
+  "qualitativeFindings": {
+    "quality": "Clean, deterministic, well-tested implementation. Leading sdw-yolo precedence in sdw_router.cjs prevents hijacking by mentioned skills or monitor intent; sdw_yolo.cjs stays pure with zero require() calls and clear error handling; SKILL.md is 35 lines (within <=120 budget) with load banner, package.json version directive, sdw-rules reference, and no root harness doc references. Minor non-blocking observations: (1) sdw_router.cjs:1621 checks fs.existsSync(yoloSkill.path) && yoloSkill.hasSkillMd without checking yoloSkill.readable, matching the existing loop at line 1675; (2) INTENT_RULES['sdw-yolo'] uses exact substring matching, so phrasing like 'skip the workflow' or 'bypass workflow' will not match, and 'skip workflow' combined with 2+ sdw-run secondary keywords can tie at score 3 and favor sdw-run; (3) parsePlanArgs treats single-dash values after --step/--recommend (e.g. '--step -x') as literal text rather than an unknown flag.",
+    "simplicity": "Strong YAGNI compliance. No speculative config keys, no unrequested subcommands, no class hierarchies for single-use logic, and surgical diffs in sdw_router.cjs, sdw_doctor.cjs, build-site.cjs, and docs. sdw_yolo.cjs is 180 lines of plain CommonJS functions.",
+    "performance": "O(1) leading regex check and 5-phrase substring scan add negligible overhead to sdw_router.cjs; sdw_yolo.cjs has zero filesystem or subprocess I/O and runs purely in memory."
+  },
+  "notes": "Prompt diff (step-5-judge.diff.txt) was truncated at 120000 bytes due to the regenerated docs/index.html skills-data island; all 18 touched files were inspected directly via step-5-judge-uncapped.diff.txt and the working tree. Node v26.14.0; memo present at /home/jone/.nvm/versions/node/v26.14.0/bin/memo. Step 4 gate record (185 tests, affected/shared-delta) matched HEAD; only targeted suites (sdw_yolo, sdw_site, sdw_site_interactions: 126 pass, 0 fail, 1 manual skip) plus AC7 CLIs were run. AC7 caveat: node skills/sdw-doctor/scripts/sdw_doctor.cjs check exited 1 strictly because of 163 pre-existing legacy spec-invalid errors (00001-00175) and 6 pre-existing spec-unregistered warnings (00140-00148); skill audit passed 17/17 with 0 skill findings and 0 findings on sdw-yolo or spec 00218 (validate_spec --mode=authoring passed on 00218). Requested judge model opencode-go/subq-savant-1.4-free was unavailable in Antigravity CLI; ran on inherited session model."
+}

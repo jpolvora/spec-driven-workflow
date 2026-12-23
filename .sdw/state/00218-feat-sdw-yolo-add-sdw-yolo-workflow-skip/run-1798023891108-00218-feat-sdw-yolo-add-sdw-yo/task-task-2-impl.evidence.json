@@ -1,0 +1,55 @@
+{
+  "taskId": "task-2-impl",
+  "status": "success",
+  "acIds": [
+    "AC4",
+    "AC5"
+  ],
+  "filesChanged": [
+    "skills/sdw-yolo/scripts/sdw_yolo.cjs",
+    "skills/sdw-yolo/references/yolo_protocol.md"
+  ],
+  "exactFileWaivers": [
+    {
+      "path": "skills/sdw-yolo/SKILL.md",
+      "reason": "AC4 and AC5 are implemented in skills/sdw-yolo/scripts/sdw_yolo.cjs and documented in skills/sdw-yolo/references/yolo_protocol.md. Step 1 in SKILL.md invokes the default Markdown mode, and SKILL.md is embedded verbatim in docs/index.html (outside this task's write set, owned by AC7), so editing SKILL.md here without regenerating docs/index.html would break skills-data island freshness."
+    },
+    {
+      "path": "skills/sdw-router/SKILL.md",
+      "reason": "AC1 and AC2 routing behavior already lives in skills/sdw-router/scripts/sdw_router.cjs; this file is routing documentation unrelated to AC4/AC5 and is embedded verbatim in docs/index.html (outside this task's write set, owned by AC7)."
+    },
+    {
+      "path": "skills/sdw-router/references/routing_table.md",
+      "reason": "Routing documentation for AC1/AC2 rather than AC4/AC5 sdw_yolo.cjs plan behavior; no change is required to satisfy AC4 or AC5."
+    }
+  ],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "tests": [
+    {
+      "name": "tests/sdw_yolo.test.cjs baseline (red)",
+      "status": "failed",
+      "command": "unset NODE_TEST_CONTEXT; node --test tests/sdw_yolo.test.cjs",
+      "result": "exit 1; 8 passed, 5 failed (AC4 and AC5 failed on unknown flag \"--json\")"
+    },
+    {
+      "name": "syntax check sdw_yolo.cjs",
+      "status": "passed",
+      "command": "node --check skills/sdw-yolo/scripts/sdw_yolo.cjs",
+      "result": "exit 0"
+    },
+    {
+      "name": "tests/sdw_yolo.test.cjs",
+      "status": "passed",
+      "command": "unset NODE_TEST_CONTEXT && node --test tests/sdw_yolo.test.cjs",
+      "result": "exit 0; 13 passed, 0 failed"
+    },
+    {
+      "name": "sdw-rules doctor",
+      "status": "passed",
+      "command": "node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "exit 0; 17 skills verified with 0 violations"
+    }
+  ],
+  "summary": "Added --json flag parsing, usage text, unknown-flag listing, and JSON output emission (skill, requestSummary, steps, recommendations, skippedSteps, confirmationPrompt, confirmed: false, writesPerformed: false) to skills/sdw-yolo/scripts/sdw_yolo.cjs, and documented --json in skills/sdw-yolo/references/yolo_protocol.md. Invariant sweep across skills/, tests/, scripts/, and docs/ confirmed no sibling writers, zero fs imports or disk writes in sdw_yolo.cjs, preserved module exports and canonical skippedSteps ordering, hardcoded confirmed: false and writesPerformed: false, and docs/index.html freshness coupling for SKILL.md files (reason for waiving SKILL.md edits; routing_table.md waived as AC1/AC2 doc outside AC4/AC5); memo search \"sdw-yolo\" found no matching records, and differential corpus check is n/a because no general inference/mapping/classification logic changed."
+}

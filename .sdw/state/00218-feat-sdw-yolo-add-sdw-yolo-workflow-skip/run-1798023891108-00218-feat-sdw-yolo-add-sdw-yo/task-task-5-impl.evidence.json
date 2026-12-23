@@ -1,0 +1,38 @@
+{
+  "taskId": "task-5-impl",
+  "status": "success",
+  "acIds": [],
+  "filesChanged": [
+    "skills/sdw-router/SKILL.md",
+    "skills/sdw-router/references/routing_table.md"
+  ],
+  "exactFileWaivers": [
+    {
+      "path": "skills/sdw-router/scripts/sdw_router.cjs",
+      "reason": "Already satisfies Ordered Step 2 on HEAD (commit cc931313): INTENT_RULES contains 'sdw-yolo' with all five phrases (skip workflow, skip sdw workflow, yolo mode, run yolo, bypass sdw workflow), knownExplicitSkills includes 'sdw-yolo', and the leading explicit /^[/@]?sdw-yolo(?:\\s|$)/i check runs before isMonitorSessionPrompt and the generic availableSkills loop returning confidence 1.0 (and missing-skill hasError when absent or unreadable). No token edit was made."
+    }
+  ],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "tests": [
+    {
+      "name": "sdw-router route leading sdw-yolo mentioning sdw-spec",
+      "status": "passed",
+      "command": "node skills/sdw-router/scripts/sdw_router.cjs route \"/sdw-yolo fix sdw-spec formatting\" --json",
+      "result": "exit 0; matched=true, targetSkill=\"sdw-yolo\", confidence=1, reason=\"explicit_invocation\", isAmbiguous=false"
+    },
+    {
+      "name": "sdw-rules doctor",
+      "status": "passed",
+      "command": "node skills/sdw-rules/scripts/sdw_rules.cjs doctor",
+      "result": "exit 0; 17 skills verified with 0 violations"
+    },
+    {
+      "name": "focused router and sdw-yolo unit tests",
+      "status": "passed",
+      "command": "env -u NODE_TEST_CONTEXT node --test tests/sdw_router.test.cjs tests/sdw_yolo.test.cjs",
+      "result": "exit 0; 30 tests passed, 0 failed, 0 skipped (12367ms)"
+    }
+  ],
+  "summary": "Added sdw-yolo routing documentation to skills/sdw-router/SKILL.md (one Routing Matrix row, now 76 lines <= 120 budget) and skills/sdw-router/references/routing_table.md (### Skill: `sdw-yolo` section matching existing entries), and waived skills/sdw-router/scripts/sdw_router.cjs because commit cc931313 already implemented INTENT_RULES['sdw-yolo'], knownExplicitSkills membership, and leading explicit invocation precedence. Invariants considered: <= 120-line Tier 1 budget, sdw-rules cross-reference and product-skill purity (no AGENTS.md/README.md/GLOSSARY.md/FEATURES.md tokens), canonical skippedSteps order, explicit confirmation before execution, leading invocation precedence over mentioned skills, and missing-skill fail-closed error. Sibling writers/consumers checked via git grep: skills/sdw-router/scripts/sdw_router.cjs, skills/sdw-router/references/consumer_agents_setup.md, skills/sdw-run/scripts/dag_planner.cjs, skills/sdw-project/scripts/sdw_project.cjs, tests/sdw_router.test.cjs, tests/sdw_yolo.test.cjs, tests/sdw_00166_fix_round1.test.cjs, tests/sdw_code_review.test.cjs, tests/sdw_site.test.cjs, and docs/index.html (intentionally not regenerated here; owned by task-7-impl). Differential diff count: n/a (no inference, parsing, or mapping code modified). Environment notes: node v26.14.0 (>=22.20.0); memo search \"sdw-yolo\" returned no records and memo search \"sdw-router\" returned 4 records (1 active trap: never-implement-from-spec-request, 3 archived)."
+}
