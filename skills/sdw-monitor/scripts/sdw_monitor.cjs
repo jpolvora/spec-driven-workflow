@@ -34,10 +34,20 @@ function compareByUpdatedDesc(a, b, idKey) {
 function normalizeRun(raw, fileName) {
   const data = raw && typeof raw === 'object' ? raw : {};
   const runId = data.runId || fileName.replace(/\.state\.json$/, '');
-  const step = Number.isFinite(Number(data.step)) ? Number(data.step) : null;
-  const rawTasks = Array.isArray(data.tasks)
-    ? data.tasks
-    : (Array.isArray(data.dagTasks) ? data.dagTasks : []);
+  const rawStep = data.step !== undefined && data.step !== null ? data.step : data.currentStep;
+  const stepNum = rawStep !== undefined && rawStep !== null && rawStep !== '' ? Number(rawStep) : NaN;
+  const step = Number.isFinite(stepNum) ? stepNum : null;
+  const step4 = data.steps && typeof data.steps === 'object' ? data.steps[4] : null;
+  let rawTasks = [];
+  if (Array.isArray(data.tasks)) {
+    rawTasks = data.tasks;
+  } else if (Array.isArray(data.dagTasks) && data.dagTasks.length > 0) {
+    rawTasks = data.dagTasks;
+  } else if (step4 && step4.tasks && typeof step4.tasks === 'object' && !Array.isArray(step4.tasks)) {
+    rawTasks = Object.entries(step4.tasks).map(([id, task]) => ({ id, ...(task && typeof task === 'object' ? task : {}) }));
+  } else if (Array.isArray(data.dagTasks)) {
+    rawTasks = data.dagTasks;
+  }
   const tasks = rawTasks
     .filter((t) => t && typeof t === 'object')
     .map((t) => ({
@@ -49,12 +59,17 @@ function normalizeRun(raw, fileName) {
 
   let dispatchedTaskAgeMs = null;
   const activeTask = tasks.find((t) => t.status === 'in_progress' && t.startedAt);
-  if (activeTask) {
-    const startedMs = Date.parse(activeTask.startedAt);
+  const dispatchedAt = (activeTask && activeTask.startedAt)
+    || (step4 && step4.dispatch && step4.dispatch.dispatchedAt)
+    || null;
+  if (dispatchedAt) {
+    const startedMs = Date.parse(dispatchedAt);
     if (Number.isFinite(startedMs)) {
       dispatchedTaskAgeMs = Math.max(0, Date.now() - startedMs);
     }
   }
+
+  const parallelDag = data.parallelDag && typeof data.parallelDag === 'object' ? data.parallelDag : null;
 
   return {
     runId,
@@ -64,8 +79,8 @@ function normalizeRun(raw, fileName) {
     stepDisplay: step !== null ? `${step}/8` : null,
     branch: data.branch || null,
     batchId: data.batchId || null,
-    execMode: data.execMode || data.mode || null,
-    fallbackReason: data.fallbackReason || null,
+    execMode: data.execMode || (parallelDag && parallelDag.execMode) || data.mode || null,
+    fallbackReason: data.fallbackReason || (parallelDag && parallelDag.fallbackReason) || null,
     score: data.score !== undefined ? data.score : null,
     parallelDag: data.parallelDag || null,
     updatedAt: data.updatedAt || null,
@@ -81,16 +96,17 @@ function normalizeRun(raw, fileName) {
 function normalizeBatch(raw, fileName) {
   const data = raw && typeof raw === 'object' ? raw : {};
   const batchId = data.batchId || fileName.replace(/\.json$/, '');
-  const items = Array.isArray(data.items)
+  const rawItems = Array.isArray(data.items)
     ? data.items
-      .filter((item) => item && typeof item === 'object')
-      .map((item) => ({
-        spec: item.spec || item.specPath || null,
-        status: String(item.status || 'unknown').toLowerCase(),
-        runId: item.runId || null,
-        error: item.error !== undefined ? item.error : null,
-      }))
-    : [];
+    : (Array.isArray(data.queue) ? data.queue : []);
+  const items = rawItems
+    .filter((item) => item && typeof item === 'object')
+    .map((item) => ({
+      spec: item.spec || item.specPath || null,
+      status: String(item.status || 'unknown').toLowerCase(),
+      runId: item.runId || null,
+      error: item.error !== undefined ? item.error : null,
+    }));
 
   return {
     batchId,
@@ -201,11 +217,27 @@ function collectSandboxes(sandboxDir, warnings) {
     const fullPath = path.join(sandboxDir, dirent.name);
     try {
       const stat = fs.statSync(fullPath);
+      let status = dirent.isDirectory() ? 'present' : 'file';
+      let branch = null;
+      if (dirent.isDirectory()) {
+        const metaPath = path.join(fullPath, 'sandbox.json');
+        if (fs.existsSync(metaPath)) {
+          try {
+            const meta = JSON.parse(fs.readFileSync(metaPath, 'utf8'));
+            if (meta && typeof meta === 'object') {
+              if (meta.status) status = String(meta.status).toLowerCase();
+              if (meta.branch) branch = String(meta.branch);
+            }
+          } catch (err) {
+            warnings.push({ file: path.join(dirent.name, 'sandbox.json'), message: `Unable to parse sandbox metadata: ${err.message}` });
+          }
+        }
+      }
       sandboxes.push({
         name: dirent.name,
         isDirectory: dirent.isDirectory(),
-        status: dirent.isDirectory() ? 'present' : 'file',
-        branch: null,
+        status,
+        branch,
         ageMs: Math.max(0, now - stat.mtimeMs),
         mtimeMs: stat.mtimeMs,
       });
@@ -218,13 +250,14 @@ function collectSandboxes(sandboxDir, warnings) {
   return sandboxes;
 }
 
-function runGit(root, args) {
-  return execFileSync('git', args, {
+function runGit(root, args, { trim = true } = {}) {
+  const out = execFileSync('git', args, {
     cwd: root,
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'pipe'],
     timeout: 3000,
-  }).trim();
+  });
+  return trim ? out.trim() : out.trimEnd();
 }
 
 function collectGit(root) {
@@ -249,9 +282,9 @@ function collectGit(root) {
   }
 
   try {
-    const statusOut = runGit(root, ['status', '--porcelain']);
+    const statusOut = runGit(root, ['status', '--porcelain'], { trim: false });
     dirtyFiles = statusOut
-      ? statusOut.split(/\r?\n/).map((line) => line.slice(3).trim()).filter(Boolean)
+      ? statusOut.split(/\r?\n/).filter(Boolean).map((line) => line.slice(3).trim()).filter(Boolean)
       : [];
   } catch {
     dirtyFiles = [];
@@ -581,7 +614,8 @@ function main() {
     } else {
       process.stdout.write(`${formatTable(snap)}\n`);
     }
-    process.exit(0);
+    process.exitCode = 0;
+    return;
   }
 
   const intervalMs = Math.max(10, Math.round(opts.intervalSeconds * 1000));
