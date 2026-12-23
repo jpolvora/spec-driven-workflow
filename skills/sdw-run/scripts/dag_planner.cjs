@@ -1392,6 +1392,7 @@ function generateDagPlan(specContent, options) {
           title: `${slug} — Exact Files Overflow`,
           description: 'Execute the declared Exact files assigned to this overflow task unit.',
           coveredAcs: [],
+          overflowUnit: true,
           level: waveLevels.length,
           parallelizable: false,
           dependencies: previousTaskId ? [previousTaskId] : [],

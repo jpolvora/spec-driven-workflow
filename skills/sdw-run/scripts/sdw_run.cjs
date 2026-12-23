@@ -5510,6 +5510,13 @@ function cmdTaskFinish(options) {
     ? targetStepNumber
     : recordedFinishTask.orderedStepNumber;
   const isOrderedStepFinish = finishOrderedStepNumber !== undefined && finishOrderedStepNumber !== null && finishOrderedStepNumber !== '';
+  // Overflow units (spec 00202) own no acceptance criteria either: their
+  // coverage key is the declared Exact-files assignment, so empty acIds is
+  // valid for them. Legacy recorded plans predate the overflowUnit flag, so
+  // infer overflow from an empty assignment plus the overflow-unit title.
+  const assignedTitle = String(targetTask.title || recordedFinishTask.title || '');
+  const isOverflowFinish = targetTask.overflowUnit === true || recordedFinishTask.overflowUnit === true
+    || (assignedAcIds.length === 0 && /exact files overflow/i.test(assignedTitle));
 
   // Validate evidence schema & content (AC8, AC28, AC29)
   // Spec 00123 (RETRO-105): an explicit noChange claim in the evidence also
@@ -5524,7 +5531,7 @@ function cmdTaskFinish(options) {
     expectedTaskId: taskId,
     specAcs,
     assignedAcIds,
-    orderedStepNumber: isOrderedStepFinish ? finishOrderedStepNumber : undefined,
+    orderedStepNumber: isOrderedStepFinish ? finishOrderedStepNumber : (isOverflowFinish ? 0 : undefined),
     projectRoot: targetRoot,
     allowEmptyFilesChanged: Boolean(state.refineMode || evidenceNoChange),
     taskRole,
