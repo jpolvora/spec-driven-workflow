@@ -1,0 +1,302 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { spawn, spawnSync } = require('node:child_process');
+
+const MONITOR_SCRIPT = path.resolve(__dirname, '../skills/sdw-monitor/scripts/sdw_monitor.cjs');
+
+function makeTempProject() {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-monitor-test-'));
+  fs.mkdirSync(path.join(root, '.sdw', 'state'), { recursive: true });
+  fs.mkdirSync(path.join(root, '.sdw', 'sandbox'), { recursive: true });
+  return root;
+}
+
+function snapshotTree(dir) {
+  const entries = new Map();
+  function walk(current) {
+    for (const dirent of fs.readdirSync(current, { withFileTypes: true })) {
+      const full = path.join(current, dirent.name);
+      const rel = path.relative(dir, full);
+      if (dirent.isDirectory()) {
+        entries.set(`${rel}/`, { type: 'dir' });
+        walk(full);
+      } else {
+        const stat = fs.statSync(full);
+        entries.set(rel, {
+          type: 'file',
+          size: stat.size,
+          mtimeMs: stat.mtimeMs,
+          content: fs.readFileSync(full, 'utf8'),
+        });
+      }
+    }
+  }
+  walk(dir);
+  return entries;
+}
+
+function runMonitor(args, options = {}) {
+  return spawnSync(process.execPath, [MONITOR_SCRIPT, ...args], {
+    encoding: 'utf8',
+    timeout: options.timeout || 5000,
+    ...options,
+  });
+}
+
+function writeJson(filePath, data) {
+  fs.mkdirSync(path.dirname(filePath), { recursive: true });
+  fs.writeFileSync(filePath, JSON.stringify(data, null, 2), 'utf8');
+}
+
+function parseNdjson(stdout) {
+  return stdout
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => JSON.parse(line));
+}
+
+test('AC1: --once on empty .sdw/state exits 0 with no-active-runs message and empty JSON arrays without writing files', (t) => {
+  const root = makeTempProject();
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+
+  const before = snapshotTree(root);
+
+  const textRes = runMonitor(['--once', '--root', root]);
+  assert.equal(textRes.status, 0, `expected exit 0, got ${textRes.status}: ${textRes.stderr}`);
+  assert.match(textRes.stdout, /no active runs/i);
+
+  const jsonRes = runMonitor(['--once', '--json', '--root', root]);
+  assert.equal(jsonRes.status, 0, `expected exit 0, got ${jsonRes.status}: ${jsonRes.stderr}`);
+  const payload = JSON.parse(jsonRes.stdout);
+  assert.deepEqual(payload.runs, []);
+  assert.deepEqual(payload.batches, []);
+  assert.deepEqual(payload.sandboxes, []);
+
+  const after = snapshotTree(root);
+  assert.deepEqual(after, before, 'sdw-monitor --once must not create, modify, or delete any file');
+});
+
+test('AC1: --once inspects runs, batch manifests, sandbox entries, non-git fallback, and heuristic processes read-only', (t) => {
+  const root = makeTempProject();
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+
+  writeJson(path.join(root, '.sdw', 'state', 'run-001.state.json'), {
+    runId: 'run-001',
+    specSlug: '00204-sdw-monitor-readonly-core-and-router',
+    status: 'running',
+    step: 2,
+    branch: 'feature/00204',
+    updatedAt: '2026-12-23T06:00:00.000Z',
+    tasks: [{ id: 'task-1', status: 'in_progress' }],
+    errors: [],
+  });
+
+  // Legacy state record missing optional fields (parallelDag, batchId, mode, dagTasks)
+  writeJson(path.join(root, '.sdw', 'state', 'run-legacy.state.json'), {
+    runId: 'run-legacy',
+    status: 'paused',
+    step: 1,
+    updatedAt: '2026-12-23T05:00:00.000Z',
+  });
+
+  // Corrupt / mid-write JSON must emit a warning without aborting other runs
+  fs.writeFileSync(path.join(root, '.sdw', 'state', 'run-corrupt.state.json'), '{not valid json', 'utf8');
+
+  writeJson(path.join(root, '.sdw', 'state', 'batch-001.json'), {
+    batchId: 'batch-001',
+    status: 'running',
+    currentIndex: 0,
+    updatedAt: '2026-12-23T06:00:00.000Z',
+    items: [
+      { spec: '00204', status: 'running', error: null },
+      { spec: '00205', status: 'pending', error: null },
+    ],
+  });
+
+  fs.mkdirSync(path.join(root, '.sdw', 'sandbox', 'sbx-001'), { recursive: true });
+
+  const before = snapshotTree(root);
+
+  const res = runMonitor(['--once', '--json', '--root', root]);
+  assert.equal(res.status, 0, `expected exit 0, got ${res.status}: ${res.stderr}`);
+  const payload = JSON.parse(res.stdout);
+
+  assert.ok(Array.isArray(payload.runs) && payload.runs.length >= 2, 'expected both valid and legacy runs');
+  assert.ok(Array.isArray(payload.batches) && payload.batches.length === 1, 'expected batch-001');
+  assert.ok(Array.isArray(payload.sandboxes) && payload.sandboxes.length === 1, 'expected sbx-001');
+  assert.ok(Array.isArray(payload.warnings) && payload.warnings.length >= 1, 'expected warning for corrupt state file');
+  assert.ok(payload.processes && payload.processes.heuristic === true, 'expected heuristic: true on process detection');
+
+  const after = snapshotTree(root);
+  assert.deepEqual(after, before, 'sdw-monitor --once must remain strictly read-only');
+});
+
+test('AC2: --watch defaults to 10s interval and uses in-memory mtimeMs/size cache', (t) => {
+  assert.equal(fs.existsSync(MONITOR_SCRIPT), true, `monitor script must exist at ${MONITOR_SCRIPT}`);
+  const monitor = require(MONITOR_SCRIPT);
+
+  // Verify default polling interval is 10 seconds when --interval is omitted
+  assert.equal(monitor.DEFAULT_INTERVAL_SECONDS, 10);
+
+  // Verify in-memory mtimeMs/size cache skips re-parsing unchanged files
+  const root = makeTempProject();
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+
+  const stateFile = path.join(root, '.sdw', 'state', 'run-cache.state.json');
+  writeJson(stateFile, {
+    runId: 'run-cache',
+    status: 'running',
+    step: 1,
+    updatedAt: '2026-12-23T06:00:00.000Z',
+  });
+
+  assert.equal(typeof monitor.collectSnapshot, 'function', 'expected collectSnapshot export');
+  const cache = new Map();
+  const first = monitor.collectSnapshot(root, { cache });
+  assert.equal(first.runs.length, 1);
+
+  const stat = fs.statSync(stateFile);
+  assert.ok(cache.size >= 1, 'expected cache to record parsed state file');
+  const cachedEntry = cache.get(stateFile) || [...cache.values()][0];
+  assert.equal(cachedEntry.mtimeMs, stat.mtimeMs);
+  assert.equal(cachedEntry.size, stat.size);
+});
+
+test('AC3: --ndjson emits structured lifecycle transition events across state changes', async (t) => {
+  assert.equal(fs.existsSync(MONITOR_SCRIPT), true, `monitor script must exist at ${MONITOR_SCRIPT}`);
+  const root = makeTempProject();
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+
+  const runFile = path.join(root, '.sdw', 'state', 'run-evt.state.json');
+  const batchFile = path.join(root, '.sdw', 'state', 'batch-evt.json');
+
+  const child = spawn(
+    process.execPath,
+    [MONITOR_SCRIPT, '--watch', '--ndjson', '--interval', '0.05', '--root', root],
+    { encoding: 'utf8' }
+  );
+
+  let stdout = '';
+  let stderr = '';
+  child.stdout.on('data', (chunk) => {
+    stdout += chunk.toString();
+  });
+  child.stderr.on('data', (chunk) => {
+    stderr += chunk.toString();
+  });
+
+  const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  try {
+    await sleep(120);
+
+    // 1. run_started + batch started
+    writeJson(runFile, {
+      runId: 'run-evt',
+      status: 'running',
+      step: 1,
+      updatedAt: '2026-12-23T06:01:00.000Z',
+      tasks: [{ id: 't1', status: 'in_progress' }],
+    });
+    writeJson(batchFile, {
+      batchId: 'batch-evt',
+      status: 'running',
+      currentIndex: 0,
+      updatedAt: '2026-12-23T06:01:00.000Z',
+      items: [
+        { spec: '00204', status: 'running' },
+        { spec: '00205', status: 'pending' },
+      ],
+    });
+    await sleep(120);
+
+    // 2. step_changed + task_completed
+    writeJson(runFile, {
+      runId: 'run-evt',
+      status: 'running',
+      step: 2,
+      updatedAt: '2026-12-23T06:02:00.000Z',
+      tasks: [{ id: 't1', status: 'completed' }],
+    });
+    await sleep(120);
+
+    // 3. run_paused
+    writeJson(runFile, {
+      runId: 'run-evt',
+      status: 'paused',
+      step: 2,
+      updatedAt: '2026-12-23T06:03:00.000Z',
+      tasks: [{ id: 't1', status: 'completed' }],
+    });
+    await sleep(120);
+
+    // 4. run_failed + batch_advanced
+    writeJson(runFile, {
+      runId: 'run-evt',
+      status: 'failed',
+      step: 2,
+      updatedAt: '2026-12-23T06:04:00.000Z',
+      tasks: [{ id: 't1', status: 'completed' }],
+    });
+    writeJson(batchFile, {
+      batchId: 'batch-evt',
+      status: 'running',
+      currentIndex: 1,
+      updatedAt: '2026-12-23T06:04:00.000Z',
+      items: [
+        { spec: '00204', status: 'failed' },
+        { spec: '00205', status: 'running' },
+      ],
+    });
+    await sleep(120);
+
+    // 5. run_finished (failure-after-completion / retry sequence) + batch_finished
+    writeJson(runFile, {
+      runId: 'run-evt',
+      status: 'completed',
+      step: 8,
+      updatedAt: '2026-12-23T06:05:00.000Z',
+      tasks: [{ id: 't1', status: 'completed' }],
+    });
+    writeJson(batchFile, {
+      batchId: 'batch-evt',
+      status: 'completed',
+      currentIndex: 1,
+      updatedAt: '2026-12-23T06:05:00.000Z',
+      items: [
+        { spec: '00204', status: 'completed' },
+        { spec: '00205', status: 'completed' },
+      ],
+    });
+    await sleep(150);
+  } finally {
+    child.kill('SIGTERM');
+    await new Promise((resolve) => child.once('exit', resolve));
+  }
+
+  const events = parseNdjson(stdout);
+  const eventTypes = new Set(events.map((e) => e.event || e.type));
+
+  const required = [
+    'run_started',
+    'step_changed',
+    'task_completed',
+    'run_paused',
+    'run_failed',
+    'run_finished',
+    'batch_advanced',
+    'batch_finished',
+  ];
+  for (const name of required) {
+    assert.ok(eventTypes.has(name), `expected event "${name}" in [${[...eventTypes].join(', ')}] (stderr: ${stderr})`);
+  }
+  for (const evt of events) {
+    assert.ok(typeof evt.timestamp === 'string' && evt.timestamp.length > 0, 'every event must have an ISO timestamp');
+  }
+});
