@@ -4773,7 +4773,7 @@ function probeOutOfFenceTests(context) {
     delete env.NODE_TEST_NAME_PATTERN;
     let proc;
     try {
-      proc = spawnSync(process.execPath, ['--test', path.resolve(root, file)], {
+      proc = spawnSync(process.execPath, ['--test', '--test-reporter=tap', path.resolve(root, file)], {
         cwd: root,
         env,
         encoding: 'utf8',
