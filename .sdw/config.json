@@ -111,19 +111,19 @@
     },
     "opencode": {
       "orch": {
-        "model": "opencode-go/muse-ember-1.1",
+        "model": "opencode-go/deepseek-v4.1-flash",
         "effort": "max"
       },
       "implement": {
-        "model": "opencode-go/muse-ember-1.1",
-        "effort": "high"
-      },
-      "test": {
         "model": "opencode-go/deepseek-v4.1-flash",
         "effort": "high"
       },
-      "judge": {
+      "test": {
         "model": "opencode-go/muse-ember-1.1",
+        "effort": "high"
+      },
+      "judge": {
+        "model": "opencode-go/deepseek-v4.1-flash",
         "effort": "max"
       },
       "reviewer": {
@@ -131,7 +131,7 @@
         "effort": "high"
       },
       "fixer": {
-        "model": "opencode-go/muse-ember-1.1",
+        "model": "opencode-go/deepseek-v4.1-flash",
         "effort": "max"
       },
       "ship": {
@@ -143,7 +143,7 @@
         "effort": "high"
       },
       "refine": {
-        "model": "opencode-go/muse-ember-1.1",
+        "model": "opencode-go/deepseek-v4.1-flash",
         "effort": "high"
       }
     },
