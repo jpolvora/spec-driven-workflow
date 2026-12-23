@@ -1,0 +1,661 @@
+#!/usr/bin/env node
+'use strict';
+
+const fs = require('node:fs');
+const path = require('node:path');
+const { execFileSync } = require('node:child_process');
+
+const DEFAULT_INTERVAL_SECONDS = 10;
+
+const LIFECYCLE_EVENTS = [
+  'run_started',
+  'step_changed',
+  'task_completed',
+  'run_paused',
+  'run_failed',
+  'run_finished',
+  'batch_advanced',
+  'batch_finished',
+];
+
+const LIFECYCLE_EVENT_SET = new Set(LIFECYCLE_EVENTS);
+const TERMINAL_BATCH_STATUSES = new Set(['completed', 'completed_with_errors', 'failed', 'halted']);
+const HOST_PROCESS_RE = /\b(node|opencode|agy|cursor)\b/i;
+
+function compareByUpdatedDesc(a, b, idKey) {
+  const ta = a.updatedAt ? Date.parse(a.updatedAt) : 0;
+  const tb = b.updatedAt ? Date.parse(b.updatedAt) : 0;
+  const na = Number.isFinite(ta) ? ta : 0;
+  const nb = Number.isFinite(tb) ? tb : 0;
+  if (nb !== na) return nb - na;
+  return String(a[idKey] || '').localeCompare(String(b[idKey] || ''));
+}
+
+function normalizeRun(raw, fileName) {
+  const data = raw && typeof raw === 'object' ? raw : {};
+  const runId = data.runId || fileName.replace(/\.state\.json$/, '');
+  const step = Number.isFinite(Number(data.step)) ? Number(data.step) : null;
+  const rawTasks = Array.isArray(data.tasks)
+    ? data.tasks
+    : (Array.isArray(data.dagTasks) ? data.dagTasks : []);
+  const tasks = rawTasks
+    .filter((t) => t && typeof t === 'object')
+    .map((t) => ({
+      id: t.id || t.taskId || '',
+      status: String(t.status || 'unknown').toLowerCase(),
+      title: t.title || null,
+      startedAt: t.startedAt || t.dispatchedAt || null,
+    }));
+
+  let dispatchedTaskAgeMs = null;
+  const activeTask = tasks.find((t) => t.status === 'in_progress' && t.startedAt);
+  if (activeTask) {
+    const startedMs = Date.parse(activeTask.startedAt);
+    if (Number.isFinite(startedMs)) {
+      dispatchedTaskAgeMs = Math.max(0, Date.now() - startedMs);
+    }
+  }
+
+  return {
+    runId,
+    specSlug: data.specSlug || data.spec || null,
+    status: String(data.status || 'unknown').toLowerCase(),
+    step,
+    stepDisplay: step !== null ? `${step}/8` : null,
+    branch: data.branch || null,
+    batchId: data.batchId || null,
+    execMode: data.execMode || data.mode || null,
+    fallbackReason: data.fallbackReason || null,
+    score: data.score !== undefined ? data.score : null,
+    parallelDag: data.parallelDag || null,
+    updatedAt: data.updatedAt || null,
+    startedAt: data.startedAt || null,
+    endedAt: data.endedAt || null,
+    tasks,
+    dispatchedTaskAgeMs,
+    errors: Array.isArray(data.errors) ? data.errors : [],
+    file: fileName,
+  };
+}
+
+function normalizeBatch(raw, fileName) {
+  const data = raw && typeof raw === 'object' ? raw : {};
+  const batchId = data.batchId || fileName.replace(/\.json$/, '');
+  const items = Array.isArray(data.items)
+    ? data.items
+      .filter((item) => item && typeof item === 'object')
+      .map((item) => ({
+        spec: item.spec || item.specPath || null,
+        status: String(item.status || 'unknown').toLowerCase(),
+        runId: item.runId || null,
+        error: item.error !== undefined ? item.error : null,
+      }))
+    : [];
+
+  return {
+    batchId,
+    status: String(data.status || 'unknown').toLowerCase(),
+    currentIndex: Number.isFinite(Number(data.currentIndex)) ? Number(data.currentIndex) : 0,
+    updatedAt: data.updatedAt || null,
+    startedAt: data.startedAt || null,
+    endedAt: data.endedAt || null,
+    items,
+    file: fileName,
+  };
+}
+
+function readJsonWithCache(fullPath, fileName, kind, cache, warnings) {
+  let stat;
+  try {
+    stat = fs.statSync(fullPath);
+  } catch (err) {
+    warnings.push({ file: fileName, message: `Unable to stat state file: ${err.message}` });
+    return null;
+  }
+
+  const cached = cache ? cache.get(fullPath) : null;
+  if (cached && cached.mtimeMs === stat.mtimeMs && cached.size === stat.size) {
+    if (cached.error) {
+      warnings.push({ file: fileName, message: cached.error });
+      return null;
+    }
+    return cached.data;
+  }
+
+  try {
+    const text = fs.readFileSync(fullPath, 'utf8');
+    const parsed = JSON.parse(text);
+    const normalized = kind === 'run'
+      ? normalizeRun(parsed, fileName)
+      : normalizeBatch(parsed, fileName);
+    if (cache) {
+      cache.set(fullPath, { mtimeMs: stat.mtimeMs, size: stat.size, kind, data: normalized, error: null });
+    }
+    return normalized;
+  } catch (err) {
+    const msg = `Failed to parse ${fileName}: ${err.message}`;
+    if (cache) {
+      cache.set(fullPath, { mtimeMs: stat.mtimeMs, size: stat.size, kind, data: null, error: msg });
+    }
+    warnings.push({ file: fileName, message: msg });
+    return null;
+  }
+}
+
+function collectState(stateDir, cache, warnings) {
+  const runs = [];
+  const batches = [];
+  if (!fs.existsSync(stateDir)) {
+    if (cache) cache.clear();
+    return { runs, batches };
+  }
+
+  let entries;
+  try {
+    entries = fs.readdirSync(stateDir);
+  } catch (err) {
+    warnings.push({ file: path.basename(stateDir), message: `Unable to read state directory: ${err.message}` });
+    return { runs, batches };
+  }
+
+  const seenPaths = new Set();
+  for (const name of entries) {
+    if (name.endsWith('.state.json')) {
+      const fullPath = path.join(stateDir, name);
+      seenPaths.add(fullPath);
+      const run = readJsonWithCache(fullPath, name, 'run', cache, warnings);
+      if (run) runs.push(run);
+    } else if (name.startsWith('batch-') && name.endsWith('.json')) {
+      const fullPath = path.join(stateDir, name);
+      seenPaths.add(fullPath);
+      const batch = readJsonWithCache(fullPath, name, 'batch', cache, warnings);
+      if (batch) batches.push(batch);
+    }
+  }
+
+  if (cache) {
+    for (const key of cache.keys()) {
+      if (!seenPaths.has(key)) cache.delete(key);
+    }
+  }
+
+  runs.sort((a, b) => compareByUpdatedDesc(a, b, 'runId'));
+  batches.sort((a, b) => compareByUpdatedDesc(a, b, 'batchId'));
+  return { runs, batches };
+}
+
+function collectSandboxes(sandboxDir, warnings) {
+  const sandboxes = [];
+  if (!fs.existsSync(sandboxDir)) return sandboxes;
+
+  let entries;
+  try {
+    entries = fs.readdirSync(sandboxDir, { withFileTypes: true });
+  } catch (err) {
+    warnings.push({ file: path.basename(sandboxDir), message: `Unable to read sandbox directory: ${err.message}` });
+    return sandboxes;
+  }
+
+  const now = Date.now();
+  for (const dirent of entries) {
+    const fullPath = path.join(sandboxDir, dirent.name);
+    try {
+      const stat = fs.statSync(fullPath);
+      sandboxes.push({
+        name: dirent.name,
+        isDirectory: dirent.isDirectory(),
+        status: dirent.isDirectory() ? 'present' : 'file',
+        branch: null,
+        ageMs: Math.max(0, now - stat.mtimeMs),
+        mtimeMs: stat.mtimeMs,
+      });
+    } catch (err) {
+      warnings.push({ file: dirent.name, message: `Unable to stat sandbox entry: ${err.message}` });
+    }
+  }
+
+  sandboxes.sort((a, b) => b.mtimeMs - a.mtimeMs);
+  return sandboxes;
+}
+
+function runGit(root, args) {
+  return execFileSync('git', args, {
+    cwd: root,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+    timeout: 3000,
+  }).trim();
+}
+
+function collectGit(root) {
+  try {
+    const inside = runGit(root, ['rev-parse', '--is-inside-work-tree']);
+    if (inside !== 'true') {
+      return { available: false, branch: null, dirtyFiles: [], checkpoints: [], worktrees: [] };
+    }
+  } catch {
+    return { available: false, branch: null, dirtyFiles: [], checkpoints: [], worktrees: [] };
+  }
+
+  let branch = null;
+  let dirtyFiles = [];
+  let checkpoints = [];
+  let worktrees = [];
+
+  try {
+    branch = runGit(root, ['rev-parse', '--abbrev-ref', 'HEAD']) || null;
+  } catch {
+    branch = null;
+  }
+
+  try {
+    const statusOut = runGit(root, ['status', '--porcelain']);
+    dirtyFiles = statusOut
+      ? statusOut.split(/\r?\n/).map((line) => line.slice(3).trim()).filter(Boolean)
+      : [];
+  } catch {
+    dirtyFiles = [];
+  }
+
+  try {
+    const logOut = runGit(root, ['log', '-n', '5', '--oneline']);
+    checkpoints = logOut ? logOut.split(/\r?\n/).filter(Boolean) : [];
+  } catch {
+    checkpoints = [];
+  }
+
+  try {
+    const wtOut = runGit(root, ['worktree', 'list', '--porcelain']);
+    worktrees = wtOut
+      ? wtOut.split(/\r?\n/).filter((line) => line.startsWith('worktree ')).map((line) => line.slice(9).trim())
+      : [];
+  } catch {
+    worktrees = [];
+  }
+
+  return { available: true, branch, dirtyFiles, checkpoints, worktrees };
+}
+
+function collectProcesses() {
+  try {
+    let raw = '';
+    if (process.platform === 'win32') {
+      raw = execFileSync('tasklist', ['/FO', 'CSV', '/NH'], {
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'pipe'],
+        timeout: 3000,
+      });
+    } else {
+      raw = execFileSync('ps', ['-eo', 'pid,ppid,comm,args'], {
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'pipe'],
+        timeout: 3000,
+      });
+    }
+
+    const lines = raw.split(/\r?\n/).filter(Boolean);
+    const items = [];
+    for (const line of lines) {
+      if (HOST_PROCESS_RE.test(line)) {
+        items.push(line.trim());
+      }
+      if (items.length >= 25) break;
+    }
+
+    return { heuristic: true, available: true, items };
+  } catch {
+    return { heuristic: true, available: false, items: [] };
+  }
+}
+
+function collectSnapshot(root, options = {}) {
+  const resolvedRoot = path.resolve(root || process.cwd());
+  const stateDir = options.stateDir
+    ? path.resolve(resolvedRoot, options.stateDir)
+    : path.join(resolvedRoot, '.sdw', 'state');
+  const sandboxDir = options.sandboxDir
+    ? path.resolve(resolvedRoot, options.sandboxDir)
+    : path.join(resolvedRoot, '.sdw', 'sandbox');
+  const cache = options.cache instanceof Map ? options.cache : null;
+  const warnings = [];
+
+  const { runs, batches } = collectState(stateDir, cache, warnings);
+  const sandboxes = collectSandboxes(sandboxDir, warnings);
+  const git = options.skipGit
+    ? { available: false, branch: null, dirtyFiles: [], checkpoints: [], worktrees: [] }
+    : collectGit(resolvedRoot);
+  const processes = options.skipProcesses
+    ? { heuristic: true, available: false, items: [] }
+    : collectProcesses();
+
+  return {
+    timestamp: new Date().toISOString(),
+    root: resolvedRoot,
+    stateDir,
+    sandboxDir,
+    runs,
+    batches,
+    git,
+    sandboxes,
+    processes,
+    warnings,
+  };
+}
+
+function makeEvent(event, timestamp, details) {
+  return {
+    timestamp,
+    event,
+    type: event,
+    ...details,
+  };
+}
+
+function diffSnapshots(prev, next, options = {}) {
+  const events = [];
+  const timestamp = options.timestamp || (next && next.timestamp) || new Date().toISOString();
+
+  const prevRuns = new Map(((prev && prev.runs) || []).map((r) => [r.runId, r]));
+  const nextRuns = (next && next.runs) || [];
+
+  for (const run of nextRuns) {
+    const old = prevRuns.get(run.runId);
+    if (!old) {
+      events.push(makeEvent('run_started', timestamp, {
+        runId: run.runId,
+        specSlug: run.specSlug,
+        status: run.status,
+        step: run.step,
+      }));
+      if (run.status === 'paused') {
+        events.push(makeEvent('run_paused', timestamp, { runId: run.runId, status: run.status }));
+      } else if (run.status === 'failed') {
+        events.push(makeEvent('run_failed', timestamp, { runId: run.runId, status: run.status }));
+      } else if (run.status === 'completed' || run.status === 'finished') {
+        events.push(makeEvent('run_finished', timestamp, { runId: run.runId, status: run.status }));
+      }
+      continue;
+    }
+
+    if (old.step !== run.step && run.step !== null) {
+      events.push(makeEvent('step_changed', timestamp, {
+        runId: run.runId,
+        fromStep: old.step,
+        toStep: run.step,
+      }));
+    }
+
+    const oldTasks = new Map((old.tasks || []).map((t) => [t.id, t]));
+    for (const task of (run.tasks || [])) {
+      const oldTask = oldTasks.get(task.id);
+      const wasCompleted = oldTask && oldTask.status === 'completed';
+      if (task.status === 'completed' && !wasCompleted) {
+        events.push(makeEvent('task_completed', timestamp, {
+          runId: run.runId,
+          taskId: task.id,
+        }));
+      }
+    }
+
+    if (old.status !== run.status) {
+      if (run.status === 'paused') {
+        events.push(makeEvent('run_paused', timestamp, { runId: run.runId, fromStatus: old.status, toStatus: run.status }));
+      } else if (run.status === 'failed') {
+        events.push(makeEvent('run_failed', timestamp, { runId: run.runId, fromStatus: old.status, toStatus: run.status }));
+      } else if (run.status === 'completed' || run.status === 'finished') {
+        events.push(makeEvent('run_finished', timestamp, { runId: run.runId, fromStatus: old.status, toStatus: run.status }));
+      }
+    }
+  }
+
+  const prevBatches = new Map(((prev && prev.batches) || []).map((b) => [b.batchId, b]));
+  const nextBatches = (next && next.batches) || [];
+
+  for (const batch of nextBatches) {
+    const old = prevBatches.get(batch.batchId);
+    if (!old) {
+      if (TERMINAL_BATCH_STATUSES.has(batch.status)) {
+        events.push(makeEvent('batch_finished', timestamp, { batchId: batch.batchId, status: batch.status }));
+      }
+      continue;
+    }
+
+    if (batch.currentIndex > old.currentIndex) {
+      events.push(makeEvent('batch_advanced', timestamp, {
+        batchId: batch.batchId,
+        fromIndex: old.currentIndex,
+        toIndex: batch.currentIndex,
+      }));
+    }
+
+    if (old.status !== batch.status && TERMINAL_BATCH_STATUSES.has(batch.status)) {
+      events.push(makeEvent('batch_finished', timestamp, {
+        batchId: batch.batchId,
+        fromStatus: old.status,
+        toStatus: batch.status,
+      }));
+    }
+  }
+
+  return events;
+}
+
+function formatTable(snapshot) {
+  const lines = [];
+  if (snapshot.runs.length === 0 && snapshot.batches.length === 0) {
+    lines.push('No active runs or batches.');
+  } else {
+    if (snapshot.runs.length > 0) {
+      lines.push('RUNS:');
+      lines.push('Run ID | Status | Step | Branch | Spec');
+      for (const r of snapshot.runs) {
+        lines.push(`${r.runId} | ${r.status} | ${r.stepDisplay || '-'} | ${r.branch || '-'} | ${r.specSlug || '-'}`);
+      }
+    }
+    if (snapshot.batches.length > 0) {
+      lines.push('BATCHES:');
+      lines.push('Batch ID | Status | Index | Items');
+      for (const b of snapshot.batches) {
+        lines.push(`${b.batchId} | ${b.status} | ${b.currentIndex} | ${b.items.length}`);
+      }
+    }
+  }
+
+  if (snapshot.git && snapshot.git.available) {
+    lines.push(`GIT: branch=${snapshot.git.branch || '-'} dirty=${snapshot.git.dirtyFiles.length} worktrees=${snapshot.git.worktrees.length}`);
+  } else {
+    lines.push('GIT: unavailable (not a git repository)');
+  }
+
+  if (snapshot.sandboxes.length > 0) {
+    lines.push(`SANDBOXES: ${snapshot.sandboxes.map((s) => s.name).join(', ')}`);
+  }
+
+  if (snapshot.warnings.length > 0) {
+    lines.push(`WARNINGS (${snapshot.warnings.length}):`);
+    for (const w of snapshot.warnings) {
+      lines.push(`  - ${w.file}: ${w.message}`);
+    }
+  }
+
+  return lines.join('\n');
+}
+
+function parseArgs(argv) {
+  const opts = {
+    mode: 'once',
+    intervalSeconds: DEFAULT_INTERVAL_SECONDS,
+    intervalProvided: false,
+    untilEvent: null,
+    timeoutMs: null,
+    json: false,
+    ndjson: false,
+    root: process.cwd(),
+    stateDir: null,
+    sandboxDir: null,
+    help: false,
+  };
+
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    if (arg === '--once') {
+      opts.mode = 'once';
+    } else if (arg === '--watch') {
+      opts.mode = 'watch';
+    } else if (arg === '--json') {
+      opts.json = true;
+    } else if (arg === '--ndjson') {
+      opts.ndjson = true;
+    } else if (arg === '--help' || arg === '-h') {
+      opts.help = true;
+    } else if (arg === '--interval') {
+      const next = argv[++i];
+      const num = Number(next);
+      if (next === undefined || !Number.isFinite(num) || num <= 0) {
+        return { error: `Invalid --interval value "${next}". Expected a positive number of seconds.` };
+      }
+      opts.intervalSeconds = num;
+      opts.intervalProvided = true;
+    } else if (arg === '--until') {
+      const next = argv[++i];
+      if (!next || !LIFECYCLE_EVENT_SET.has(next)) {
+        return {
+          error: `Invalid --until event "${next || ''}". Expected one of: ${LIFECYCLE_EVENTS.join(', ')}.`,
+        };
+      }
+      opts.mode = 'until';
+      opts.untilEvent = next;
+    } else if (arg === '--timeout-ms') {
+      const next = argv[++i];
+      const num = Number(next);
+      if (next === undefined || !Number.isFinite(num) || num <= 0) {
+        return { error: `Invalid --timeout-ms value "${next}". Expected a positive number of milliseconds.` };
+      }
+      opts.timeoutMs = num;
+    } else if (arg === '--root') {
+      opts.root = argv[++i];
+      if (!opts.root) return { error: 'Missing value for --root.' };
+    } else if (arg === '--state-dir') {
+      opts.stateDir = argv[++i];
+      if (!opts.stateDir) return { error: 'Missing value for --state-dir.' };
+    } else if (arg === '--sandbox-dir') {
+      opts.sandboxDir = argv[++i];
+      if (!opts.sandboxDir) return { error: 'Missing value for --sandbox-dir.' };
+    } else {
+      return { error: `Unknown argument "${arg}". Use --help for usage.` };
+    }
+  }
+
+  return opts;
+}
+
+function main() {
+  const opts = parseArgs(process.argv.slice(2));
+  if (opts.error) {
+    process.stderr.write(`Error: ${opts.error}\n`);
+    process.exit(1);
+  }
+  if (opts.help) {
+    process.stdout.write(
+      'Usage: sdw_monitor.cjs [--once | --watch | --until <event>] [--interval <s>] [--timeout-ms <ms>] [--json | --ndjson] [--root <path>] [--state-dir <path>] [--sandbox-dir <path>]\n'
+    );
+    process.exit(0);
+  }
+
+  const cache = new Map();
+  const collectOpts = {
+    cache,
+    stateDir: opts.stateDir,
+    sandboxDir: opts.sandboxDir,
+  };
+
+  if (opts.mode === 'once') {
+    const snap = collectSnapshot(opts.root, collectOpts);
+    if (opts.json) {
+      process.stdout.write(`${JSON.stringify(snap, null, 2)}\n`);
+    } else if (opts.ndjson) {
+      const events = diffSnapshots({ runs: [], batches: [] }, snap);
+      for (const evt of events) {
+        process.stdout.write(`${JSON.stringify(evt)}\n`);
+      }
+    } else {
+      process.stdout.write(`${formatTable(snap)}\n`);
+    }
+    process.exit(0);
+  }
+
+  const intervalMs = Math.max(10, Math.round(opts.intervalSeconds * 1000));
+  let prev = collectSnapshot(opts.root, collectOpts);
+  let stopped = false;
+  let timer = null;
+  let timeoutTimer = null;
+
+  const cleanup = () => {
+    stopped = true;
+    if (timer) clearInterval(timer);
+    if (timeoutTimer) clearTimeout(timeoutTimer);
+  };
+
+  process.on('SIGINT', () => {
+    cleanup();
+    process.exit(0);
+  });
+  process.on('SIGTERM', () => {
+    cleanup();
+    process.exit(0);
+  });
+
+  if (opts.mode === 'watch' && !opts.ndjson) {
+    if (opts.json) {
+      process.stdout.write(`${JSON.stringify(prev)}\n`);
+    } else {
+      process.stdout.write(`${formatTable(prev)}\n`);
+    }
+  }
+
+  if (opts.mode === 'until' && opts.timeoutMs !== null) {
+    timeoutTimer = setTimeout(() => {
+      cleanup();
+      process.stderr.write(`Timed out after ${opts.timeoutMs}ms waiting for event "${opts.untilEvent}".\n`);
+      process.exit(124);
+    }, opts.timeoutMs);
+  }
+
+  timer = setInterval(() => {
+    if (stopped) return;
+    const next = collectSnapshot(opts.root, collectOpts);
+    const events = diffSnapshots(prev, next);
+
+    if (opts.mode === 'until') {
+      const matched = events.find((e) => e.event === opts.untilEvent);
+      if (matched) {
+        cleanup();
+        process.stdout.write(`${JSON.stringify(matched)}\n`);
+        process.exit(0);
+      }
+    } else if (opts.ndjson) {
+      for (const evt of events) {
+        process.stdout.write(`${JSON.stringify(evt)}\n`);
+      }
+    } else if (opts.json) {
+      process.stdout.write(`${JSON.stringify(next)}\n`);
+    } else {
+      process.stdout.write(`${formatTable(next)}\n`);
+    }
+
+    prev = next;
+  }, intervalMs);
+}
+
+if (require.main === module) {
+  main();
+}
+
+module.exports = {
+  DEFAULT_INTERVAL_SECONDS,
+  LIFECYCLE_EVENTS,
+  collectSnapshot,
+  diffSnapshots,
+  formatTable,
+  parseArgs,
+};
