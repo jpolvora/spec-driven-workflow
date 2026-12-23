@@ -74,11 +74,12 @@ function renderPlanMarkdown(plan) {
 function printUsage() {
   console.log([
     'Usage:',
-    '  node skills/sdw-yolo/scripts/sdw_yolo.cjs plan "<prompt>" [--step "<text>"]... [--recommend "<text>"]...',
+    '  node skills/sdw-yolo/scripts/sdw_yolo.cjs plan "<prompt>" [--step "<text>"]... [--recommend "<text>"]... [--json]',
     '',
     'Options:',
     '  --step <text>        Add a bulleted execution plan step (repeatable)',
     '  --recommend <text>   Add an optional non-enforced recommendation (repeatable)',
+    '  --json               Emit plan output as JSON',
     '  --help, -h           Show this help message'
   ].join('\n'));
 }
@@ -87,10 +88,13 @@ function parsePlanArgs(argv) {
   const steps = [];
   const recommendations = [];
   const positionals = [];
+  let json = false;
 
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
-    if (arg === '--step' || arg === '--recommend') {
+    if (arg === '--json') {
+      json = true;
+    } else if (arg === '--step' || arg === '--recommend') {
       const next = argv[i + 1];
       if (next === undefined || next.startsWith('--') || !String(next).trim()) {
         throw new Error(`flag ${arg} requires a non-empty value.`);
@@ -107,7 +111,7 @@ function parsePlanArgs(argv) {
       if (!val.trim()) throw new Error('flag --recommend requires a non-empty value.');
       recommendations.push(val);
     } else if (arg.startsWith('-')) {
-      throw new Error(`unknown flag "${arg}". Supported flags: --step, --recommend.`);
+      throw new Error(`unknown flag "${arg}". Supported flags: --step, --recommend, --json.`);
     } else {
       positionals.push(arg);
     }
@@ -116,7 +120,8 @@ function parsePlanArgs(argv) {
   return {
     prompt: positionals.join(' '),
     steps,
-    recommendations
+    recommendations,
+    json
   };
 }
 
@@ -140,7 +145,22 @@ function main() {
   try {
     const parsed = parsePlanArgs(argv.slice(1));
     const plan = buildPlan(parsed);
-    process.stdout.write(renderPlanMarkdown(plan));
+    const markdown = renderPlanMarkdown(plan);
+    if (parsed.json) {
+      const payload = {
+        skill: plan.skill,
+        requestSummary: plan.requestSummary,
+        steps: plan.steps,
+        recommendations: plan.recommendations,
+        skippedSteps: plan.skippedSteps,
+        confirmationPrompt: markdown,
+        confirmed: false,
+        writesPerformed: false
+      };
+      process.stdout.write(`${JSON.stringify(payload, null, 2)}\n`);
+    } else {
+      process.stdout.write(markdown);
+    }
   } catch (err) {
     console.error(`Error: ${err.message}`);
     process.exit(1);

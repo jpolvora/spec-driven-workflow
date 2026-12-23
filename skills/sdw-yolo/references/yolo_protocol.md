@@ -34,7 +34,9 @@ Even after confirmation, `sdw-yolo` never authorizes:
 ## CLI Anchor
 
 ```bash
-node skills/sdw-yolo/scripts/sdw_yolo.cjs plan "<prompt>" [--step "<text>"]... [--recommend "<text>"]...
+node skills/sdw-yolo/scripts/sdw_yolo.cjs plan "<prompt>" [--step "<text>"]... [--recommend "<text>"]... [--json]
 ```
+
+With `--json`, stdout emits valid JSON containing `skill`, `requestSummary`, `steps`, `recommendations`, `skippedSteps`, `confirmationPrompt`, `confirmed: false`, and `writesPerformed: false`.
 
 The script performs zero disk writes and exits `1` on missing, empty, whitespace-only, or prefix-only prompts, unknown flags, or flags missing their values.
