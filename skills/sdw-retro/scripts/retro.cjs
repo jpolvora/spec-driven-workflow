@@ -841,15 +841,36 @@ function collectSignals(state, inspection, leftoverRuns = [], transcripts = {}, 
     })
   };
 
+  const codeReview = step7Output.codeReview && typeof step7Output.codeReview === 'object'
+    && !Array.isArray(step7Output.codeReview)
+    ? step7Output.codeReview
+    : null;
+  const localRounds = codeReview && Array.isArray(codeReview.rounds) ? codeReview.rounds : null;
+  const ciReviewRounds = convergence ? toNumber(convergence.rounds) : 0;
+
   const scoreIterations = toNumber(state.scoreIteration);
-  const reviewIterations = toNumber(state.reviewIteration);
-  const reviewRounds = convergence ? toNumber(convergence.rounds) : 0;
+  let reviewIterations;
+  let reviewRounds;
+  if (localRounds) {
+    reviewRounds = localRounds.length;
+    reviewIterations = localRounds.filter((roundEntry) => roundEntry
+      && typeof roundEntry === 'object'
+      && !Array.isArray(roundEntry)
+      && roundEntry.report
+      && typeof roundEntry.report === 'object'
+      && !Array.isArray(roundEntry.report)
+      && Number(roundEntry.report.blockingCount) > 0).length;
+  } else {
+    reviewIterations = toNumber(state.reviewIteration);
+    reviewRounds = 0;
+  }
   const retries = {
     scoreIterations,
     reviewIterations,
     reviewRounds,
+    ciReviewRounds,
     dispatchAbandonments: abandonments.length,
-    total: scoreIterations + reviewIterations + reviewRounds + abandonments.length
+    total: scoreIterations + reviewIterations + ciReviewRounds + abandonments.length
   };
 
   const abandonedDispatches = abandonments.map((item, index) => ({
@@ -896,15 +917,51 @@ function collectSignals(state, inspection, leftoverRuns = [], transcripts = {}, 
   const gateRepairs = gates.filter((gate) => gate.status !== 'passed'
     || (gate.exitCode !== null && gate.exitCode !== 0));
 
-  const rawFindings = toArray(step7Output.findings);
-  const findings = rawFindings.map((finding, index) => ({
-    id: finding && finding.id ? finding.id : null,
-    severity: finding && finding.severity ? finding.severity : null,
-    path: finding && finding.path ? finding.path : null,
-    line: finding && finding.line !== undefined ? finding.line : null,
-    status: finding && finding.status ? finding.status : null,
-    ref: `#steps.7.output.findings[${index}]`
-  }));
+  let findings;
+  let blockingCount;
+  if (localRounds) {
+    findings = [];
+    let blockingSum = 0;
+    let hasRoundBlockingCount = false;
+    localRounds.forEach((roundEntry, roundIndex) => {
+      if (!roundEntry || typeof roundEntry !== 'object' || Array.isArray(roundEntry)) return;
+      const roundReport = roundEntry.report && typeof roundEntry.report === 'object'
+        && !Array.isArray(roundEntry.report)
+        ? roundEntry.report
+        : null;
+      if (!roundReport) return;
+      if (typeof roundReport.blockingCount === 'number' && Number.isFinite(roundReport.blockingCount)) {
+        hasRoundBlockingCount = true;
+        blockingSum += roundReport.blockingCount;
+      }
+      toArray(roundReport.findings).forEach((finding, findingIndex) => {
+        if (!finding || typeof finding !== 'object' || Array.isArray(finding)) return;
+        findings.push({
+          id: finding.id ? finding.id : null,
+          severity: finding.severity ? finding.severity : null,
+          path: finding.path || finding.file || null,
+          line: finding.line !== undefined ? finding.line : null,
+          status: finding.status ? finding.status : null,
+          round: roundEntry.round !== undefined ? roundEntry.round : roundIndex + 1,
+          ref: `#steps.7.output.codeReview.rounds[${roundIndex}].report.findings[${findingIndex}]`
+        });
+      });
+    });
+    blockingCount = hasRoundBlockingCount
+      ? blockingSum
+      : (step7Output.blockingCount !== undefined ? step7Output.blockingCount : null);
+  } else {
+    const rawFindings = toArray(step7Output.findings);
+    findings = rawFindings.map((finding, index) => ({
+      id: finding && finding.id ? finding.id : null,
+      severity: finding && finding.severity ? finding.severity : null,
+      path: finding && finding.path ? finding.path : null,
+      line: finding && finding.line !== undefined ? finding.line : null,
+      status: finding && finding.status ? finding.status : null,
+      ref: `#steps.7.output.findings[${index}]`
+    }));
+    blockingCount = step7Output.blockingCount !== undefined ? step7Output.blockingCount : null;
+  }
   const bySeverity = {};
   for (const finding of findings) {
     const severity = finding.severity || 'unknown';
@@ -914,7 +971,7 @@ function collectSignals(state, inspection, leftoverRuns = [], transcripts = {}, 
     total: findings.length,
     open: findings.filter((finding) => finding.status === 'open').length,
     bySeverity,
-    blockingCount: step7Output.blockingCount !== undefined ? step7Output.blockingCount : null,
+    blockingCount,
     findings
   };
 
@@ -1061,8 +1118,9 @@ function renderMarkdown(report) {
 
   lines.push('### Retries', '');
   lines.push(`- Score iterations: ${signals.retries.scoreIterations}`);
-  lines.push(`- Review iterations: ${signals.retries.reviewIterations}`);
-  lines.push(`- Review rounds: ${signals.retries.reviewRounds}`);
+  lines.push(`- Review iterations: ${signals.retries.reviewIterations ?? 0}`);
+  lines.push(`- Review rounds: ${signals.retries.reviewRounds ?? 0}`);
+  lines.push(`- CI review rounds: ${signals.retries.ciReviewRounds ?? 0}`);
   lines.push(`- Dispatch abandonments: ${signals.retries.dispatchAbandonments}`);
   lines.push('');
 
@@ -1096,8 +1154,10 @@ function renderMarkdown(report) {
   lines.push('### Review Findings', '');
   lines.push(`- Total: ${signals.reviewFindings.total}`);
   lines.push(`- Open: ${signals.reviewFindings.open}`);
+  lines.push(`- Blocking: ${signals.reviewFindings.blockingCount === undefined || signals.reviewFindings.blockingCount === null ? 'not recorded' : signals.reviewFindings.blockingCount}`);
   for (const item of signals.reviewFindings.findings) {
-    lines.push(`- \`${item.id || 'finding'}\` (${item.severity || 'unknown'}, ${item.status || 'unknown'}) at ${item.path || 'unknown path'}${item.line === null ? '' : `:${item.line}`} (${item.ref})`);
+    const roundSuffix = item.round === undefined || item.round === null ? '' : `, round ${item.round}`;
+    lines.push(`- \`${item.id || 'finding'}\` (${item.severity || 'unknown'}, ${item.status || 'unknown'}) at ${item.path || 'unknown path'}${item.line === null || item.line === undefined ? '' : `:${item.line}`}${roundSuffix} (${item.ref})`);
   }
   lines.push('');
 
