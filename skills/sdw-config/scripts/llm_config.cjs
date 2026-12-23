@@ -19,12 +19,12 @@ const BUILTIN_PROFILES = {
     orch: { model: 'current' },
     implement: { model: 'opencode-go/beam-contributor', effort: 'high' },
     test: { model: 'opencode-go/beam-contributor', effort: 'high' },
-    judge: { model: 'opencode-go/subq-savant-1.4-free', effort: 'high' },
+    judge: { model: 'opencode-go/subq-savant-1.4', effort: 'high' },
     reviewer: { model: 'opencode-go/beam-contributor', effort: 'high' },
     fixer: { model: 'opencode-go/beam-contributor', effort: 'high' },
     ship: { model: 'opencode-go/beam-contributor', effort: 'high' },
     retro: { model: 'opencode-go/beam-contributor', effort: 'high' },
-    refine: { model: 'opencode-go/subq-savant-1.4-free', effort: 'default' }
+    refine: { model: 'opencode-go/subq-savant-1.4', effort: 'default' }
   },
   'opencode-max': {
     orch: { model: 'current' },
