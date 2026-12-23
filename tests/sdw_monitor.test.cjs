@@ -300,3 +300,122 @@ test('AC3: --ndjson emits structured lifecycle transition events across state ch
     assert.ok(typeof evt.timestamp === 'string' && evt.timestamp.length > 0, 'every event must have an ISO timestamp');
   }
 });
+
+test('AC4: --until <event> emits the requested event and exits 0 when observed', async (t) => {
+  const root = makeTempProject();
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+
+  const runFile = path.join(root, '.sdw', 'state', 'run-until.state.json');
+  writeJson(runFile, {
+    runId: 'run-until',
+    status: 'running',
+    step: 1,
+    updatedAt: '2026-12-23T06:00:00.000Z',
+    tasks: [],
+  });
+
+  const child = spawn(
+    process.execPath,
+    [MONITOR_SCRIPT, '--until', 'run_finished', '--interval', '0.05', '--timeout-ms', '3000', '--root', root],
+    { encoding: 'utf8' }
+  );
+
+  let stdout = '';
+  let stderr = '';
+  child.stdout.on('data', (chunk) => {
+    stdout += chunk.toString();
+  });
+  child.stderr.on('data', (chunk) => {
+    stderr += chunk.toString();
+  });
+
+  const exitPromise = new Promise((resolve) => {
+    child.once('exit', (code, signal) => resolve({ code, signal }));
+  });
+
+  setTimeout(() => {
+    writeJson(runFile, {
+      runId: 'run-until',
+      status: 'completed',
+      step: 8,
+      updatedAt: '2026-12-23T06:05:00.000Z',
+      tasks: [],
+    });
+  }, 150);
+
+  const { code, signal } = await exitPromise;
+  assert.equal(signal, null, `expected clean exit, got signal ${signal}`);
+  assert.equal(code, 0, `expected exit 0, got ${code}: ${stderr}`);
+
+  const event = JSON.parse(stdout.trim());
+  assert.equal(event.event, 'run_finished');
+  assert.equal(event.runId, 'run-until');
+  assert.ok(typeof event.timestamp === 'string' && event.timestamp.length > 0);
+});
+
+test('AC5: --until <event> with --timeout-ms exits non-zero without hanging when event never occurs', async (t) => {
+  const root = makeTempProject();
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+
+  const start = Date.now();
+  const child = spawn(
+    process.execPath,
+    [MONITOR_SCRIPT, '--until', 'batch_finished', '--interval', '0.05', '--timeout-ms', '250', '--root', root],
+    { encoding: 'utf8' }
+  );
+
+  let stderr = '';
+  child.stderr.on('data', (chunk) => {
+    stderr += chunk.toString();
+  });
+
+  const { code, signal } = await new Promise((resolve) => {
+    child.once('exit', (c, s) => resolve({ code: c, signal: s }));
+  });
+  const elapsed = Date.now() - start;
+
+  assert.equal(signal, null, `expected clean non-zero exit, got signal ${signal}`);
+  assert.equal(code, 124, `expected timeout exit code 124, got ${code}`);
+  assert.match(stderr, /Timed out/i);
+  assert.ok(elapsed < 3000, `expected prompt timeout exit, took ${elapsed}ms`);
+});
+
+test('AC6: --once --json emits valid pure JSON with runs, batches, git snapshot, sandboxes, and heuristic process hints', (t) => {
+  const root = makeTempProject();
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+
+  writeJson(path.join(root, '.sdw', 'state', 'run-json.state.json'), {
+    runId: 'run-json',
+    specSlug: '00204-sdw-monitor-readonly-core-and-router',
+    status: 'running',
+    step: 3,
+    branch: 'feature/00204',
+    updatedAt: '2026-12-23T06:10:00.000Z',
+    tasks: [{ id: 'task-1', status: 'completed' }],
+    errors: [],
+  });
+  writeJson(path.join(root, '.sdw', 'state', 'batch-json.json'), {
+    batchId: 'batch-json',
+    status: 'running',
+    currentIndex: 0,
+    updatedAt: '2026-12-23T06:10:00.000Z',
+    items: [{ spec: '00204', status: 'running', error: null }],
+  });
+  fs.mkdirSync(path.join(root, '.sdw', 'sandbox', 'sbx-json'), { recursive: true });
+
+  const res = runMonitor(['--once', '--json', '--root', root]);
+  assert.equal(res.status, 0, `expected exit 0, got ${res.status}: ${res.stderr}`);
+  assert.equal(res.stderr, '', 'expected pure JSON output with empty stderr');
+
+  const payload = JSON.parse(res.stdout);
+  assert.ok(Array.isArray(payload.runs) && payload.runs.length === 1);
+  assert.equal(payload.runs[0].runId, 'run-json');
+  assert.ok(Array.isArray(payload.batches) && payload.batches.length === 1);
+  assert.equal(payload.batches[0].batchId, 'batch-json');
+  assert.ok(payload.git && typeof payload.git === 'object');
+  assert.equal(payload.git.available, false);
+  assert.deepEqual(payload.git.dirtyFiles, []);
+  assert.ok(Array.isArray(payload.sandboxes) && payload.sandboxes.length === 1);
+  assert.equal(payload.sandboxes[0].name, 'sbx-json');
+  assert.ok(payload.processes && payload.processes.heuristic === true);
+});
