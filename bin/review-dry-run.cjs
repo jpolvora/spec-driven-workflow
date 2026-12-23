@@ -50,6 +50,32 @@ function resolveReviewerConfig(env = process.env) {
   return { requestedEngine, engine, model, variant, targetBranch, sourceBranch, ref, sha256 };
 }
 
+function resolvePrBaseTargetBranch(env = process.env, cwd = process.cwd()) {
+  try {
+    const branchResult = spawnSync('git', ['rev-parse', '--abbrev-ref', 'HEAD'], {
+      cwd,
+      env,
+      encoding: 'utf8',
+      windowsHide: true,
+    });
+    if (branchResult.error || branchResult.status !== 0) return null;
+    const headBranch = String(branchResult.stdout || '').trim();
+    if (!headBranch || headBranch === 'HEAD') return null;
+
+    const prResult = spawnSync(
+      'gh',
+      ['pr', 'view', headBranch, '--json', 'baseRefName', '--jq', '.baseRefName'],
+      { cwd, env, encoding: 'utf8', windowsHide: true },
+    );
+    if (prResult.error || prResult.status !== 0) return null;
+    const baseRefName = String(prResult.stdout || '').trim();
+    if (!baseRefName || !/^[A-Za-z0-9._/-]+$/.test(baseRefName) || baseRefName.includes('..')) return null;
+    return baseRefName.startsWith('refs/heads/') ? baseRefName : `refs/heads/${baseRefName}`;
+  } catch {
+    return null;
+  }
+}
+
 function resolveReviewerUrl(config) {
   return `${REVIEWER_BASE_URL}/${config.ref}/run.sh`;
 }
@@ -156,6 +182,10 @@ function buildReviewerEnv(config, pinned, env = process.env) {
 
 function run() {
   const config = resolveReviewerConfig();
+  if (!String(process.env.AGENTIC_CODE_REVIEWERS_TARGET_BRANCH || '').trim()) {
+    const prTargetBranch = resolvePrBaseTargetBranch();
+    if (prTargetBranch) config.targetBranch = prTargetBranch;
+  }
   const pinned = config.engine === 'opencode-v2' ? resolvePinnedOpencodeV2() : null;
   const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-review-'));
   const runnerPath = path.join(tempRoot, 'run.sh');
@@ -209,6 +239,7 @@ module.exports = {
   resolveReviewerConfig,
   resolveReviewerUrl,
   resolvePinnedOpencodeV2,
+  resolvePrBaseTargetBranch,
   run,
 };
 
