@@ -183,6 +183,11 @@ const INTENT_RULES = {
     secondaryKeywords: ['workflow', 'implement', 'implementation', 'execute', 'execution', 'resumption', 'resume', 'status', 'dag', 'conformance', 'delivery commit', 'automated review', 'pull request', 'push', '--turbo', 'turbo mode', 'turbo run', 'short path'],
     recommendedOption: 'Orchestrate end-to-end implementation and delivery using sdw-run'
   },
+  'sdw-yolo': {
+    primaryKeywords: ['skip workflow', 'skip sdw workflow', 'yolo mode', 'run yolo', 'bypass sdw workflow'],
+    secondaryKeywords: [],
+    recommendedOption: 'Skip the full SDW workflow after plan confirmation using sdw-yolo'
+  },
   'sdw-batch': {
     primaryKeywords: ['multiple specs', 'multiple specifications', 'spec queue', 'specification queue', 'all specs', 'implement all specs', 'queue specs', 'run specs in sequence'],
     secondaryKeywords: ['batch', 'multi-spec', 'resume batch', 'batch status', 'sequential delivery', 'specs in sequence'],
@@ -1609,6 +1614,34 @@ function routePrompt(prompt, options) {
   const normalized = prompt.trim();
   const lower = normalized.toLowerCase();
 
+  // Leading explicit sdw-yolo invocation takes precedence over any SDW skill
+  // names mentioned later in the request body (Spec 00218 AC1).
+  if (/^[/@]?sdw-yolo(?:\s|$)/i.test(lower)) {
+    const yoloSkill = availableSkills.find(s => s.name === 'sdw-yolo');
+    const isReadable = yoloSkill && fs.existsSync(yoloSkill.path) && yoloSkill.hasSkillMd;
+    if (!isReadable) {
+      const locationHint = yoloSkill
+        ? `at "${yoloSkill.path}"`
+        : 'at "skills/sdw-yolo", ".agents/skills/sdw-yolo", or "$HOME/.agents/skills/sdw-yolo"';
+      return {
+        matched: true,
+        targetSkill: 'sdw-yolo',
+        confidence: 1.0,
+        reason: 'explicit_invocation',
+        hasError: true,
+        error: `Routed skill "sdw-yolo" directory is missing or unreadable on disk ${locationHint}. Please ensure the skill is installed under skills/, .agents/skills/, or $HOME/.agents/skills/.`
+      };
+    }
+    return {
+      matched: true,
+      targetSkill: 'sdw-yolo',
+      confidence: 1.0,
+      reason: 'explicit_invocation',
+      skill: yoloSkill,
+      isAmbiguous: false
+    };
+  }
+
   // Monitoring intents referencing sdw-run/sdw-batch must not be hijacked as
   // explicit invocations of the skill being observed (AC8).
   if (isMonitorSessionPrompt(lower)) {
@@ -1689,7 +1722,7 @@ function routePrompt(prompt, options) {
     }
   }
 
-  const knownExplicitSkills = ['sdw-config', 'sdw-doctor', 'sdw-monitor', 'sdw-spec', 'sdw-run', 'sdw-router', 'sdw-rules', 'sdw-security-checks', 'sdw-ship-pr', 'sdw-code-review', 'sdw-fixer'];
+  const knownExplicitSkills = ['sdw-config', 'sdw-doctor', 'sdw-monitor', 'sdw-spec', 'sdw-run', 'sdw-router', 'sdw-rules', 'sdw-security-checks', 'sdw-ship-pr', 'sdw-code-review', 'sdw-fixer', 'sdw-yolo'];
   for (const s of knownExplicitSkills) {
     if (new RegExp(`(?:^|\\s)[/@]?${s}\\b`, 'i').test(lower)) {
       // It was explicitly requested but might be missing on disk
