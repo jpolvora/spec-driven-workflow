@@ -409,3 +409,272 @@ test('AC3: sdw_yolo.cjs plan rejects empty, whitespace-only, and prefix-only pro
 
   assert.deepEqual(snapshotTree(workDir), before, 'invalid plan invocations must not write files');
 });
+
+function parseJsonStdout(res, label) {
+  assert.equal(res.status, 0, `${label}: expected exit 0, got ${res.status}: ${res.stderr}`);
+  assert.equal(res.stderr, '', `${label}: expected empty stderr on success, got: ${res.stderr}`);
+  let payload;
+  try {
+    payload = JSON.parse(res.stdout);
+  } catch (err) {
+    assert.fail(`${label}: stdout must be valid JSON (${err.message}); got:\n${res.stdout}`);
+  }
+  assert.ok(payload && typeof payload === 'object' && !Array.isArray(payload), `${label}: JSON payload must be an object`);
+  return payload;
+}
+
+function assertAc4PayloadShape(payload, label) {
+  const requiredKeys = [
+    'skill',
+    'requestSummary',
+    'steps',
+    'recommendations',
+    'skippedSteps',
+    'confirmationPrompt',
+    'confirmed',
+    'writesPerformed'
+  ];
+  for (const key of requiredKeys) {
+    assert.ok(Object.hasOwn(payload, key), `${label}: JSON payload must contain "${key}"`);
+  }
+  assert.equal(payload.skill, 'sdw-yolo', `${label}: skill must be exactly "sdw-yolo"`);
+  assert.equal(typeof payload.requestSummary, 'string', `${label}: requestSummary must be a string`);
+  assert.ok(payload.requestSummary.length > 0, `${label}: requestSummary must be non-empty`);
+  assert.ok(Array.isArray(payload.steps) && payload.steps.length > 0, `${label}: steps must be a non-empty array`);
+  assert.ok(Array.isArray(payload.recommendations), `${label}: recommendations must be an array`);
+  assert.deepEqual(payload.skippedSteps, CANONICAL_SKIPPED_STEPS, `${label}: skippedSteps must preserve canonical pipeline order`);
+  assert.equal(typeof payload.confirmationPrompt, 'string', `${label}: confirmationPrompt must be a string`);
+  assert.ok(payload.confirmationPrompt.trim().length > 0, `${label}: confirmationPrompt must be non-empty`);
+  assert.strictEqual(payload.confirmed, false, `${label}: confirmed must always be boolean false`);
+  assert.strictEqual(payload.writesPerformed, false, `${label}: writesPerformed must always be boolean false`);
+}
+
+test('AC4: sdw_yolo.cjs plan --json emits the required JSON schema matching rendered Markdown with zero writes', (t) => {
+  const workDir = makeTempDir(t, 'sdw-yolo-json-');
+  fs.mkdirSync(path.join(workDir, '.sdw', 'state'), { recursive: true });
+  fs.writeFileSync(path.join(workDir, 'keep.txt'), 'unchanged\n', 'utf8');
+  const before = snapshotTree(workDir);
+
+  const baseArgs = [
+    'plan',
+    '/sdw-yolo tighten footer spacing in docs',
+    '--step', 'Update footer copy',
+    '--step', 'Verify rendering locally',
+    '--recommend', 'Run targeted tests afterwards',
+    '--recommend', 'Keep diff minimal'
+  ];
+
+  const mdRes = runYolo(baseArgs, workDir);
+  assert.equal(mdRes.status, 0, `markdown baseline must exit 0, got ${mdRes.status}: ${mdRes.stderr}`);
+
+  const flagPositions = [
+    ['--json after flags', [...baseArgs, '--json']],
+    ['--json before prompt', ['plan', '--json', ...baseArgs.slice(1)]],
+    ['--json between flags', [
+      'plan',
+      '/sdw-yolo tighten footer spacing in docs',
+      '--step=Update footer copy',
+      '--json',
+      '--step', 'Verify rendering locally',
+      '--recommend=Run targeted tests afterwards',
+      '--recommend', 'Keep diff minimal'
+    ]]
+  ];
+
+  for (const [label, args] of flagPositions) {
+    const res = runYolo(args, workDir);
+    const payload = parseJsonStdout(res, label);
+    assertAc4PayloadShape(payload, label);
+    assert.equal(payload.requestSummary, 'tighten footer spacing in docs', `${label}: prefix must be stripped`);
+    assert.deepEqual(payload.steps, ['Update footer copy', 'Verify rendering locally'], `${label}: steps must preserve CLI order`);
+    assert.deepEqual(payload.recommendations, ['Run targeted tests afterwards', 'Keep diff minimal'], `${label}: recommendations must preserve CLI order`);
+    assert.equal(payload.confirmationPrompt.trim(), mdRes.stdout.trim(), `${label}: confirmationPrompt must match Markdown plan output`);
+    assertInOrder(payload.confirmationPrompt, [
+      payload.requestSummary,
+      ...payload.steps,
+      ...payload.recommendations,
+      ...CANONICAL_SKIPPED_STEPS
+    ], `${label}: confirmationPrompt order`);
+    assert.match(payload.confirmationPrompt, /responsib/i, `${label}: confirmationPrompt must include responsibility notice`);
+    assert.match(payload.confirmationPrompt, /\b(?:confirm|proceed|execute|apply|run)\b[^?\n]*\?/i, `${label}: confirmationPrompt must include confirmation question`);
+  }
+
+  // Optional --step and --recommend omitted.
+  const defaultsRes = runYolo(['plan', '  @SDW-YOLO   fix typo in header', '--json'], workDir);
+  const defaultsPayload = parseJsonStdout(defaultsRes, 'defaults omitted');
+  assertAc4PayloadShape(defaultsPayload, 'defaults omitted');
+  assert.equal(defaultsPayload.requestSummary, 'fix typo in header');
+  assert.deepEqual(defaultsPayload.steps, ['Execute the confirmed request directly.']);
+  assert.deepEqual(defaultsPayload.recommendations, []);
+
+  // Multi-line collapse and long-prompt truncation.
+  const rawLongBody = `alpha-start-marker ${'detail '.repeat(80)}omega-end-marker`;
+  const longRes = runYolo(['plan', `/sdw-yolo ${rawLongBody}`, '--json'], workDir);
+  const longPayload = parseJsonStdout(longRes, 'long prompt truncation');
+  assertAc4PayloadShape(longPayload, 'long prompt truncation');
+  assert.ok(longPayload.requestSummary.startsWith('alpha-start-marker'));
+  assert.ok(longPayload.requestSummary.length < rawLongBody.length);
+  assert.doesNotMatch(longPayload.requestSummary, /\/sdw-yolo/i);
+
+  const multiLineRes = runYolo(['plan', 'sdw-yolo line one\n   line two\n\tline three', '--json'], workDir);
+  const multiLinePayload = parseJsonStdout(multiLineRes, 'multiline collapse');
+  assertAc4PayloadShape(multiLinePayload, 'multiline collapse');
+  assert.equal(multiLinePayload.requestSummary, 'line one line two line three');
+
+  assert.deepEqual(snapshotTree(workDir), before, 'sdw_yolo.cjs plan --json must perform zero disk writes');
+});
+
+test('AC4: sdw-router to sdw_yolo.cjs plan --json handoff preserves skill identity and stays unconfirmed and read-only', (t) => {
+  const workDir = makeTempDir(t, 'sdw-yolo-handoff-');
+  const before = snapshotTree(workDir);
+  const prompt = '/sdw-yolo fix sdw-spec formatting';
+
+  const routed = sdwRouter.routePrompt(prompt, { root: REPO_ROOT, homeDir: null, ignoreGlobal: true });
+  assert.equal(routed.matched, true);
+  assert.equal(routed.targetSkill, 'sdw-yolo');
+  assert.equal(routed.confidence, 1);
+
+  const res = runYolo(['plan', prompt, '--step', 'Fix formatting in spec doc', '--json'], workDir);
+  const payload = parseJsonStdout(res, 'router handoff');
+  assertAc4PayloadShape(payload, 'router handoff');
+  assert.equal(payload.skill, routed.targetSkill);
+  assert.equal(payload.requestSummary, 'fix sdw-spec formatting');
+  assert.deepEqual(payload.steps, ['Fix formatting in spec doc']);
+  assert.deepEqual(payload.recommendations, []);
+  assert.deepEqual(snapshotTree(workDir), before, 'router-to-plan handoff must perform zero disk writes');
+});
+
+test('AC4: repeating sdw_yolo.cjs plan --json with identical and revised arguments is deterministic and never auto-confirms', (t) => {
+  const workDir = makeTempDir(t, 'sdw-yolo-json-repeat-');
+  const before = snapshotTree(workDir);
+
+  const firstRes = runYolo([
+    'plan',
+    '/sdw-yolo tweak badge label',
+    '--step', 'Old step one',
+    '--recommend', 'Old recommendation',
+    '--json'
+  ], workDir);
+  const secondRes = runYolo([
+    'plan',
+    '/sdw-yolo tweak badge label',
+    '--step', 'Old step one',
+    '--recommend', 'Old recommendation',
+    '--json'
+  ], workDir);
+  const first = parseJsonStdout(firstRes, 'first repeat');
+  const second = parseJsonStdout(secondRes, 'second repeat');
+  assert.equal(secondRes.stdout, firstRes.stdout, 'identical --json invocations must produce byte-identical stdout');
+  assertAc4PayloadShape(first, 'first repeat');
+  assertAc4PayloadShape(second, 'second repeat');
+
+  const revisedRes = runYolo([
+    'plan',
+    '/sdw-yolo tweak badge label',
+    '--step', 'Revised step one',
+    '--step', 'Revised step two',
+    '--recommend', 'Revised recommendation',
+    '--json'
+  ], workDir);
+  const revised = parseJsonStdout(revisedRes, 'revised repeat');
+  assertAc4PayloadShape(revised, 'revised repeat');
+  assert.deepEqual(revised.steps, ['Revised step one', 'Revised step two']);
+  assert.deepEqual(revised.recommendations, ['Revised recommendation']);
+  assert.ok(!revised.confirmationPrompt.includes('Old step one'), 'revised confirmationPrompt must drop superseded steps');
+  assert.ok(!revised.confirmationPrompt.includes('Old recommendation'), 'revised confirmationPrompt must drop superseded recommendations');
+
+  const clearedRecsRes = runYolo([
+    'plan',
+    '/sdw-yolo tweak badge label',
+    '--step', 'Final step',
+    '--json'
+  ], workDir);
+  const clearedRecs = parseJsonStdout(clearedRecsRes, 'cleared recommendations');
+  assertAc4PayloadShape(clearedRecs, 'cleared recommendations');
+  assert.deepEqual(clearedRecs.recommendations, []);
+  assert.deepEqual(snapshotTree(workDir), before, 'repeated --json invocations must not write files');
+});
+
+test('AC5: sdw_yolo.cjs plan exits 1 with actionable stderr on missing, empty, whitespace-only, or prefix-only prompts', (t) => {
+  const workDir = makeTempDir(t, 'sdw-yolo-ac5-prompt-');
+  const before = snapshotTree(workDir);
+
+  const cases = [
+    ['missing prompt', ['plan']],
+    ['missing prompt with --step only', ['plan', '--step', 'Only a step']],
+    ['missing prompt with --recommend only', ['plan', '--recommend', 'Only a recommendation']],
+    ['missing prompt with --json', ['plan', '--json']],
+    ['empty prompt with --json', ['plan', '--json', '']],
+    ['whitespace prompt with --json', ['plan', '--json', '   \t\n  ']],
+    ['prefix-only slash prompt with --json', ['plan', '--json', '/sdw-yolo   ']],
+    ['prefix-only uppercase at-prompt', ['plan', '  @SDW-YOLO\t\n']],
+    ['prefix-only bare prompt', ['plan', 'sdw-yolo']]
+  ];
+
+  for (const [label, args] of cases) {
+    const res = runYolo(args, workDir);
+    assert.equal(res.status, 1, `${label}: expected exit 1, got ${res.status}`);
+    assert.equal(res.stdout, '', `${label}: expected empty stdout (no confirmation prompt or JSON), got:\n${res.stdout}`);
+    assert.ok(res.stderr.trim().length > 0, `${label}: expected actionable stderr error`);
+    assert.doesNotMatch(res.stderr, /MODULE_NOT_FOUND|Cannot find module/i, `${label}: failure must come from prompt validation`);
+    assert.doesNotMatch(res.stderr, /unknown flag "--json"/i, `${label}: --json must be accepted so prompt validation reports the error`);
+    assert.match(res.stderr, /prompt/i, `${label}: stderr must explain the missing/empty prompt, got: ${res.stderr}`);
+  }
+
+  assert.deepEqual(snapshotTree(workDir), before, 'AC5 prompt errors must not write files');
+});
+
+test('AC5: sdw_yolo.cjs plan exits 1 with actionable stderr on unknown flags and --step/--recommend missing values', (t) => {
+  const workDir = makeTempDir(t, 'sdw-yolo-ac5-flags-');
+  const before = snapshotTree(workDir);
+
+  const unknownFlagCases = [
+    ['--force', ['plan', '/sdw-yolo fix typo', '--force']],
+    ['--yes', ['plan', '/sdw-yolo fix typo', '--yes']],
+    ['--confirm', ['plan', '/sdw-yolo fix typo', '--confirm']],
+    ['-y', ['plan', '/sdw-yolo fix typo', '-y']],
+    ['--bogus=1', ['plan', '/sdw-yolo fix typo', '--bogus=1']],
+    ['--yes', ['plan', '/sdw-yolo fix typo', '--json', '--yes']]
+  ];
+
+  for (const [flag, args] of unknownFlagCases) {
+    const res = runYolo(args, workDir);
+    assert.equal(res.status, 1, `unknown flag ${flag}: expected exit 1, got ${res.status}`);
+    assert.equal(res.stdout, '', `unknown flag ${flag}: expected empty stdout, got:\n${res.stdout}`);
+    assert.ok(res.stderr.trim().length > 0, `unknown flag ${flag}: expected actionable stderr error`);
+    assert.doesNotMatch(res.stderr, /MODULE_NOT_FOUND|Cannot find module/i, `unknown flag ${flag}: failure must come from flag validation`);
+    assert.doesNotMatch(res.stderr, /unknown flag "--json"/i, `unknown flag ${flag}: --json must not mask the unknown flag error`);
+    assert.match(res.stderr, /\bunknown\b/i, `unknown flag ${flag}: stderr must name unknown flag error, got: ${res.stderr}`);
+    assert.ok(res.stderr.includes(flag), `unknown flag ${flag}: stderr must name "${flag}", got: ${res.stderr}`);
+  }
+
+  const missingValueCases = [
+    ['--step', ['plan', '/sdw-yolo fix typo', '--step']],
+    ['--recommend', ['plan', '/sdw-yolo fix typo', '--recommend']],
+    ['--step', ['plan', '/sdw-yolo fix typo', '--step', '--recommend', 'Check diff']],
+    ['--recommend', ['plan', '/sdw-yolo fix typo', '--recommend', '--step', 'Apply edit']],
+    ['--step', ['plan', '/sdw-yolo fix typo', '--step', '--json']],
+    ['--recommend', ['plan', '/sdw-yolo fix typo', '--recommend', '--json']],
+    ['--step', ['plan', '/sdw-yolo fix typo', '--step', '']],
+    ['--step', ['plan', '/sdw-yolo fix typo', '--step', '   ']],
+    ['--recommend', ['plan', '/sdw-yolo fix typo', '--recommend', '']],
+    ['--recommend', ['plan', '/sdw-yolo fix typo', '--recommend', '   ']],
+    ['--step', ['plan', '/sdw-yolo fix typo', '--step=']],
+    ['--step', ['plan', '/sdw-yolo fix typo', '--step=   ']],
+    ['--recommend', ['plan', '/sdw-yolo fix typo', '--recommend=']],
+    ['--recommend', ['plan', '/sdw-yolo fix typo', '--recommend=   ']]
+  ];
+
+  for (const [flag, args] of missingValueCases) {
+    const res = runYolo(args, workDir);
+    assert.equal(res.status, 1, `missing value ${JSON.stringify(args)}: expected exit 1, got ${res.status}`);
+    assert.equal(res.stdout, '', `missing value ${JSON.stringify(args)}: expected empty stdout, got:\n${res.stdout}`);
+    assert.ok(res.stderr.trim().length > 0, `missing value ${JSON.stringify(args)}: expected actionable stderr error`);
+    assert.doesNotMatch(res.stderr, /MODULE_NOT_FOUND|Cannot find module/i, `missing value ${JSON.stringify(args)}: failure must come from flag validation`);
+    assert.doesNotMatch(res.stderr, /unknown flag "--json"/i, `missing value ${JSON.stringify(args)}: --json must not mask missing ${flag} value`);
+    assert.ok(res.stderr.includes(flag), `missing value ${JSON.stringify(args)}: stderr must name "${flag}", got: ${res.stderr}`);
+    assert.match(res.stderr, /value/i, `missing value ${JSON.stringify(args)}: stderr must state a value is required, got: ${res.stderr}`);
+  }
+
+  assert.deepEqual(snapshotTree(workDir), before, 'AC5 flag errors must not write files');
+});
