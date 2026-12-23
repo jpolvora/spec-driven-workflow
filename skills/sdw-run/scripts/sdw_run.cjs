@@ -633,7 +633,7 @@ function stageAndCommitOnly(targetRoot, files, message) {
   if (stageable.length === 0) {
     return { committed: false, commitSha: getBaseCommit(targetRoot), files: [] };
   }
-  git(targetRoot, ['add', '--', ...stageable], { stdio: 'ignore' });
+  git(targetRoot, ['add', '--', ...stageable], { stdio: ['ignore', 'pipe', 'pipe'] });
   let staged = '';
   try {
     staged = execSync('git diff --cached --name-only', { cwd: targetRoot, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
@@ -643,7 +643,7 @@ function stageAndCommitOnly(targetRoot, files, message) {
   if (!staged) {
     return { committed: false, commitSha: getBaseCommit(targetRoot), files: stageable };
   }
-  git(targetRoot, ['commit', '-m', message], { stdio: 'ignore' });
+  git(targetRoot, ['commit', '-m', message], { stdio: ['ignore', 'pipe', 'pipe'] });
   return { committed: true, commitSha: getBaseCommit(targetRoot), files: stageable };
 }
 
