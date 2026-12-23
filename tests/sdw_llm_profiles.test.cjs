@@ -1358,7 +1358,7 @@ const EXPECTED_REPO_CUSTOM_OPENCODE = {
   fixer: { model: 'opencode-go/deepseek-v4.1-flash', effort: 'max' },
   ship: { model: 'opencode-go/hy4-flash', effort: 'high' },
   retro: { model: 'opencode-go/hy4-flash', effort: 'high' },
-  refine: { model: 'opencode-go/deepseek-v4.1-flash', effort: 'high' }
+  refine: { model: 'opencode-go/deepseek-v4.1-flash', effort: 'max' }
 };
 
 const EXPECTED_REPO_OPENCODE_GO_MODELS = [
