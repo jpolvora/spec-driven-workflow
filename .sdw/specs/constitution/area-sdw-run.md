@@ -685,4 +685,5 @@ review, and pull-request shipping.
 | 00213 | fix(sdw-run): surface git commit stderr in task finish checkpoint failures |
 | 00214 | fix(sdw-run): ignore pre-existing unowned dirt in review fix-finish fence |
 | 00220 | fix(sdw-run): prevent duplicate Step 7 review round records and overwritten reports |
+| 00221 | fix(sdw-run,sdw-config): validate activeProfile models against executing harness and record model fallback |
 <!-- /sdw-constitution:managed -->
