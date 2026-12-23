@@ -1,0 +1,261 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { spawnSync } = require('node:child_process');
+
+const REPO_ROOT = path.resolve(__dirname, '..');
+const RETRO_SCRIPT = path.join(REPO_ROOT, 'skills', 'sdw-retro', 'scripts', 'retro.cjs');
+
+function makeProject(t) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-retro-events-'));
+  fs.mkdirSync(path.join(dir, '.sdw', 'state'), { recursive: true });
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  return dir;
+}
+
+function writeMinimalRun(root, options = {}) {
+  const runId = options.runId || 'run-001';
+  const slug = options.slug || '00206-retro-events-fixture';
+  const artifactsDir = `.sdw/state/${slug}/${runId}`;
+  fs.mkdirSync(path.join(root, artifactsDir), { recursive: true });
+
+  const state = {
+    orchestrator: 'sdw-run',
+    runId,
+    specSlug: slug,
+    status: options.status || 'completed',
+    createdAt: '2026-12-23T00:00:00.000Z',
+    updatedAt: '2026-12-23T00:05:00.000Z',
+    scoreIteration: 1,
+    reviewIteration: 0,
+    artifactsDir,
+    errors: options.errors || [],
+    steps: {
+      '1': { name: 'derivation', status: 'skipped', artifact: null },
+      '2': { name: 'refinement', status: 'completed', artifact: null },
+      '3': { name: 'dag_generation', status: 'completed', artifact: null },
+      '4': { name: 'implementation', status: 'completed', artifact: null, tasks: {} },
+      '5': { name: 'scoring', status: 'completed', artifact: null },
+      '6': { name: 'delivery_commit', status: 'completed', artifact: null },
+      '7': { name: 'code_review', status: 'completed', artifact: null },
+      '8': { name: 'pr_preparation', status: 'completed', artifact: null }
+    }
+  };
+
+  fs.writeFileSync(
+    path.join(root, '.sdw', 'state', `${runId}.state.json`),
+    JSON.stringify(state, null, 2),
+    'utf8'
+  );
+
+  return {
+    runId,
+    slug,
+    artifactsDir,
+    retroJsonPath: path.join(root, artifactsDir, `${runId}.retro.json`),
+    retroMdPath: path.join(root, artifactsDir, `${runId}.retro.md`)
+  };
+}
+
+function writeNdjson(filePath, records) {
+  fs.mkdirSync(path.dirname(filePath), { recursive: true });
+  const body = records.map((record) => JSON.stringify(record)).join('\n') + '\n';
+  fs.writeFileSync(filePath, body, 'utf8');
+}
+
+function runRetro(root, extraArgs = []) {
+  const args = [RETRO_SCRIPT, 'run', '--root', root, ...extraArgs];
+  return spawnSync(process.execPath, args, {
+    encoding: 'utf8',
+    env: { ...process.env, NODE_TEST_CONTEXT: undefined }
+  });
+}
+
+function readJson(filePath) {
+  return JSON.parse(fs.readFileSync(filePath, 'utf8'));
+}
+
+test('AC1: --events ingests only the explicitly declared .ndjson file and performs no auto-discovery of monitor-events/', (t) => {
+  const root = makeProject(t);
+  const run = writeMinimalRun(root, { runId: 'run-ac1-flag' });
+
+  const declaredPath = path.join(root, '.sdw', 'state', 'monitor-events', 'declared.ndjson');
+  const unreferencedPath = path.join(root, '.sdw', 'state', 'monitor-events', 'unreferenced.ndjson');
+
+  writeNdjson(declaredPath, [
+    {
+      ts: '2026-12-23T00:01:00.000Z',
+      skill: 'sdw-run',
+      category: 'gate-timeout',
+      step: '4',
+      runId: run.runId,
+      message: 'declared failure'
+    }
+  ]);
+  writeNdjson(unreferencedPath, [
+    {
+      ts: '2026-12-23T00:02:00.000Z',
+      skill: 'sdw-ship-pr',
+      category: 'unreferenced-auto-discovery',
+      step: '8',
+      runId: run.runId,
+      message: 'must not be discovered'
+    }
+  ]);
+
+  const result = runRetro(root, ['--run-id', run.runId, '--events', '.sdw/state/monitor-events/declared.ndjson']);
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+
+  const reportJson = readJson(run.retroJsonPath);
+  const reportMd = fs.readFileSync(run.retroMdPath, 'utf8');
+  const serialized = JSON.stringify(reportJson);
+
+  assert.match(serialized, /gate-timeout/);
+  assert.match(reportMd, /gate-timeout/);
+  assert.doesNotMatch(serialized, /unreferenced-auto-discovery/);
+  assert.doesNotMatch(reportMd, /unreferenced-auto-discovery/);
+});
+
+test('AC1: retro.events config supports {projectRoot} and ignores unreferenced monitor-events/*.ndjson', (t) => {
+  const root = makeProject(t);
+  const run = writeMinimalRun(root, { runId: 'run-ac1-config' });
+
+  const configuredPath = path.join(root, '.sdw', 'state', 'monitor-events', 'configured.ndjson');
+  const unreferencedPath = path.join(root, '.sdw', 'state', 'monitor-events', 'foo.ndjson');
+
+  writeNdjson(configuredPath, [
+    {
+      ts: '2026-12-23T00:01:30.000Z',
+      skill: 'sdw-spec',
+      category: 'validation-error',
+      step: '2',
+      runId: run.runId,
+      message: 'configured event'
+    }
+  ]);
+  writeNdjson(unreferencedPath, [
+    {
+      ts: '2026-12-23T00:02:30.000Z',
+      skill: 'sdw-monitor',
+      category: 'should-not-auto-scan',
+      step: '5',
+      runId: run.runId,
+      message: 'unreferenced event'
+    }
+  ]);
+
+  fs.writeFileSync(
+    path.join(root, '.sdw', 'config.json'),
+    JSON.stringify({
+      retro: {
+        events: ['{projectRoot}/.sdw/state/monitor-events/configured.ndjson']
+      }
+    }, null, 2),
+    'utf8'
+  );
+
+  const result = runRetro(root, ['--run-id', run.runId]);
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+
+  const reportJson = readJson(run.retroJsonPath);
+  const serialized = JSON.stringify(reportJson);
+
+  assert.match(serialized, /validation-error/);
+  assert.doesNotMatch(serialized, /should-not-auto-scan/);
+});
+
+test('AC2: unconfigured retro.cjs run leaves .jsonl host logs excluded and monitor-events/*.ndjson unread', (t) => {
+  const root = makeProject(t);
+  const run = writeMinimalRun(root, { runId: 'run-ac2-unconfigured' });
+
+  const hostLogPath = path.join(root, 'session.jsonl');
+  fs.writeFileSync(
+    hostLogPath,
+    JSON.stringify({ command: 'sdw_run.cjs task finish --task-id host-log-sentinel' }) + '\n',
+    'utf8'
+  );
+
+  const unreferencedPath = path.join(root, '.sdw', 'state', 'monitor-events', 'foo.ndjson');
+  writeNdjson(unreferencedPath, [
+    {
+      ts: '2026-12-23T00:03:00.000Z',
+      skill: 'sdw-run',
+      category: 'unconfigured-event-sentinel',
+      step: '4',
+      runId: run.runId,
+      message: 'must stay unread'
+    }
+  ]);
+
+  const result = runRetro(root, ['--run-id', run.runId]);
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+
+  const reportJson = readJson(run.retroJsonPath);
+  const reportMd = fs.readFileSync(run.retroMdPath, 'utf8');
+  const serialized = JSON.stringify(reportJson);
+
+  assert.doesNotMatch(serialized, /host-log-sentinel/);
+  assert.doesNotMatch(serialized, /unconfigured-event-sentinel/);
+  assert.doesNotMatch(reportMd, /unconfigured-event-sentinel/);
+});
+
+test('AC3: grouped captured-error signals emit skill, category, step, runId, and count even when state.errors is empty', (t) => {
+  const root = makeProject(t);
+  const run = writeMinimalRun(root, { runId: 'run-ac3-grouped', errors: [] });
+
+  const eventsPath = path.join(root, '.sdw', 'state', 'monitor-events', 'capture.ndjson');
+  writeNdjson(eventsPath, [
+    {
+      ts: '2026-12-23T00:01:00.000Z',
+      skill: 'sdw-run',
+      category: 'transient-timeout',
+      step: '4',
+      runId: run.runId,
+      message: 'attempt 1 timed out'
+    },
+    {
+      ts: '2026-12-23T00:02:00.000Z',
+      skill: 'sdw-run',
+      category: 'transient-timeout',
+      step: '4',
+      runId: run.runId,
+      message: 'attempt 2 timed out'
+    },
+    {
+      ts: '2026-12-23T00:06:00.000Z',
+      skill: 'sdw-ship-pr',
+      category: 'post-complete-failure',
+      step: '8',
+      runId: run.runId,
+      message: 'failure recorded after step 8 completed'
+    }
+  ]);
+
+  const result = runRetro(root, ['--run-id', run.runId, '--events', '.sdw/state/monitor-events/capture.ndjson']);
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+
+  const reportJson = readJson(run.retroJsonPath);
+  const reportMd = fs.readFileSync(run.retroMdPath, 'utf8');
+
+  const signals = Array.isArray(reportJson.signals) ? reportJson.signals : [];
+  const timeoutSignal = signals.find(
+    (s) => s.skill === 'sdw-run' && s.category === 'transient-timeout' && String(s.step) === '4' && s.runId === run.runId
+  );
+  const postCompleteSignal = signals.find(
+    (s) => s.skill === 'sdw-ship-pr' && s.category === 'post-complete-failure' && String(s.step) === '8' && s.runId === run.runId
+  );
+
+  assert.ok(timeoutSignal, 'expected grouped signal for sdw-run/transient-timeout/step 4');
+  assert.equal(timeoutSignal.count, 2);
+  assert.ok(postCompleteSignal, 'expected grouped signal for sdw-ship-pr/post-complete-failure/step 8');
+  assert.equal(postCompleteSignal.count, 1);
+
+  assert.match(reportMd, /sdw-run/);
+  assert.match(reportMd, /transient-timeout/);
+  assert.match(reportMd, /post-complete-failure/);
+  assert.match(reportMd, /count/i);
+});
