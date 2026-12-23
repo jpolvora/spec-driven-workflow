@@ -1,5 +1,10 @@
 # Changelog
 
+### [2026-12-23 01:42] Agent: deepseek-v4.1-flash
+- **Prompt**: Import issue #333 and deliver refined spec 00207 via sdw-run full ship, then bump and release v0.16.11 and sync branches
+- **Done**: Delivered spec 00207 (PR #335 merged): sticky constitution sidebar with viewport-bounded internal scrolling, sticky-safe overflow-x clip, accessible floating back-to-top control with always-visible choice, reduced-motion handling, reserved right gutter preventing content overlap, regenerated docs/constitution.html and site tests. Also removed kimi k3 from active profiles/catalog/builtin opencode-max, set explicit role llmConfig overrides (judge/fixer deepseek-v4.1-flash medium), raised scoreMin to 10, amended specs 00106/00201, filed issue #334, and bumped package/README/site to v0.16.11.
+- **Result**: PASS: judge 10/10, review 0 blocking, CI test 22/24/26 green, PR #335 merged, issue #333 closed; release tag v0.16.11
+
 ### [2026-12-23 00:10] Agent: deepseek-v4.1-flash
 - **Prompt**: Import pending GitHub issues and convert them to refined specs; set active opencode profile refine model effort to max
 - **Done**: Imported open GitHub issue #333 as canonical dual-layer draft spec 00207-us-333-enhance-docs-sticky-constitution via sdw-spec import; #331 was already covered by specs 00204-00206. Refine-authoring subagent wrote the human prose and Implementation Plan (7 ordered steps, 8 EARS criteria matching the issue checklist, invariants, negative scenarios, validation commands, memory reconciliation). Synced index.specs.md and set profiles.opencode.refine.effort to max for opencode-go/deepseek-v4.1-flash.
