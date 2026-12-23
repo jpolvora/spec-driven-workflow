@@ -2264,3 +2264,285 @@ test('00207 AC3: back-to-top control is fixed bottom-right and rounded without c
     `layout/main/body must carry at least 2rem (32px) bottom padding so end content clears the floating control, got ${JSON.stringify(clearanceValues)}`
   );
 });
+
+// ---------------------------------------------------------------------------
+// 00207-task-2-test (AC4-AC6): go-to-top activation, visibility choice, and
+// preservation of 00114/00198 anchor, link, and freshness contracts.
+// Producer: scripts/build-site.cjs writeConstitutionPage() (fixture runs).
+// Consumer: docs/index.html linking to docs/constitution.html and its
+// relative back link to docs/index.html.
+// ---------------------------------------------------------------------------
+
+function inlineScripts00207Task2(page) {
+  return [...page.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].map((m) => m[1]).join('\n');
+}
+
+function controlStyle00207Task2(page, control, globalCss) {
+  const classTokens = (control.attr('class') ?? '').split(/\s+/).filter(Boolean);
+  const controlId = control.attr('id');
+  const cascadeCss = `${globalCss}\n${inlineStyle00207(page)}`;
+  return mergedDeclarations00207(cssRules00207(cascadeCss), (selector) => {
+    const s = selector.toLowerCase();
+    return (controlId && s.includes(`#${controlId.toLowerCase()}`))
+      || classTokens.some((cls) => s.includes(`.${cls.toLowerCase()}`))
+      || /(?:back|go)-to-top|to-top/.test(s);
+  });
+}
+
+function htmlScrollBehavior00207Task2(cssTexts) {
+  let value = null;
+  for (const cssText of cssTexts) {
+    for (const rule of cssRules00207(cssText)) {
+      const selectors = rule.selector.split(',').map((s) => s.trim().toLowerCase());
+      if (!selectors.includes('html')) continue;
+      const decls = declarations00207(rule.body);
+      if (decls['scroll-behavior']) value = decls['scroll-behavior'];
+    }
+  }
+  return value;
+}
+
+function reducedMotionHtmlScrollBehavior00207Task2(cssTexts) {
+  let value = null;
+  for (const cssText of cssTexts) {
+    let at = cssText.search(/@media\s*\(\s*prefers-reduced-motion\s*:\s*reduce\s*\)/);
+    while (at !== -1) {
+      const openAt = cssText.indexOf('{', at);
+      if (openAt === -1) break;
+      let depth = 0;
+      let endAt = openAt;
+      for (; endAt < cssText.length; endAt++) {
+        if (cssText[endAt] === '{') depth++;
+        else if (cssText[endAt] === '}' && --depth === 0) break;
+      }
+      const block = cssText.slice(openAt + 1, endAt);
+      const htmlRule = block.match(/(?:^|,)\s*html\s*\{([^}]*)\}/);
+      if (htmlRule) {
+        const decls = declarations00207(htmlRule[1]);
+        if (decls['scroll-behavior']) value = decls['scroll-behavior'];
+      }
+      at = cssText.slice(endAt + 1).search(/@media\s*\(\s*prefers-reduced-motion\s*:\s*reduce\s*\)/);
+      if (at !== -1) at = endAt + 1 + at;
+    }
+  }
+  return value;
+}
+
+function assertTopNavigation00207Task2(page, globalCss, label) {
+  const controls = findBackToTopControls00207(page);
+  assert.equal(controls.length, 1, `${label}: page must contain exactly one back-to-top control to activate, found ${controls.length}`);
+  const [control] = controls;
+  const scripts = inlineScripts00207Task2(page);
+  if (control.tag === 'a') {
+    assert.equal(
+      control.attr('href'),
+      '#top',
+      `${label}: an <a> back-to-top control must target exactly "#top" so activation returns to the top of the page`
+    );
+  } else {
+    assert.equal(control.tag, 'button', `${label}: back-to-top control must be an <a> or a <button>, got <${control.tag}>`);
+    assert.ok(
+      /scrollTo\s*\(\s*\{[^}]*\btop\s*:\s*0\b/.test(scripts)
+        || /scrollTo\s*\(\s*0\s*,\s*0\s*\)/.test(scripts)
+        || /scrollIntoView\s*\(/.test(scripts),
+      `${label}: a <button> back-to-top control must scroll to the top (scrollTo top:0, scrollTo(0,0), or scrollIntoView) in an inline script`
+    );
+  }
+  const cascade = [globalCss, inlineStyle00207(page)];
+  const baseScrollBehavior = htmlScrollBehavior00207Task2(cascade);
+  const scriptSmooth = /behavior\s*:\s*['"]smooth['"]/.test(scripts);
+  const smoothUsed = baseScrollBehavior === 'smooth' || scriptSmooth;
+  if (smoothUsed) {
+    assert.equal(
+      reducedMotionHtmlScrollBehavior00207Task2(cascade),
+      'auto',
+      `${label}: where smooth scrolling is used (effective html scroll-behavior=${JSON.stringify(baseScrollBehavior)}, scriptSmooth=${scriptSmooth}), @media (prefers-reduced-motion: reduce) must set html scroll-behavior to the exact fallback "auto"`
+    );
+    if (control.tag === 'button' && scriptSmooth) {
+      assert.match(
+        scripts,
+        /matchMedia\(\s*['"]\(prefers-reduced-motion:\s*reduce\)['"]\s*\)/,
+        `${label}: a button that smooth-scrolls via script must guard on matchMedia("(prefers-reduced-motion: reduce)")`
+      );
+    }
+  } else {
+    assert.ok(
+      baseScrollBehavior === null || baseScrollBehavior === 'auto' || baseScrollBehavior === 'instant',
+      `${label}: without smooth scrolling the exact fallback is instant top navigation (html scroll-behavior auto/instant or unset), got ${JSON.stringify(baseScrollBehavior)}`
+    );
+    assert.ok(!scriptSmooth, `${label}: without smooth scrolling no script may request behavior:"smooth"`);
+  }
+  return control;
+}
+
+test('00207 AC4: activating the go-to-top control returns to the top and smooth scrolling honors prefers-reduced-motion', (t) => {
+  const globalCss = readRequired(cssPath, 'docs/assets/css/style.css (00207 AC4)');
+  assertTopNavigation00207Task2(
+    readRequired(constitutionPagePath, 'docs/constitution.html (00207 AC4)'),
+    globalCss,
+    'committed docs/constitution.html'
+  );
+
+  const fixtureRoot = makeConstitutionFixture(t);
+  const fixturePage = path.join(fixtureRoot, 'docs', 'constitution.html');
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    const proc = runGeneratorOn(fixtureRoot);
+    assert.equal(proc.status, 0, `build ${attempt} must exit 0: ${proc.stdout}${proc.stderr}`);
+    assertTopNavigation00207Task2(
+      fs.readFileSync(fixturePage, 'utf8'),
+      globalCss,
+      `fixture build ${attempt} (repeated builds must keep exactly one working top navigation)`
+    );
+  }
+});
+
+function assertVisibilityChoice00207Task2(page, globalCss, generatorSource, label) {
+  const controls = findBackToTopControls00207(page);
+  assert.equal(controls.length, 1, `${label}: page must contain exactly one back-to-top control whose visibility is chosen, found ${controls.length}`);
+  const [control] = controls;
+  const style = controlStyle00207Task2(page, control, globalCss);
+  const scripts = inlineScripts00207Task2(page);
+  const classTokens = (control.attr('class') ?? '').split(/\s+/).filter(Boolean);
+  const controlId = control.attr('id');
+  const selectorRefs = [
+    ...(controlId ? [`#${controlId}`, controlId] : []),
+    ...classTokens.flatMap((cls) => [`.${cls}`, cls])
+  ];
+  const mentionsControl = selectorRefs.some((ref) => scripts.includes(ref));
+  const hasScrollListener = /addEventListener\(\s*['"]scroll['"]/.test(scripts) || /\bonscroll\s*=/.test(scripts);
+  const togglesVisibility = /classList\.(?:toggle|add|remove)\s*\(/.test(scripts)
+    || /\.style\.(?:opacity|visibility|display)\s*=/.test(scripts);
+  const thresholdChosen = hasScrollListener && mentionsControl && togglesVisibility;
+  const hiddenInitially = style.opacity === '0' || style.visibility === 'hidden' || style.display === 'none';
+  if (thresholdChosen) {
+    assert.equal(
+      hiddenInitially,
+      true,
+      `${label}: threshold behavior must hide the control at the top of the page (exact initial state opacity:"0", visibility:"hidden", or display:"none"), got opacity=${JSON.stringify(style.opacity ?? null)} visibility=${JSON.stringify(style.visibility ?? null)} display=${JSON.stringify(style.display ?? null)}`
+    );
+    assert.match(
+      scripts,
+      /scrollY|scrollTop|pageYOffset/,
+      `${label}: threshold behavior must show the control based on the current scroll position (scrollY/scrollTop/pageYOffset)`
+    );
+  } else {
+    assert.equal(
+      hiddenInitially,
+      false,
+      `${label}: the always-visible branch must keep the control visible (exact fallback: not opacity:"0", not visibility:"hidden", not display:"none"), got opacity=${JSON.stringify(style.opacity ?? null)} visibility=${JSON.stringify(style.visibility ?? null)} display=${JSON.stringify(style.display ?? null)}`
+    );
+    assert.equal(style.position, 'fixed', `${label}: the always-visible control must stay fixed in view, got position=${JSON.stringify(style.position ?? null)}`);
+    const surfaces = {
+      'scripts/build-site.cjs': generatorSource,
+      'docs/constitution.html': page,
+      'docs/assets/css/style.css': globalCss
+    };
+    const documentationPatterns = [
+      /(?:back-to-top|Back to top)[\s\S]{0,240}always[-\s]visible/i,
+      /always[-\s]visible[\s\S]{0,240}(?:back-to-top|Back to top)/i,
+      /no\s+scroll[-\s]?threshold/i,
+      /without\s+(?:a\s+)?scroll[-\s]?threshold/i
+    ];
+    const documentedIn = Object.entries(surfaces)
+      .filter(([, text]) => documentationPatterns.some((re) => re.test(text)))
+      .map(([name]) => name);
+    assert.ok(
+      documentedIn.length > 0,
+      `${label}: the always-visible choice must be documented in scripts/build-site.cjs, docs/constitution.html, or docs/assets/css/style.css (for example "back-to-top: always visible, no scroll threshold"); found no such documentation`
+    );
+  }
+}
+
+test('00207 AC5: back-to-top visibility is either threshold-hidden-then-shown or always visible with the choice documented', (t) => {
+  const globalCss = readRequired(cssPath, 'docs/assets/css/style.css (00207 AC5)');
+  const generatorSource = readRequired(generatorPath, 'scripts/build-site.cjs (00207 AC5 producer)');
+  assertVisibilityChoice00207Task2(
+    readRequired(constitutionPagePath, 'docs/constitution.html (00207 AC5)'),
+    globalCss,
+    generatorSource,
+    'committed docs/constitution.html'
+  );
+
+  const fixtureRoot = makeConstitutionFixture(t);
+  const fixturePage = path.join(fixtureRoot, 'docs', 'constitution.html');
+  const proc = runGeneratorOn(fixtureRoot);
+  assert.equal(proc.status, 0, `generator must exit 0 on the fixture tree: ${proc.stdout}${proc.stderr}`);
+  assertVisibilityChoice00207Task2(
+    fs.readFileSync(fixturePage, 'utf8'),
+    globalCss,
+    generatorSource,
+    'fixture docs/constitution.html (producer writeConstitutionPage)'
+  );
+});
+
+test('00207 AC6: left-menu anchors resolve exactly to heading ids in order and the back-to-main-page link stays relative', () => {
+  const page = readRequired(constitutionPagePath, 'docs/constitution.html (00207 AC6 anchors)');
+  const fragments = sidebarLinks00207(page).map((href) => href.replace(/^#/, ''));
+  const headingIds = [...page.matchAll(/<h[1-6][^>]*\bid\s*=\s*(?:"([^"]*)"|'([^']*)')/gi)]
+    .map((m) => m[1] ?? m[2]);
+  assert.ok(fragments.length > 0, 'left menu must contain topic anchor links (00198 AC3 preserved)');
+  assert.equal(new Set(headingIds).size, headingIds.length, 'heading ids must stay unique so no anchor is duplicated (00198 AC3 preserved)');
+  assert.deepEqual(
+    fragments,
+    headingIds,
+    'every left-menu topic link must resolve to an existing heading id, in heading order, with none broken, dropped, or reordered (00114/00198 preserved)'
+  );
+
+  const backHref = relativeAnchorHref(page, docsDir, indexPath);
+  assert.equal(
+    backHref,
+    './index.html',
+    'constitution page back-to-main-page link must stay the exact relative fallback "./index.html" (00114 AC2/00198 AC4 preserved)'
+  );
+  const forwardHref = relativeAnchorHref(
+    readRequired(indexPath, 'docs/index.html (00207 AC6 consumer)'),
+    docsDir,
+    constitutionPagePath
+  );
+  assert.equal(
+    forwardHref,
+    './constitution.html',
+    'docs/index.html consumer link must stay the exact relative fallback "./constitution.html" (00114 AC2/00198 AC4 preserved)'
+  );
+});
+
+test('00207 AC6: committed constitution page is byte-for-byte fresh across repeated generator builds without duplicating the go-to-top control', (t) => {
+  const fixtureRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-site-constitution-freshness-00207-'));
+  t.after(() => fs.rmSync(fixtureRoot, { recursive: true, force: true }));
+  const specsDir = path.join(fixtureRoot, '.sdw', 'specs');
+  fs.mkdirSync(path.join(specsDir, 'constitution'), { recursive: true });
+  fs.mkdirSync(path.join(fixtureRoot, 'skills'), { recursive: true });
+  for (const dirName of skillsOnDisk()) {
+    const targetDir = path.join(fixtureRoot, 'skills', dirName);
+    fs.mkdirSync(targetDir, { recursive: true });
+    fs.copyFileSync(path.join(skillsDir, dirName, 'SKILL.md'), path.join(targetDir, 'SKILL.md'));
+  }
+  fs.mkdirSync(path.join(fixtureRoot, 'docs'), { recursive: true });
+  fs.copyFileSync(indexPath, path.join(fixtureRoot, 'docs', 'index.html'));
+  fs.copyFileSync(packageJsonPath, path.join(fixtureRoot, 'package.json'));
+  fs.copyFileSync(constitutionPath, path.join(specsDir, 'constitution.md'));
+  for (const name of fs.readdirSync(constitutionAreasDir).filter((n) => /^area-.*\.md$/.test(n)).sort()) {
+    fs.copyFileSync(path.join(constitutionAreasDir, name), path.join(specsDir, 'constitution', name));
+  }
+  const committed = fs.readFileSync(constitutionPagePath);
+  const fixturePage = path.join(fixtureRoot, 'docs', 'constitution.html');
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    const proc = runGeneratorOn(fixtureRoot);
+    assert.equal(proc.status, 0, `build ${attempt} must exit 0 on the current sources: ${proc.stdout}${proc.stderr}`);
+    const fresh = fs.readFileSync(fixturePage);
+    assert.ok(
+      fresh.equals(committed),
+      `build ${attempt}: fresh docs/constitution.html must equal the committed page byte-for-byte (00114 AC3/00198 AC6 freshness preserved; regenerate with node scripts/build-site.cjs, never hand-edit)`
+    );
+    const freshText = fresh.toString('utf8');
+    assert.equal(
+      findBackToTopControls00207(freshText).length,
+      1,
+      `build ${attempt}: repeated builds must not duplicate the go-to-top control after a successful build`
+    );
+    const fragments = sidebarLinks00207(freshText).map((href) => href.replace(/^#/, ''));
+    const headingIds = [...freshText.matchAll(/<h[1-6][^>]*\bid\s*=\s*(?:"([^"]*)"|'([^']*)')/gi)]
+      .map((m) => m[1] ?? m[2]);
+    assert.deepEqual(fragments, headingIds, `build ${attempt}: every topic link must still resolve to a heading id in order`);
+  }
+});
