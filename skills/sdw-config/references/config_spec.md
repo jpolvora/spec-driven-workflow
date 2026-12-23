@@ -84,6 +84,14 @@ The configuration file `.sdw/config.json` conforms to `config.schema.json`:
           },
           "default": [],
           "description": "Explicit transcript files the retrospective scans line by line for sdw-run command signatures. Supports the {projectRoot} token; project-relative paths stay inside the project root. Empty by default: transcripts are never discovered."
+        },
+        "events": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "Explicit sdw-monitor captured error-event .ndjson files the retrospective ingests and groups by skill, category, step, runId, and count. Supports the {projectRoot} token; project-relative paths stay inside the project root. Empty by default: event logs are never auto-discovered."
         }
       },
       "additionalProperties": false
@@ -379,6 +387,7 @@ The configuration file `.sdw/config.json` conforms to `config.schema.json`:
 | `retro.enabled` | `boolean` | `false` | Run `sdw-retro` automatically when a run reaches `completed` and record the outcome in `state.retro` (status, report paths, error). When `false` or absent, sdw-run prints the advisory retro command only. This repository enables it. |
 | `retro.followUp` | `string` | `"queue"` | `sdw-batch` policy for a completed item's retrospective candidates: `queue` creates one draft specification per `critical`/`high` candidate and appends it after the remaining queue items; `record` writes `.sdw/state/batch-{batchId}.followups.md` and creates no specification; `none` reads no report. Follow-up items record `followUpDepth: 1`; their candidates are summarized but never queued. |
 | `retro.transcripts` | `string[]` | `[]` | Explicit transcript files the retrospective scans line by line for `sdw-run run` and `resume` signatures; each is listed under report inputs with its line count. Supports `{projectRoot}`; empty by default, so transcripts are never discovered. A missing path produces a `transcript_unreadable` signal and the retro still exits `0`. |
+| `retro.events` | `string[]` | `[]` | Explicit `sdw-monitor` captured error-event `.ndjson` files the retrospective ingests and groups by `skill`, `category`, `step`, `runId`, and `count`, citing capture path and line numbers only. Supports `{projectRoot}`; empty by default, so event logs are never auto-discovered. Missing or malformed entries emit warning signals and the retro still exits `0`. |
 | `implementation.mode` | `string` | `"subagent"` | Step 4 mode: `subagent` (sequential host-dispatched workers) or `command` (automated subprocess per task). `handoff` was replaced by `subagent` |
 | `implementation.command` | `string \| null` | `null` | Required when `implementation.mode` is `command`; supports `{taskId}`, `{promptFile}`, `{evidenceFile}`, `{workingDir}`, `{targetRoot}`, `{slug}` |
 | `implementation.timeoutMs` | `integer` | `1800000` | Per-task execution timeout for `command` mode |
