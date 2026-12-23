@@ -30,16 +30,82 @@ try {
   memoryRedactor = null;
 }
 
+const FALLBACK_KEY_ASSIGN_RE = /\b([A-Za-z0-9_.-]*(?:token|secret|password|passwd|pwd|api[_-]?key|private[_-]?key|access[_-]?key|credential)[A-Za-z0-9_.-]*)(\\*["']?)\s*([:=])\s*/gi;
+
+function findEscapedQuotedValueEnd(text, valueStart, slashCount, quoteChar) {
+  let i = valueStart + slashCount + 1;
+  const step = 2 * (slashCount + 1);
+  while (i < text.length) {
+    if (text[i] === quoteChar) {
+      let count = 0;
+      let j = i - 1;
+      while (j >= valueStart && text[j] === '\\') {
+        count += 1;
+        j -= 1;
+      }
+      if (count >= slashCount && (count - slashCount) % step === 0) {
+        return i + 1;
+      }
+    }
+    i += 1;
+  }
+  return -1;
+}
+
+function redactFallbackKeyValueAssignments(text) {
+  let out = '';
+  let cursor = 0;
+  FALLBACK_KEY_ASSIGN_RE.lastIndex = 0;
+  let match;
+  while ((match = FALLBACK_KEY_ASSIGN_RE.exec(text)) !== null) {
+    const valueStart = FALLBACK_KEY_ASSIGN_RE.lastIndex;
+    const openMatch = text.slice(valueStart).match(/^(\\*)(["'])/);
+    if (openMatch) {
+      const slashPrefix = openMatch[1];
+      const quoteChar = openMatch[2];
+      const closeSlashCount = slashPrefix.length;
+      const valueEnd = findEscapedQuotedValueEnd(text, valueStart, closeSlashCount, quoteChar);
+      if (valueEnd !== -1) {
+        const inner = text.slice(valueStart + closeSlashCount + 1, valueEnd - 1 - closeSlashCount);
+        out += text.slice(cursor, valueStart);
+        if (inner === '[redacted]') {
+          out += text.slice(valueStart, valueEnd);
+        } else {
+          out += `${slashPrefix}${quoteChar}[redacted]${slashPrefix}${quoteChar}`;
+        }
+        cursor = valueEnd;
+        FALLBACK_KEY_ASSIGN_RE.lastIndex = valueEnd;
+        continue;
+      }
+    }
+    const rest = text.slice(valueStart);
+    if (/^\[redacted\](?:\\*["']|[\s,;}\]]|$)/.test(rest)) {
+      out += text.slice(cursor, valueStart);
+      cursor = valueStart;
+      continue;
+    }
+    const unquotedMatch = rest.match(/^(?:(?!\\+["'])[^\s,;}"'\]])+/);
+    if (unquotedMatch) {
+      const valueEnd = valueStart + unquotedMatch[0].length;
+      out += text.slice(cursor, valueStart) + '[redacted]';
+      cursor = valueEnd;
+      FALLBACK_KEY_ASSIGN_RE.lastIndex = valueEnd;
+      continue;
+    }
+    out += text.slice(cursor, valueStart);
+    cursor = valueStart;
+  }
+  out += text.slice(cursor);
+  return out;
+}
+
 function fallbackRedactSecrets(text) {
   let out = String(text || '');
   out = out.replace(/-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z0-9 ]*PRIVATE KEY-----|$)/g, '[redacted]');
-  out = out.replace(/\bBearer\s+[A-Za-z0-9._~+/=-]+/gi, 'Bearer [redacted]');
-  out = out.replace(/\bAuthorization\s*:\s*(?:Digest\s+[^\r\n]+|(?:(?:Basic|Bearer)\s+)?[^\s,;"]+)/gi, 'Authorization: [redacted]');
-  out = out.replace(
-    /\b([A-Za-z0-9_.-]*(?:token|secret|password|passwd|pwd|api[_-]?key|private[_-]?key|access[_-]?key|credential)[A-Za-z0-9_.-]*)(["']?)\s*([:=])\s*(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^\s,;}\]]+)/gi,
-    '$1$2$3[redacted]',
-  );
-  out = out.replace(/(\/\/[^:\s/@"'<>]+:)[^\s/"'<>]+@/gi, '$1[redacted]@');
+  out = out.replace(/\bBearer\s+(?!\[redacted\])[A-Za-z0-9._~+/=-]+/gi, 'Bearer [redacted]');
+  out = out.replace(/\bAuthorization\s*:\s*(?!\[redacted\])(?:Digest\s+[^\r\n]+|(?:(?:Basic|Bearer)\s+)?[^\s,;"]+)/gi, 'Authorization: [redacted]');
+  out = redactFallbackKeyValueAssignments(out);
+  out = out.replace(/(\/\/[^:\s/@"'<>]+:)(?!\[redacted\]@)[^\s/"'<>]+@/gi, '$1[redacted]@');
   out = out.replace(/\bsk-[A-Za-z0-9_-]{4,}/g, '[redacted]');
   out = out.replace(/\b(?:gh[pousr]|github_pat)_[A-Za-z0-9_]+|\bxox[baprs]-[A-Za-z0-9-]+|\bAKIA[0-9A-Z]{16}\b/g, '[redacted]');
   return out;

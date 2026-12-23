@@ -762,7 +762,7 @@ function createCaptureSession(captureOut) {
         if (oldErrors.has(serialized)) continue;
         const isObj = err && typeof err === 'object';
         const message = isObj ? String(err.message || err.error || serialized) : String(err);
-        const category = (isObj && err.category) || 'step_failure';
+        const category = (isObj && err.category) || (isObj && err.warning ? 'warning' : 'step_failure');
         const severity = (isObj && err.severity) || (category === 'warning' ? 'warning' : 'error');
         const step = isObj && err.step !== undefined ? err.step : run.step;
         const taskId = isObj && err.taskId !== undefined ? err.taskId : null;

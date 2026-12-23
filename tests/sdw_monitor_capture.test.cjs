@@ -1052,3 +1052,166 @@ test('CR-003 (R2): resolveStateDir honors .sdw/config.json stateDir with {projec
     assert.equal(emitter.resolveEventsFile({ root }), defaultEventsFile);
   });
 });
+
+test('CR-001 (R3): fallbackRedactSecrets handles escaped JSON credentials, preserves valid JSON, and is strictly idempotent', () => {
+  const emitter = require(EMITTER_PATH);
+
+  const apiVal = ['api', 'SecretVal', 'R3'].join('_');
+  const tokVal = ['tok', 'Escaped', 'R3'].join('_');
+  const pwdVal = ['pwd', 'Nested', 'R3'].join('_');
+  const rawObj = { apiKey: apiVal, token: tokVal, nested: { password: pwdVal }, ok: true };
+
+  const level0 = JSON.stringify(rawObj);
+  const level1 = JSON.stringify(level0);
+  const level2 = JSON.stringify(level1);
+  const embeddedEscaped = JSON.stringify({ step: 4, error: level0 });
+
+  const cases = [
+    level0,
+    level1,
+    level2,
+    embeddedEscaped,
+    `${['token', tokVal].join('=')}`,
+    `${['token', '[redacted]'].join('=')}`,
+    `${['password', `"${pwdVal}"`].join('=')}`,
+    `${['pwd', apiVal].join('=')}`,
+    `msg=${['apiKey', `${apiVal}`].join(':')} ok`,
+    ['{"', 'apiKey', '":"', apiVal, '","', 'note', '":"ok"}'].join(''),
+    `Bearer ${tokVal}`,
+    ['Authorization: Digest username="u", ', 'response="abcdef123456"'].join(''),
+    ['AKIA', '1234567890ABCDEF'].join(''),
+    ['ghp', 'Round3DummyToken123'].join('_'),
+    ['xoxb', '111', '222', 'abc'].join('-'),
+    ['-----BEGIN', 'RSA', 'PRIVATE KEY-----\nMIIEowIBAAKCAQEAtrunc'].join(' '),
+  ];
+
+  for (const input of cases) {
+    const once = emitter.fallbackRedactSecrets(input);
+    const twice = emitter.fallbackRedactSecrets(once);
+    assert.equal(twice, once, `non-idempotent fallback redaction for: ${input} -> ${once} -> ${twice}`);
+    assert.equal(once.includes('[redacted]]'), false, `corrupted double bracket in: ${once}`);
+    assert.equal(once.includes(apiVal), false, `leaked apiVal in: ${once}`);
+    assert.equal(once.includes(tokVal), false, `leaked tokVal in: ${once}`);
+    assert.equal(once.includes(pwdVal), false, `leaked pwdVal in: ${once}`);
+    assert.equal(once.includes('abcdef123456'), false, `leaked digest response in: ${once}`);
+    assert.equal(once.includes('MIIEowIBAAKCAQEAtrunc'), false, `leaked key body in: ${once}`);
+  }
+
+  // Verify JSON structure remains parseable at every nesting level.
+  const parsed0 = JSON.parse(emitter.fallbackRedactSecrets(level0));
+  assert.equal(parsed0.apiKey, '[redacted]');
+  assert.equal(parsed0.token, '[redacted]');
+  assert.equal(parsed0.nested.password, '[redacted]');
+  assert.equal(parsed0.ok, true);
+
+  const parsed1 = JSON.parse(JSON.parse(emitter.fallbackRedactSecrets(level1)));
+  assert.equal(parsed1.apiKey, '[redacted]');
+  assert.equal(parsed1.token, '[redacted]');
+  assert.equal(parsed1.nested.password, '[redacted]');
+
+  const parsed2 = JSON.parse(JSON.parse(JSON.parse(emitter.fallbackRedactSecrets(level2))));
+  assert.equal(parsed2.apiKey, '[redacted]');
+  assert.equal(parsed2.token, '[redacted]');
+  assert.equal(parsed2.nested.password, '[redacted]');
+
+  const parsedEmbedded = JSON.parse(emitter.fallbackRedactSecrets(embeddedEscaped));
+  assert.equal(parsedEmbedded.step, 4);
+  const parsedInner = JSON.parse(parsedEmbedded.error);
+  assert.equal(parsedInner.apiKey, '[redacted]');
+  assert.equal(parsedInner.token, '[redacted]');
+  assert.equal(parsedInner.nested.password, '[redacted]');
+
+  // End-to-end check simulating fallback mode inside diffSnapshotErrors (when sdw-memory is unavailable).
+  const { root, stateDir } = makeTempStateDir();
+  try {
+    const captureOut = path.join(stateDir, 'monitor-events', 'cr001-r3-fallback.ndjson');
+    fs.mkdirSync(path.dirname(captureOut), { recursive: true });
+    const script = [
+      'const Module = require("node:module");',
+      'const origLoad = Module._load;',
+      'Module._load = function(request, parent, isMain) {',
+      '  if (typeof request === "string" && request.includes("sdw_memory.cjs")) {',
+      '    throw new Error("simulated missing sdw_memory");',
+      '  }',
+      '  return origLoad.apply(this, arguments);',
+      '};',
+      'const monitor = require(process.argv[1]);',
+      'const captureOut = process.argv[2];',
+      'const secretVal = process.argv[3];',
+      'const session = monitor.createCaptureSession(captureOut);',
+      'const snap = {',
+      '  timestamp: "2026-12-23T08:00:00.000Z",',
+      '  warnings: [],',
+      '  batches: [],',
+      '  runs: [{',
+      '    runId: "run-r3-fb",',
+      '    specSlug: "00205-r3",',
+      '    step: 4,',
+      '    file: "run-r3-fb.state.json",',
+      '    errors: [{ step: 4, timestamp: "2026-12-23T08:00:00.000Z", error: JSON.stringify({ apiKey: secretVal }), stepFailure: true }],',
+      '  }],',
+      '};',
+      'session.diffSnapshotErrors({ runs: [], batches: [], warnings: [] }, snap);',
+    ].join('\n');
+    const run = spawnSync(process.execPath, ['-e', script, MONITOR_PATH, captureOut, apiVal], { encoding: 'utf8' });
+    assert.equal(run.status, 0, run.stderr);
+    const raw = fs.readFileSync(captureOut, 'utf8').trim();
+    assert.equal(raw.includes(apiVal), false, `fallback diffSnapshotErrors leaked secret: ${raw}`);
+    assert.equal(raw.includes('[redacted]]'), false, `fallback diffSnapshotErrors corrupted marker: ${raw}`);
+    const rec = JSON.parse(raw);
+    assert.equal(typeof rec.context.diffKey, 'string');
+    assert.equal(rec.context.diffKey.includes(apiVal), false);
+    assert.equal(rec.context.diffKey.includes('[redacted]]'), false);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('CR-002 (R3): recordWarning deduplicates across state_manager and monitor diffSnapshotErrors as warning/warning', (t) => {
+  const { root, stateDir } = makeTempStateDir();
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+
+  const eventsFile = path.join(stateDir, 'monitor-events', 'cr002-r3-warning.ndjson');
+  fs.mkdirSync(path.dirname(eventsFile), { recursive: true });
+  const monitor = require(MONITOR_PATH);
+  const stateManager = require(STATE_MANAGER_PATH);
+
+  withEnv({ SDW_MONITOR_EVENTS_FILE: eventsFile }, () => {
+    const created = stateManager.createRunState({ root, slug: '00205-warn', specPath: '.sdw/specs/00205-warn.md' });
+    stateManager.recordWarning(root, created.runId, 4, 'non-fatal warning message');
+
+    const session = monitor.createCaptureSession(eventsFile);
+    const snap = monitor.collectSnapshot(root, { stateDir, skipGit: true, skipProcesses: true });
+    session.diffSnapshotErrors({ runs: [], batches: [], warnings: [] }, snap);
+  });
+
+  const records = fs
+    .readFileSync(eventsFile, 'utf8')
+    .trim()
+    .split('\n')
+    .filter(Boolean)
+    .map((line) => JSON.parse(line));
+
+  assert.equal(records.length, 1, `expected 1 deduplicated warning record, got ${records.length}: ${JSON.stringify(records)}`);
+  assert.equal(records[0].category, 'warning');
+  assert.equal(records[0].severity, 'warning');
+  assert.equal(records[0].eventType, 'warning');
+  assert.equal(records[0].message, 'non-fatal warning message');
+
+  // Monitor-first path: warning observed directly from state snapshot must also be warning/warning.
+  const monitorOnlyFile = path.join(stateDir, 'monitor-events', 'cr002-r3-monitor-only.ndjson');
+  const session2 = monitor.createCaptureSession(monitorOnlyFile);
+  const snap2 = monitor.collectSnapshot(root, { stateDir, skipGit: true, skipProcesses: true });
+  session2.diffSnapshotErrors({ runs: [], batches: [], warnings: [] }, snap2);
+
+  const monitorRecords = fs
+    .readFileSync(monitorOnlyFile, 'utf8')
+    .trim()
+    .split('\n')
+    .filter(Boolean)
+    .map((line) => JSON.parse(line));
+  assert.equal(monitorRecords.length, 1);
+  assert.equal(monitorRecords[0].category, 'warning');
+  assert.equal(monitorRecords[0].severity, 'warning');
+  assert.equal(monitorRecords[0].eventType, 'warning');
+});
