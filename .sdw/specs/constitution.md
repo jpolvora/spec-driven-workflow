@@ -1,10 +1,10 @@
-# Product Constitution — sdw2
+# Product Constitution — spec-driven-workflow
 <!-- sdw-constitution:managed -->
-- Updated: 2026-12-23 · Specs folded: 176 · Areas: 16
+- Updated: 2026-12-23 · Specs folded: 177 · Areas: 16
 
 ## Project summary
 
-The product is currently delivered by 176 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
+The product is currently delivered by 177 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
 
 ## Project architecture
 
@@ -28,7 +28,7 @@ The product is currently delivered by 176 implemented specification(s) across 16
 | sdw-memory | `sdw-memory` is the central product-knowledge wrapper: `query`, `record`, `consolidate`, | 2 | [area-sdw-memory.md](constitution/area-sdw-memory.md) |
 | sdw-changelog | `sdw-changelog` appends delivery records to the project changelog: one prompt, work, and | 1 | [area-sdw-changelog.md](constitution/area-sdw-changelog.md) |
 | sdw-batch | `sdw-batch` coordinates a queue of specifications by delegating each item to `sdw-run` | 8 | [area-sdw-batch.md](constitution/area-sdw-batch.md) |
-| sdw-retro | `sdw-retro` reviews one completed `sdw-run` run after delivery, reporting deterministic | 14 | [area-sdw-retro.md](constitution/area-sdw-retro.md) |
+| sdw-retro | `sdw-retro` reviews one completed `sdw-run` run after delivery, reporting deterministic | 15 | [area-sdw-retro.md](constitution/area-sdw-retro.md) |
 | sdw-project | `sdw-project` maintains the optional Product Constitution: a mutable, always-current | 4 | [area-sdw-project.md](constitution/area-sdw-project.md) |
 | sdw-config | Publish `retro.candidateMode`, `retro.candidateModel`, and `retro.candidateEffort` in both shipped `config.schema.json` copies exactly as the embedded `DEFAU... | 2 | [area-sdw-config.md](constitution/area-sdw-config.md) |
 
@@ -212,6 +212,7 @@ The product is currently delivered by 176 implemented specification(s) across 16
 | 174 | 00211 | 00211-sdw-spec-import-dedupe-prefix-race | fix(sdw-spec): refuse duplicate imports from unmerged deliveries and allocate prefixes atomically | sdw-spec |
 | 175 | 00214 | 00214-sdw-run-review-fix-dirty-baseline | fix(sdw-run): ignore pre-existing unowned dirt in review fix-finish fence | sdw-run |
 | 176 | 00212 | 00212-test-memo-vault-isolation | fix(tests): keep sdw-fixer memo tests from minting vault projects | sdw-fixer |
+| 177 | 00219 | 00219-us-350-fix-sdw-retro-aggregate-local-st | fix(sdw-retro): aggregate local Step 7 code-review rounds and findings | sdw-retro |
 
 ## Delivered features
 
@@ -393,4 +394,5 @@ The product is currently delivered by 176 implemented specification(s) across 16
 | 00211-sdw-spec-import-dedupe-prefix-race | 00211 | fix(sdw-spec): refuse duplicate imports from unmerged deliveries and allocate prefixes atomically |
 | 00214-sdw-run-review-fix-dirty-baseline | 00214 | fix(sdw-run): ignore pre-existing unowned dirt in review fix-finish fence |
 | 00212-test-memo-vault-isolation | 00212 | fix(tests): keep sdw-fixer memo tests from minting vault projects |
+| 00219-us-350-fix-sdw-retro-aggregate-local-st | 00219 | fix(sdw-retro): aggregate local Step 7 code-review rounds and findings |
 <!-- /sdw-constitution:managed -->

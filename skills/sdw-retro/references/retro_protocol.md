@@ -124,11 +124,11 @@ Signals are read from the state object, never invented from prose.
 | Signal | Source | Notes |
 |---|---|---|
 | `timestamps` | `createdAt`, `updatedAt`, `steps.*` | Run timestamps plus per-step start and completion times. |
-| `retries` | `scoreIteration`, `reviewIteration`, `steps.8.output.reviewConvergence.rounds`, dispatch abandonments | Numeric iteration and re-dispatch counters. |
+| `retries` | `scoreIteration`, `steps.7.output.codeReview.rounds[*].report.blockingCount`, `steps.8.output.reviewConvergence.rounds`, dispatch abandonments | Numeric iteration and re-dispatch counters. `reviewRounds` counts local `codeReview.rounds` entries and `reviewIterations` counts local rounds with `blockingCount > 0`; `ciReviewRounds` is the separate CI `reviewConvergence.rounds` counter. Without a local rounds array, `reviewIterations` falls back to `state.reviewIteration` and `reviewRounds` is 0. `total` counts score iterations, local remediation iterations, CI rounds, and abandonments once each. |
 | `abandonedDispatches` | `steps.4.dispatch.abandonments[*]` | Task, reason, time, and locator. |
 | `scoreIterations` | `steps.5.output` | Score, minimum score, pass flag, judge score, and iteration. |
 | `gateRepairs` | `steps.4.gates.*`, `steps.4.output.gates.*` | Gates whose recorded status is not `passed` or whose exit code is not `0`. |
-| `reviewFindings` | `steps.7.output.findings[*]` | Counts by severity, open findings, and locators. |
+| `reviewFindings` | `steps.7.output.codeReview.rounds[*].report.findings[*]`; legacy fallback `steps.7.output.findings[*]` | Counts by severity, open findings, and locators. Local findings are aggregated across every round, with `path` normalized from `finding.path \|\| finding.file`, the round number, and an exact `#steps.7.output.codeReview.rounds[i].report.findings[j]` reference. Malformed or missing round reports are skipped. `blockingCount` sums round report values, falling back to `steps.7.output.blockingCount`. |
 | `unresolvedThreads` | `steps.8.output.reviewConvergence` | Active, resolved, and pending threads with locators. |
 | `missingArtifacts` | declared artifact paths | Present only when a declared path is absent. |
 | `leftover_run` | sibling `*.state.json` files with the same `specSlug` | Sibling runs that never reached `completed` or `failed`, with run id, status, and age. |
