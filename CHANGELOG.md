@@ -1,5 +1,10 @@
 # Changelog
 
+### [2026-12-23 00:10] Agent: deepseek-v4.1-flash
+- **Prompt**: Import pending GitHub issues and convert them to refined specs; set active opencode profile refine model effort to max
+- **Done**: Imported open GitHub issue #333 as canonical dual-layer draft spec 00207-us-333-enhance-docs-sticky-constitution via sdw-spec import; #331 was already covered by specs 00204-00206. Refine-authoring subagent wrote the human prose and Implementation Plan (7 ordered steps, 8 EARS criteria matching the issue checklist, invariants, negative scenarios, validation commands, memory reconciliation). Synced index.specs.md and set profiles.opencode.refine.effort to max for opencode-go/deepseek-v4.1-flash.
+- **Result**: PASS: 00207 authoring validation exit 0 (8 ACs); index registry row pending/PASS; sdw-config check llm_models_canonical PASS
+
 ### [2026-12-23 00:01] Agent: agent
 - **Prompt**: Import and refine open GitHub issues into dual-layer specs, commit and push
 - **Done**: Imported GitHub issue #331 and split it per Round 1 decisions into three canonical dual-layer awaiting-approval specs: 00204 (read-only sdw-monitor core and sdw-router), 00205 (opt-in --capture-errors, fail-open emitter reusing redactHistorySecrets, and skill hooks), and 00206 (sdw-retro --events and retro.events schema/defaults, carrying sourceIssue 331). Synced index.specs.md, validated all three with validate_spec.cjs --mode=authoring, and recorded the split decision in memo.
