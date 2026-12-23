@@ -290,11 +290,100 @@ function checkWorkspace(root, findings) {
       findings.push(finding('error', 'spec-file-missing', row, `Registry row "${row}" has no specification file`));
     }
   }
+
+  let parseSpecFilename = null;
+  let specGroupKey = null;
+  try {
+    const specIndex = require('../../sdw-spec/scripts/spec_index.cjs');
+    if (typeof specIndex.parseSpecFilename === 'function') parseSpecFilename = specIndex.parseSpecFilename;
+    if (typeof specIndex.specGroupKey === 'function') specGroupKey = specIndex.specGroupKey;
+  } catch (e) {
+    parseSpecFilename = null;
+    specGroupKey = null;
+  }
+  if (!parseSpecFilename || !specGroupKey) {
+    findings.push(finding('warning', 'spec-group-parser-missing', '.sdw/specs', 'sdw-spec filename parser unavailable; exact-slug registration matching used'));
+    parseSpecFilename = null;
+    specGroupKey = null;
+  }
+
+  const registeredGroups = new Set();
+  const registeredPrefixes = new Set();
+  for (const row of registered) {
+    const parsed = parseSpecFilename ? parseSpecFilename(`${row}.md`) : null;
+    if (parsed) {
+      registeredGroups.add(specGroupKey(parsed));
+      registeredPrefixes.add(parsed.prefix);
+    }
+  }
   for (const file of specFiles) {
     const slug = file.replace(/\.md$/, '');
-    if (!registered.includes(slug)) {
-      findings.push(finding('warning', 'spec-unregistered', slug, `Specification "${slug}" is not registered in index.specs.md`));
+    if (parseSpecFilename) {
+      const parsed = parseSpecFilename(file);
+      if (!parsed) continue;
+      if (registered.includes(slug) || registeredGroups.has(specGroupKey(parsed)) || registeredPrefixes.has(parsed.prefix)) {
+        continue;
+      }
+    } else if (registered.includes(slug)) {
+      continue;
     }
+    findings.push(finding('warning', 'spec-unregistered', slug, `Specification "${slug}" is not registered in index.specs.md`));
+  }
+
+  const exemptionsPath = path.join(specsDir, 'legacy-exemptions.json');
+  const exemptionsRel = '.sdw/specs/legacy-exemptions.json';
+  const legacyExemptions = new Map();
+  let exemptionsValid = true;
+  if (fs.existsSync(exemptionsPath)) {
+    let parsedExemptions = null;
+    try {
+      parsedExemptions = JSON.parse(fs.readFileSync(exemptionsPath, 'utf8'));
+    } catch (e) {
+      exemptionsValid = false;
+      findings.push(finding('error', 'spec-legacy-exemption-invalid', exemptionsRel, `Invalid legacy exemptions JSON: ${e.message}`));
+    }
+    if (parsedExemptions !== null) {
+      if (!Array.isArray(parsedExemptions)) {
+        exemptionsValid = false;
+        findings.push(finding('error', 'spec-legacy-exemption-invalid', exemptionsRel, 'Legacy exemptions must be a JSON array of {slug, reason, approvedAt} entries'));
+      } else {
+        const specSlugs = new Set(specFiles.map(name => name.replace(/\.md$/, '')));
+        const seen = new Set();
+        for (const entry of parsedExemptions) {
+          const slug = entry && typeof entry.slug === 'string' ? entry.slug.trim() : '';
+          const reason = entry && typeof entry.reason === 'string' ? entry.reason.trim() : '';
+          const approvedAt = entry && typeof entry.approvedAt === 'string' ? entry.approvedAt.trim() : '';
+          if (!slug || !reason || !approvedAt) {
+            exemptionsValid = false;
+            findings.push(finding('error', 'spec-legacy-exemption-invalid', exemptionsRel, `Legacy exemption entry requires non-empty slug, reason, and approvedAt: ${JSON.stringify(entry)}`));
+            continue;
+          }
+          if (slug.endsWith('.md') || /[/\\*?[\]{}()|]/.test(slug)) {
+            exemptionsValid = false;
+            findings.push(finding('error', 'spec-legacy-exemption-invalid', exemptionsRel, `Legacy exemption slug "${slug}" must be an exact spec slug without ".md", slashes, or glob characters`));
+            continue;
+          }
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(approvedAt) || Number.isNaN(Date.parse(`${approvedAt}T00:00:00Z`))) {
+            exemptionsValid = false;
+            findings.push(finding('error', 'spec-legacy-exemption-invalid', exemptionsRel, `Legacy exemption slug "${slug}" has an invalid approvedAt date "${approvedAt}" (expected YYYY-MM-DD)`));
+            continue;
+          }
+          if (seen.has(slug)) {
+            exemptionsValid = false;
+            findings.push(finding('error', 'spec-legacy-exemption-invalid', exemptionsRel, `Duplicate legacy exemption slug "${slug}"`));
+            continue;
+          }
+          seen.add(slug);
+          if (!specSlugs.has(slug)) {
+            exemptionsValid = false;
+            findings.push(finding('error', 'spec-legacy-exemption-invalid', exemptionsRel, `Legacy exemption slug "${slug}" has no specification file`));
+            continue;
+          }
+          legacyExemptions.set(slug, { slug, reason, approvedAt });
+        }
+      }
+    }
+    if (!exemptionsValid) legacyExemptions.clear();
   }
 
   let validateFile = null;
@@ -307,16 +396,28 @@ function checkWorkspace(root, findings) {
     findings.push(finding('warning', 'spec-validator-missing', '.sdw/specs', 'sdw-spec is unavailable; specification validation skipped'));
     return;
   }
+  const exempted = [];
   for (const file of specFiles) {
+    if (parseSpecFilename && !parseSpecFilename(file)) continue;
+    const slug = file.replace(/\.md$/, '');
     try {
       const result = validateFile(path.join(specsDir, file), { mode: 'authoring' });
       if (!result.ok) {
-        const first = (result.errors && result.errors[0] && result.errors[0].message) || 'validation failed';
-        findings.push(finding('error', 'spec-invalid', file, `${file}: ${first}`));
+        const exemption = exemptionsValid ? legacyExemptions.get(slug) : null;
+        if (exemption) {
+          exempted.push(exemption);
+        } else {
+          const first = (result.errors && result.errors[0] && result.errors[0].message) || 'validation failed';
+          findings.push(finding('error', 'spec-invalid', file, `${file}: ${first}`));
+        }
       }
     } catch (e) {
       findings.push(finding('error', 'spec-unreadable', file, `${file}: ${e.message}`));
     }
+  }
+  if (exempted.length > 0) {
+    const dates = [...new Set(exempted.map(entry => entry.approvedAt))].sort().join(', ');
+    findings.push(finding('warning', 'spec-legacy-exempt', exemptionsRel, `${exempted.length} legacy specification(s) exempted by ${exemptionsRel} (approvedAt: ${dates})`));
   }
 }
 
