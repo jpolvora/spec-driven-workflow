@@ -2,7 +2,7 @@
 
 ### [2026-12-23 09:10] Agent: antigravity
 - **Prompt**: Create the sdw-yolo skill (workflow skip with confirmation), deliver spec 00218 via full 8-step sdw-run, then bump and release v0.18.0
-- **Done**: Delivered 00218 (PR #347 merged): new sdw-yolo skill (confirmation-gated plan, skipped-steps and responsibility notice, no edits before confirm), sdw-router yolo routing with word-boundary and negation guards, homeDir/ignoreGlobal forwarding fix in routePrompt, sdw-doctor, site, README, FEATURES, GLOSSARY and llms.txt sync (17 sdw-* skills, 18 discoverable), AGENTS.md harness activeProfile rule, tracked 00218 state artifacts, and bumped package/README/site to v0.18.0. Release also carries spec 00213 (PR #346, sdw-run task-finish error surface).
+- **Done**: Delivered 00218 (PR #347 merged): new sdw-yolo skill (confirmation-gated plan, skipped-steps and responsibility notice, no edits before confirm), sdw-router yolo routing with word-boundary and negation guards, homeDir/ignoreGlobal forwarding fix in routePrompt, sdw-doctor, site, README, FEATURES, GLOSSARY and llms.txt sync (17 sdw-* skills, 18 discoverable), AGENTS.md harness activeProfile rule, tracked 00218 state artifacts, and bumped package/README/site to v0.18.0. Release also carries spec 00213 (PR #346, sdw-run task-finish error surface) and spec 00211 (PR #349, sdw-spec import dedupe and prefix-race guard).
 - **Result**: PASS: judge 10/10, review 0 blocking (round 6/7), CI 4/4 green, PR #347 merged; release tag v0.18.0
 
 ### [2026-12-23 05:49] Agent: antigravity
