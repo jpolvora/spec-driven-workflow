@@ -1,10 +1,10 @@
-# Product Constitution — spec-driven-workflow
+# Product Constitution — sdw2
 <!-- sdw-constitution:managed -->
-- Updated: 2026-12-23 · Specs folded: 171 · Areas: 16
+- Updated: 2026-12-23 · Specs folded: 172 · Areas: 16
 
 ## Project summary
 
-The product is currently delivered by 171 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
+The product is currently delivered by 172 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
 
 ## Project architecture
 
@@ -15,7 +15,7 @@ The product is currently delivered by 171 implemented specification(s) across 16
 
 | Area | Summary | Specs | Details |
 |---|---|---|---|
-| sdw-run | `sdw-run` executes exactly one specification through an eight-step, state-backed | 46 | [area-sdw-run.md](constitution/area-sdw-run.md) |
+| sdw-run | `sdw-run` executes exactly one specification through an eight-step, state-backed | 47 | [area-sdw-run.md](constitution/area-sdw-run.md) |
 | sdw-spec | `sdw-spec` owns the specification lifecycle: authoring, validation, registry | 11 | [area-sdw-spec.md](constitution/area-sdw-spec.md) |
 | agent-entrypoints | `agent-entrypoints` is the always-loaded front door of SDW: `sdw-router` routes each | 3 | [area-agent-entrypoints.md](constitution/area-agent-entrypoints.md) |
 | packaging | `packaging` keeps SDW distributable as plain Markdown and Node.js files, installable | 2 | [area-packaging.md](constitution/area-packaging.md) |
@@ -207,6 +207,7 @@ The product is currently delivered by 171 implemented specification(s) across 16
 | 169 | 00204 | 00204-sdw-monitor-readonly-core-and-router | feat(sdw-monitor): add read-only monitoring skill core and sdw-router integration | agent-entrypoints |
 | 170 | 00205 | 00205-sdw-monitor-error-event-capture-hooks | feat(sdw-monitor): add opt-in --capture-errors mode, fail-open emitter, and skill error hooks | general |
 | 171 | 00206 | 00206-us-331-feat-sdw-monitor-add-read-only-r | feat(sdw-retro,sdw-config): ingest explicit --events and retro.events monitor logs (closes #331) | sdw-retro |
+| 172 | 00213 | 00213-sdw-run-task-finish-error-surface | fix(sdw-run): surface git commit stderr in task finish checkpoint failures | sdw-run |
 
 ## Delivered features
 
@@ -383,4 +384,5 @@ The product is currently delivered by 171 implemented specification(s) across 16
 | 00204-sdw-monitor-readonly-core-and-router | 00204 | feat(sdw-monitor): add read-only monitoring skill core and sdw-router integration |
 | 00205-sdw-monitor-error-event-capture-hooks | 00205 | feat(sdw-monitor): add opt-in --capture-errors mode, fail-open emitter, and skill error hooks |
 | 00206-us-331-feat-sdw-monitor-add-read-only-r | 00206 | feat(sdw-retro,sdw-config): ingest explicit --events and retro.events monitor logs (closes #331) |
+| 00213-sdw-run-task-finish-error-surface | 00213 | fix(sdw-run): surface git commit stderr in task finish checkpoint failures |
 <!-- /sdw-constitution:managed -->
