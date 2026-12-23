@@ -1,5 +1,10 @@
 # Changelog
 
+### [2026-12-22 21:42] Agent: muse-ember-1.1
+- **Prompt**: Set llmConfig activeProfile to opencode, then sdw-batch the 3 new specs (full ship, converge, merge, release) and finish with sdw-retro
+- **Done**: Delivered 00202 (dag_planner extraction/coverage fix, PR #328), 00203 (review dry-run/CI parity: repo-var timeout, PR-base target, unpinned @opencode/cli, documented local patch, PR #329), and 00201 (opencode-cheaper/opencode-max builtin profiles with repo custom opencode key kept, PR #330) via sdw-batch full mode, each judge 10/10 and converged with 0 review threads. Reviewer aligned to CI model (beam-contributor/high) and fixer to muse-ember-1.1/max mid-batch. Host manual fixes landed for the 00202 review-loop exhaustions (CR-501..CR-506, CR-706..CR-708 under raised ceilings), the 00203 AC4 bin unpin, and the overflow-unit finish gate. Restored turboBatch auto, bumped package.json/package-lock to 0.16.9, regenerated docs site.
+- **Result**: PASS (batch-1797970630308 completed 3/3 in 5h25m; PR #328/#329/#330 MERGED; released v0.16.9)
+
 ### [2026-12-22 13:54] Agent: antigravity/gemini-helium
 - **Prompt**: Deliver specs 00199 and 00200 via sdw-batch (full, ship, PR, converge, merge), update docs/website, and release v0.16.8
 - **Done**: Merged PR #325 (00199: Gemini Helium/Hydrogen evaluation, agy CLI flags/effort-suffix dedup, Antigravity session evidence, agy models catalog fallback) and PR #326 (00200: activeProfile + default/opencode/antigravity profiles, active-only catalog validation, cmdParse effective merge, docs/website sync). Bumped package.json to 0.16.8 and regenerated docs site.
