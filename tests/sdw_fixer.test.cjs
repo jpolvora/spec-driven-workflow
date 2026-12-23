@@ -3,6 +3,7 @@ const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
+const { spawnSync } = require('child_process');
 
 const fixer = require('../skills/sdw-fixer/scripts/sdw_fixer.cjs');
 
@@ -175,7 +176,7 @@ test('sdw-fixer - records spec-memo consult status before fixing', () => {
     const root = setupRoot(true);
     try {
       const reportPath = path.join(root, 'result.json');
-      const r = fixer.cmdRun({ root, findings: writeFindings(root), report: reportPath });
+      const r = fixer.cmdRun({ root, findings: writeFindings(root), report: reportPath, learn: false });
       assert.strictEqual(r.exit, 0);
       const d = r.report.details[0];
       assert.ok(d.sourcesConsulted.some(s => /^spec-memo:(consult-skipped|\d+ hints)$/.test(s)), JSON.stringify(d.sourcesConsulted));
@@ -249,5 +250,210 @@ test('sdw-fixer - emits resolution comments, an amendment log, and a markdown re
     assert.strictEqual(report.markdownPath, 'round.md');
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('sdw-fixer - consult-status test does not execute the learn write path under any runner', {
+  skip: process.env.SDW_FIXER_VAULT_REGRESSION_CHILD === '1'
+    ? 'nested vault-count regression guard'
+    : false
+}, () => {
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-fixer-consult-guard-'));
+  try {
+    const repoRoot = path.resolve(__dirname, '..');
+    const testFile = path.join(__dirname, 'sdw_fixer.test.cjs');
+    const childTmp = path.join(work, 'tmp');
+    const childVault = path.join(work, 'vault');
+    const spyLog = path.join(work, 'record-trap.log');
+    const preload = path.join(work, 'spy-record-trap.cjs');
+    fs.mkdirSync(childTmp, { recursive: true });
+    fs.mkdirSync(childVault, { recursive: true });
+    fs.writeFileSync(preload, [
+      "const fs = require('fs');",
+      "const path = require('path');",
+      "const sdwMemory = require(path.resolve(process.env.SDW_TEST_REPO_ROOT, 'skills/sdw-memory/scripts/sdw_memory.cjs'));",
+      'sdwMemory.recordTrap = function (entry) {',
+      "  fs.appendFileSync(process.env.SDW_TEST_RECORD_TRAP_LOG, JSON.stringify({ slug: entry && entry.slug, root: entry && entry.root }) + '\\n');",
+      "  return { recorded: false, slug: entry && entry.slug, reason: 'blocked by consult-status test spy' };",
+      '};',
+      ''
+    ].join('\n'), 'utf8');
+
+    const countProjects = () => {
+      const projectsDir = path.join(childVault, 'projects');
+      return fs.existsSync(projectsDir) ? fs.readdirSync(projectsDir).length : 0;
+    };
+    const before = countProjects();
+    const env = {
+      ...process.env,
+      SDW_TEST_REPO_ROOT: repoRoot,
+      SDW_TEST_RECORD_TRAP_LOG: spyLog,
+      TMPDIR: childTmp,
+      SPEC_MEMO_ROOT: childVault
+    };
+    delete env.SDW_FIXER_NO_MEMO;
+    delete env.SDW_MEMORY_NO_MEMO;
+    delete env.NODE_TEST_CONTEXT;
+    const pattern = '^sdw-fixer - records spec-memo consult status before fixing$';
+    const invocations = [
+      ['node --test runner', ['--require', preload, '--test', '--test-reporter=tap', '--test-name-pattern', pattern, testFile]],
+      ['direct node invocation', ['--require', preload, '--test-name-pattern', pattern, testFile]],
+      ['in-process test runner', ['--require', preload, '--test', '--experimental-test-isolation=none', '--test-reporter=tap', '--test-name-pattern', pattern, testFile]]
+    ];
+
+    for (const [label, args] of invocations) {
+      if (fs.existsSync(spyLog)) fs.rmSync(spyLog);
+      const res = spawnSync(process.execPath, args, { cwd: repoRoot, env, encoding: 'utf8', timeout: 60000 });
+      assert.strictEqual(res.status, 0, `${label} consult-status test failed:\n${res.stdout}\n${res.stderr}`);
+      assert.match(res.stdout, /sdw-fixer - records spec-memo consult status before fixing/, `${label} did not run the consult-status test`);
+      assert.ok(!fs.existsSync(spyLog),
+        `${label} consult-status test executed the fixer learn write path: ${fs.existsSync(spyLog) ? fs.readFileSync(spyLog, 'utf8').trim() : ''}`);
+      assert.strictEqual(countProjects(), before, `${label} consult-status test must not mint a vault project`);
+    }
+  } finally {
+    fs.rmSync(work, { recursive: true, force: true });
+  }
+});
+
+test('sdw-fixer - normal non-dry-run learn still records traps outside the consult test', () => {
+  const savedFixer = process.env.SDW_FIXER_NO_MEMO;
+  const savedMemory = process.env.SDW_MEMORY_NO_MEMO;
+  process.env.SDW_FIXER_NO_MEMO = '1';
+  process.env.SDW_MEMORY_NO_MEMO = '1';
+  const root = setupRoot(true);
+  try {
+    const reportPath = path.join(root, 'result.json');
+    const r = fixer.cmdRun({ root, findings: writeFindings(root), report: reportPath });
+    assert.strictEqual(r.exit, 0);
+    assert.strictEqual(r.report.status, 'completed');
+    assert.strictEqual(r.report.learned.length, 1);
+    assert.strictEqual(r.report.learned[0].slug, 'no-debugger-statements');
+    assert.strictEqual(r.report.learned[0].recorded, true);
+    const traps = fs.readFileSync(path.join(root, '.sdw', 'memory', 'traps.md'), 'utf8');
+    assert.match(traps, /\| no-debugger-statements \|/);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+    if (savedFixer === undefined) delete process.env.SDW_FIXER_NO_MEMO;
+    else process.env.SDW_FIXER_NO_MEMO = savedFixer;
+    if (savedMemory === undefined) delete process.env.SDW_MEMORY_NO_MEMO;
+    else process.env.SDW_MEMORY_NO_MEMO = savedMemory;
+  }
+});
+
+test('sdw-fixer - consult status still reports hints or consult-skipped and an array', () => {
+  const root = setupRoot(true);
+  const vaultDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-fixer-consult-vault-'));
+  const savedFixer = process.env.SDW_FIXER_NO_MEMO;
+  const savedMemory = process.env.SDW_MEMORY_NO_MEMO;
+  const savedVault = process.env.SPEC_MEMO_ROOT;
+  delete process.env.SDW_FIXER_NO_MEMO;
+  delete process.env.SDW_MEMORY_NO_MEMO;
+  process.env.SPEC_MEMO_ROOT = vaultDir;
+  try {
+    const reportPath = path.join(root, 'result.json');
+    const r = fixer.cmdRun({ root, findings: writeFindings(root), report: reportPath, learn: false });
+    assert.strictEqual(r.exit, 0);
+    const d = r.report.details[0];
+    assert.ok(d.sourcesConsulted.some(s => /^spec-memo:(consult-skipped|\d+ hints)$/.test(s)), JSON.stringify(d.sourcesConsulted));
+    assert.ok(Array.isArray(d.specMemoHints));
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+    fs.rmSync(vaultDir, { recursive: true, force: true });
+    if (savedFixer === undefined) delete process.env.SDW_FIXER_NO_MEMO;
+    else process.env.SDW_FIXER_NO_MEMO = savedFixer;
+    if (savedMemory === undefined) delete process.env.SDW_MEMORY_NO_MEMO;
+    else process.env.SDW_MEMORY_NO_MEMO = savedMemory;
+    if (savedVault === undefined) delete process.env.SPEC_MEMO_ROOT;
+    else process.env.SPEC_MEMO_ROOT = savedVault;
+  }
+});
+
+test('sdw-fixer - repeated test file runs leave vault project count unchanged', {
+  skip: process.env.SDW_FIXER_VAULT_REGRESSION_CHILD === '1'
+    ? 'nested vault-count regression guard'
+    : false
+}, () => {
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-fixer-vault-count-'));
+  try {
+    const repoRoot = path.resolve(__dirname, '..');
+    const childTmp = path.join(work, 'tmp');
+    const childVault = path.join(work, 'vault');
+    fs.mkdirSync(childTmp, { recursive: true });
+    fs.mkdirSync(childVault, { recursive: true });
+    const projectsDir = path.join(childVault, 'projects');
+    const listProjects = () => (fs.existsSync(projectsDir) ? fs.readdirSync(projectsDir) : []);
+    const env = {
+      ...process.env,
+      TMPDIR: childTmp,
+      SPEC_MEMO_ROOT: childVault,
+      SDW_FIXER_VAULT_REGRESSION_CHILD: '1'
+    };
+    delete env.SDW_FIXER_NO_MEMO;
+    delete env.SDW_MEMORY_NO_MEMO;
+    delete env.NODE_TEST_CONTEXT;
+
+    assert.deepStrictEqual(listProjects(), [], 'isolated vault must start with no projects');
+    for (const run of [1, 2]) {
+      const res = spawnSync(process.execPath, ['--test', 'tests/sdw_fixer.test.cjs'], {
+        cwd: repoRoot, env, encoding: 'utf8', timeout: 120000
+      });
+      assert.strictEqual(res.status, 0, `run ${run} failed:\n${res.stdout}\n${res.stderr}`);
+      assert.match(res.stdout, /sdw-fixer - records spec-memo consult status before fixing/);
+      assert.deepStrictEqual(listProjects(), [], `run ${run} minted vault projects`);
+    }
+    assert.strictEqual(
+      listProjects().filter(name => name.startsWith('local-sdw-fixer-test-')).length,
+      0,
+      'repeated test runs must not mint local-sdw-fixer-test-* vault projects'
+    );
+  } finally {
+    fs.rmSync(work, { recursive: true, force: true });
+  }
+});
+
+test('sdw-fixer - consult-status test restores no-memo env defaults in teardown', {
+  skip: process.env.SDW_FIXER_VAULT_REGRESSION_CHILD === '1'
+    ? 'nested vault-count regression guard'
+    : false
+}, () => {
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-fixer-env-teardown-'));
+  try {
+    const repoRoot = path.resolve(__dirname, '..');
+    const sourceTestFile = path.join(__dirname, 'sdw_fixer.test.cjs');
+    const childTmp = path.join(work, 'tmp');
+    const childVault = path.join(work, 'vault');
+    const probeFile = path.join(work, 'probe-after-consult.test.cjs');
+    fs.mkdirSync(childTmp, { recursive: true });
+    fs.mkdirSync(childVault, { recursive: true });
+    fs.writeFileSync(probeFile, [
+      `require(${JSON.stringify(sourceTestFile)});`,
+      "const test = require('node:test');",
+      "const assert = require('node:assert');",
+      "test('sdw-fixer - later test keeps hermetic no-memo defaults after consult test', () => {",
+      "  assert.strictEqual(process.env.SDW_FIXER_NO_MEMO, '1');",
+      "  assert.strictEqual(process.env.SDW_MEMORY_NO_MEMO, '1');",
+      '});',
+      ''
+    ].join('\n'), 'utf8');
+    const env = {
+      ...process.env,
+      TMPDIR: childTmp,
+      SPEC_MEMO_ROOT: childVault
+    };
+    delete env.SDW_FIXER_NO_MEMO;
+    delete env.SDW_MEMORY_NO_MEMO;
+    delete env.NODE_TEST_CONTEXT;
+
+    const res = spawnSync(process.execPath, [
+      '--test',
+      '--test-reporter=tap',
+      '--test-name-pattern', '^(sdw-fixer - records spec-memo consult status before fixing|sdw-fixer - later test keeps hermetic no-memo defaults after consult test)$',
+      probeFile
+    ], { cwd: repoRoot, env, encoding: 'utf8', timeout: 120000 });
+    assert.strictEqual(res.status, 0, `teardown probe failed:\n${res.stdout}\n${res.stderr}`);
+    assert.match(res.stdout, /^ok \d+ - sdw-fixer - records spec-memo consult status before fixing$/m);
+    assert.match(res.stdout, /^ok \d+ - sdw-fixer - later test keeps hermetic no-memo defaults after consult test$/m);
+  } finally {
+    fs.rmSync(work, { recursive: true, force: true });
   }
 });
