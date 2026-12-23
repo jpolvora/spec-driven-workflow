@@ -653,3 +653,56 @@ test('00174 AC1/AC2/AC3: generator embeds an updated sdw-run role brief contract
     'generator must embed the updated sdw-run role brief contract verbatim in the skills-data island'
   );
 });
+
+// ---------------------------------------------------------------------------
+// 00147-v02-task-2-test (AC5, issue #222): the widened Node >=22.20.0 wording
+// must reach docs/index.html through scripts/build-site.cjs regeneration
+// (never a hand-edited island), with no stale Node-22-only claims in the
+// committed page or in a fresh generator run over the current skills tree.
+// ---------------------------------------------------------------------------
+
+const STALE_NODE_CLAIMS_00147 = [
+  /22\.20\.0\s*<23/,
+  /Node\.js\s*22\s+(?:standard|stdlib|standard-library|CommonJS)/i,
+  /Node\s+22\s+standard/i,
+  /pinned\s+Node(?:\s*\.?js)?\s*22\b/i,
+  /targets\s+Node\.js\s*22\b/i,
+  /Node\.js\s*22\s*\(pinned/i
+];
+
+function staleNodeClaims00147(text) {
+  return STALE_NODE_CLAIMS_00147.filter((re) => re.test(text)).map((re) => String(re));
+}
+
+test('00147 AC5: committed site page and skills-data island carry the widened Node range with no stale Node-22-only claims', () => {
+  const html = readRequired(indexPath, 'docs/index.html (00147 AC5 site copy)');
+  const island = parseSkillsData(html, 'docs/index.html (00147 AC5 island)');
+  const islandText = Object.entries(island).map(([name, text]) => `${name}:\n${text}`).join('\n');
+  assert.deepEqual(staleNodeClaims00147(html), [], 'docs/index.html must not retain stale Node-22-only or >=22.20.0 <23 claims');
+  assert.deepEqual(
+    staleNodeClaims00147(islandText),
+    [],
+    'skills-data island must not embed stale Node-22-only or >=22.20.0 <23 claims from skill docs'
+  );
+  for (const skill of ['sdw-rules', 'sdw-security-checks']) {
+    assert.ok(island[skill], `skills-data island must embed ${skill}`);
+    assert.match(island[skill], /22\.20/, `island ${skill} entry must state the widened >=22.20.0 range`);
+  }
+});
+
+test('00147 AC5: generator propagates the widened Node wording from skill docs into the island (regeneration, not hand edit)', (t) => {
+  const fixtureRoot = makeFixtureRoot(t);
+  const proc = runGenerator(fixtureRoot);
+  assert.equal(proc.status, 0, `generator must exit 0 on a valid fixture tree, got ${proc.status}: ${proc.stdout}${proc.stderr}`);
+  const generated = fs.readFileSync(path.join(fixtureRoot, 'docs', 'index.html'), 'utf8');
+  const island = parseSkillsData(generated, 'fixture docs/index.html (00147 AC5)');
+  const islandText = Object.entries(island).map(([name, text]) => `${name}:\n${text}`).join('\n');
+  assert.deepEqual(
+    staleNodeClaims00147(islandText),
+    [],
+    'a generator run on the current skills tree must not emit stale Node-22-only claims in the island'
+  );
+  for (const skill of ['sdw-rules', 'sdw-security-checks']) {
+    assert.match(island[skill], /22\.20/, `generated island ${skill} entry must carry the widened range from skills/${skill}/SKILL.md`);
+  }
+});

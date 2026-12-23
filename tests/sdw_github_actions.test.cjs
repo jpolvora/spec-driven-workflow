@@ -15,6 +15,19 @@ const releaseYmlPath = path.join(workflowsDir, 'release.yml');
 const promptMdPath = path.join(githubDir, 'agentic-code-reviewers-prompt.md');
 const readmeMdPath = path.join(githubDir, 'AUTOMATION.md');
 
+function parseNodeVersionList(content, key) {
+  const escaped = key.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&');
+  const inline = content.match(new RegExp(`${escaped}:\\s*\\[([^\\]]+)\\]`));
+  if (inline) {
+    return inline[1].split(',').map((value) => value.trim().replace(/^["']|["']$/g, '')).filter(Boolean);
+  }
+  const block = content.match(new RegExp(`${escaped}:\\s*\\r?\\n((?:[ \\t]*-[ \\t]*[^\\r\\n]*(?:\\r?\\n|$))+)`));
+  if (block) {
+    return [...block[1].matchAll(/-[ \t]*([^\r\n#]+)/g)].map((match) => match[1].trim().replace(/^["']|["']$/g, ''));
+  }
+  return null;
+}
+
 test('AC1 & AC15: GitHub Actions workflow files exist and use official actions only', () => {
   assert.ok(fs.existsSync(ciYmlPath), 'ci.yml must exist');
   assert.ok(fs.existsSync(reviewYmlPath), 'agentic-code-review.yml must exist');
@@ -52,8 +65,35 @@ test('AC2, AC3, AC4 & AC5: Continuous Integration workflow specification (ci.yml
   // AC4: Packaging verification execution guarded by script presence
   assert.ok(content.includes('scripts/verify_skills.cjs'), 'Must reference packaging verification script');
 
-  // AC5: Node.js 22 runtime
-  assert.ok(content.includes('node-version: 22') || content.includes('node-version: "22"'), 'Must specify Node.js 22');
+  // AC5: Node.js 22, 24, and 26 compatibility matrix (spec 00147 v02)
+  assert.match(content, /strategy:\s*\r?\n\s+matrix:\s*\r?\n\s+node-version:/, 'test job must declare strategy.matrix.node-version');
+  assert.deepEqual(
+    parseNodeVersionList(content, 'node-version'),
+    ['22', '24', '26'],
+    'test job matrix must run on Node 22, 24, and 26'
+  );
+  const setupAt = content.indexOf('actions/setup-node');
+  assert.ok(setupAt !== -1, 'ci.yml must configure Node with actions/setup-node');
+  const setupBlock = content.slice(setupAt, setupAt + 300);
+  assert.match(setupBlock, /node-version:\s*['"]?\$\{\{\s*matrix\.node-version\s*\}\}['"]?/, 'setup-node must consume matrix.node-version');
+});
+
+test('AC4 (00147): operational workflows keep the supported recommended default Node 22 without a test matrix', () => {
+  const operational = [
+    path.join(workflowsDir, 'release.yml'),
+    path.join(workflowsDir, 'deploy-site.yml'),
+    path.join(workflowsDir, 'agentic-code-review.yml')
+  ];
+  for (const file of operational) {
+    const content = fs.readFileSync(file, 'utf8');
+    const label = path.basename(file);
+    const setupAt = content.indexOf('actions/setup-node');
+    assert.ok(setupAt !== -1, `${label} must configure Node with actions/setup-node`);
+    const setupBlock = content.slice(setupAt, setupAt + 300);
+    assert.match(setupBlock, /node-version:\s*['"]?22['"]?\s*(?:\r?\n|$)/, `${label} must keep the supported recommended default Node 22`);
+    assert.doesNotMatch(content, /\bmatrix\.node-version\b/, `${label} must not declare a per-version test matrix`);
+    assert.doesNotMatch(content, /Node\.js 22 only|Node 22 only|pinned to Node 22/i, `${label} must not claim Node 22 exclusivity`);
+  }
 });
 
 test('AC6, AC7, AC8, AC9, AC10, AC16, AC17 & AC20: Agentic Code Review workflow', () => {
