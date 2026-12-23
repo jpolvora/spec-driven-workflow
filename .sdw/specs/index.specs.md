@@ -205,6 +205,7 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00205 | 00205-sdw-monitor-error-event-capture-hooks | feat(sdw-monitor): add opt-in --capture-errors mode, fail-open emitter, and skill error hooks | pending | medium | local | 2026-12-23 | PASS | - |
 | 00206 | 00206-us-331-feat-sdw-monitor-add-read-only-r | feat(sdw-retro,sdw-config): ingest explicit --events and retro.events monitor logs (closes #331) | pending | medium | github | 2026-12-23 | PASS | - |
 | 00207 | 00207-us-333-enhance-docs-sticky-constitution | enhance(docs): sticky constitution left menu and floating go-to-top button | completed | medium | github | 2026-12-23 | PASS | - |
+| 00208 | 00208-us-334-chore-repo-track-sdw-state-run-a | chore(repo): track .sdw/state run artifacts in git and stop ignoring them | completed | medium | github | 2026-12-23 | PASS | 2026-12-23 |
 
 ## Lean-Core Cut (2026-10-25)
 
