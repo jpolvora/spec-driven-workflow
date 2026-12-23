@@ -1220,12 +1220,12 @@ const DEFAULT_SCHEMA = {
             "orch": { "model": "current" },
             "implement": { "model": "opencode-go/beam-contributor", "effort": "high" },
             "test": { "model": "opencode-go/beam-contributor", "effort": "high" },
-            "judge": { "model": "opencode-go/subq-savant-1.4-free", "effort": "high" },
+            "judge": { "model": "opencode-go/subq-savant-1.4", "effort": "high" },
             "reviewer": { "model": "opencode-go/beam-contributor", "effort": "high" },
             "fixer": { "model": "opencode-go/beam-contributor", "effort": "high" },
             "ship": { "model": "opencode-go/beam-contributor", "effort": "high" },
             "retro": { "model": "opencode-go/beam-contributor", "effort": "high" },
-            "refine": { "model": "opencode-go/subq-savant-1.4-free", "effort": "default" }
+            "refine": { "model": "opencode-go/subq-savant-1.4", "effort": "default" }
           },
           "properties": {
             "orch": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }, { "type": "object", "properties": { "model": { "type": "string", "minLength": 1 }, "effort": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max", "default"] } }, "required": ["model"], "additionalProperties": false }] },

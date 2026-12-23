@@ -667,7 +667,7 @@ test('AC14: cmdScoreSubmit rejects late verdict after timeout fail-closed with e
 });
 
 test('00221 AC4: judge envelope and verdict report carry requestedModel/fallback provenance', () => {
-  const requested = 'opencode-go/subq-savant-1.4-free';
+  const requested = 'opencode-go/subq-savant-1.4';
   const judgeConfig = scoreEvaluator.resolveJudgeConfig({
     llmConfig: { judge: { model: requested, effort: 'high' } },
     scoring: {},
