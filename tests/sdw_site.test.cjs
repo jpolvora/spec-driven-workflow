@@ -1735,3 +1735,1075 @@ test('00198 AC6: committed docs/constitution.html is byte-identical to a fresh r
   const committed = readRequired(constitutionPagePath, 'docs/constitution.html (00198 AC6 freshness)');
   assert.equal(committed, fresh, 'committed docs/constitution.html must equal a fresh render of the current constitution sources byte-for-byte');
 });
+
+// ---------------------------------------------------------------------------
+// 00147-v02-task-2-test (AC5-AC6, issue #222): widened Node >=22.20.0
+// compatibility. AC5 pins that .nvmrc stays 22 as the recommended developer
+// default while every live claim agrees on >=22.20.0 with no remaining
+// `>=22.20.0 <23` or Node-22-only claims, including the generated
+// docs/index.html island, docs/constitution.html, skills docs/prompts,
+// product guarantees, and constitution stack claims. AC6 pins zero runtime
+// dependencies, standard-library-only .cjs scripts, deterministic CLI
+// anchors, and version-agnostic tests/configuration with no per-major
+// branching. TDD red: live docs/skills/constitution still state Node 22 /
+// `>=22.20.0 <23` until the task-2-impl, task-3-impl, and task-4-impl
+// implementation surfaces land.
+// ---------------------------------------------------------------------------
+
+const STALE_NODE_CLAIM_PATTERNS = [
+  { re: /22\.20\.0\s*<23/, label: 'retired >=22.20.0 <23 ceiling' },
+  { re: /Node\.js\s*22\s+(?:standard|stdlib|standard-library|CommonJS)/i, label: 'Node-22-only standard-library/CommonJS claim' },
+  { re: /Node\s+22\s+standard/i, label: 'Node 22 standard claim' },
+  { re: /pinned\s+Node(?:\s*\.?js)?\s*22\b/i, label: 'pinned Node 22 claim' },
+  { re: /targets\s+Node\.js\s*22\b/i, label: 'suite targets Node.js 22 claim' },
+  { re: /Node\.js\s*22\s*\(pinned/i, label: 'Node.js 22 prerequisite pin claim' }
+];
+
+function listFilesRecursive00147(dir, predicate) {
+  const files = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const abs = path.join(dir, entry.name);
+    if (entry.isDirectory()) files.push(...listFilesRecursive00147(abs, predicate));
+    else if (predicate(abs)) files.push(abs);
+  }
+  return files;
+}
+
+function staleNodeClaimViolations00147(rel, text) {
+  const violations = [];
+  const lines = text.split(/\r?\n/);
+  lines.forEach((line, index) => {
+    for (const { re, label } of STALE_NODE_CLAIM_PATTERNS) {
+      if (re.test(line)) violations.push(`${rel}:${index + 1}: ${label}: ${line.trim().slice(0, 120)}`);
+    }
+  });
+  return violations;
+}
+
+test('00147 AC5: .nvmrc stays 22 and live docs, skills, prompts, workflows, and package metadata state >=22.20.0 without stale Node-22-only claims', () => {
+  assert.equal(
+    fs.readFileSync(path.join(repoRoot, '.nvmrc'), 'utf8').trim(),
+    '22',
+    '.nvmrc must keep 22 as the recommended developer default'
+  );
+
+  const widenedSurfaces = [
+    'README.md',
+    'FEATURES.md',
+    'AGENTS.md',
+    'docs/index.html',
+    'skills/sdw-rules/SKILL.md',
+    'skills/sdw-rules/references/product_guarantees.md',
+    'skills/sdw-security-checks/SKILL.md',
+    'skills/sdw-code-review/scripts/sdw_code_review.cjs',
+    'skills/sdw-run/templates/worker-environment.md',
+    'skills/sdw-run/references/orchestrator_protocol.md'
+  ];
+  for (const rel of widenedSurfaces) {
+    const text = readRequired(path.join(repoRoot, rel), rel);
+    assert.match(text, /22\.20/, `${rel} must state the widened >=22.20.0 compatibility range`);
+  }
+
+  const sweeps = [
+    ...['README.md', 'FEATURES.md', 'AGENTS.md', 'docs/index.html', 'package.json']
+      .map((rel) => path.join(repoRoot, rel)),
+    ...listFilesRecursive00147(skillsDir, (abs) => abs.endsWith('.md') || abs.endsWith('.cjs')),
+    ...listFilesRecursive00147(
+      path.join(repoRoot, '.github', 'workflows'),
+      (abs) => abs.endsWith('.yml') || abs.endsWith('.yaml')
+    )
+  ];
+  const violations = [];
+  for (const abs of sweeps) {
+    const rel = path.relative(repoRoot, abs).split(path.sep).join('/');
+    violations.push(...staleNodeClaimViolations00147(rel, fs.readFileSync(abs, 'utf8')));
+  }
+  assert.deepEqual(
+    violations,
+    [],
+    `live files must not retain stale Node-22-only or >=22.20.0 <23 claims:\n${violations.join('\n')}`
+  );
+});
+
+test('00147 AC5: worker-environment prompt wiring names a supported Node with .nvmrc/nvm use as the recommended default', () => {
+  const prompts = [
+    'skills/sdw-run/templates/worker-environment.md',
+    'skills/sdw-run/references/orchestrator_protocol.md'
+  ];
+  for (const rel of prompts) {
+    const text = readRequired(path.join(repoRoot, rel), rel);
+    assert.match(text, /supported\s+Node[^\n]{0,80}>=\s*22\.20\.0/i, `${rel} must name a supported Node >=22.20.0`);
+    assert.match(text, /recommended\s+(?:developer\s+)?default/i, `${rel} must call .nvmrc/nvm use the recommended developer default`);
+    assert.match(text, /\.nvmrc/, `${rel} must reference .nvmrc`);
+    assert.match(text, /nvm\s+use/, `${rel} must name the nvm use command`);
+    assert.doesNotMatch(
+      text,
+      /repo-pinned Node 22|Node 22 only|never use the newest installed Node/i,
+      `${rel} must not pin dispatch to Node 22 exclusively`
+    );
+  }
+});
+
+test('00147 AC5: constitution sources and generated docs/constitution.html state Node.js >=22.20.0 with no <23 ceiling', () => {
+  for (const sourceFile of constitutionSourceFiles()) {
+    const rel = path.relative(repoRoot, sourceFile).split(path.sep).join('/');
+    const lines = fs.readFileSync(sourceFile, 'utf8').split(/\r?\n/);
+    const stackLines = lines.filter((line) => /Current stack choice:/i.test(line));
+    assert.ok(stackLines.length > 0, `${rel} must declare a Current stack choice line`);
+    for (const line of stackLines) {
+      assert.match(
+        line,
+        /Current stack choice:\s*Node\.js\s*>=\s*22\.20\.0\b/,
+        `${rel} stack choice must state Node.js >=22.20.0, got: ${line}`
+      );
+      assert.doesNotMatch(line, /<23/, `${rel} stack choice must not keep the retired <23 ceiling: ${line}`);
+    }
+    const staleCeilingLines = lines
+      .map((line, index) => ({ line, index }))
+      .filter(({ line }) => /Node\.js\s*>=\s*22\.20\.0\s*<23/.test(line))
+      .map(({ line, index }) => `${rel}:${index + 1}: ${line.trim()}`);
+    assert.deepEqual(staleCeilingLines, [], `${rel} must not state Node.js >=22.20.0 <23`);
+  }
+
+  const page = readRequired(constitutionPagePath, 'docs/constitution.html (00147 AC5 stack claims)');
+  const rendered = htmlToText(page);
+  assert.doesNotMatch(
+    rendered,
+    /Node\.js\s*>=\s*22\.20\.0\s*<23/,
+    'docs/constitution.html must not render the retired Node.js >=22.20.0 <23 stack claim'
+  );
+  assert.match(
+    rendered,
+    /Current stack choice: Node\.js >=22\.20\.0\b/,
+    'docs/constitution.html must render the widened Current stack choice claim'
+  );
+});
+
+test('00147 AC6: repository preserves zero runtime dependencies and deterministic CLI anchors', () => {
+  const pkg = JSON.parse(readRequired(packageJsonPath, 'package.json (00147 AC6)'));
+  assert.deepEqual(pkg.dependencies ?? {}, {}, 'package.json runtime dependencies must stay empty');
+  assert.deepEqual(pkg.optionalDependencies ?? {}, {}, 'package.json optional runtime dependencies must stay empty');
+  assert.deepEqual(pkg.peerDependencies ?? {}, {}, 'package.json peer dependencies must stay empty');
+  assert.equal(
+    pkg.scripts.pretest,
+    'node skills/sdw-run/scripts/node_version_check.cjs',
+    'pretest CLI anchor must remain the single Node version check'
+  );
+  assert.equal(
+    pkg.scripts.test,
+    'node --test tests/*.test.cjs',
+    'test CLI anchor must remain the deterministic native runner command'
+  );
+
+  const guarantees = readRequired(
+    path.join(skillsDir, 'sdw-rules', 'references', 'product_guarantees.md'),
+    'product_guarantees.md (00147 AC6)'
+  );
+  assert.match(guarantees, /Zero runtime dependencies/i);
+  assert.match(guarantees, /Deterministic tool anchors/i);
+  assert.match(guarantees, /Node\.js 22\.20\+|>=\s*22\.20\.0/i);
+
+  const skillDirs = fs.readdirSync(skillsDir, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && fs.existsSync(path.join(skillsDir, entry.name, 'SKILL.md')));
+  assert.equal(skillDirs.length, 15, `repo must ship 15 skills, found ${skillDirs.length}`);
+  for (const dir of skillDirs) {
+    const scriptsDir = path.join(skillsDir, dir.name, 'scripts');
+    assert.ok(fs.existsSync(scriptsDir), `skill ${dir.name} must keep its deterministic scripts/ CLI anchor directory`);
+    const scripts = fs.readdirSync(scriptsDir).filter((name) => name.endsWith('.cjs'));
+    assert.ok(scripts.length > 0, `skill ${dir.name} must ship at least one .cjs CLI anchor script`);
+  }
+});
+
+test('00147 AC6: every production .cjs script uses Node standard library or relative modules only', () => {
+  const { builtinModules } = require('node:module');
+  const builtins = new Set(builtinModules.map((name) => name.replace(/^node:/, '')));
+  const scriptRoots = ['skills', 'scripts', 'bin']
+    .map((dir) => path.join(repoRoot, dir))
+    .filter((dir) => fs.existsSync(dir));
+  const files = scriptRoots.flatMap((dir) => listFilesRecursive00147(dir, (abs) => abs.endsWith('.cjs')));
+  assert.ok(files.length >= 50, `sanity: expected production scripts to scan, found ${files.length}`);
+  const violations = [];
+  for (const abs of files) {
+    const rel = path.relative(repoRoot, abs).split(path.sep).join('/');
+    const source = fs.readFileSync(abs, 'utf8');
+    for (const match of source.matchAll(/require\(\s*['"]([^'"]+)['"]\s*\)/g)) {
+      const required = match[1];
+      if (required.startsWith('.')) continue;
+      if (builtins.has(required.replace(/^node:/, ''))) continue;
+      violations.push(`${rel}: non-standard-library require ${required}`);
+    }
+  }
+  assert.deepEqual(
+    violations,
+    [],
+    `production .cjs scripts must use Node standard library only:\n${violations.join('\n')}`
+  );
+});
+
+test('00147 AC6: tests stay version-agnostic across Node 22, 24, and 26 with no per-major branching or version-specific configuration', () => {
+  const testsDir = path.join(repoRoot, 'tests');
+  const testFiles = fs.readdirSync(testsDir).filter((name) => name.endsWith('.test.cjs')).sort();
+  assert.ok(testFiles.length >= 100, `sanity: expected test files to scan, found ${testFiles.length}`);
+  const hostPinPatterns = [
+    /process\.version\s*,\s*\/\^?v?22/,
+    /process\.versions\.node\s*,\s*\/\^?22/,
+    /process\.version\.startsWith\(\s*['"]v22/,
+    /process\.versions\.node\.startsWith\(\s*['"]22/
+  ];
+  const testViolations = [];
+  for (const name of testFiles) {
+    const source = fs.readFileSync(path.join(testsDir, name), 'utf8');
+    for (const pattern of hostPinPatterns) {
+      if (pattern.test(source)) testViolations.push(`tests/${name}: host Node major pinned by ${pattern}`);
+    }
+  }
+  assert.deepEqual(
+    testViolations,
+    [],
+    `tests must not pin the host Node major (version-agnostic across 22/24/26):\n${testViolations.join('\n')}`
+  );
+
+  const productionScripts = listFilesRecursive00147(skillsDir, (abs) => abs.endsWith('.cjs'));
+  const hostVersionReaders = productionScripts
+    .filter((abs) => /process\.(?:version|versions\.node)\b/.test(fs.readFileSync(abs, 'utf8')))
+    .map((abs) => path.relative(repoRoot, abs).split(path.sep).join('/'))
+    .sort();
+  assert.deepEqual(
+    hostVersionReaders,
+    [
+      'skills/sdw-doctor/scripts/sdw_doctor.cjs',
+      'skills/sdw-run/scripts/node_version_check.cjs'
+    ],
+    'only the shared version check and doctor diagnostic may read the host Node version; no other production script may branch per Node major'
+  );
+
+  for (const rel of ['.sdw/config.json', '.sdw/config.schema.json']) {
+    const text = readRequired(path.join(repoRoot, rel), rel);
+    assert.doesNotMatch(
+      text,
+      /node[-_ ]?(?:version|major)|"node"\s*:\s*"(?:22|24|26)/i,
+      `${rel} must not add Node-version-specific configuration`
+    );
+  }
+});
+
+// ---------------------------------------------------------------------------
+// 00207-task-1-test (AC1-AC3): sticky constitution sidebar and floating
+// go-to-top control. TDD red on the pre-change page: html/body still create
+// a scroll container via overflow-x:hidden, the sidebar has no viewport
+// bound or internal scrolling, and no back-to-top control exists. The
+// effective-overflow checks read the cascade the constitution page actually
+// loads (docs/assets/css/style.css first, then its inline <style>), so a
+// fix in either place passes; position:sticky alone must never pass.
+// Producer: scripts/build-site.cjs writeConstitutionPage() (fixture runs).
+// ---------------------------------------------------------------------------
+
+function cssRules00207(cssText) {
+  // Base (non-media) rules only: strip @media blocks by brace counting so a
+  // mobile override (e.g. sidebar position:static) never leaks into the
+  // desktop cascade this helper describes.
+  let base = '';
+  let rest = cssText;
+  for (;;) {
+    const mediaAt = rest.search(/@media\b/);
+    if (mediaAt === -1) { base += rest; break; }
+    base += rest.slice(0, mediaAt);
+    const openAt = rest.indexOf('{', mediaAt);
+    if (openAt === -1) break;
+    let depth = 0;
+    let endAt = openAt;
+    for (; endAt < rest.length; endAt++) {
+      if (rest[endAt] === '{') depth++;
+      else if (rest[endAt] === '}' && --depth === 0) break;
+    }
+    rest = rest.slice(endAt + 1);
+  }
+  const rules = [];
+  for (const match of base.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    rules.push({ selector: match[1].trim(), body: match[2] });
+  }
+  return rules;
+}
+
+function declarations00207(body) {
+  const map = {};
+  for (const part of body.split(';')) {
+    const colon = part.indexOf(':');
+    if (colon === -1) continue;
+    const key = part.slice(0, colon).trim().toLowerCase();
+    const value = part.slice(colon + 1).trim().toLowerCase().replace(/\s*!important$/, '');
+    if (key) map[key] = value;
+  }
+  return map;
+}
+
+function mergedDeclarations00207(rules, selectorMatches) {
+  const merged = {};
+  for (const rule of rules) {
+    const selectors = rule.selector.split(',').map((s) => s.trim());
+    if (!selectors.some(selectorMatches)) continue;
+    Object.assign(merged, declarations00207(rule.body));
+  }
+  return merged;
+}
+
+function effectiveOverflowX00207(cssTexts, element) {
+  let value = null;
+  for (const cssText of cssTexts) {
+    for (const rule of cssRules00207(cssText)) {
+      const selectors = rule.selector.split(',').map((s) => s.trim().toLowerCase());
+      if (!selectors.includes(element)) continue;
+      const decls = declarations00207(rule.body);
+      if (decls['overflow-x']) value = decls['overflow-x'];
+      else if (decls.overflow) {
+        const parts = decls.overflow.split(/\s+/);
+        value = parts[1] ?? parts[0];
+      }
+    }
+  }
+  return value;
+}
+
+function inlineStyle00207(page) {
+  const match = page.match(/<style[^>]*>([\s\S]*?)<\/style>/i);
+  assert.ok(match, 'constitution page must carry its inline <style> block');
+  return match[1];
+}
+
+function sidebarAside00207(page) {
+  const match = page.match(/<aside\b[^>]*class=["'][^"']*\bconstitution-sidebar\b[^"']*["'][\s\S]*?<\/aside>/i);
+  assert.ok(match, 'constitution page must render <aside class="constitution-sidebar">');
+  return match[0];
+}
+
+function sidebarLinks00207(page) {
+  return [...sidebarAside00207(page).matchAll(/<a\b[^>]*href\s*=\s*(?:"(#[^"]*)"|'([^']*)')/gi)]
+    .map((m) => m[1] ?? m[2]);
+}
+
+function findBackToTopControls00207(page) {
+  const controls = [];
+  for (const match of page.matchAll(/<(button|a)\b([^>]*)>([\s\S]*?)<\/\1>/gi)) {
+    const [, tag, attrs, inner] = match;
+    const attr = (name) => {
+      const m = attrs.match(new RegExp(`\\b${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`, 'i'));
+      return m ? (m[1] ?? m[2]) : null;
+    };
+    const innerText = htmlToText(inner);
+    const accessibleLabel = attr('aria-label') || attr('title') || innerText;
+    if (!/(?:back|go|return)\s+to\s+top/i.test(accessibleLabel)) continue;
+    controls.push({ tag: tag.toLowerCase(), attrs, inner, attr: (n) => attr(n) });
+  }
+  return controls;
+}
+
+function assertStickySafe00207(page, globalCss, label) {
+  const inlineCss = inlineStyle00207(page);
+  const sidebar = mergedDeclarations00207(
+    cssRules00207(inlineCss),
+    (s) => s.toLowerCase() === '.constitution-sidebar'
+  );
+  assert.equal(sidebar.position, 'sticky', `${label}: .constitution-sidebar must be position:sticky while scrolling`);
+  assert.ok(sidebar.top && sidebar.top !== 'auto', `${label}: .constitution-sidebar must declare a top offset so it pins in view`);
+  const cascade = globalCss ? [globalCss, inlineCss] : [inlineCss];
+  for (const element of ['html', 'body']) {
+    const effective = effectiveOverflowX00207(cascade, element);
+    assert.ok(
+      effective === 'clip' || effective === 'visible',
+      `${label}: effective ${element} overflow-x must be the sticky-safe exact fallback "clip" or "visible" (a hidden/auto/scroll ancestor creates a scroll container and defeats sticky), got ${JSON.stringify(effective)}`
+    );
+  }
+  assert.ok(
+    cascade.some((css) => /overflow-x\s*:\s*clip/i.test(css)),
+    `${label}: horizontal-overflow suppression must be retained via overflow-x:clip somewhere in the constitution page cascade`
+  );
+}
+
+test('00207 AC1: desktop constitution sidebar stays pinned despite html/body overflow-x rules (sticky-safe cascade, not sticky alone)', () => {
+  const page = readRequired(constitutionPagePath, 'docs/constitution.html (00207 AC1)');
+  assertStickySafe00207(page, readRequired(cssPath, 'docs/assets/css/style.css (00207 AC1)'), 'committed docs/constitution.html');
+  const layout = mergedDeclarations00207(
+    cssRules00207(inlineStyle00207(page)),
+    (s) => s.toLowerCase() === '.constitution-layout'
+  );
+  assert.equal(layout.display, 'grid', 'desktop constitution layout must keep the sidebar in a grid column beside main');
+  assert.ok(sidebarLinks00207(page).length > 0, 'pinned sidebar must carry topic links reachable at any scroll position');
+});
+
+test('00207 AC1: generator-emitted constitution page is sticky-safe on repeated builds (producer writeConstitutionPage)', (t) => {
+  const fixtureRoot = makeConstitutionFixture(t);
+  const fixturePage = path.join(fixtureRoot, 'docs', 'constitution.html');
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    const proc = runGeneratorOn(fixtureRoot);
+    assert.equal(proc.status, 0, `build ${attempt} must exit 0: ${proc.stdout}${proc.stderr}`);
+    const page = fs.readFileSync(fixturePage, 'utf8');
+    // The generated page links the real docs/assets/css/style.css, so the
+    // fixture cascade includes it: a fix in either the shared stylesheet
+    // or the page's inline <style> satisfies the sticky-safe requirement.
+    assertStickySafe00207(page, readRequired(cssPath, 'docs/assets/css/style.css (00207 AC1 fixture)'), `fixture build ${attempt}`);
+  }
+});
+
+test('00207 AC2: sidebar taller than the viewport is height-bounded with internal scrolling and every topic link stays in the pinned menu', (t) => {
+  const page = readRequired(constitutionPagePath, 'docs/constitution.html (00207 AC2)');
+  const assertBounded = (html, label) => {
+    const sidebar = mergedDeclarations00207(
+      cssRules00207(inlineStyle00207(html)),
+      (s) => s.toLowerCase() === '.constitution-sidebar'
+    );
+    assert.match(
+      sidebar['max-height'] ?? '',
+      /\d+(?:\.\d+)?(?:vh|dvh|svh)\b/,
+      `${label}: .constitution-sidebar must declare a viewport-height max-height bound (e.g. calc(100vh - 2rem)), got ${JSON.stringify(sidebar['max-height'] ?? null)}`
+    );
+    const scrollAxis = sidebar['overflow-y'] ?? sidebar.overflow ?? '';
+    assert.match(scrollAxis, /^(auto|scroll)(\s|$)/, `${label}: .constitution-sidebar must enable internal scrolling via overflow-y:auto/scroll, got ${JSON.stringify(scrollAxis)}`);
+  };
+  assertBounded(page, 'committed docs/constitution.html');
+
+  // Taller-than-viewport menu: 40 headings in the fixture source, so the
+  // generated sidebar must still carry every topic link (none dropped).
+  const fixtureRoot = makeConstitutionFixture(t);
+  const specsDir = path.join(fixtureRoot, '.sdw', 'specs');
+  const lines = ['# Tall fixture constitution', ''];
+  for (let i = 1; i <= 40; i++) lines.push(`## Tall fixture topic ${i}`, '', `Body for tall fixture topic ${i}.`, '');
+  fs.writeFileSync(path.join(specsDir, 'constitution.md'), lines.join('\n'), 'utf8');
+  const proc = runGeneratorOn(fixtureRoot);
+  assert.equal(proc.status, 0, `generator must exit 0 on the tall fixture: ${proc.stdout}${proc.stderr}`);
+  const fixturePage = fs.readFileSync(path.join(fixtureRoot, 'docs', 'constitution.html'), 'utf8');
+  assertBounded(fixturePage, 'fixture docs/constitution.html');
+  const headingIds = [...fixturePage.matchAll(/<h[1-6][^>]*\bid\s*=\s*(?:"([^"]*)"|'([^']*)')/gi)].map((m) => m[1] ?? m[2]);
+  assert.deepEqual(
+    sidebarLinks00207(fixturePage).map((href) => href.replace(/^#/, '')),
+    headingIds,
+    'every topic link (including the last, below-the-fold one) must remain in the internally scrollable pinned sidebar in heading order'
+  );
+});
+
+test('00207 AC3: exactly one keyboard-focusable back-to-top control with an accessible label and an upward arrow', (t) => {
+  const assertControl = (page, label) => {
+    const controls = findBackToTopControls00207(page);
+    assert.equal(controls.length, 1, `${label}: page must contain exactly one labeled back-to-top control, found ${controls.length}`);
+    const [control] = controls;
+    const labelText = control.attr('aria-label') || control.attr('title') || htmlToText(control.inner);
+    assert.match(labelText, /(?:back|go|return)\s+to\s+top/i, `${label}: control accessible label must be "Back to top" (or equivalent), got ${JSON.stringify(labelText)}`);
+    if (control.tag === 'a') {
+      assert.equal(control.attr('href'), '#top', `${label}: an <a> back-to-top control must target "#top" exactly`);
+    }
+    assert.ok(!/\bdisabled\b/.test(control.attrs), `${label}: back-to-top control must not be disabled`);
+    const tabindex = control.attr('tabindex');
+    assert.ok(tabindex === null || Number(tabindex) >= 0, `${label}: back-to-top control must be keyboard-focusable (native focusability or tabindex >= 0), got tabindex=${JSON.stringify(tabindex)}`);
+    const hasArrow = /[\u2191\u2b06\u25b2]|&#8593;|&uarr;|&uparrow;|<svg\b/i.test(control.inner);
+    assert.ok(hasArrow, `${label}: back-to-top control must show an upward arrow (arrow glyph/entity or svg), got inner: ${control.inner.slice(0, 120)}`);
+    return control;
+  };
+  assertControl(readRequired(constitutionPagePath, 'docs/constitution.html (00207 AC3)'), 'committed docs/constitution.html');
+
+  const fixtureRoot = makeConstitutionFixture(t);
+  const fixturePage = path.join(fixtureRoot, 'docs', 'constitution.html');
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    const proc = runGeneratorOn(fixtureRoot);
+    assert.equal(proc.status, 0, `build ${attempt} must exit 0: ${proc.stdout}${proc.stderr}`);
+    assertControl(fs.readFileSync(fixturePage, 'utf8'), `fixture build ${attempt} (repeated builds must not duplicate the control)`);
+  }
+});
+
+test('00207 AC3: back-to-top control is fixed bottom-right and rounded without covering the sidebar or main content on desktop or mobile', () => {
+  const page = readRequired(constitutionPagePath, 'docs/constitution.html (00207 AC3 positioning)');
+  const controls = findBackToTopControls00207(page);
+  assert.equal(controls.length, 1, 'page must contain exactly one labeled back-to-top control to position');
+  const [control] = controls;
+  const classTokens = (control.attr('class') ?? '').split(/\s+/).filter(Boolean);
+  const controlId = control.attr('id');
+  const cascadeCss = `${readRequired(cssPath, 'docs/assets/css/style.css (00207 AC3)')}\n${inlineStyle00207(page)}`;
+  const style = mergedDeclarations00207(cssRules00207(cascadeCss), (selector) => {
+    const s = selector.toLowerCase();
+    return (controlId && s.includes(`#${controlId.toLowerCase()}`))
+      || classTokens.some((cls) => s.includes(`.${cls.toLowerCase()}`))
+      || /(?:back|go)-to-top|to-top/.test(s);
+  });
+  assert.equal(style.position, 'fixed', `back-to-top control must be position:fixed, got ${JSON.stringify(style.position ?? null)}`);
+  assert.match(style.bottom ?? '', /^\d/, `back-to-top control must declare a bottom offset (bottom-right corner), got ${JSON.stringify(style.bottom ?? null)}`);
+  assert.match(style.right ?? '', /^\d/, `back-to-top control must declare a right offset (bottom-right corner), got ${JSON.stringify(style.right ?? null)}`);
+  assert.match(
+    style['border-radius'] ?? '',
+    /^(?!0(?:px|rem|em|%)?$)[\d.]+(?:px|rem|em|%)/,
+    `back-to-top control must be rounded (non-zero border-radius), got ${JSON.stringify(style['border-radius'] ?? null)}`
+  );
+  assert.ok(style.width !== '100%' && style.height !== '100%', 'floating control must not stretch full-width/full-height over the content');
+
+  const sidebar = mergedDeclarations00207(
+    cssRules00207(inlineStyle00207(page)),
+    (s) => s.toLowerCase() === '.constitution-sidebar'
+  );
+  assert.ok(sidebar.position !== 'fixed', 'sidebar must stay sticky/static in its column, never fixed over the bottom-right control');
+
+  // Mobile + clearance: at <=768px the sidebar leaves the pinned column
+  // (static, single-column layout), so a bottom-right fixed control cannot
+  // cover a pinned sidebar; bottom padding on the layout/main/body keeps
+  // the end of main content clear of the floating control.
+  const inlineCss = inlineStyle00207(page);
+  const mediaAt = inlineCss.search(/@media\s*\(\s*max-width\s*:\s*768px\s*\)/);
+  assert.ok(mediaAt !== -1, 'constitution page must keep a max-width:768px media block for the mobile layout');
+  const mediaBlock = inlineCss.slice(mediaAt);
+  assert.match(mediaBlock, /\.constitution-sidebar\s*\{[^}]*position\s*:\s*static/, 'mobile layout must take the sidebar out of the pinned column (position:static)');
+  const bottomPadding = (decls) => {
+    if (decls['padding-bottom']) return decls['padding-bottom'];
+    if (!decls.padding) return '';
+    const parts = decls.padding.split(/\s+/);
+    if (parts.length === 1) return parts[0];
+    if (parts.length === 2) return parts[0];
+    if (parts.length === 3) return parts[2];
+    return parts[2];
+  };
+  const clearanceValues = ['.constitution-layout', 'main', 'body'].map((sel) =>
+    bottomPadding(mergedDeclarations00207(cssRules00207(cascadeCss), (s) => s.toLowerCase() === sel)));
+  const toPx = (v) => (v.endsWith('rem') ? parseFloat(v) * 16 : parseFloat(v));
+  assert.ok(
+    clearanceValues.some((v) => /^\d/.test(v) && toPx(v) >= 32),
+    `layout/main/body must carry at least 2rem (32px) bottom padding so end content clears the floating control, got ${JSON.stringify(clearanceValues)}`
+  );
+});
+
+// 00207 AC3 horizontal clearance: the fixed bottom-right control occupies
+// `right` + `width` of viewport space. `.constitution-layout` must reserve
+// a right gutter at least that wide plus a visible clearance on desktop and
+// mobile (the max-width:768px block must not shrink it). Parses rem/px and
+// calc() lengths instead of matching a hardcoded string.
+function splitTopLevel00207(value) {
+  const parts = [];
+  let current = '';
+  let depth = 0;
+  for (const ch of value.trim()) {
+    if (ch === '(') depth++;
+    else if (ch === ')') depth = Math.max(0, depth - 1);
+    if (/\s/.test(ch) && depth === 0) {
+      if (current) { parts.push(current); current = ''; }
+    } else {
+      current += ch;
+    }
+  }
+  if (current) parts.push(current);
+  return parts;
+}
+
+function lengthPx00207(raw) {
+  if (typeof raw !== 'string') return null;
+  let value = raw.trim().toLowerCase().replace(/\s*!important$/, '');
+  if (!value) return null;
+  if (/^calc\(/.test(value) && value.endsWith(')')) value = value.slice(5, -1).trim();
+  value = value.replace(/(\d*\.?\d+)(px|rem|em)\b/g, (m, n, unit) => String(unit === 'px' ? Number(n) : Number(n) * 16));
+  if (!/^[\d\s.+-]+$/.test(value)) return null;
+  const tokens = value.match(/[+-]|\d*\.?\d+/g) || [];
+  let total = 0;
+  let sign = 1;
+  let matched = false;
+  for (const token of tokens) {
+    if (token === '+') sign = 1;
+    else if (token === '-') sign = -1;
+    else {
+      const n = Number(token);
+      if (!Number.isFinite(n)) return null;
+      total += sign * n;
+      sign = 1;
+      matched = true;
+    }
+  }
+  return matched ? total : null;
+}
+
+function rightPaddingFromRuleBody00207(body) {
+  let right = null;
+  for (const part of body.split(';')) {
+    const colon = part.indexOf(':');
+    if (colon === -1) continue;
+    const key = part.slice(0, colon).trim().toLowerCase();
+    const value = part.slice(colon + 1).trim().toLowerCase().replace(/\s*!important$/, '');
+    if (key === 'padding-right') right = value;
+    else if (key === 'padding') {
+      const parts = splitTopLevel00207(value);
+      if (parts.length === 1) right = parts[0];
+      else if (parts.length >= 2) right = parts[1];
+    }
+  }
+  return right;
+}
+
+function isLayoutSelector00207(selector) {
+  return selector.split(',').map((s) => s.trim().toLowerCase()).includes('.constitution-layout');
+}
+
+function mediaBlocks00207(cssText) {
+  const blocks = [];
+  const re = /@media\b/g;
+  let match;
+  while ((match = re.exec(cssText)) !== null) {
+    const openAt = cssText.indexOf('{', match.index);
+    if (openAt === -1) break;
+    let depth = 0;
+    let endAt = openAt;
+    for (; endAt < cssText.length; endAt++) {
+      if (cssText[endAt] === '{') depth++;
+      else if (cssText[endAt] === '}' && --depth === 0) break;
+    }
+    if (depth !== 0) break;
+    blocks.push({
+      condition: cssText.slice(match.index + 6, openAt).trim(),
+      body: cssText.slice(openAt + 1, endAt)
+    });
+    re.lastIndex = endAt + 1;
+  }
+  return blocks;
+}
+
+function isNarrowMedia00207(condition) {
+  const match = condition.match(/max-width\s*:\s*(\d+(?:\.\d+)?)px/i);
+  return Boolean(match) && Number(match[1]) <= 768;
+}
+
+function assertHorizontalClearance00207(page, globalCss, label) {
+  const inlineCss = inlineStyle00207(page);
+  const cascade = globalCss ? [globalCss, inlineCss] : [inlineCss];
+  const cascadeCss = cascade.join('\n');
+  const controls = findBackToTopControls00207(page);
+  assert.equal(controls.length, 1, `${label}: page must contain exactly one back-to-top control for clearance calculation`);
+  const [control] = controls;
+  const classTokens = (control.attr('class') ?? '').split(/\s+/).filter(Boolean);
+  const controlId = control.attr('id');
+  const controlStyle = mergedDeclarations00207(cssRules00207(cascadeCss), (selector) => {
+    const s = selector.toLowerCase();
+    return (controlId && s.includes(`#${controlId.toLowerCase()}`))
+      || classTokens.some((cls) => s.includes(`.${cls.toLowerCase()}`))
+      || /(?:back|go)-to-top|to-top/.test(s);
+  });
+  const rightPx = lengthPx00207(controlStyle.right);
+  const widthPx = lengthPx00207(controlStyle.width);
+  assert.ok(rightPx !== null, `${label}: back-to-top control right offset must resolve to px, got ${JSON.stringify(controlStyle.right ?? null)}`);
+  assert.ok(widthPx !== null, `${label}: back-to-top control width must resolve to px, got ${JSON.stringify(controlStyle.width ?? null)}`);
+  const clearancePx = 16; // at least 1rem of visible clearance between content and control
+  const requiredPx = rightPx + widthPx + clearancePx;
+
+  // Base (desktop) effective right padding of .constitution-layout across the cascade.
+  let baseRightValue = null;
+  for (const cssText of cascade) {
+    for (const rule of cssRules00207(cssText)) {
+      if (!isLayoutSelector00207(rule.selector)) continue;
+      const right = rightPaddingFromRuleBody00207(rule.body);
+      if (right !== null) baseRightValue = right;
+    }
+  }
+  const baseRightPx = lengthPx00207(baseRightValue);
+  assert.ok(
+    baseRightPx !== null,
+    `${label}: .constitution-layout must declare a resolvable right padding gutter for the fixed control, got ${JSON.stringify(baseRightValue)}`
+  );
+  assert.ok(
+    baseRightPx >= requiredPx,
+    `${label}: .constitution-layout right padding ${baseRightPx}px must cover fixed control right ${rightPx}px + width ${widthPx}px + clearance ${clearancePx}px (required ${requiredPx}px)`
+  );
+
+  // Mobile: apply narrow max-width media overrides on top of the base gutter.
+  let mobileRightValue = baseRightValue;
+  for (const cssText of cascade) {
+    for (const block of mediaBlocks00207(cssText)) {
+      if (!isNarrowMedia00207(block.condition)) continue;
+      for (const rule of cssRules00207(block.body)) {
+        if (!isLayoutSelector00207(rule.selector)) continue;
+        const right = rightPaddingFromRuleBody00207(rule.body);
+        if (right !== null) mobileRightValue = right;
+      }
+    }
+  }
+  const mobileRightPx = lengthPx00207(mobileRightValue);
+  assert.ok(
+    mobileRightPx !== null,
+    `${label}: mobile .constitution-layout right padding must resolve to px, got ${JSON.stringify(mobileRightValue)}`
+  );
+  assert.ok(
+    mobileRightPx >= baseRightPx,
+    `${label}: the mobile max-width media block must not reduce .constitution-layout right padding below the desktop gutter (desktop ${baseRightPx}px, mobile ${mobileRightPx}px)`
+  );
+  assert.ok(
+    mobileRightPx >= requiredPx,
+    `${label}: mobile .constitution-layout right padding ${mobileRightPx}px must cover fixed control right ${rightPx}px + width ${widthPx}px + clearance ${clearancePx}px (required ${requiredPx}px)`
+  );
+}
+
+test('00207 AC3: reserved right gutter keeps the fixed control clear of layout content on desktop and mobile', (t) => {
+  const globalCss = readRequired(cssPath, 'docs/assets/css/style.css (00207 AC3 gutter)');
+  assertHorizontalClearance00207(
+    readRequired(constitutionPagePath, 'docs/constitution.html (00207 AC3 gutter)'),
+    globalCss,
+    'committed docs/constitution.html'
+  );
+
+  const fixtureRoot = makeConstitutionFixture(t);
+  const proc = runGeneratorOn(fixtureRoot);
+  assert.equal(proc.status, 0, `generator must exit 0 on fixture: ${proc.stdout}${proc.stderr}`);
+  assertHorizontalClearance00207(
+    fs.readFileSync(path.join(fixtureRoot, 'docs', 'constitution.html'), 'utf8'),
+    globalCss,
+    'fixture docs/constitution.html'
+  );
+});
+
+// ---------------------------------------------------------------------------
+// 00207-task-2-test (AC4-AC6): go-to-top activation, visibility choice, and
+// preservation of 00114/00198 anchor, link, and freshness contracts.
+// Producer: scripts/build-site.cjs writeConstitutionPage() (fixture runs).
+// Consumer: docs/index.html linking to docs/constitution.html and its
+// relative back link to docs/index.html.
+// ---------------------------------------------------------------------------
+
+function inlineScripts00207Task2(page) {
+  return [...page.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].map((m) => m[1]).join('\n');
+}
+
+function controlStyle00207Task2(page, control, globalCss) {
+  const classTokens = (control.attr('class') ?? '').split(/\s+/).filter(Boolean);
+  const controlId = control.attr('id');
+  const cascadeCss = `${globalCss}\n${inlineStyle00207(page)}`;
+  return mergedDeclarations00207(cssRules00207(cascadeCss), (selector) => {
+    const s = selector.toLowerCase();
+    return (controlId && s.includes(`#${controlId.toLowerCase()}`))
+      || classTokens.some((cls) => s.includes(`.${cls.toLowerCase()}`))
+      || /(?:back|go)-to-top|to-top/.test(s);
+  });
+}
+
+function htmlScrollBehavior00207Task2(cssTexts) {
+  let value = null;
+  for (const cssText of cssTexts) {
+    for (const rule of cssRules00207(cssText)) {
+      const selectors = rule.selector.split(',').map((s) => s.trim().toLowerCase());
+      if (!selectors.includes('html')) continue;
+      const decls = declarations00207(rule.body);
+      if (decls['scroll-behavior']) value = decls['scroll-behavior'];
+    }
+  }
+  return value;
+}
+
+function reducedMotionHtmlScrollBehavior00207Task2(cssTexts) {
+  let value = null;
+  for (const cssText of cssTexts) {
+    let at = cssText.search(/@media\s*\(\s*prefers-reduced-motion\s*:\s*reduce\s*\)/);
+    while (at !== -1) {
+      const openAt = cssText.indexOf('{', at);
+      if (openAt === -1) break;
+      let depth = 0;
+      let endAt = openAt;
+      for (; endAt < cssText.length; endAt++) {
+        if (cssText[endAt] === '{') depth++;
+        else if (cssText[endAt] === '}' && --depth === 0) break;
+      }
+      const block = cssText.slice(openAt + 1, endAt);
+      const htmlRule = block.match(/(?:^|,)\s*html\s*\{([^}]*)\}/);
+      if (htmlRule) {
+        const decls = declarations00207(htmlRule[1]);
+        if (decls['scroll-behavior']) value = decls['scroll-behavior'];
+      }
+      at = cssText.slice(endAt + 1).search(/@media\s*\(\s*prefers-reduced-motion\s*:\s*reduce\s*\)/);
+      if (at !== -1) at = endAt + 1 + at;
+    }
+  }
+  return value;
+}
+
+function assertTopNavigation00207Task2(page, globalCss, label) {
+  const controls = findBackToTopControls00207(page);
+  assert.equal(controls.length, 1, `${label}: page must contain exactly one back-to-top control to activate, found ${controls.length}`);
+  const [control] = controls;
+  const scripts = inlineScripts00207Task2(page);
+  if (control.tag === 'a') {
+    assert.equal(
+      control.attr('href'),
+      '#top',
+      `${label}: an <a> back-to-top control must target exactly "#top" so activation returns to the top of the page`
+    );
+  } else {
+    assert.equal(control.tag, 'button', `${label}: back-to-top control must be an <a> or a <button>, got <${control.tag}>`);
+    assert.ok(
+      /scrollTo\s*\(\s*\{[^}]*\btop\s*:\s*0\b/.test(scripts)
+        || /scrollTo\s*\(\s*0\s*,\s*0\s*\)/.test(scripts)
+        || /scrollIntoView\s*\(/.test(scripts),
+      `${label}: a <button> back-to-top control must scroll to the top (scrollTo top:0, scrollTo(0,0), or scrollIntoView) in an inline script`
+    );
+  }
+  const cascade = [globalCss, inlineStyle00207(page)];
+  const baseScrollBehavior = htmlScrollBehavior00207Task2(cascade);
+  const scriptSmooth = /behavior\s*:\s*['"]smooth['"]/.test(scripts);
+  const smoothUsed = baseScrollBehavior === 'smooth' || scriptSmooth;
+  if (smoothUsed) {
+    assert.equal(
+      reducedMotionHtmlScrollBehavior00207Task2(cascade),
+      'auto',
+      `${label}: where smooth scrolling is used (effective html scroll-behavior=${JSON.stringify(baseScrollBehavior)}, scriptSmooth=${scriptSmooth}), @media (prefers-reduced-motion: reduce) must set html scroll-behavior to the exact fallback "auto"`
+    );
+    if (control.tag === 'button' && scriptSmooth) {
+      assert.match(
+        scripts,
+        /matchMedia\(\s*['"]\(prefers-reduced-motion:\s*reduce\)['"]\s*\)/,
+        `${label}: a button that smooth-scrolls via script must guard on matchMedia("(prefers-reduced-motion: reduce)")`
+      );
+    }
+  } else {
+    assert.ok(
+      baseScrollBehavior === null || baseScrollBehavior === 'auto' || baseScrollBehavior === 'instant',
+      `${label}: without smooth scrolling the exact fallback is instant top navigation (html scroll-behavior auto/instant or unset), got ${JSON.stringify(baseScrollBehavior)}`
+    );
+    assert.ok(!scriptSmooth, `${label}: without smooth scrolling no script may request behavior:"smooth"`);
+  }
+  return control;
+}
+
+test('00207 AC4: activating the go-to-top control returns to the top and smooth scrolling honors prefers-reduced-motion', (t) => {
+  const globalCss = readRequired(cssPath, 'docs/assets/css/style.css (00207 AC4)');
+  assertTopNavigation00207Task2(
+    readRequired(constitutionPagePath, 'docs/constitution.html (00207 AC4)'),
+    globalCss,
+    'committed docs/constitution.html'
+  );
+
+  const fixtureRoot = makeConstitutionFixture(t);
+  const fixturePage = path.join(fixtureRoot, 'docs', 'constitution.html');
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    const proc = runGeneratorOn(fixtureRoot);
+    assert.equal(proc.status, 0, `build ${attempt} must exit 0: ${proc.stdout}${proc.stderr}`);
+    assertTopNavigation00207Task2(
+      fs.readFileSync(fixturePage, 'utf8'),
+      globalCss,
+      `fixture build ${attempt} (repeated builds must keep exactly one working top navigation)`
+    );
+  }
+});
+
+function assertVisibilityChoice00207Task2(page, globalCss, generatorSource, label) {
+  const controls = findBackToTopControls00207(page);
+  assert.equal(controls.length, 1, `${label}: page must contain exactly one back-to-top control whose visibility is chosen, found ${controls.length}`);
+  const [control] = controls;
+  const style = controlStyle00207Task2(page, control, globalCss);
+  const scripts = inlineScripts00207Task2(page);
+  const classTokens = (control.attr('class') ?? '').split(/\s+/).filter(Boolean);
+  const controlId = control.attr('id');
+  const selectorRefs = [
+    ...(controlId ? [`#${controlId}`, controlId] : []),
+    ...classTokens.flatMap((cls) => [`.${cls}`, cls])
+  ];
+  const mentionsControl = selectorRefs.some((ref) => scripts.includes(ref));
+  const hasScrollListener = /addEventListener\(\s*['"]scroll['"]/.test(scripts) || /\bonscroll\s*=/.test(scripts);
+  const togglesVisibility = /classList\.(?:toggle|add|remove)\s*\(/.test(scripts)
+    || /\.style\.(?:opacity|visibility|display)\s*=/.test(scripts);
+  const thresholdChosen = hasScrollListener && mentionsControl && togglesVisibility;
+  const hiddenInitially = style.opacity === '0' || style.visibility === 'hidden' || style.display === 'none';
+  if (thresholdChosen) {
+    assert.equal(
+      hiddenInitially,
+      true,
+      `${label}: threshold behavior must hide the control at the top of the page (exact initial state opacity:"0", visibility:"hidden", or display:"none"), got opacity=${JSON.stringify(style.opacity ?? null)} visibility=${JSON.stringify(style.visibility ?? null)} display=${JSON.stringify(style.display ?? null)}`
+    );
+    assert.match(
+      scripts,
+      /scrollY|scrollTop|pageYOffset/,
+      `${label}: threshold behavior must show the control based on the current scroll position (scrollY/scrollTop/pageYOffset)`
+    );
+  } else {
+    assert.equal(
+      hiddenInitially,
+      false,
+      `${label}: the always-visible branch must keep the control visible (exact fallback: not opacity:"0", not visibility:"hidden", not display:"none"), got opacity=${JSON.stringify(style.opacity ?? null)} visibility=${JSON.stringify(style.visibility ?? null)} display=${JSON.stringify(style.display ?? null)}`
+    );
+    assert.equal(style.position, 'fixed', `${label}: the always-visible control must stay fixed in view, got position=${JSON.stringify(style.position ?? null)}`);
+    const surfaces = {
+      'scripts/build-site.cjs': generatorSource,
+      'docs/constitution.html': page,
+      'docs/assets/css/style.css': globalCss
+    };
+    const documentationPatterns = [
+      /(?:back-to-top|Back to top)[\s\S]{0,240}always[-\s]visible/i,
+      /always[-\s]visible[\s\S]{0,240}(?:back-to-top|Back to top)/i,
+      /no\s+scroll[-\s]?threshold/i,
+      /without\s+(?:a\s+)?scroll[-\s]?threshold/i
+    ];
+    const documentedIn = Object.entries(surfaces)
+      .filter(([, text]) => documentationPatterns.some((re) => re.test(text)))
+      .map(([name]) => name);
+    assert.ok(
+      documentedIn.length > 0,
+      `${label}: the always-visible choice must be documented in scripts/build-site.cjs, docs/constitution.html, or docs/assets/css/style.css (for example "back-to-top: always visible, no scroll threshold"); found no such documentation`
+    );
+  }
+}
+
+test('00207 AC5: back-to-top visibility is either threshold-hidden-then-shown or always visible with the choice documented', (t) => {
+  const globalCss = readRequired(cssPath, 'docs/assets/css/style.css (00207 AC5)');
+  const generatorSource = readRequired(generatorPath, 'scripts/build-site.cjs (00207 AC5 producer)');
+  assertVisibilityChoice00207Task2(
+    readRequired(constitutionPagePath, 'docs/constitution.html (00207 AC5)'),
+    globalCss,
+    generatorSource,
+    'committed docs/constitution.html'
+  );
+
+  const fixtureRoot = makeConstitutionFixture(t);
+  const fixturePage = path.join(fixtureRoot, 'docs', 'constitution.html');
+  const proc = runGeneratorOn(fixtureRoot);
+  assert.equal(proc.status, 0, `generator must exit 0 on the fixture tree: ${proc.stdout}${proc.stderr}`);
+  assertVisibilityChoice00207Task2(
+    fs.readFileSync(fixturePage, 'utf8'),
+    globalCss,
+    generatorSource,
+    'fixture docs/constitution.html (producer writeConstitutionPage)'
+  );
+});
+
+test('00207 AC6: left-menu anchors resolve exactly to heading ids in order and the back-to-main-page link stays relative', () => {
+  const page = readRequired(constitutionPagePath, 'docs/constitution.html (00207 AC6 anchors)');
+  const fragments = sidebarLinks00207(page).map((href) => href.replace(/^#/, ''));
+  const headingIds = [...page.matchAll(/<h[1-6][^>]*\bid\s*=\s*(?:"([^"]*)"|'([^']*)')/gi)]
+    .map((m) => m[1] ?? m[2]);
+  assert.ok(fragments.length > 0, 'left menu must contain topic anchor links (00198 AC3 preserved)');
+  assert.equal(new Set(headingIds).size, headingIds.length, 'heading ids must stay unique so no anchor is duplicated (00198 AC3 preserved)');
+  assert.deepEqual(
+    fragments,
+    headingIds,
+    'every left-menu topic link must resolve to an existing heading id, in heading order, with none broken, dropped, or reordered (00114/00198 preserved)'
+  );
+
+  const backHref = relativeAnchorHref(page, docsDir, indexPath);
+  assert.equal(
+    backHref,
+    './index.html',
+    'constitution page back-to-main-page link must stay the exact relative fallback "./index.html" (00114 AC2/00198 AC4 preserved)'
+  );
+  const forwardHref = relativeAnchorHref(
+    readRequired(indexPath, 'docs/index.html (00207 AC6 consumer)'),
+    docsDir,
+    constitutionPagePath
+  );
+  assert.equal(
+    forwardHref,
+    './constitution.html',
+    'docs/index.html consumer link must stay the exact relative fallback "./constitution.html" (00114 AC2/00198 AC4 preserved)'
+  );
+});
+
+test('00207 AC6: committed constitution page is byte-for-byte fresh across repeated generator builds without duplicating the go-to-top control', (t) => {
+  const fixtureRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sdw-site-constitution-freshness-00207-'));
+  t.after(() => fs.rmSync(fixtureRoot, { recursive: true, force: true }));
+  const specsDir = path.join(fixtureRoot, '.sdw', 'specs');
+  fs.mkdirSync(path.join(specsDir, 'constitution'), { recursive: true });
+  fs.mkdirSync(path.join(fixtureRoot, 'skills'), { recursive: true });
+  for (const dirName of skillsOnDisk()) {
+    const targetDir = path.join(fixtureRoot, 'skills', dirName);
+    fs.mkdirSync(targetDir, { recursive: true });
+    fs.copyFileSync(path.join(skillsDir, dirName, 'SKILL.md'), path.join(targetDir, 'SKILL.md'));
+  }
+  fs.mkdirSync(path.join(fixtureRoot, 'docs'), { recursive: true });
+  fs.copyFileSync(indexPath, path.join(fixtureRoot, 'docs', 'index.html'));
+  fs.copyFileSync(packageJsonPath, path.join(fixtureRoot, 'package.json'));
+  fs.copyFileSync(constitutionPath, path.join(specsDir, 'constitution.md'));
+  for (const name of fs.readdirSync(constitutionAreasDir).filter((n) => /^area-.*\.md$/.test(n)).sort()) {
+    fs.copyFileSync(path.join(constitutionAreasDir, name), path.join(specsDir, 'constitution', name));
+  }
+  const committed = fs.readFileSync(constitutionPagePath);
+  const fixturePage = path.join(fixtureRoot, 'docs', 'constitution.html');
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    const proc = runGeneratorOn(fixtureRoot);
+    assert.equal(proc.status, 0, `build ${attempt} must exit 0 on the current sources: ${proc.stdout}${proc.stderr}`);
+    const fresh = fs.readFileSync(fixturePage);
+    assert.ok(
+      fresh.equals(committed),
+      `build ${attempt}: fresh docs/constitution.html must equal the committed page byte-for-byte (00114 AC3/00198 AC6 freshness preserved; regenerate with node scripts/build-site.cjs, never hand-edit)`
+    );
+    const freshText = fresh.toString('utf8');
+    assert.equal(
+      findBackToTopControls00207(freshText).length,
+      1,
+      `build ${attempt}: repeated builds must not duplicate the go-to-top control after a successful build`
+    );
+    const fragments = sidebarLinks00207(freshText).map((href) => href.replace(/^#/, ''));
+    const headingIds = [...freshText.matchAll(/<h[1-6][^>]*\bid\s*=\s*(?:"([^"]*)"|'([^']*)')/gi)]
+      .map((m) => m[1] ?? m[2]);
+    assert.deepEqual(fragments, headingIds, `build ${attempt}: every topic link must still resolve to a heading id in order`);
+  }
+});
+
+// ---------------------------------------------------------------------------
+// 00207-task-3-test (AC7-AC8): regeneration from constitution sources with
+// no hand edits and no new runtime npm dependencies, plus the suite-coverage
+// guard AC8 requires. Producer: scripts/build-site.cjs writeConstitutionPage()
+// via runGeneratorOn() on a fixture copy of the current real sources.
+// Consumer: the committed docs/constitution.html byte stream.
+// ---------------------------------------------------------------------------
+
+test('00207 AC7: generator regenerates docs/constitution.html from current constitution sources without hand edits and adds no new runtime dependencies', (t) => {
+  const fixtureRoot = makeConstitutionFixture(t);
+  const specsDir = path.join(fixtureRoot, '.sdw', 'specs');
+  // Replace the seeded fixture sources with exactly the current real sources,
+  // so a fresh build must reproduce the committed page byte-for-byte.
+  for (const name of fs.readdirSync(path.join(specsDir, 'constitution'))) {
+    fs.rmSync(path.join(specsDir, 'constitution', name));
+  }
+  fs.copyFileSync(constitutionPath, path.join(specsDir, 'constitution.md'));
+  for (const name of fs.readdirSync(constitutionAreasDir).filter((n) => /^area-.*\.md$/.test(n)).sort()) {
+    fs.copyFileSync(path.join(constitutionAreasDir, name), path.join(specsDir, 'constitution', name));
+  }
+  const committed = fs.readFileSync(constitutionPagePath);
+  const fixturePage = path.join(fixtureRoot, 'docs', 'constitution.html');
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    const proc = runGeneratorOn(fixtureRoot);
+    assert.equal(proc.status, 0, `build ${attempt} must exit 0 on the current sources: ${proc.stdout}${proc.stderr}`);
+    assert.ok(
+      fs.readFileSync(fixturePage).equals(committed),
+      `build ${attempt}: regenerated docs/constitution.html must equal the committed page byte-for-byte (regenerate with node scripts/build-site.cjs from the constitution sources, never hand-edit)`
+    );
+  }
+
+  // Source-mutation propagation: a token added only to the fixture source
+  // copy must appear after regeneration and the page must differ from the
+  // committed bytes, proving the page comes from the sources at build time.
+  const token = '00207-ac7-regeneration-token';
+  fs.appendFileSync(path.join(specsDir, 'constitution.md'), `\nRegeneration probe ${token}.\n`, 'utf8');
+  const mutated = runGeneratorOn(fixtureRoot);
+  assert.equal(mutated.status, 0, `generator must exit 0 after the source mutation: ${mutated.stdout}${mutated.stderr}`);
+  const regenerated = fs.readFileSync(fixturePage, 'utf8');
+  assert.ok(regenerated.includes(token), 'regenerated page must render the mutated fixture source token exactly (build-time generation from constitution sources)');
+  assert.ok(!fs.readFileSync(fixturePage).equals(committed), 'regenerated page must differ from the committed bytes after a source change (no stale committed copy)');
+
+  // No new runtime npm dependencies: the exact fallback is empty/absent
+  // dependency maps in package.json and a stdlib-only generator.
+  const pkg = JSON.parse(fs.readFileSync(packageJsonPath, 'utf8'));
+  assert.deepEqual(pkg.dependencies ?? {}, {}, 'package.json runtime dependencies must stay exactly {} (AC7: no new runtime npm dependencies)');
+  assert.deepEqual(pkg.optionalDependencies ?? {}, {}, 'package.json optional runtime dependencies must stay exactly {} (AC7)');
+  assert.deepEqual(pkg.peerDependencies ?? {}, {}, 'package.json peer runtime dependencies must stay exactly {} (AC7)');
+  const fixturePkg = JSON.parse(fs.readFileSync(path.join(fixtureRoot, 'package.json'), 'utf8'));
+  assert.deepEqual(fixturePkg.dependencies ?? {}, {}, 'a generator run must not add runtime dependencies to package.json (AC7)');
+  const { builtinModules } = require('node:module');
+  const builtins = new Set(builtinModules.map((name) => name.replace(/^node:/, '')));
+  const generatorSource = fs.readFileSync(generatorPath, 'utf8');
+  for (const required of [...generatorSource.matchAll(/require\(\s*['"]([^'"]+)['"]\s*\)/g)].map((m) => m[1])) {
+    assert.ok(builtins.has(required.replace(/^node:/, '')), `generator must use Node stdlib only and add no runtime npm dependency; found non-stdlib require: ${required}`);
+  }
+  // The generated page itself must pull in no external runtime asset.
+  assert.doesNotMatch(regenerated, /<script\b[^>]*\bsrc\s*=/i, 'generated constitution page must load no external script asset (AC7)');
+  assert.doesNotMatch(regenerated, /<link\b[^>]*\bhref\s*=\s*["']https?:\/\//i, 'generated constitution page must load no external stylesheet asset (AC7)');
+  assert.doesNotMatch(regenerated, /@import\b/i, 'generated constitution page must contain no @import runtime asset load (AC7)');
+});
+
+test('00207 AC8: site suites cover the sticky menu constraints and the go-to-top presence, positioning, label, and top-navigation behavior', () => {
+  const siteSuite = fs.readFileSync(__filename, 'utf8');
+  const interactionsSuite = fs.readFileSync(path.join(repoRoot, 'tests', 'sdw_site_interactions.test.cjs'), 'utf8');
+  const combined = `${siteSuite}\n${interactionsSuite}`;
+  const facets = [
+    [/test\('00207 AC1:[^']*\bpinned\b[^']*sticky-safe/, 'sticky pinning under a sticky-safe overflow cascade (00207 AC1)'],
+    [/test\('00207 AC2:[^']*height-bounded with internal scrolling/, 'viewport-height bound with internal scrolling (00207 AC2)'],
+    [/test\('00207 AC3:[^']*exactly one keyboard-focusable[^']*accessible label/, 'go-to-top presence and accessible label (00207 AC3)'],
+    [/test\('00207 AC3:[^']*fixed bottom-right/, 'go-to-top fixed bottom-right positioning (00207 AC3)'],
+    [/test\('00207 AC4:[^']*returns to the top/, 'go-to-top top-navigation behavior (00207 AC4)'],
+    [/test\('00207 AC4\/AC6:[^']*#top/, 'go-to-top #top consumer check in the interactions suite (00207 AC4/AC6)']
+  ];
+  for (const [pattern, label] of facets) {
+    assert.match(combined, pattern, `the site suites must include a test covering ${label}`);
+  }
+});

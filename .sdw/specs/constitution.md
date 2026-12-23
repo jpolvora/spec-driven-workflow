@@ -1,21 +1,21 @@
 # Product Constitution — spec-driven-workflow
 <!-- sdw-constitution:managed -->
-- Updated: 2026-12-22 · Specs folded: 161 · Areas: 16
+- Updated: 2026-12-23 · Specs folded: 168 · Areas: 16
 
 ## Project summary
 
-The product is currently delivered by 161 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
+The product is currently delivered by 168 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
 
 ## Project architecture
 
-- Current stack choice: Node.js >=22.20.0 <23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
+- Current stack choice: Node.js >=22.20.0; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
 - Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.
 
 ## Areas
 
 | Area | Summary | Specs | Details |
 |---|---|---|---|
-| sdw-run | `sdw-run` executes exactly one specification through an eight-step, state-backed | 45 | [area-sdw-run.md](constitution/area-sdw-run.md) |
+| sdw-run | `sdw-run` executes exactly one specification through an eight-step, state-backed | 46 | [area-sdw-run.md](constitution/area-sdw-run.md) |
 | sdw-spec | `sdw-spec` owns the specification lifecycle: authoring, validation, registry | 11 | [area-sdw-spec.md](constitution/area-sdw-spec.md) |
 | agent-entrypoints | `agent-entrypoints` is the always-loaded front door of SDW: `sdw-router` routes each | 2 | [area-agent-entrypoints.md](constitution/area-agent-entrypoints.md) |
 | packaging | `packaging` keeps SDW distributable as plain Markdown and Node.js files, installable | 2 | [area-packaging.md](constitution/area-packaging.md) |
@@ -23,7 +23,7 @@ The product is currently delivered by 161 implemented specification(s) across 16
 | scm | `scm` is the explicit source-control surface: one configured provider drives GitHub or | 7 | [area-scm.md](constitution/area-scm.md) |
 | sdw-ship-pr | `sdw-ship-pr` owns the delivery tail: pre-PR verification gates, branch publishing, | 13 | [area-sdw-ship-pr.md](constitution/area-sdw-ship-pr.md) |
 | review-quality | `review-quality` is `sdw-code-review`, the standalone deep reviewer for committed and | 1 | [area-review-quality.md](constitution/area-review-quality.md) |
-| general | `general` collects cross-cutting execution controls that no single `sdw-*` skill token | 48 | [area-general.md](constitution/area-general.md) |
+| general | `general` collects cross-cutting execution controls that no single `sdw-*` skill token | 54 | [area-general.md](constitution/area-general.md) |
 | sdw-fixer | `sdw-fixer` is the single remediation authority for review, verification, and ship | 1 | [area-sdw-fixer.md](constitution/area-sdw-fixer.md) |
 | sdw-memory | `sdw-memory` is the central product-knowledge wrapper: `query`, `record`, `consolidate`, | 2 | [area-sdw-memory.md](constitution/area-sdw-memory.md) |
 | sdw-changelog | `sdw-changelog` appends delivery records to the project changelog: one prompt, work, and | 1 | [area-sdw-changelog.md](constitution/area-sdw-changelog.md) |
@@ -197,6 +197,13 @@ The product is currently delivered by 161 implemented specification(s) across 16
 | 159 | 00196 | 00196-fix-sdw-run-enforce-spec-declared-test-o | fix(sdw-run): enforce spec-declared test obligations and exact-files list parsing | sdw-run |
 | 160 | 00197 | 00197-us-317-feat-sdw-ship-pr-surface-live-pr | feat(sdw-ship-pr): surface live progress while the code-review subagent runs (verbosity + pollable output) | sdw-ship-pr |
 | 161 | 00198 | 00198-website-add-a-left-menu-with-topics-to-t | Website: add a left menu with topics to the constitution page | general |
+| 162 | 00199 | 00199-evaluate-gemini-helium-and-hydrogen-mode | Evaluate Gemini Helium and Hydrogen models for SDW compatibility, improve agy CLI harness and auto-detection, and suggest low-cost high-benefit llmConfig profiles | general |
+| 163 | 00200 | 00200-add-named-llm-configuration-profiles-def | Add named LLM configuration profiles (default, opencode, antigravity) and top-level activeProfile selector in config.json | general |
+| 164 | 00202 | 00202-us-327-fix-sdw-run-dag-planner-extracts | fix(sdw-run): dag_planner extracts prose/code fragments and drops declared Exact files from task write sets | sdw-run |
+| 165 | 00203 | 00203-us-322-bin-review-dry-run-cjs-sync-loca | bin/review-dry-run.cjs: sync local dry-run with agentic-code-reviewers PR review workflow | general |
+| 166 | 00201 | 00201-opencode-cheaper-and-opencode-max-llm-profiles | Add opencode-cheaper and opencode-max builtin LLM profiles (custom profiles resolve since 00200) | general |
+| 167 | 00147 | 00147-v02-us-222-feat-check-analyze-and-adapt-pro | feat: check, analyze and adapt project for Node 22, 24 and 26 compatibility (22+) | general |
+| 168 | 00207 | 00207-us-333-enhance-docs-sticky-constitution | enhance(docs): sticky constitution left menu and floating go-to-top button | general |
 
 ## Delivered features
 
@@ -363,4 +370,11 @@ The product is currently delivered by 161 implemented specification(s) across 16
 | 00196-fix-sdw-run-enforce-spec-declared-test-o | 00196 | fix(sdw-run): enforce spec-declared test obligations and exact-files list parsing |
 | 00197-us-317-feat-sdw-ship-pr-surface-live-pr | 00197 | feat(sdw-ship-pr): surface live progress while the code-review subagent runs (verbosity + pollable output) |
 | 00198-website-add-a-left-menu-with-topics-to-t | 00198 | Website: add a left menu with topics to the constitution page |
+| 00199-evaluate-gemini-helium-and-hydrogen-mode | 00199 | Evaluate Gemini Helium and Hydrogen models for SDW compatibility, improve agy CLI harness and auto-detection, and suggest low-cost high-benefit llmConfig profiles |
+| 00200-add-named-llm-configuration-profiles-def | 00200 | Add named LLM configuration profiles (default, opencode, antigravity) and top-level activeProfile selector in config.json |
+| 00202-us-327-fix-sdw-run-dag-planner-extracts | 00202 | fix(sdw-run): dag_planner extracts prose/code fragments and drops declared Exact files from task write sets |
+| 00203-us-322-bin-review-dry-run-cjs-sync-loca | 00203 | bin/review-dry-run.cjs: sync local dry-run with agentic-code-reviewers PR review workflow |
+| 00201-opencode-cheaper-and-opencode-max-llm-profiles | 00201 | Add opencode-cheaper and opencode-max builtin LLM profiles (custom profiles resolve since 00200) |
+| 00147-v02-us-222-feat-check-analyze-and-adapt-pro | 00147 | feat: check, analyze and adapt project for Node 22, 24 and 26 compatibility (22+) |
+| 00207-us-333-enhance-docs-sticky-constitution | 00207 | enhance(docs): sticky constitution left menu and floating go-to-top button |
 <!-- /sdw-constitution:managed -->

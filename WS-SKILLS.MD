@@ -277,7 +277,7 @@ Both projects already agree on the fundamentals, which is why SDW can stay small
 - Spec is the contract of record; plans are run artifacts.
 - EARS acceptance criteria + closure tables + negative tests.
 - Fail-closed gates; no shipping on the agent's word.
-- Node 22 CJS helpers, zero runtime dependencies, Windows/POSIX paths.
+- Node 22.20+ CJS helpers, zero runtime dependencies, Windows/POSIX paths.
 - Harness-agnostic skills, progressive disclosure, explicit launchers.
 - Anti-regression memory and surgical diff discipline.
 - GitHub/Azure as interchangeable backends (SDW: import only so far).

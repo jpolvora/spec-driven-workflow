@@ -1330,7 +1330,7 @@ test('00133 AC5: antigravity diagnostics name the adapter, the matched marker, a
   assert.equal(diagnostics.dispatch.mode, 'cli', 'antigravity dispatches through its CLI emitter');
   assert.equal(
     diagnostics.dispatch.command,
-    'agy -p "Read .sdw/state/00133-run/task-5-impl.prompt.md and execute it exactly as written, then report back per its report contract." --effort low',
+    'agy -p "Read .sdw/state/00133-run/task-5-impl.prompt.md and execute it exactly as written, then report back per its report contract." --disable-slash-commands --mode accept-edits --effort low',
     `Diagnostics must name the exact command emitted for the task context: ${JSON.stringify(diagnostics.dispatch)}`);
 });
 
@@ -1733,4 +1733,279 @@ test('00187 AC4: an explicit configured adapter overrides session-based detectio
     'An explicit opencode adapter must keep resolving to opencode');
   assert.ok(explicitOpencode.command.startsWith('opencode run'),
     `Explicit opencode must keep its CLI command: ${explicitOpencode.command}`);
+});
+
+// --- Spec 00199: Evaluate Gemini Helium and Hydrogen models on Antigravity ---
+
+test('00199 AC1: isSessionEvidence classifies Antigravity session env vars as session evidence', () => {
+  assert.ok(harnessAdapters, 'harness_adapters module must be available');
+  assert.equal(typeof harnessAdapters.isSessionEvidence, 'function',
+    'harness_adapters must export isSessionEvidence');
+
+  const agySessionVars = [
+    'ANTIGRAVITY_CONVERSATION_ID',
+    'ANTIGRAVITY_ROOT_CONVERSATION_ID',
+    'ANTIGRAVITY_TRAJECTORY_ID',
+    'ANTIGRAVITY_AGENT'
+  ];
+  for (const key of agySessionVars) {
+    assert.equal(harnessAdapters.isSessionEvidence(key), true,
+      `Expected ${key} to be classified as session evidence`);
+  }
+
+  // Negative check: filesystem marker is not session evidence
+  assert.equal(harnessAdapters.isSessionEvidence('~/.gemini/antigravity'), false,
+    'Filesystem marker ~/.gemini/antigravity must not be classified as session evidence');
+});
+
+test('00199 AC2: detectHarness prefers antigravity over opencode when ANTIGRAVITY_CONVERSATION_ID and OPENCODE_SESSION_ID are both set', () => {
+  assert.ok(harnessAdapters, 'harness_adapters module must be available');
+  const home = isolatedHome('sdw-00199-ac2-home-');
+  const env = {
+    HOME: home,
+    ANTIGRAVITY_CONVERSATION_ID: 'conv-123',
+    OPENCODE_SESSION_ID: 'oc-456'
+  };
+  assert.equal(harnessAdapters.detectHarness(env), 'antigravity',
+    'ANTIGRAVITY_CONVERSATION_ID must beat OPENCODE_SESSION_ID in registry precedence order');
+});
+
+test('00199 AC3: detectHarness prefers opencode over ~/.gemini/antigravity install marker when OPENCODE_SESSION_ID is set', () => {
+  assert.ok(harnessAdapters, 'harness_adapters module must be available');
+  const home = isolatedHome('sdw-00199-ac3-home-');
+  fs.mkdirSync(path.join(home, '.gemini', 'antigravity'), { recursive: true });
+  const env = {
+    HOME: home,
+    OPENCODE_SESSION_ID: 'oc-789'
+  };
+  assert.equal(harnessAdapters.detectHarness(env), 'opencode',
+    'Install marker ~/.gemini/antigravity must never beat foreign OPENCODE_SESSION_ID');
+});
+
+test('00199 AC4: formatDispatch for antigravity omits --effort when effort is default or invalid', () => {
+  assert.ok(harnessAdapters, 'harness_adapters module must be available');
+  const invalidEfforts = ['default', 'turbo', 'ultra'];
+  for (const effort of invalidEfforts) {
+    const dispatch = harnessAdapters.formatDispatch('antigravity', {
+      taskId: 'task-1',
+      promptFile: '.sdw/state/00199/task.prompt.md',
+      model: 'gemini-helium',
+      effort
+    }, {});
+    assert.equal(dispatch.harness, 'antigravity');
+    assert.ok(!dispatch.command.includes('--effort'),
+      `Command must omit --effort for effort=${JSON.stringify(effort)}: ${dispatch.command}`);
+  }
+});
+
+test('00199 AC5: formatDispatch for antigravity emits --effort for valid efforts with unsuffixed or omitted model', () => {
+  assert.ok(harnessAdapters, 'harness_adapters module must be available');
+  const validEfforts = ['none', 'low', 'medium', 'high', 'xhigh', 'max'];
+  for (const effort of validEfforts) {
+    const withModel = harnessAdapters.formatDispatch('antigravity', {
+      taskId: 'task-1',
+      promptFile: '.sdw/state/00199/task.prompt.md',
+      model: 'gemini-helium',
+      effort
+    }, {});
+    assert.ok(withModel.command.includes(`--effort ${effort}`),
+      `Expected --effort ${effort} with unsuffixed model: ${withModel.command}`);
+
+    const withoutModel = harnessAdapters.formatDispatch('antigravity', {
+      taskId: 'task-1',
+      promptFile: '.sdw/state/00199/task.prompt.md',
+      effort
+    }, {});
+    assert.ok(withoutModel.command.includes(`--effort ${effort}`),
+      `Expected --effort ${effort} with omitted model: ${withoutModel.command}`);
+  }
+});
+
+test('00199 AC6: formatDispatch for antigravity omits --effort when model ID ends in effort suffix', () => {
+  assert.ok(harnessAdapters, 'harness_adapters module must be available');
+  const suffixes = ['none', 'low', 'medium', 'high', 'xhigh', 'max'];
+  for (const suffix of suffixes) {
+    const model = `gemini-helium-${suffix}`;
+    const dispatch = harnessAdapters.formatDispatch('antigravity', {
+      taskId: 'task-2',
+      promptFile: '.sdw/state/00199/task.prompt.md',
+      model,
+      effort: 'high'
+    }, {});
+    assert.equal(dispatch.harness, 'antigravity');
+    assert.ok(dispatch.command.includes(`--model ${model}`),
+      `Command must keep --model ${model}: ${dispatch.command}`);
+    assert.ok(!dispatch.command.includes('--effort'),
+      `Command must omit --effort for suffixed model ${model}: ${dispatch.command}`);
+  }
+});
+
+test('00199 AC7: formatDispatch for antigravity includes --disable-slash-commands', () => {
+  assert.ok(harnessAdapters, 'harness_adapters module must be available');
+  const dispatch = harnessAdapters.formatDispatch('antigravity', {
+    taskId: 'task-2',
+    promptFile: '.sdw/state/00199/task.prompt.md',
+    model: 'gemini-helium',
+    effort: 'low'
+  }, {});
+  assert.equal(dispatch.harness, 'antigravity');
+  assert.ok(dispatch.command.includes('--disable-slash-commands'),
+    `Command must include --disable-slash-commands: ${dispatch.command}`);
+});
+
+test('00199 AC8: formatDispatch for antigravity maps read-only roles (judge, reviewer) to --mode plan', () => {
+  assert.ok(harnessAdapters, 'harness_adapters module must be available');
+  for (const role of ['judge', 'reviewer']) {
+    const dispatch = harnessAdapters.formatDispatch('antigravity', {
+      taskId: 'task-2',
+      role,
+      promptFile: '.sdw/state/00199/task.prompt.md',
+      model: 'gemini-helium',
+      effort: 'low'
+    }, {});
+    assert.equal(dispatch.harness, 'antigravity');
+    assert.ok(dispatch.command.includes('--mode plan'),
+      `Role ${role} must map to --mode plan: ${dispatch.command}`);
+  }
+});
+
+test('00199 AC9: formatDispatch for antigravity maps writer roles (implement, test, fixer) to --mode accept-edits', () => {
+  assert.ok(harnessAdapters, 'harness_adapters module must be available');
+  for (const role of ['implement', 'test', 'fixer']) {
+    const dispatch = harnessAdapters.formatDispatch('antigravity', {
+      taskId: 'task-2',
+      role,
+      promptFile: '.sdw/state/00199/task.prompt.md',
+      model: 'gemini-helium',
+      effort: 'low'
+    }, {});
+    assert.equal(dispatch.harness, 'antigravity');
+    assert.ok(dispatch.command.includes('--mode accept-edits'),
+      `Role ${role} must map to --mode accept-edits: ${dispatch.command}`);
+  }
+});
+
+test('00199 AC10: formatDispatch for antigravity emits --print-timeout ceil(timeoutMs/1000)s for positive timeoutMs', () => {
+  assert.ok(harnessAdapters, 'harness_adapters module must be available');
+  const d1 = harnessAdapters.formatDispatch('antigravity', {
+    taskId: 'task-2',
+    promptFile: '.sdw/state/00199/task.prompt.md',
+    model: 'gemini-helium',
+    effort: 'low'
+  }, { timeoutMs: 120000 });
+  assert.ok(d1.command.includes('--print-timeout 120s'),
+    `Expected --print-timeout 120s: ${d1.command}`);
+
+  const d2 = harnessAdapters.formatDispatch('antigravity', {
+    taskId: 'task-2',
+    promptFile: '.sdw/state/00199/task.prompt.md',
+    model: 'gemini-helium',
+    effort: 'low'
+  }, { timeoutMs: 1501 });
+  assert.ok(d2.command.includes('--print-timeout 2s'),
+    `Expected --print-timeout 2s (ceil(1501/1000)): ${d2.command}`);
+
+  for (const invalid of [0, -1000, undefined, null]) {
+    const d = harnessAdapters.formatDispatch('antigravity', {
+      taskId: 'task-2',
+      promptFile: '.sdw/state/00199/task.prompt.md',
+      model: 'gemini-helium',
+      effort: 'low'
+    }, { timeoutMs: invalid });
+    assert.ok(!d.command.includes('--print-timeout'),
+      `Expected no --print-timeout for timeoutMs=${invalid}: ${d.command}`);
+  }
+});
+
+test('00199 AC13: non-Antigravity adapters preserve dispatch command shapes and confirmation modalities', () => {
+  assert.ok(harnessAdapters, 'harness_adapters module must be available');
+  const expected = {
+    dsh: { mode: 'cli', prefix: 'dsh headless ', confirm: 'readline' },
+    'claude-code': { mode: 'cli', prefix: 'claude -p ', confirm: 'readline' },
+    'cursor-sdk': { mode: 'instruction', confirm: 'readline' },
+    cursor: { mode: 'cli', prefix: 'agent -p ', confirm: 'readline' },
+    opencode: { mode: 'cli', prefix: 'opencode run ', confirm: 'readline' },
+    muse: { mode: 'cli', confirm: 'readline' },
+    generic: { mode: 'instruction', confirm: 'readline' }
+  };
+
+  for (const [adapter, spec] of Object.entries(expected)) {
+    const dispatch = harnessAdapters.formatDispatch(adapter, {
+      taskId: 'task-13',
+      role: 'implement',
+      promptFile: '.sdw/state/00199/task.prompt.md',
+      model: 'test-model',
+      effort: 'low'
+    }, { timeoutMs: 60000 });
+    assert.equal(dispatch.harness, adapter, `Expected harness ${adapter}`);
+    assert.equal(dispatch.mode, spec.mode, `Expected mode ${spec.mode} for ${adapter}`);
+    const text = dispatch.command || dispatch.instruction || '';
+    if (spec.prefix) {
+      assert.ok(text.startsWith(spec.prefix), `Expected ${adapter} command to start with "${spec.prefix}": ${text}`);
+    }
+    assert.ok(!text.includes('--disable-slash-commands'), `${adapter} must not emit --disable-slash-commands: ${text}`);
+    assert.ok(!text.includes('--mode accept-edits'), `${adapter} must not emit --mode accept-edits: ${text}`);
+    assert.ok(!text.includes('--print-timeout'), `${adapter} must not emit --print-timeout: ${text}`);
+    const confirm = harnessAdapters.formatConfirmation(adapter, { question: 'Proceed?' });
+    assert.equal(confirm.modality, spec.confirm, `Expected confirmation modality ${spec.confirm} for ${adapter}`);
+  }
+});
+
+test('00199 CR-001: empty-string effort/requestedEffort falls through to llmConfig, subagent default, and low', () => {
+  assert.ok(harnessAdapters, 'harness_adapters module must be available');
+  const configHigh = { llmConfig: { implement: { model: 'm', effort: 'high' } } };
+  const configDefault = { harness: { subagent: { defaultEffort: 'medium' } } };
+
+  for (const field of ['effort', 'requestedEffort']) {
+    const opencode = harnessAdapters.formatDispatch('opencode', {
+      role: 'implement',
+      promptFile: 'p.md',
+      model: 'm',
+      [field]: ''
+    }, { config: configHigh });
+    assert.equal(opencode.effort, 'high', `opencode must fall through for empty ${field}`);
+    assert.ok(opencode.command.includes('--variant high'), `opencode command missing --variant high for empty ${field}: ${opencode.command}`);
+
+    const muse = harnessAdapters.formatDispatch('muse', {
+      role: 'implement',
+      promptFile: 'p.md',
+      model: 'm',
+      [field]: ''
+    }, { config: configHigh });
+    assert.equal(muse.effort, 'high', `muse must fall through for empty ${field}`);
+    assert.ok(muse.command.includes('--reasoning-effort high'), `muse command missing --reasoning-effort high for empty ${field}: ${muse.command}`);
+
+    const antigravity = harnessAdapters.formatDispatch('antigravity', {
+      role: 'implement',
+      promptFile: 'p.md',
+      model: 'gemini-helium',
+      [field]: ''
+    }, { config: configDefault });
+    assert.equal(antigravity.effort, 'medium', `antigravity must fall through to subagent defaultEffort for empty ${field}`);
+    assert.ok(antigravity.command.includes('--effort medium'), `antigravity command missing --effort medium for empty ${field}: ${antigravity.command}`);
+
+    const fallback = harnessAdapters.formatDispatch('opencode', {
+      role: 'implement',
+      promptFile: 'p.md',
+      model: 'm',
+      [field]: ''
+    }, {});
+    assert.equal(fallback.effort, 'low', `empty ${field} must fall back to 'low' when no config effort is set`);
+  }
+});
+
+test('00199 AC15: orchestrator_protocol.md documents updated Antigravity session markers and agy -p dispatch contract', () => {
+  const protocolPath = path.resolve(__dirname, '../skills/sdw-run/references/orchestrator_protocol.md');
+  const content = fs.readFileSync(protocolPath, 'utf8');
+  for (const marker of [
+    'ANTIGRAVITY_CONVERSATION_ID',
+    'ANTIGRAVITY_ROOT_CONVERSATION_ID',
+    'ANTIGRAVITY_TRAJECTORY_ID',
+    'ANTIGRAVITY_AGENT'
+  ]) {
+    assert.ok(content.includes(marker), `orchestrator_protocol.md must document ${marker}`);
+  }
+  assert.ok(content.includes('--disable-slash-commands'), 'orchestrator_protocol.md must document --disable-slash-commands');
+  assert.ok(content.includes('--mode'), 'orchestrator_protocol.md must document --mode');
+  assert.ok(content.includes('--print-timeout'), 'orchestrator_protocol.md must document --print-timeout');
 });

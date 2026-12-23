@@ -60,7 +60,7 @@ tracker items close through the delivering pull request.
 - AC2: When a pull request is opened, synchronized, or reopened, the CI workflow shall validate every specification in `.sdw/ in authoring mode.
 - AC3: When a pull request is opened, synchronized, or reopened, the CI workflow shall execute the unit test suite via `npm test`.
 - AC4: When the packaging verification script from spec 006 exists, the CI workflow shall execute it as part of the pull request checks.
-- AC5: The CI workflow shall run on Node.js 22 with no external npm dependencies beyond the repository's zero-dependency baseline.
+- AC5: The CI workflow shall run on Node.js 22.20+ with no external npm dependencies beyond the repository's zero-dependency baseline.
 - AC6: When a pull request requires review, the code review workflow shall execute the agentic code reviewer against the pull request diff.
 - AC7: The code review workflow shall read engine, model, and variant selections from repository Variables with documented fallback defaults.
 - AC8: If no review engine credential secret is configured, then the workflow shall skip the review with a notice instead of failing the pull request.
@@ -159,7 +159,7 @@ tracker items close through the delivering pull request.
 
 ## Architecture & stack
 
-- Current stack choice: Node.js >=22.20.0 <23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
+- Current stack choice: Node.js >=22.20.0; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
 - Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.
 
 ## Features / behavior
@@ -190,7 +190,7 @@ tracker items close through the delivering pull request.
 
 ## Constraints
 
-- Node.js >=22.20.0 <23 with CommonJS `.cjs` modules and standard-library APIs only.
+- Node.js >=22.20.0 with CommonJS `.cjs` modules and standard-library APIs only.
 - Zero runtime npm dependencies and portable paths inside the project root.
 
 ## Vocabulary

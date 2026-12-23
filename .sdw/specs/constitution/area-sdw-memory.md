@@ -29,7 +29,7 @@ pluggable store backends.
 ## Acceptance criteria
 
 - AC1: The system shall provide a standalone skill `sdw-memory` under `skills/sdw-memory/` following the 3-tier progressive disclosure standard.
-- AC2: The system shall implement `sdw-memory` with zero external runtime dependencies using Node.js 22 standard library only.
+- AC2: The system shall implement `sdw-memory` with zero external runtime dependencies using Node.js 22.20+ standard library only.
 - AC3: When memory query is invoked, the system shall search enabled backends for related entries capped at the requested limit.
 - AC4: When memory record is invoked, the system shall validate kind, title, avoid, plus action before persisting.
 - AC5: When an entry with an existing slug is recorded, the system shall refuse duplication with an explicit reason.
@@ -60,7 +60,7 @@ pluggable store backends.
 
 ## Architecture & stack
 
-- Current stack choice: Node.js >=22.20.0 <23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
+- Current stack choice: Node.js >=22.20.0; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
 - Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.
 
 ## Business rules
@@ -88,7 +88,7 @@ Stores memory entries in configured backends (ws-memo vault by default, with loc
 
 ## Constraints
 
-Node.js >=22.20.0 <23 standard library only with zero runtime npm dependencies.
+Node.js >=22.20.0 standard library only with zero runtime npm dependencies.
 Memory operations never leak secrets and never block a workflow when a backend is unavailable.
 
 ## Vocabulary

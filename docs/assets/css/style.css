@@ -1,6 +1,10 @@
 /* SDW presentation site design tokens and layout.
    Dark theme on :root, light overrides under [data-theme="light"]. */
 
+/* Constitution page back-to-top control: always visible (no scroll threshold);
+   its top navigation relies on the shared html scroll-behavior below, with the
+   prefers-reduced-motion fallback. */
+
 :root {
   --bg-body: #090d16;
   --bg-canvas: #0c121e;

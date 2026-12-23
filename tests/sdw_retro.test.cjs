@@ -776,14 +776,27 @@ test('00047 AC2: a zstd transcript is decoded frame by frame, not only its first
     { path: transcriptPath, specification: '00540-zstd', lines: [1, 3] }
   ], 'both frames are scanned, so both run invocations are found');
 
-  const firstFrameOnly = zlib.zstdDecompressSync(fileBytes).toString('utf8').split(/\r?\n/).length;
-  assert.ok(
-    report.transcripts[0].lines > firstFrameOnly,
-    'the reported line count covers every concatenated frame, not just the first'
+  // Fixed expectation across Node 22 and Node 26: both concatenated frames
+  // are decoded, giving four records plus the trailing newline split (5 lines)
+  // and reporting the run invocation from each frame at lines 1 and 3. Do not
+  // derive this baseline from the runtime's native concatenated-frame behavior.
+  assert.equal(
+    report.transcripts[0].lines,
+    5,
+    'the fixed expected line count is 5 across every concatenated frame'
+  );
+  assert.deepEqual(
+    report.signals.repeated_run_invocation[0].lines,
+    [1, 3],
+    'content from both frames is scanned for run invocations'
   );
 
   const markdown = fs.readFileSync(path.join(root, report.outputs.markdown), 'utf8');
   assert.ok(markdown.includes(`- \`${transcriptPath}\` (transcript, 5 lines, host)`));
+  assert.ok(
+    markdown.includes(`- \`${transcriptPath}\` lines 1 and 3: two \`sdw-run run\` invocations for \`00540-zstd\` with no \`resume\` between them.`),
+    'both frame contents are reported as repeated run invocations'
+  );
 });
 
 test('00047 AC4: --transcript-mode is recorded next to each transcript input and defaults to host', (t) => {

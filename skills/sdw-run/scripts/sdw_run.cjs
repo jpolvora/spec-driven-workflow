@@ -1435,6 +1435,8 @@ function resolveDispatchConfig(targetRoot, options = {}, baseConfig = null) {
   const base = baseConfig || fresh;
   return {
     ...base,
+    activeProfile: fresh.activeProfile,
+    profiles: fresh.profiles,
     llmConfig: fresh.llmConfig,
     availableModels: fresh.availableModels
   };
@@ -2786,10 +2788,27 @@ function cmdRun(options) {
           return 1;
         }
 
-        // Validate evidence file
+        // Validate evidence file. Mirror cmdTaskFinish: ordered-step units
+        // carry their orderedStepNumber as the coverage key and overflow
+        // units (coveredAcs []) use the 0 sentinel, so empty acIds is valid
+        // for both; AC-assigned tasks keep the fail-closed empty-acIds rule.
+        const recordedStep4Task = (state.steps[4].tasks && state.steps[4].tasks[task.id]) || {};
+        const step4OrderedStepNumber = (task.orderedStepNumber !== undefined && task.orderedStepNumber !== null && task.orderedStepNumber !== '')
+          ? task.orderedStepNumber
+          : recordedStep4Task.orderedStepNumber;
+        const hasStep4OrderedStep = step4OrderedStepNumber !== undefined && step4OrderedStepNumber !== null && step4OrderedStepNumber !== '';
+        const step4AssignedAcIds = (Array.isArray(task.coveredAcs) && task.coveredAcs.length > 0)
+          ? task.coveredAcs
+          : (Array.isArray(recordedStep4Task.coveredAcs) && recordedStep4Task.coveredAcs.length > 0)
+            ? recordedStep4Task.coveredAcs
+            : (Array.isArray(task.coveredAcs) ? task.coveredAcs : []);
+        const isStep4OverflowTask = task.overflowUnit === true || recordedStep4Task.overflowUnit === true
+          || (step4AssignedAcIds.length === 0 && /exact files overflow/i.test(String(task.title || recordedStep4Task.title || '')));
         const evValidation = evidenceValidator.validateEvidenceFile(rendered.evidenceFileAbs, {
           expectedTaskId: task.id,
           specAcs,
+          ...((hasStep4OrderedStep || isStep4OverflowTask) ? { assignedAcIds: step4AssignedAcIds } : {}),
+          orderedStepNumber: hasStep4OrderedStep ? step4OrderedStepNumber : (isStep4OverflowTask ? 0 : undefined),
           projectRoot: targetRoot,
           taskRole: task.role || (task.id.endsWith('-impl') ? 'implementation' : (task.id.endsWith('-test') ? 'test_author' : undefined)),
           testPatterns: (config.implementation && config.implementation.testPatterns) || undefined,
@@ -4754,7 +4773,7 @@ function probeOutOfFenceTests(context) {
     delete env.NODE_TEST_NAME_PATTERN;
     let proc;
     try {
-      proc = spawnSync(process.execPath, ['--test', path.resolve(root, file)], {
+      proc = spawnSync(process.execPath, ['--test', '--test-reporter=tap', path.resolve(root, file)], {
         cwd: root,
         env,
         encoding: 'utf8',
@@ -5508,6 +5527,13 @@ function cmdTaskFinish(options) {
     ? targetStepNumber
     : recordedFinishTask.orderedStepNumber;
   const isOrderedStepFinish = finishOrderedStepNumber !== undefined && finishOrderedStepNumber !== null && finishOrderedStepNumber !== '';
+  // Overflow units (spec 00202) own no acceptance criteria either: their
+  // coverage key is the declared Exact-files assignment, so empty acIds is
+  // valid for them. Legacy recorded plans predate the overflowUnit flag, so
+  // infer overflow from an empty assignment plus the overflow-unit title.
+  const assignedTitle = String(targetTask.title || recordedFinishTask.title || '');
+  const isOverflowFinish = targetTask.overflowUnit === true || recordedFinishTask.overflowUnit === true
+    || (assignedAcIds.length === 0 && /exact files overflow/i.test(assignedTitle));
 
   // Validate evidence schema & content (AC8, AC28, AC29)
   // Spec 00123 (RETRO-105): an explicit noChange claim in the evidence also
@@ -5522,7 +5548,7 @@ function cmdTaskFinish(options) {
     expectedTaskId: taskId,
     specAcs,
     assignedAcIds,
-    orderedStepNumber: isOrderedStepFinish ? finishOrderedStepNumber : undefined,
+    orderedStepNumber: isOrderedStepFinish ? finishOrderedStepNumber : (isOverflowFinish ? 0 : undefined),
     projectRoot: targetRoot,
     allowEmptyFilesChanged: Boolean(state.refineMode || evidenceNoChange),
     taskRole,
@@ -6130,10 +6156,13 @@ function cmdDagPreview(options) {
   const specContent = fs.readFileSync(specAbs, 'utf8');
   const slugMatch = specContent.match(/slug:\s*([^\r\n]+)/);
   const slug = slugMatch ? slugMatch[1].trim() : path.basename(specAbs, path.extname(specAbs));
-  const namedFiles = [...new Set([
-    ...specGrilling.extractTargetFiles(specContent, { includeCommandSpans: true }),
-    ...specGrilling.extractDeclaredNewFiles(specContent)
-  ])];
+  // Spec 00202 AC5: preview plans from declared targets only (acceptance-
+  // criterion names, Exact files, ordered-step deliverables, normative
+  // references, declared new files). generateDagPlan applies the same declared
+  // ingress gate to the Step 2 whole-spec blueprint the configured run passes,
+  // so preview and configured runs produce the same write sets and a
+  // whole-specification scan cannot seed prose-only or validation mentions.
+  const namedFiles = dagPlanner.resolveDeclaredTargetFiles(specContent, { slug, targetRoot });
   // Preview must print the plan the configured run would execute, so derive
   // segregation and test patterns exactly as cmdRun does (spec 00097 AC19/AC20).
   const config = loadProjectConfig(targetRoot, options);

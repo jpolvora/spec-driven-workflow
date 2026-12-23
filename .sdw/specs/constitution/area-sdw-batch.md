@@ -92,7 +92,7 @@ outcomes.
 - AC2: The system shall detect harness-surface changes between a completed item and the next delegation and print a notice naming the previous slug and changed files.
 - AC3: The system shall record `harnessReload` on the next item and in its run state/Step 2 artifact; the batch and orchestrator protocols shall state the host reload obligation in host-driven mode.
 - AC4: The system shall emit no notice when the harness surface is unchanged between items.
-- AC5: The system shall pass the full test suite (`npm test` on Node 22), with tests covering changed-harness notice/record, unchanged silence, and a harness-changing fake item followed by a normal item.
+- AC5: The system shall pass the full test suite (`npm test` on Node 22.20+), with tests covering changed-harness notice/record, unchanged silence, and a harness-changing fake item followed by a normal item.
 - AC1: When `sdw-batch resume` re-delegates a queue item whose recorded turbo run state is `failed` at Step 8, the system shall invoke `sdw-run resume --run-id <recordedId>` with the recorded turbo flags instead of a fresh `run` with the same runId, and the run shall resume at Step 8 under the turbo lock.
 - AC2: When `sdw-run` re-enters an existing run state with `mode: turbo` (via `resume`, or `run --run-id <existingId>`), the system shall keep Steps 3, 5, and 7 skipped with reason `turbo` keyed on the locked mode, and shall not regenerate the DAG or dispatch tasks or a judge for already-resolved steps.
 - AC3: While a run state has `mode: turbo`, the system shall never dispatch a judge envelope at Step 5, and the system shall keep `score submit` refusal consistent for that run so dispatch and refusal never co-fire.
@@ -148,7 +148,7 @@ outcomes.
 
 ## Architecture & stack
 
-- Current stack choice: Node.js >=22.20.0 <23; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
+- Current stack choice: Node.js >=22.20.0; package dependencies: @opencode/cli; this current stack is replaceable by an equivalent stack.
 - Binding observable contracts: CLI surface, configuration schema, interfaces, file formats, and exit codes must stay observable on a rebuild.
 
 ## Features / behavior
@@ -179,7 +179,7 @@ outcomes.
 
 ## Constraints
 
-- Node.js >=22.20.0 <23 with CommonJS `.cjs` modules and standard-library APIs only.
+- Node.js >=22.20.0 with CommonJS `.cjs` modules and standard-library APIs only.
 - Zero runtime npm dependencies and portable paths inside the project root.
 
 ## Vocabulary

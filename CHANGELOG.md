@@ -1,5 +1,50 @@
 # Changelog
 
+### [2026-12-23 01:42] Agent: deepseek-v4.1-flash
+- **Prompt**: Import issue #333 and deliver refined spec 00207 via sdw-run full ship, then bump and release v0.16.11 and sync branches
+- **Done**: Delivered spec 00207 (PR #335 merged): sticky constitution sidebar with viewport-bounded internal scrolling, sticky-safe overflow-x clip, accessible floating back-to-top control with always-visible choice, reduced-motion handling, reserved right gutter preventing content overlap, regenerated docs/constitution.html and site tests. Also removed kimi k3 from active profiles/catalog/builtin opencode-max, set explicit role llmConfig overrides (judge/fixer deepseek-v4.1-flash medium), raised scoreMin to 10, amended specs 00106/00201, filed issue #334, and bumped package/README/site to v0.16.11.
+- **Result**: PASS: judge 10/10, review 0 blocking, CI test 22/24/26 green, PR #335 merged, issue #333 closed; release tag v0.16.11
+
+### [2026-12-23 00:10] Agent: deepseek-v4.1-flash
+- **Prompt**: Import pending GitHub issues and convert them to refined specs; set active opencode profile refine model effort to max
+- **Done**: Imported open GitHub issue #333 as canonical dual-layer draft spec 00207-us-333-enhance-docs-sticky-constitution via sdw-spec import; #331 was already covered by specs 00204-00206. Refine-authoring subagent wrote the human prose and Implementation Plan (7 ordered steps, 8 EARS criteria matching the issue checklist, invariants, negative scenarios, validation commands, memory reconciliation). Synced index.specs.md and set profiles.opencode.refine.effort to max for opencode-go/deepseek-v4.1-flash.
+- **Result**: PASS: 00207 authoring validation exit 0 (8 ACs); index registry row pending/PASS; sdw-config check llm_models_canonical PASS
+
+### [2026-12-23 00:01] Agent: agent
+- **Prompt**: Import and refine open GitHub issues into dual-layer specs, commit and push
+- **Done**: Imported GitHub issue #331 and split it per Round 1 decisions into three canonical dual-layer awaiting-approval specs: 00204 (read-only sdw-monitor core and sdw-router), 00205 (opt-in --capture-errors, fail-open emitter reusing redactHistorySecrets, and skill hooks), and 00206 (sdw-retro --events and retro.events schema/defaults, carrying sourceIssue 331). Synced index.specs.md, validated all three with validate_spec.cjs --mode=authoring, and recorded the split decision in memo.
+- **Result**: PASS on 00204 (8 ACs), 00205 (8 ACs), and 00206 (7 ACs); rules doctor 15/15 clean.
+
+### [2026-12-22 23:30] Agent: deepseek-v4.1-flash
+- **Prompt**: Deliver revived issue #222 (spec 00147-v02): widen Node compatibility to >=22.20.0 (22/24/26 transparent), update docs/site/AGENTS/README/CI, then ship, converge, merge, and release v0.16.10
+- **Done**: Delivered spec 00147-v02 (PR #332 merged): widened `engines.node` and node_version_check fallback to `>=22.20.0`, kept `.nvmrc` 22 as the recommended default, added CI matrix 22/24/26, updated docs/constitution/site/AGENTS/README/FEATURES/tests, fixed Node 24/26 spec-reporter test-name parsing in fault_injection/out-of-fence probe, updated develop/master rulesets for matrix check contexts, regenerated docs site, and bumped package.json/package-lock to 0.16.10.
+- **Result**: PASS (judge 10/10, review 0 blocking, CI matrix 22/24/26 green, PR #332 merged, released v0.16.10, issue #222 closed)
+
+### [2026-12-22 21:42] Agent: muse-ember-1.1
+- **Prompt**: Set llmConfig activeProfile to opencode, then sdw-batch the 3 new specs (full ship, converge, merge, release) and finish with sdw-retro
+- **Done**: Delivered 00202 (dag_planner extraction/coverage fix, PR #328), 00203 (review dry-run/CI parity: repo-var timeout, PR-base target, unpinned @opencode/cli, documented local patch, PR #329), and 00201 (opencode-cheaper/opencode-max builtin profiles with repo custom opencode key kept, PR #330) via sdw-batch full mode, each judge 10/10 and converged with 0 review threads. Reviewer aligned to CI model (beam-contributor/high) and fixer to muse-ember-1.1/max mid-batch. Host manual fixes landed for the 00202 review-loop exhaustions (CR-501..CR-506, CR-706..CR-708 under raised ceilings), the 00203 AC4 bin unpin, and the overflow-unit finish gate. Restored turboBatch auto, bumped package.json/package-lock to 0.16.9, regenerated docs site.
+- **Result**: PASS (batch-1797970630308 completed 3/3 in 5h25m; PR #328/#329/#330 MERGED; released v0.16.9)
+
+### [2026-12-22 13:54] Agent: antigravity/gemini-helium
+- **Prompt**: Deliver specs 00199 and 00200 via sdw-batch (full, ship, PR, converge, merge), update docs/website, and release v0.16.8
+- **Done**: Merged PR #325 (00199: Gemini Helium/Hydrogen evaluation, agy CLI flags/effort-suffix dedup, Antigravity session evidence, agy models catalog fallback) and PR #326 (00200: activeProfile + default/opencode/antigravity profiles, active-only catalog validation, cmdParse effective merge, docs/website sync). Bumped package.json to 0.16.8 and regenerated docs site.
+- **Result**: PASS (00199 10/10 PR #325 MERGED; 00200 10/10 PR #326 MERGED; released v0.16.8)
+
+### [2026-12-22 12:45] Agent: antigravity/gemini-carbon
+- **Prompt**: Create spec 00200 for named LLM configuration profiles (default, opencode, antigravity) and top-level activeProfile selector in config.json
+- **Done**: Authored canonical spec 00200-add-named-llm-configuration-profiles-def covering activeProfile, profiles (default/opencode/antigravity), schema/init/sync integration, active-only catalog validation, and mid-session dispatch refresh; validated, audited, and synced index.specs.md
+- **Result**: PASS (15 ACs, audit-spec zero findings, status draft, index synced)
+
+### [2026-12-22 12:39] Agent: antigravity/gemini-helium
+- **Prompt**: Fetch canonical agy/Google model IDs, update .sdw/config.json availableModels and llmConfig, and update spec 00199
+- **Done**: Added 17 verified Google/Gemini IDs from live agy models to .sdw/config.json availableModels, set llmConfig to Profile A (Helium-first frugal with matched effort), and updated spec 00199 with effort-suffix deduplication (AC6) and live catalog data
+- **Result**: PASS (spec 00199: 15 ACs, audit-spec zero findings; sdw-config llm_models_canonical PASS)
+
+### [2026-12-22 12:30] Agent: antigravity/gemini-helium
+- **Prompt**: Create spec 00199 evaluating Gemini Helium/Hydrogen models for SDW compatibility, agy CLI/auto-detection improvements, and low-cost high-benefit llmConfig profiles
+- **Done**: Authored canonical spec 00199-evaluate-gemini-helium-and-hydrogen-mode with verified agy v1.5.27 findings, harness_adapters/sdw_config improvements, and Profiles A/B/C; validated and synced index.specs.md
+- **Result**: PASS (14 ACs, status draft, index synced)
+
 ### [2026-12-21 06:05] Agent: deepseek-v4.1-flash
 - **Prompt**: release v0.16.6: import issue #317 and deliver spec 00197 via sdw-batch, then bump and release
 - **Done**: Delivered spec 00197 (issue #317, PR #320 merged): sdw-run Step 8 forwards sdw-ship-pr stderr live and announces the pollable ship-pr-<identity>.log path plus elapsed completion; ship-pr tees log/warn lines to the state-dir log file, scopes the implementation test-file prohibition to spec-declared regression tests, and adds finished/failed-after elapsed lines for long test-gate, review-fix, and fixer commands. Added backfill tests for 00194/00195 and new 00197 live-progress coverage; fixed the CI review newline defect (1cef38b). Bumped package.json/package-lock to 0.16.6, refreshed README version and tag example, regenerated docs site.

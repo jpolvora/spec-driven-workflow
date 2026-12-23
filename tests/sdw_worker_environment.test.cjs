@@ -2,8 +2,10 @@
 
 // Spec 00122 AC1 (issue #173, RETRO-104): every generated worker prompt must
 // carry the worker-environment determinism contract explicitly, so host
-// briefs no longer re-inject it per dispatch:
-//   1. repo-pinned Node 22 via .nvmrc/nvm (never the newest installed Node),
+// briefs no longer re-inject it per dispatch. Spec 00147 v02 (issue #222)
+// widens the supported Node range to >=22.20.0 and keeps .nvmrc/nvm use as
+// the recommended developer default:
+//   1. a supported Node (>=22.20.0) with .nvmrc/nvm use as the recommended default,
 //   2. inherited NODE_TEST_CONTEXT stripped for nested test invocations,
 //   3. `memo` absence treated as a recorded skip, never a silent one.
 // Producers named by the spec: implementation_runner.cjs (task/test/impl
@@ -45,8 +47,16 @@ function assertEnvironmentBlock(prompt, label) {
   const nodeWindows = windowsAround(prompt, /\.nvmrc/);
   assert.ok(nodeWindows.length > 0, `${label}: prompt must name .nvmrc pinning`);
   assert.ok(
-    nodeWindows.some((w) => /Node\s*22\b/.test(w) && /(nvm\s+use|NVM_DIR|nvm\.sh)/.test(w)),
-    `${label}: environment block must pin Node 22 via .nvmrc/nvm (nvm use), not the newest installed Node`
+    nodeWindows.some((w) =>
+      /(?:supported\s+Node|Node(?:\.js)?\s*(?:22\.20\+|>=?\s*22\.20(?:\.0)?))/i.test(w)
+      && /recommended\s+(?:developer\s+)?default/i.test(w)
+      && /(nvm\s+use|NVM_DIR|nvm\.sh)/.test(w)
+    ),
+    `${label}: environment block must name a supported Node with .nvmrc/nvm (nvm use) as the recommended default`
+  );
+  assert.ok(
+    !nodeWindows.some((w) => /repo-pinned Node 22|Node 22 only/i.test(w)),
+    `${label}: environment block must not pin dispatch to Node 22 exclusively`
   );
 
   const contextWindows = windowsAround(prompt, /NODE_TEST_CONTEXT/);
@@ -94,15 +104,15 @@ function renderTaskPrompt(role) {
   }
 }
 
-test('AC1: test-author task prompt carries the worker environment block (Node 22, clean NODE_TEST_CONTEXT, recorded memo skip)', () => {
+test('AC1: test-author task prompt carries the worker environment block (supported Node, clean NODE_TEST_CONTEXT, recorded memo skip)', () => {
   assertEnvironmentBlock(renderTaskPrompt('test_author'), 'test-author task prompt');
 });
 
-test('AC1: implementation task prompt carries the worker environment block (Node 22, clean NODE_TEST_CONTEXT, recorded memo skip)', () => {
+test('AC1: implementation task prompt carries the worker environment block (supported Node, clean NODE_TEST_CONTEXT, recorded memo skip)', () => {
   assertEnvironmentBlock(renderTaskPrompt('implementation'), 'implementation task prompt');
 });
 
-test('AC1: judge prompt carries the worker environment block (Node 22, clean NODE_TEST_CONTEXT, recorded memo skip)', () => {
+test('AC1: judge prompt carries the worker environment block (supported Node, clean NODE_TEST_CONTEXT, recorded memo skip)', () => {
   const bundle = scoreEvaluator.buildJudgePrompt({
     slug: 'worker-env-fixture',
     acs: [{ id: 'AC1', text: 'The system shall persist a record.' }],
@@ -111,7 +121,7 @@ test('AC1: judge prompt carries the worker environment block (Node 22, clean NOD
   assertEnvironmentBlock(bundle.prompt, 'judge prompt');
 });
 
-test('AC1: reviewer prompt carries the worker environment block (Node 22, clean NODE_TEST_CONTEXT, recorded memo skip)', () => {
+test('AC1: reviewer prompt carries the worker environment block (supported Node, clean NODE_TEST_CONTEXT, recorded memo skip)', () => {
   const prompt = reviewEvaluator.buildReviewerPrompt({
     slug: 'worker-env-fixture',
     runId: 'run-worker-env',
@@ -123,7 +133,7 @@ test('AC1: reviewer prompt carries the worker environment block (Node 22, clean 
   assertEnvironmentBlock(prompt, 'reviewer prompt');
 });
 
-test('AC1: fixer prompt carries the worker environment block (Node 22, clean NODE_TEST_CONTEXT, recorded memo skip)', () => {
+test('AC1: fixer prompt carries the worker environment block (supported Node, clean NODE_TEST_CONTEXT, recorded memo skip)', () => {
   const prompt = reviewEvaluator.buildFixerPrompt({
     slug: 'worker-env-fixture',
     runId: 'run-worker-env',

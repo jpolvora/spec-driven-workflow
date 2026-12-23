@@ -11,7 +11,7 @@ Facts:
 - 8-step pipeline from spec to converged pull request
 - Conformance score per acceptance criterion; default gate 9/10, configurable
   in .sdw/config.json; below the minimum, work loops back for rework
-- Zero runtime dependencies; Node.js 22 standard library only
+- Zero runtime dependencies; Node.js 22.20+ standard library only
 - SCM: GitHub or Azure DevOps through one provider contract, or none (local)
 - Agents: OpenCode, Claude Code, Cursor, Codex, Antigravity, dsh
 
