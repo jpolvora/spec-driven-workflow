@@ -7,10 +7,9 @@ sourceIssue: 350
 sourceRepo: jpolvora/spec-driven-workflow
 sourceUrl: https://github.com/jpolvora/spec-driven-workflow/issues/350
 type: bugfix
-status: draft
+status: implemented
 specDate: 2026-12-23
 ---
-
 # fix(sdw-retro): aggregate local Step 7 code-review rounds and findings
 
 Goal: Make `sdw-retro` report the local subagent code-review loop accurately from `steps.7.output.codeReview.rounds`, instead of reading only the final round's `steps.7.output.findings` and the CI convergence counter.

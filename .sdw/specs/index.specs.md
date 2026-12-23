@@ -216,7 +216,7 @@ Central repository index tracking specification lifecycle states, metadata, and 
 | 00216 | 00216-us-342-feat-sdw-run-brainstorm-native-h | feat(sdw-run): brainstorm native harness auto-compaction between workflow steps (agent-agnostic context check) | pending | medium | github | 2026-12-23 | PASS | - |
 | 00217 | 00217-us-341-enhance-sdw-spec-collision-free | enhance(sdw-spec): collision-free spec prefixes for concurrent SCM imports across developers | pending | medium | github | 2026-12-23 | PASS | - |
 | 00218 | 00218-feat-sdw-yolo-add-sdw-yolo-workflow-skip | feat(sdw-yolo): add sdw-yolo workflow-skip skill and sdw-router integration | completed | medium | local | 2026-12-23 | PASS | - |
-| 00219 | 00219-us-350-fix-sdw-retro-aggregate-local-st | fix(sdw-retro): aggregate local Step 7 code-review rounds and findings | pending | medium | github | 2026-12-23 | PASS | - |
+| 00219 | 00219-us-350-fix-sdw-retro-aggregate-local-st | fix(sdw-retro): aggregate local Step 7 code-review rounds and findings | completed | medium | github | 2026-12-23 | PASS | - |
 | 00220 | 00220-us-351-fix-sdw-run-prevent-duplicate-st | fix(sdw-run): prevent duplicate Step 7 review round records and overwritten reports | pending | medium | github | 2026-12-23 | PASS | - |
 | 00221 | 00221-us-352-fix-sdw-run-sdw-config-validate | fix(sdw-run,sdw-config): validate activeProfile models against executing harness and record model fallback | pending | medium | github | 2026-12-23 | PASS | - |
 | 00222 | 00222-us-353-chore-specs-retire-or-migrate-le | chore(specs): retire or migrate legacy spec-invalid and spec-unregistered doctor findings | pending | medium | github | 2026-12-23 | PASS | - |
