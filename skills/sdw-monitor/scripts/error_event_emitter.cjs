@@ -133,7 +133,15 @@ function redactFallbackKeyValueAssignments(text) {
       }
       continue;
     }
-    if (/^\[redacted\](?:\\*["']|[\s,;}]|$)/.test(rest)) {
+    let bracketDepth = 0;
+    for (let p = 0; p < match.index; p += 1) {
+      if (text[p] === '[') bracketDepth += 1;
+      else if (text[p] === ']' && bracketDepth > 0) bracketDepth -= 1;
+    }
+    if (
+      /^\[redacted\](?:\\*["']|[\s,;}]|$)/.test(rest)
+      || (bracketDepth > 0 && /^\[redacted\]\](?:\\*["']|[\s,;}\]]|$)/.test(rest))
+    ) {
       out += text.slice(cursor, valueStart);
       cursor = valueStart;
       continue;
@@ -202,7 +210,34 @@ function redactFallbackAuthHeaders(text) {
               i += 1;
               continue;
             }
-            const prev = slashStart > valueStart ? text[slashStart - 1] : '';
+            let prevIdx = slashStart - 1;
+            const tabSlashCount = slashCount > 0 ? (slashCount + 1) / 2 : 0;
+            while (prevIdx >= valueStart) {
+              if (text[prevIdx] === ' ' || text[prevIdx] === '\t') {
+                prevIdx -= 1;
+                continue;
+              }
+              if (
+                tabSlashCount > 0
+                && Number.isInteger(tabSlashCount)
+                && text[prevIdx] === 't'
+                && prevIdx - tabSlashCount >= valueStart
+              ) {
+                let allSlashes = true;
+                for (let k = 1; k <= tabSlashCount; k += 1) {
+                  if (text[prevIdx - k] !== '\\') {
+                    allSlashes = false;
+                    break;
+                  }
+                }
+                if (allSlashes) {
+                  prevIdx -= tabSlashCount + 1;
+                  continue;
+                }
+              }
+              break;
+            }
+            const prev = prevIdx >= valueStart ? text[prevIdx] : '';
             if (prev === '=') {
               inQuoted = true;
               paramSlashCount = slashCount;

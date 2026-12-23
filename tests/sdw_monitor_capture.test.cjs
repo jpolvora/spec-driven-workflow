@@ -1384,3 +1384,102 @@ test('CR-001 (R5): fallbackRedactSecrets handles Digest escape parity and traili
     assert.equal(compDecoded.ok, true, `lost composite ok field at depth=${depth}: ${compOnce}`);
   }
 });
+
+test('CR-001 (R6): fallbackRedactSecrets handles Digest whitespace between = and opening quote across plain text and JSON depths 0..3', () => {
+  const emitter = require(EMITTER_PATH);
+  const sdwMemory = require(path.resolve(__dirname, '../skills/sdw-memory/scripts/sdw_memory.cjs'));
+
+  const digestVal = ['digest', 'Ws', 'R6'].join('_');
+  const sepVariants = [' ', '\t', ' \t'];
+
+  for (const ws of sepVariants) {
+    for (const trailing of [`response=${ws}"${digestVal}"`, `response="${digestVal}"`, `response=${digestVal}`]) {
+      const plain = `Authorization: Digest username=${ws}"Mufasa", realm="r", ${trailing}`;
+      const once = emitter.fallbackRedactSecrets(plain);
+      const twice = emitter.fallbackRedactSecrets(once);
+      assert.equal(twice, once, `non-idempotent plain digest ws=${JSON.stringify(ws)}: ${once} -> ${twice}`);
+      assert.equal(once.includes(digestVal), false, `fallback leaked plain digest ws=${JSON.stringify(ws)}: ${once}`);
+      assert.equal(once.includes('realm='), false, `fallback exited early on plain digest ws=${JSON.stringify(ws)}: ${once}`);
+      assert.equal(sdwMemory.redactHistorySecrets(plain).includes(digestVal), false, `primary leaked plain digest ws=${JSON.stringify(ws)}`);
+
+      for (let depth = 0; depth <= 3; depth += 1) {
+        let payload = JSON.stringify({ msg: plain, ok: true });
+        for (let i = 0; i < depth; i += 1) {
+          payload = JSON.stringify(payload);
+        }
+        const jOnce = emitter.fallbackRedactSecrets(payload);
+        const jTwice = emitter.fallbackRedactSecrets(jOnce);
+        assert.equal(jTwice, jOnce, `non-idempotent JSON digest depth=${depth} ws=${JSON.stringify(ws)}: ${jOnce} -> ${jTwice}`);
+        assert.equal(jOnce.includes(digestVal), false, `fallback leaked JSON digest depth=${depth} ws=${JSON.stringify(ws)}: ${jOnce}`);
+        assert.equal(sdwMemory.redactHistorySecrets(payload).includes(digestVal), false, `primary leaked JSON digest depth=${depth}`);
+        let decoded = jOnce;
+        for (let i = 0; i <= depth; i += 1) {
+          decoded = JSON.parse(decoded);
+        }
+        assert.equal(decoded.ok, true, `lost ok flag depth=${depth} ws=${JSON.stringify(ws)}: ${jOnce}`);
+      }
+    }
+  }
+});
+
+test('CR-002 (R6): enclosed bracketed assignments stay balanced and idempotent while unbalanced [redacted]] still normalizes', () => {
+  const emitter = require(EMITTER_PATH);
+
+  const valA = ['enc', 'Alpha', 'R6'].join('_');
+  const valB = ['enc', 'Beta', 'R6'].join('_');
+
+  const enclosedCases = [
+    { input: `[${['token', valA].join('=')}]`, expect: '[token=[redacted]]', secrets: [valA] },
+    { input: `[${['pwd', valA].join('=')},user=x]`, expect: '[pwd=[redacted],user=x]', secrets: [valA] },
+    { input: `[user=x,${['pwd', valA].join('=')}]`, expect: '[user=x,pwd=[redacted]]', secrets: [valA] },
+    { input: `[[${['token', valA].join('=')}]]`, expect: '[[token=[redacted]]]', secrets: [valA] },
+    { input: `[arr=[1,2] ${['token', valA].join('=')}]`, expect: '[arr=[1,2] token=[redacted]]', secrets: [valA] },
+    { input: `[${['token', valA].join('=')}], [${['secret', valB].join('=')}]`, expect: '[token=[redacted]], [secret=[redacted]]', secrets: [valA, valB] },
+    { input: `arr=[${['token', valA].join('=')}]`, expect: 'arr=[token=[redacted]]', secrets: [valA] },
+  ];
+
+  for (const tc of enclosedCases) {
+    const once = emitter.fallbackRedactSecrets(tc.input);
+    const twice = emitter.fallbackRedactSecrets(once);
+    assert.equal(once, tc.expect, `unexpected enclosed pass 1 for ${tc.input}: ${once}`);
+    assert.equal(twice, once, `non-idempotent enclosed case: ${once} -> ${twice}`);
+    for (const s of tc.secrets) {
+      assert.equal(once.includes(s), false, `leaked ${s} in ${once}`);
+    }
+  }
+
+  // Verify JSON depths 0..3 preserve enclosing brackets and idempotency.
+  for (let depth = 0; depth <= 3; depth += 1) {
+    let payload = JSON.stringify({ msg: `[${['token', valA].join('=')}]`, ok: true });
+    for (let i = 0; i < depth; i += 1) payload = JSON.stringify(payload);
+    const once = emitter.fallbackRedactSecrets(payload);
+    const twice = emitter.fallbackRedactSecrets(once);
+    assert.equal(twice, once, `non-idempotent enclosed JSON depth=${depth}: ${once} -> ${twice}`);
+    assert.equal(once.includes(valA), false, `leaked enclosed JSON depth=${depth}: ${once}`);
+    let decoded = once;
+    for (let i = 0; i <= depth; i += 1) decoded = JSON.parse(decoded);
+    assert.equal(decoded.msg, '[token=[redacted]]', `truncated bracket in JSON depth=${depth}: ${decoded.msg}`);
+    assert.equal(decoded.ok, true);
+  }
+
+  // Round 4 unbalanced cases must still normalize without keeping stray ']'.
+  assert.equal(emitter.fallbackRedactSecrets('token=[redacted]]'), 'token=[redacted]');
+  assert.equal(emitter.fallbackRedactSecrets(`token=[redacted]]${valA}`), 'token=[redacted]');
+  assert.equal(emitter.fallbackRedactSecrets('token=[[redacted]]'), 'token=[redacted]');
+
+  // buildEventRecord double-redaction keeps context.diffKey aligned with message in fallback mode.
+  const msg = `[${['token', valA].join('=')}]`;
+  const firstPass = emitter.fallbackRedactSecrets(msg);
+  const record = emitter.buildEventRecord(
+    {
+      skill: 'sdw-run',
+      category: 'step_failure',
+      severity: 'error',
+      message: msg,
+      context: { diffKey: `step|4|${firstPass}` },
+    },
+    { forceFallback: true },
+  );
+  assert.equal(record.message, '[token=[redacted]]');
+  assert.equal(record.context.diffKey, 'step|4|[token=[redacted]]');
+});
