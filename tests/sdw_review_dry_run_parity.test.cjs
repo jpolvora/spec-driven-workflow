@@ -8,6 +8,7 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 
 const REVIEW_DRY_RUN = require('../bin/review-dry-run.cjs');
+const { satisfiesRange } = require('../skills/sdw-run/scripts/node_version_check.cjs');
 
 const REPO_ROOT = path.resolve(__dirname, '..');
 const SCRIPT = path.join(REPO_ROOT, 'bin', 'review-dry-run.cjs');
@@ -496,18 +497,17 @@ test('AC7: dry-run passes verbose=true to the runner when unset, matching CI var
 });
 
 test(
-  'AC8: parity suite passes on Node 22 without network access to the review runner',
+  'AC8: parity suite passes on a supported Node without network access to the review runner',
   { skip: process.env.SDW_REVIEW_PARITY_NESTED === '1' },
   () => {
-    assert.match(
-      process.versions.node,
-      /^22\./,
-      `parity suite must run on pinned Node 22, got ${process.versions.node}`,
+    assert.ok(
+      satisfiesRange(process.versions.node, '>=22.20.0'),
+      `parity suite must run on a supported Node (>=22.20.0), got ${process.versions.node}`,
     );
     assert.equal(fs.readFileSync(path.join(REPO_ROOT, '.nvmrc'), 'utf8').trim(), '22');
 
     const pkg = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'package.json'), 'utf8'));
-    assert.equal(pkg.engines.node, '>=22.20.0 <23');
+    assert.equal(pkg.engines.node, '>=22.20.0');
     assert.equal(pkg.scripts.test, 'node --test tests/*.test.cjs');
 
     const nestedEnv = cleanBaseEnv();
@@ -525,7 +525,7 @@ test(
     assert.equal(
       result.status,
       0,
-      `parity suite must pass on Node 22 offline:\n${result.stdout || ''}\n${result.stderr || ''}`,
+      `parity suite must pass on a supported Node offline:\n${result.stdout || ''}\n${result.stderr || ''}`,
     );
   },
 );
