@@ -676,3 +676,209 @@ test('AC12: resolveDispatchConfig refreshes activeProfile and profiles mid-sessi
     cleanupDir(tmpDir);
   }
 });
+
+// ============================================================ Spec 00201 ===
+
+const EXPECTED_OPENCODE_CHEAPER = {
+  orch: { model: 'current', effort: null },
+  implement: { model: 'opencode-go/beam-contributor', effort: 'high' },
+  test: { model: 'opencode-go/beam-contributor', effort: 'high' },
+  judge: { model: 'opencode-go/subq-savant-1.4-free', effort: 'high' },
+  reviewer: { model: 'opencode-go/beam-contributor', effort: 'high' },
+  fixer: { model: 'opencode-go/beam-contributor', effort: 'high' },
+  ship: { model: 'opencode-go/beam-contributor', effort: 'high' },
+  retro: { model: 'opencode-go/beam-contributor', effort: 'high' },
+  refine: { model: 'opencode-go/subq-savant-1.4-free', effort: 'default' }
+};
+
+const EXPECTED_OPENCODE_MAX = {
+  orch: { model: 'current', effort: null },
+  implement: { model: 'opencode-go/muse-ember-1.1', effort: 'max' },
+  test: { model: 'opencode-go/deepseek-v4.1-flash', effort: 'max' },
+  judge: { model: 'opencode-go/kimi-k3.1-pro-fast', effort: 'high' },
+  reviewer: { model: 'opencode-go/muse-ember-1.1', effort: 'high' },
+  fixer: { model: 'opencode-go/kimi-k3.1-pro-fast', effort: 'high' },
+  ship: { model: 'opencode-go/hy4-flash', effort: 'high' },
+  retro: { model: 'opencode-go/beam-contributor', effort: 'high' },
+  refine: { model: 'opencode-go/muse-ember-1.1', effort: 'high' }
+};
+
+function assertBuiltinCells(label, profile, expected) {
+  assert.ok(
+    profile && typeof profile === 'object' && !Array.isArray(profile),
+    `${label} must be a profile object`
+  );
+  assert.deepEqual(
+    Object.keys(profile).sort(),
+    [...LLM_ROLES].sort(),
+    `${label} must define exactly the nine LLM roles`
+  );
+  const config = { activeProfile: 'probe', profiles: { probe: profile } };
+  for (const role of LLM_ROLES) {
+    assert.deepEqual(
+      llmConfig.resolveLlmConfig(config, role),
+      { model: expected[role].model, effort: expected[role].effort, source: 'llmConfig' },
+      `${label} role "${role}" must resolve to the pinned model and effort`
+    );
+  }
+}
+
+function assertBuiltinSeedConsistency(name, expected) {
+  const builtin = llmConfig.BUILTIN_PROFILES[name];
+  assert.ok(
+    builtin && typeof builtin === 'object' && !Array.isArray(builtin),
+    `BUILTIN_PROFILES must expose builtin "${name}"`
+  );
+  assertBuiltinCells(`BUILTIN_PROFILES.${name}`, builtin, expected);
+  for (const [label, schema] of loadAllSchemas()) {
+    const presetDefault = defaultProfileOf(schema, name);
+    assert.deepEqual(
+      presetDefault,
+      builtin,
+      `${label} profiles.properties.${name}.default must match BUILTIN_PROFILES.${name} cell-for-cell`
+    );
+    const presetSchema = schema.properties.profiles.properties[name];
+    for (const role of LLM_ROLES) {
+      assert.ok(
+        presetSchema.properties && presetSchema.properties[role],
+        `${label} profiles.properties.${name}.properties must define role "${role}"`
+      );
+    }
+    assertBuiltinCells(`${label} profiles.${name}`, presetDefault, expected);
+  }
+}
+
+test('00201 AC1: novel custom profile key resolves through activeProfile and omitted roles fall back to current', () => {
+  const customProfile = {
+    orch: 'current',
+    implement: { model: 'opencode-go/muse-ember-1.1', effort: 'max' },
+    judge: { model: 'opencode-go/kimi-k3.1-pro-fast', effort: 'high' }
+  };
+  assert.equal(
+    Object.prototype.hasOwnProperty.call(llmConfig.BUILTIN_PROFILES, 'opencode-power'),
+    false,
+    'opencode-power must be a user-defined key, not a builtin'
+  );
+  const config = {
+    specsDir: '{projectRoot}/.sdw/specs',
+    activeProfile: 'opencode-power',
+    profiles: { 'opencode-power': customProfile }
+  };
+  const validation = sdwConfig.validateConfigSchema(config);
+  assert.equal(
+    validation.valid,
+    true,
+    `novel custom profile must validate without code change, got: ${validation.errors.join('; ')}`
+  );
+  assert.deepEqual(
+    llmConfig.resolveLlmConfig(config, 'orch'),
+    { model: 'current', effort: null, source: 'llmConfig' }
+  );
+  assert.deepEqual(
+    llmConfig.resolveLlmConfig(config, 'implement'),
+    { model: 'opencode-go/muse-ember-1.1', effort: 'max', source: 'llmConfig' }
+  );
+  assert.deepEqual(
+    llmConfig.resolveLlmConfig(config, 'judge'),
+    { model: 'opencode-go/kimi-k3.1-pro-fast', effort: 'high', source: 'llmConfig' }
+  );
+  for (const role of ['test', 'reviewer', 'fixer', 'ship', 'retro', 'refine']) {
+    assert.deepEqual(
+      llmConfig.resolveLlmConfig(config, role),
+      { model: 'current', effort: null, source: 'current' },
+      `omitted role "${role}" must fall back to the exact current/null/current-source value`
+    );
+  }
+});
+
+test('00201 AC2: builtin opencode-cheaper is pinned cell-for-cell in BUILTIN_PROFILES and all schema defaults', () => {
+  assertBuiltinSeedConsistency('opencode-cheaper', EXPECTED_OPENCODE_CHEAPER);
+});
+
+test('00201 AC3: builtin opencode-max is pinned cell-for-cell in BUILTIN_PROFILES and all schema defaults', () => {
+  assertBuiltinSeedConsistency('opencode-max', EXPECTED_OPENCODE_MAX);
+});
+
+test('00201 AC4: sdw-config init seeds opencode-cheaper and opencode-max from schema defaults', () => {
+  const tmpDir = makeTempProject();
+  try {
+    const res = runSdwConfig(tmpDir, ['init']);
+    assert.equal(res.status, 0, `sdw-config init failed: ${res.stderr || res.stdout}`);
+    const configPath = path.join(tmpDir, '.sdw', 'config.json');
+    const schemaPath = path.join(tmpDir, '.sdw', 'config.schema.json');
+    const cfg = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+    const schema = JSON.parse(fs.readFileSync(schemaPath, 'utf8'));
+    assert.ok(cfg.profiles && typeof cfg.profiles === 'object', 'init must materialize profiles object');
+    for (const [name, expected] of [
+      ['opencode-cheaper', EXPECTED_OPENCODE_CHEAPER],
+      ['opencode-max', EXPECTED_OPENCODE_MAX]
+    ]) {
+      assert.ok(
+        Object.prototype.hasOwnProperty.call(cfg.profiles, name),
+        `sdw-config init must seed profiles.${name}`
+      );
+      const seeded = cfg.profiles[name];
+      assert.deepEqual(
+        seeded,
+        defaultProfileOf(schema, name),
+        `init profiles.${name} must equal the schema default`
+      );
+      assertBuiltinCells(`init profiles.${name}`, seeded, expected);
+    }
+  } finally {
+    cleanupDir(tmpDir);
+  }
+});
+
+test('00201 AC4: sdw-config sync adds a missing builtin from schema default without overwriting a customized profile', () => {
+  const tmpDir = makeTempProject();
+  try {
+    const sdwDir = path.join(tmpDir, '.sdw');
+    fs.mkdirSync(sdwDir, { recursive: true });
+    fs.copyFileSync(WORKSPACE_SCHEMA_PATH, path.join(sdwDir, 'config.schema.json'));
+    const configPath = path.join(sdwDir, 'config.json');
+    const customizedMax = {
+      orch: { model: 'current' },
+      implement: { model: 'custom/overridden-implement', effort: 'max' },
+      test: { model: 'custom/overridden-test', effort: 'max' },
+      judge: { model: 'custom/overridden-judge', effort: 'high' },
+      reviewer: { model: 'custom/overridden-reviewer', effort: 'high' },
+      fixer: { model: 'custom/overridden-fixer', effort: 'high' },
+      ship: { model: 'custom/overridden-ship', effort: 'high' },
+      retro: { model: 'custom/overridden-retro', effort: 'high' },
+      refine: { model: 'custom/overridden-refine', effort: 'high' }
+    };
+    fs.writeFileSync(configPath, JSON.stringify({
+      specsDir: '{projectRoot}/.sdw/specs',
+      activeProfile: 'opencode-max',
+      profiles: { 'opencode-max': customizedMax }
+    }, null, 2) + '\n', 'utf8');
+
+    const res = runSdwConfig(tmpDir, ['sync']);
+    assert.equal(res.status, 0, `sdw-config sync failed: ${res.stderr || res.stdout}`);
+    const cfg = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+    assert.deepEqual(
+      cfg.profiles['opencode-max'],
+      customizedMax,
+      'sync must preserve the present customized profiles.opencode-max object'
+    );
+    assert.equal(cfg.activeProfile, 'opencode-max', 'sync must preserve the existing activeProfile');
+    assert.ok(
+      Object.prototype.hasOwnProperty.call(cfg.profiles, 'opencode-cheaper'),
+      'sync must add missing profiles.opencode-cheaper'
+    );
+    const schema = JSON.parse(fs.readFileSync(path.join(sdwDir, 'config.schema.json'), 'utf8'));
+    assert.deepEqual(
+      cfg.profiles['opencode-cheaper'],
+      defaultProfileOf(schema, 'opencode-cheaper'),
+      'sync must add opencode-cheaper from the schema default'
+    );
+    assertBuiltinCells(
+      'sync-added profiles.opencode-cheaper',
+      cfg.profiles['opencode-cheaper'],
+      EXPECTED_OPENCODE_CHEAPER
+    );
+  } finally {
+    cleanupDir(tmpDir);
+  }
+});
