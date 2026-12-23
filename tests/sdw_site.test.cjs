@@ -1986,3 +1986,281 @@ test('00147 AC6: tests stay version-agnostic across Node 22, 24, and 26 with no 
     );
   }
 });
+
+// ---------------------------------------------------------------------------
+// 00207-task-1-test (AC1-AC3): sticky constitution sidebar and floating
+// go-to-top control. TDD red on the pre-change page: html/body still create
+// a scroll container via overflow-x:hidden, the sidebar has no viewport
+// bound or internal scrolling, and no back-to-top control exists. The
+// effective-overflow checks read the cascade the constitution page actually
+// loads (docs/assets/css/style.css first, then its inline <style>), so a
+// fix in either place passes; position:sticky alone must never pass.
+// Producer: scripts/build-site.cjs writeConstitutionPage() (fixture runs).
+// ---------------------------------------------------------------------------
+
+function cssRules00207(cssText) {
+  // Base (non-media) rules only: strip @media blocks by brace counting so a
+  // mobile override (e.g. sidebar position:static) never leaks into the
+  // desktop cascade this helper describes.
+  let base = '';
+  let rest = cssText;
+  for (;;) {
+    const mediaAt = rest.search(/@media\b/);
+    if (mediaAt === -1) { base += rest; break; }
+    base += rest.slice(0, mediaAt);
+    const openAt = rest.indexOf('{', mediaAt);
+    if (openAt === -1) break;
+    let depth = 0;
+    let endAt = openAt;
+    for (; endAt < rest.length; endAt++) {
+      if (rest[endAt] === '{') depth++;
+      else if (rest[endAt] === '}' && --depth === 0) break;
+    }
+    rest = rest.slice(endAt + 1);
+  }
+  const rules = [];
+  for (const match of base.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    rules.push({ selector: match[1].trim(), body: match[2] });
+  }
+  return rules;
+}
+
+function declarations00207(body) {
+  const map = {};
+  for (const part of body.split(';')) {
+    const colon = part.indexOf(':');
+    if (colon === -1) continue;
+    const key = part.slice(0, colon).trim().toLowerCase();
+    const value = part.slice(colon + 1).trim().toLowerCase().replace(/\s*!important$/, '');
+    if (key) map[key] = value;
+  }
+  return map;
+}
+
+function mergedDeclarations00207(rules, selectorMatches) {
+  const merged = {};
+  for (const rule of rules) {
+    const selectors = rule.selector.split(',').map((s) => s.trim());
+    if (!selectors.some(selectorMatches)) continue;
+    Object.assign(merged, declarations00207(rule.body));
+  }
+  return merged;
+}
+
+function effectiveOverflowX00207(cssTexts, element) {
+  let value = null;
+  for (const cssText of cssTexts) {
+    for (const rule of cssRules00207(cssText)) {
+      const selectors = rule.selector.split(',').map((s) => s.trim().toLowerCase());
+      if (!selectors.includes(element)) continue;
+      const decls = declarations00207(rule.body);
+      if (decls['overflow-x']) value = decls['overflow-x'];
+      else if (decls.overflow) {
+        const parts = decls.overflow.split(/\s+/);
+        value = parts[1] ?? parts[0];
+      }
+    }
+  }
+  return value;
+}
+
+function inlineStyle00207(page) {
+  const match = page.match(/<style[^>]*>([\s\S]*?)<\/style>/i);
+  assert.ok(match, 'constitution page must carry its inline <style> block');
+  return match[1];
+}
+
+function sidebarAside00207(page) {
+  const match = page.match(/<aside\b[^>]*class=["'][^"']*\bconstitution-sidebar\b[^"']*["'][\s\S]*?<\/aside>/i);
+  assert.ok(match, 'constitution page must render <aside class="constitution-sidebar">');
+  return match[0];
+}
+
+function sidebarLinks00207(page) {
+  return [...sidebarAside00207(page).matchAll(/<a\b[^>]*href\s*=\s*(?:"(#[^"]*)"|'([^']*)')/gi)]
+    .map((m) => m[1] ?? m[2]);
+}
+
+function findBackToTopControls00207(page) {
+  const controls = [];
+  for (const match of page.matchAll(/<(button|a)\b([^>]*)>([\s\S]*?)<\/\1>/gi)) {
+    const [, tag, attrs, inner] = match;
+    const attr = (name) => {
+      const m = attrs.match(new RegExp(`\\b${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`, 'i'));
+      return m ? (m[1] ?? m[2]) : null;
+    };
+    const innerText = htmlToText(inner);
+    const accessibleLabel = attr('aria-label') || attr('title') || innerText;
+    if (!/(?:back|go|return)\s+to\s+top/i.test(accessibleLabel)) continue;
+    controls.push({ tag: tag.toLowerCase(), attrs, inner, attr: (n) => attr(n) });
+  }
+  return controls;
+}
+
+function assertStickySafe00207(page, globalCss, label) {
+  const inlineCss = inlineStyle00207(page);
+  const sidebar = mergedDeclarations00207(
+    cssRules00207(inlineCss),
+    (s) => s.toLowerCase() === '.constitution-sidebar'
+  );
+  assert.equal(sidebar.position, 'sticky', `${label}: .constitution-sidebar must be position:sticky while scrolling`);
+  assert.ok(sidebar.top && sidebar.top !== 'auto', `${label}: .constitution-sidebar must declare a top offset so it pins in view`);
+  const cascade = globalCss ? [globalCss, inlineCss] : [inlineCss];
+  for (const element of ['html', 'body']) {
+    const effective = effectiveOverflowX00207(cascade, element);
+    assert.ok(
+      effective === 'clip' || effective === 'visible',
+      `${label}: effective ${element} overflow-x must be the sticky-safe exact fallback "clip" or "visible" (a hidden/auto/scroll ancestor creates a scroll container and defeats sticky), got ${JSON.stringify(effective)}`
+    );
+  }
+  assert.ok(
+    cascade.some((css) => /overflow-x\s*:\s*clip/i.test(css)),
+    `${label}: horizontal-overflow suppression must be retained via overflow-x:clip somewhere in the constitution page cascade`
+  );
+}
+
+test('00207 AC1: desktop constitution sidebar stays pinned despite html/body overflow-x rules (sticky-safe cascade, not sticky alone)', () => {
+  const page = readRequired(constitutionPagePath, 'docs/constitution.html (00207 AC1)');
+  assertStickySafe00207(page, readRequired(cssPath, 'docs/assets/css/style.css (00207 AC1)'), 'committed docs/constitution.html');
+  const layout = mergedDeclarations00207(
+    cssRules00207(inlineStyle00207(page)),
+    (s) => s.toLowerCase() === '.constitution-layout'
+  );
+  assert.equal(layout.display, 'grid', 'desktop constitution layout must keep the sidebar in a grid column beside main');
+  assert.ok(sidebarLinks00207(page).length > 0, 'pinned sidebar must carry topic links reachable at any scroll position');
+});
+
+test('00207 AC1: generator-emitted constitution page is sticky-safe on repeated builds (producer writeConstitutionPage)', (t) => {
+  const fixtureRoot = makeConstitutionFixture(t);
+  const fixturePage = path.join(fixtureRoot, 'docs', 'constitution.html');
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    const proc = runGeneratorOn(fixtureRoot);
+    assert.equal(proc.status, 0, `build ${attempt} must exit 0: ${proc.stdout}${proc.stderr}`);
+    const page = fs.readFileSync(fixturePage, 'utf8');
+    // The generated page links the real docs/assets/css/style.css, so the
+    // fixture cascade includes it: a fix in either the shared stylesheet
+    // or the page's inline <style> satisfies the sticky-safe requirement.
+    assertStickySafe00207(page, readRequired(cssPath, 'docs/assets/css/style.css (00207 AC1 fixture)'), `fixture build ${attempt}`);
+  }
+});
+
+test('00207 AC2: sidebar taller than the viewport is height-bounded with internal scrolling and every topic link stays in the pinned menu', (t) => {
+  const page = readRequired(constitutionPagePath, 'docs/constitution.html (00207 AC2)');
+  const assertBounded = (html, label) => {
+    const sidebar = mergedDeclarations00207(
+      cssRules00207(inlineStyle00207(html)),
+      (s) => s.toLowerCase() === '.constitution-sidebar'
+    );
+    assert.match(
+      sidebar['max-height'] ?? '',
+      /\d+(?:\.\d+)?(?:vh|dvh|svh)\b/,
+      `${label}: .constitution-sidebar must declare a viewport-height max-height bound (e.g. calc(100vh - 2rem)), got ${JSON.stringify(sidebar['max-height'] ?? null)}`
+    );
+    const scrollAxis = sidebar['overflow-y'] ?? sidebar.overflow ?? '';
+    assert.match(scrollAxis, /^(auto|scroll)(\s|$)/, `${label}: .constitution-sidebar must enable internal scrolling via overflow-y:auto/scroll, got ${JSON.stringify(scrollAxis)}`);
+  };
+  assertBounded(page, 'committed docs/constitution.html');
+
+  // Taller-than-viewport menu: 40 headings in the fixture source, so the
+  // generated sidebar must still carry every topic link (none dropped).
+  const fixtureRoot = makeConstitutionFixture(t);
+  const specsDir = path.join(fixtureRoot, '.sdw', 'specs');
+  const lines = ['# Tall fixture constitution', ''];
+  for (let i = 1; i <= 40; i++) lines.push(`## Tall fixture topic ${i}`, '', `Body for tall fixture topic ${i}.`, '');
+  fs.writeFileSync(path.join(specsDir, 'constitution.md'), lines.join('\n'), 'utf8');
+  const proc = runGeneratorOn(fixtureRoot);
+  assert.equal(proc.status, 0, `generator must exit 0 on the tall fixture: ${proc.stdout}${proc.stderr}`);
+  const fixturePage = fs.readFileSync(path.join(fixtureRoot, 'docs', 'constitution.html'), 'utf8');
+  assertBounded(fixturePage, 'fixture docs/constitution.html');
+  const headingIds = [...fixturePage.matchAll(/<h[1-6][^>]*\bid\s*=\s*(?:"([^"]*)"|'([^']*)')/gi)].map((m) => m[1] ?? m[2]);
+  assert.deepEqual(
+    sidebarLinks00207(fixturePage).map((href) => href.replace(/^#/, '')),
+    headingIds,
+    'every topic link (including the last, below-the-fold one) must remain in the internally scrollable pinned sidebar in heading order'
+  );
+});
+
+test('00207 AC3: exactly one keyboard-focusable back-to-top control with an accessible label and an upward arrow', (t) => {
+  const assertControl = (page, label) => {
+    const controls = findBackToTopControls00207(page);
+    assert.equal(controls.length, 1, `${label}: page must contain exactly one labeled back-to-top control, found ${controls.length}`);
+    const [control] = controls;
+    const labelText = control.attr('aria-label') || control.attr('title') || htmlToText(control.inner);
+    assert.match(labelText, /(?:back|go|return)\s+to\s+top/i, `${label}: control accessible label must be "Back to top" (or equivalent), got ${JSON.stringify(labelText)}`);
+    if (control.tag === 'a') {
+      assert.equal(control.attr('href'), '#top', `${label}: an <a> back-to-top control must target "#top" exactly`);
+    }
+    assert.ok(!/\bdisabled\b/.test(control.attrs), `${label}: back-to-top control must not be disabled`);
+    const tabindex = control.attr('tabindex');
+    assert.ok(tabindex === null || Number(tabindex) >= 0, `${label}: back-to-top control must be keyboard-focusable (native focusability or tabindex >= 0), got tabindex=${JSON.stringify(tabindex)}`);
+    const hasArrow = /[\u2191\u2b06\u25b2]|&#8593;|&uarr;|&uparrow;|<svg\b/i.test(control.inner);
+    assert.ok(hasArrow, `${label}: back-to-top control must show an upward arrow (arrow glyph/entity or svg), got inner: ${control.inner.slice(0, 120)}`);
+    return control;
+  };
+  assertControl(readRequired(constitutionPagePath, 'docs/constitution.html (00207 AC3)'), 'committed docs/constitution.html');
+
+  const fixtureRoot = makeConstitutionFixture(t);
+  const fixturePage = path.join(fixtureRoot, 'docs', 'constitution.html');
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    const proc = runGeneratorOn(fixtureRoot);
+    assert.equal(proc.status, 0, `build ${attempt} must exit 0: ${proc.stdout}${proc.stderr}`);
+    assertControl(fs.readFileSync(fixturePage, 'utf8'), `fixture build ${attempt} (repeated builds must not duplicate the control)`);
+  }
+});
+
+test('00207 AC3: back-to-top control is fixed bottom-right and rounded without covering the sidebar or main content on desktop or mobile', () => {
+  const page = readRequired(constitutionPagePath, 'docs/constitution.html (00207 AC3 positioning)');
+  const controls = findBackToTopControls00207(page);
+  assert.equal(controls.length, 1, 'page must contain exactly one labeled back-to-top control to position');
+  const [control] = controls;
+  const classTokens = (control.attr('class') ?? '').split(/\s+/).filter(Boolean);
+  const controlId = control.attr('id');
+  const cascadeCss = `${readRequired(cssPath, 'docs/assets/css/style.css (00207 AC3)')}\n${inlineStyle00207(page)}`;
+  const style = mergedDeclarations00207(cssRules00207(cascadeCss), (selector) => {
+    const s = selector.toLowerCase();
+    return (controlId && s.includes(`#${controlId.toLowerCase()}`))
+      || classTokens.some((cls) => s.includes(`.${cls.toLowerCase()}`))
+      || /(?:back|go)-to-top|to-top/.test(s);
+  });
+  assert.equal(style.position, 'fixed', `back-to-top control must be position:fixed, got ${JSON.stringify(style.position ?? null)}`);
+  assert.match(style.bottom ?? '', /^\d/, `back-to-top control must declare a bottom offset (bottom-right corner), got ${JSON.stringify(style.bottom ?? null)}`);
+  assert.match(style.right ?? '', /^\d/, `back-to-top control must declare a right offset (bottom-right corner), got ${JSON.stringify(style.right ?? null)}`);
+  assert.match(
+    style['border-radius'] ?? '',
+    /^(?!0(?:px|rem|em|%)?$)[\d.]+(?:px|rem|em|%)/,
+    `back-to-top control must be rounded (non-zero border-radius), got ${JSON.stringify(style['border-radius'] ?? null)}`
+  );
+  assert.ok(style.width !== '100%' && style.height !== '100%', 'floating control must not stretch full-width/full-height over the content');
+
+  const sidebar = mergedDeclarations00207(
+    cssRules00207(inlineStyle00207(page)),
+    (s) => s.toLowerCase() === '.constitution-sidebar'
+  );
+  assert.ok(sidebar.position !== 'fixed', 'sidebar must stay sticky/static in its column, never fixed over the bottom-right control');
+
+  // Mobile + clearance: at <=768px the sidebar leaves the pinned column
+  // (static, single-column layout), so a bottom-right fixed control cannot
+  // cover a pinned sidebar; bottom padding on the layout/main/body keeps
+  // the end of main content clear of the floating control.
+  const inlineCss = inlineStyle00207(page);
+  const mediaAt = inlineCss.search(/@media\s*\(\s*max-width\s*:\s*768px\s*\)/);
+  assert.ok(mediaAt !== -1, 'constitution page must keep a max-width:768px media block for the mobile layout');
+  const mediaBlock = inlineCss.slice(mediaAt);
+  assert.match(mediaBlock, /\.constitution-sidebar\s*\{[^}]*position\s*:\s*static/, 'mobile layout must take the sidebar out of the pinned column (position:static)');
+  const bottomPadding = (decls) => {
+    if (decls['padding-bottom']) return decls['padding-bottom'];
+    if (!decls.padding) return '';
+    const parts = decls.padding.split(/\s+/);
+    if (parts.length === 1) return parts[0];
+    if (parts.length === 2) return parts[0];
+    if (parts.length === 3) return parts[2];
+    return parts[2];
+  };
+  const clearanceValues = ['.constitution-layout', 'main', 'body'].map((sel) =>
+    bottomPadding(mergedDeclarations00207(cssRules00207(cascadeCss), (s) => s.toLowerCase() === sel)));
+  const toPx = (v) => (v.endsWith('rem') ? parseFloat(v) * 16 : parseFloat(v));
+  assert.ok(
+    clearanceValues.some((v) => /^\d/.test(v) && toPx(v) >= 32),
+    `layout/main/body must carry at least 2rem (32px) bottom padding so end content clears the floating control, got ${JSON.stringify(clearanceValues)}`
+  );
+});
