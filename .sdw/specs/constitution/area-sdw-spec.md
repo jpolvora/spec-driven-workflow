@@ -210,4 +210,5 @@ Frontmatter keys and EARS acceptance criteria remain stable across lifecycle ope
 | 00181 | fix(sdw-spec): emit the Invariants & Edge Cases scaffold exactly once on import |
 | 00185 | fix(sdw-spec): issue create derives the remote title from the body H1 |
 | 00195 | fix(sdw-spec generator): generated specs must be right at generation, not fail validation later |
+| 00211 | fix(sdw-spec): refuse duplicate imports from unmerged deliveries and allocate prefixes atomically |
 <!-- /sdw-constitution:managed -->
