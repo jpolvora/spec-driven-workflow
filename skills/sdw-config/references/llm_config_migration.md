@@ -34,9 +34,15 @@ named 9-role presets under top-level `profiles` and pick one with
 `activeProfile` (schema default `"default"`):
 
 - **`default`**: all 9 roles set to `"current"` (host-inherited model).
-- **`opencode`**: `orch` `"current"`, `judge` `opencode-go/subq-savant-1.4-free`
+- **`opencode-cheaper`**: `orch` `"current"`, `judge` `opencode-go/subq-savant-1.4-free`
   (`high`), `refine` `opencode-go/subq-savant-1.4-free` (`default`), remaining
   6 roles `opencode-go/beam-contributor` (`high`).
+- **`opencode-max`**: `orch` `"current"`, `implement` `opencode-go/muse-ember-1.1`
+  (`max`), `test` `opencode-go/deepseek-v4.1-flash` (`max`), `judge`
+  `opencode-go/kimi-k3.1-pro-fast` (`high`), `reviewer` `opencode-go/muse-ember-1.1`
+  (`high`), `fixer` `opencode-go/kimi-k3.1-pro-fast` (`high`), `ship`
+  `opencode-go/hy4-flash` (`high`), `retro` `opencode-go/beam-contributor`
+  (`high`), `refine` `opencode-go/muse-ember-1.1` (`high`).
 - **`antigravity`**: `orch` `"current"`, `judge`/`reviewer`
   `gemini-helium-high`, `implement`/`fixer`/`refine` `gemini-helium-medium`,
   `test` `gemini-helium-low`, `ship`/`retro` `gemini-4-hydrogen-low`.
@@ -46,14 +52,21 @@ named 9-role presets under top-level `profiles` and pick one with
   "activeProfile": "antigravity",
   "profiles": {
     "default": { "orch": "current", "implement": "current", "test": "current", "judge": "current", "reviewer": "current", "fixer": "current", "ship": "current", "retro": "current", "refine": "current" },
-    "opencode": { "...": "9-role OpenCode preset" },
+    "opencode-cheaper": { "...": "9-role OpenCode preset" },
+    "opencode-max": { "...": "9-role OpenCode preset" },
     "antigravity": { "...": "9-role Antigravity preset" }
   },
   "llmConfig": { "orch": "current", "implement": "current", "test": "current", "judge": "current", "reviewer": "current", "fixer": "current", "ship": "current", "retro": "current", "refine": "current" }
 }
 ```
 
-- Custom keys under `profiles` accept any valid 9-role object.
+- Custom keys under `profiles` accept any valid 9-role object, for example a
+  user-defined `opencode-power` profile with no code change; roles the custom
+  profile omits fall back to `"current"`. There is no `opencode` builtin:
+  `activeProfile: "opencode"` without a consumer-defined `profiles.opencode`
+  key fails `sdw-config check` naming the unknown profile, while a
+  consumer-defined `profiles.opencode` key remains user data and keeps
+  resolving.
 - Scaffolded `"current"` entries in `llmConfig` never mask a selected profile;
   set a concrete model in `llmConfig.<role>` to override one role.
 - `sdw-config check` validates schema shape for **every** profile, rejects an
