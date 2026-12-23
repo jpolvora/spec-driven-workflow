@@ -319,3 +319,116 @@ test('AC5: --events with a whitespace-only value exits with code 1', (t) => {
   const result = runRetro(root, ['--run-id', run.runId, '--events', '   ']);
   assert.equal(result.status, 1, `expected exit code 1, got ${result.status}`);
 });
+
+test('AC6: unreadable --events file reports structured warning in signals.event_warnings without failing', (t) => {
+  const root = makeProject(t);
+  const run = writeMinimalRun(root, { runId: 'run-ac6-missing' });
+  const missingRelPath = '.sdw/state/monitor-events/does-not-exist.ndjson';
+
+  const result = runRetro(root, ['--run-id', run.runId, '--events', missingRelPath]);
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+
+  const reportJson = readJson(run.retroJsonPath);
+  const reportMd = fs.readFileSync(run.retroMdPath, 'utf8');
+
+  assert.equal(typeof reportJson.signals, 'object');
+  assert.deepEqual(reportJson.signals.events, []);
+  assert.deepEqual(reportJson.signals.event_warnings, [
+    { path: missingRelPath, reason: 'not-found' }
+  ]);
+  assert.match(reportMd, /does-not-exist\.ndjson/);
+  assert.match(reportMd, /not-found/);
+});
+
+test('AC6: malformed .ndjson lines report structured warnings while valid lines are still grouped', (t) => {
+  const root = makeProject(t);
+  const run = writeMinimalRun(root, { runId: 'run-ac6-malformed' });
+  const eventsRelPath = '.sdw/state/monitor-events/mixed.ndjson';
+  const eventsPath = path.join(root, eventsRelPath);
+
+  fs.mkdirSync(path.dirname(eventsPath), { recursive: true });
+  fs.writeFileSync(
+    eventsPath,
+    [
+      '{not-json',
+      JSON.stringify({
+        ts: '2026-12-23T00:01:00.000Z',
+        skill: 'sdw-run',
+        category: 'transient-error',
+        step: '4',
+        runId: run.runId
+      }),
+      '["not-an-object"]',
+      ''
+    ].join('\n'),
+    'utf8'
+  );
+
+  const result = runRetro(root, ['--run-id', run.runId, '--events', eventsRelPath]);
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+
+  const reportJson = readJson(run.retroJsonPath);
+
+  assert.equal(typeof reportJson.signals, 'object');
+  assert.deepEqual(reportJson.signals.event_warnings, [
+    { path: eventsRelPath, line: 1, reason: 'malformed-json' },
+    { path: eventsRelPath, line: 3, reason: 'malformed-json' }
+  ]);
+  assert.equal(reportJson.signals.events.length, 1);
+  assert.equal(reportJson.signals.events[0].skill, 'sdw-run');
+  assert.equal(reportJson.signals.events[0].category, 'transient-error');
+  assert.equal(reportJson.signals.events[0].count, 1);
+  assert.deepEqual(reportJson.signals.events[0].citations, [
+    { path: eventsRelPath, lines: [2] }
+  ]);
+});
+
+test('AC7: retro.events (default []) is defined consistently across all 5 config and schema files', () => {
+  const repoSchema = readJson(path.join(REPO_ROOT, '.sdw', 'config.schema.json'));
+  const skillSchema = readJson(path.join(REPO_ROOT, 'skills', 'sdw-config', 'references', 'config.schema.json'));
+  const repoConfig = readJson(path.join(REPO_ROOT, '.sdw', 'config.json'));
+  const configSpecMd = fs.readFileSync(
+    path.join(REPO_ROOT, 'skills', 'sdw-config', 'references', 'config_spec.md'),
+    'utf8'
+  );
+  const sdwConfigSrc = fs.readFileSync(
+    path.join(REPO_ROOT, 'skills', 'sdw-config', 'scripts', 'sdw_config.cjs'),
+    'utf8'
+  );
+
+  const expectedProp = {
+    type: 'array',
+    items: { type: 'string' },
+    default: []
+  };
+
+  for (const [label, schema] of [
+    ['.sdw/config.schema.json', repoSchema],
+    ['skills/sdw-config/references/config.schema.json', skillSchema]
+  ]) {
+    const eventsProp = schema && schema.properties && schema.properties.retro && schema.properties.retro.properties
+      ? schema.properties.retro.properties.events
+      : undefined;
+    assert.ok(eventsProp, `${label} must define properties.retro.properties.events`);
+    assert.equal(eventsProp.type, expectedProp.type, `${label} retro.events.type must be array`);
+    assert.deepEqual(eventsProp.items, expectedProp.items, `${label} retro.events.items must be { type: "string" }`);
+    assert.deepEqual(eventsProp.default, expectedProp.default, `${label} retro.events.default must be []`);
+  }
+
+  assert.ok(
+    repoConfig && repoConfig.retro && Array.isArray(repoConfig.retro.events),
+    '.sdw/config.json must define retro.events as an array'
+  );
+  assert.deepEqual(repoConfig.retro.events, [], '.sdw/config.json retro.events default must be []');
+
+  assert.match(configSpecMd, /"events":\s*\{[\s\S]*?"default":\s*\[\]/, 'config_spec.md schema must define retro.events with default []');
+  assert.match(configSpecMd, /`retro\.events`/, 'config_spec.md property table must document retro.events');
+
+  const sdwConfig = require(path.join(REPO_ROOT, 'skills', 'sdw-config', 'scripts', 'sdw_config.cjs'));
+  assert.ok(
+    sdwConfig.DEFAULT_CONFIG && sdwConfig.DEFAULT_CONFIG.retro && Array.isArray(sdwConfig.DEFAULT_CONFIG.retro.events),
+    'sdw_config.cjs DEFAULT_CONFIG.retro.events must be an array'
+  );
+  assert.deepEqual(sdwConfig.DEFAULT_CONFIG.retro.events, [], 'sdw_config.cjs DEFAULT_CONFIG.retro.events must default to []');
+  assert.match(sdwConfigSrc, /"events":\s*\{[\s\S]*?"default":\s*\[\]/, 'sdw_config.cjs DEFAULT_SCHEMA must define retro.events with default []');
+});
