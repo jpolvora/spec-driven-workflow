@@ -366,7 +366,7 @@ test('AC6: state_manager emits superseded step_failure events before pruning in 
   const stateManager = require(STATE_MANAGER_PATH);
 
   withEnv({ SDW_MONITOR_EVENTS_FILE: eventsFile }, () => {
-    const created = stateManager.createRunState(root, '00205-test', '.sdw/specs/00205-test.md');
+    const created = stateManager.createRunState({ root, slug: '00205-test', specPath: '.sdw/specs/00205-test.md' });
     const runId = created.runId;
     stateManager.recordError(root, runId, 3, 'transient step 3 failure');
     const updated = stateManager.updateStepState(root, runId, 3, 'completed');
