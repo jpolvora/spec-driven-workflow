@@ -4,10 +4,9 @@ slug: 00201-opencode-cheaper-and-opencode-max-llm-profiles
 title: "Add opencode-cheaper and opencode-max builtin LLM profiles (custom profiles resolve since 00200)"
 source: local
 type: feature
-status: draft
+status: implemented
 specDate: 2026-12-22
 ---
-
 # Add opencode-cheaper and opencode-max builtin LLM profiles (custom profiles resolve since 00200)
 
 ### Goal
