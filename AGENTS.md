@@ -104,6 +104,11 @@ Instructions and skills specific to this development environment come from [`.ag
    - When a skill exists both locally (`.agents/skills/<name>/`) and globally, always load and execute the local version, regardless of version numbers.
    - Prefer scoped paths (`@.agents/skills/<name>`) when the harness supports them. If the harness silently resolves the global copy, warn the user and re-load the local file by relative path before proceeding.
 
+6. **Harness Profile Selection (`.sdw/config.json`):**
+   - When executing instructions on the **antigravity** harness, automatically set `activeProfile` in `.sdw/config.json` to `"antigravity"` (leaving `llmConfig` role entries as `"current"` unless explicitly overridden) so all 9 roles bind to the matching Antigravity models.
+   - When executing instructions on the **opencode** harness, automatically set `activeProfile` in `.sdw/config.json` to `"opencode"` (leaving `llmConfig` role entries as `"current"` unless explicitly overridden) so all 9 roles bind to the matching OpenCode models.
+   - Validate `.sdw/config.json` with `node skills/sdw-config/scripts/sdw_config.cjs check` after changing `activeProfile`, and preserve existing entries under `profiles`.
+
 ---
 
 ## 6. SDW Router Autoload
