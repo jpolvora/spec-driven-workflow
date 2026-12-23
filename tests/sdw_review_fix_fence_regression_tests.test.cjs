@@ -8,6 +8,7 @@ const path = require('node:path');
 const { execSync } = require('node:child_process');
 
 const sdwRun = require('../skills/sdw-run/scripts/sdw_run.cjs');
+const implementationRunner = require('../skills/sdw-run/scripts/implementation_runner.cjs');
 
 let reviewEvaluator;
 try {
@@ -191,7 +192,7 @@ function setupFixFinishRepo({ testCommand, affectedTestCommand, testScope = 'aff
   return repo;
 }
 
-function writeFixState(repo, { runId = FIX_RUN_ID, round = 2, findingIds = ['CR-001'], targetFiles = ['src/alpha.cjs'], omitRound = false, status = 'awaiting_review_fix' } = {}) {
+function writeFixState(repo, { runId = FIX_RUN_ID, round = 2, findingIds = ['CR-001'], targetFiles = ['src/alpha.cjs'], omitRound = false, status = 'awaiting_review_fix', fixerBaseline = null } = {}) {
   const statePath = path.join(repo, '.sdw', 'state', `${runId}.state.json`);
   const state = {
     runId,
@@ -209,7 +210,8 @@ function writeFixState(repo, { runId = FIX_RUN_ID, round = 2, findingIds = ['CR-
             status: 'awaiting_review_fix',
             findings: findingIds.map((id) => ({ id }))
           },
-          fixerEnvelope: { targetFiles }
+          fixerEnvelope: { targetFiles },
+          ...(fixerBaseline ? { fixerBaseline } : {})
         }
       }
     }
@@ -615,4 +617,55 @@ test('00167 AC5: a legacy state without codeReviewState.round uses the exact rou
     'exact fallback: commit message must use round 1 when codeReviewState.round is absent'
   );
   assert.equal(readFixState(statePath).steps[7].output.codeReview.round, 2, 'exact fallback: round 1 advances to 2');
+});
+
+// --- Spec 00214: fixerBaseline exclusion for pre-existing unowned dirt ---
+
+test('00214 AC3: a baseline-dirty file edited by the fixer outside the fence is still rejected', (t) => {
+  const repo = setupFixFinishRepo({ extraBaselineFiles: { 'docs/operator-notes.md': 'pre-existing operator dirt\n' } });
+  t.after(() => fs.rmSync(repo, { recursive: true, force: true }));
+  const dirtyRel = 'docs/operator-notes.md';
+  fs.writeFileSync(path.join(repo, dirtyRel), 'pending operator change\n', 'utf8');
+  const fixerBaseline = implementationRunner.captureDispatchBaseline(repo);
+  assert.ok(fixerBaseline.dirty.includes(dirtyRel), 'fixture baseline must capture the dirty operator file');
+
+  writeFixState(repo, {
+    round: 2,
+    findingIds: ['CR-001'],
+    targetFiles: ['src/alpha.cjs'],
+    fixerBaseline
+  });
+  fs.writeFileSync(path.join(repo, 'src', 'alpha.cjs'), 'module.exports = 2;\n', 'utf8');
+  fs.writeFileSync(path.join(repo, dirtyRel), 'fixer changed the operator file\n', 'utf8');
+  const evidencePath = writeFixEvidence(repo, 'ev-changed-dirty.json', baseFixEvidence({
+    modifiedFiles: ['src/alpha.cjs', dirtyRel]
+  }));
+  const before = headOf(repo);
+
+  const { code, output } = captureFixFinish({ root: repo, runId: FIX_RUN_ID, evidencePath });
+  assert.equal(code, 1, 'fixer edit to baseline-dirty out-of-fence file must be rejected');
+  assert.match(output, /outside target scope fence/, 'rejection must use the existing scope-fence error');
+  assert.match(output, /docs\/operator-notes\.md/, 'violation must name the out-of-fence file');
+  assert.equal(headOf(repo), before, 'no fix commit may be created on rejection');
+});
+
+test('00214 AC4: legacy state without fixerBaseline still rejects out-of-fence dirt listed by the fixer', (t) => {
+  const repo = setupFixFinishRepo();
+  t.after(() => fs.rmSync(repo, { recursive: true, force: true }));
+  fs.mkdirSync(path.join(repo, 'docs'), { recursive: true });
+  fs.writeFileSync(path.join(repo, 'docs', 'operator-notes.md'), 'pre-existing operator dirt\n', 'utf8');
+  writeFixState(repo, { round: 2, findingIds: ['CR-001'], targetFiles: ['src/alpha.cjs'] });
+  const state = readFixState(path.join(repo, '.sdw', 'state', `${FIX_RUN_ID}.state.json`));
+  assert.equal(state.steps[7].output.fixerBaseline, undefined, 'fixture must omit fixerBaseline to pin legacy behavior');
+  fs.writeFileSync(path.join(repo, 'src', 'alpha.cjs'), 'module.exports = 2;\n', 'utf8');
+  const evidencePath = writeFixEvidence(repo, 'ev-legacy-dirty.json', baseFixEvidence({
+    modifiedFiles: ['src/alpha.cjs', 'docs/operator-notes.md']
+  }));
+  const before = headOf(repo);
+
+  const { code, output } = captureFixFinish({ root: repo, runId: FIX_RUN_ID, evidencePath });
+  assert.equal(code, 1, 'legacy state must preserve the prior modifiedFiles rejection');
+  assert.match(output, /outside target scope fence/, 'legacy rejection must use the existing scope-fence error');
+  assert.match(output, /docs\/operator-notes\.md/, 'violation must name the out-of-fence file');
+  assert.equal(headOf(repo), before, 'no fix commit may be created on rejection');
 });

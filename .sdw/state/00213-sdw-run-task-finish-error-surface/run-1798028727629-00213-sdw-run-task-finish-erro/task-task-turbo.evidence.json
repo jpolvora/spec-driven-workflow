@@ -1,0 +1,47 @@
+{
+  "taskId": "task-turbo",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3", "AC4", "AC5"],
+  "filesChanged": [
+    "skills/sdw-run/scripts/sdw_run.cjs",
+    "skills/sdw-run/scripts/implementation_runner.cjs",
+    "tests/sdw_run_task_finish_error_surface.test.cjs"
+  ],
+  "acEvidence": {
+    "AC1": "tests/sdw_run_task_finish_error_surface.test.cjs::AC1 AC4 AC5: task finish surfaces git identity stderr, stays dispatched with no tag, retry succeeds once",
+    "AC2": "tests/sdw_run_task_finish_error_surface.test.cjs::AC2: integrateTaskWorktree cherry-pick conflict preserves metadata and appends stderr",
+    "AC3": "tests/sdw_run_task_finish_error_surface.test.cjs::AC3: stageAndCommitOnly success preserves commit message and result shape",
+    "AC4": "tests/sdw_run_task_finish_error_surface.test.cjs::AC1 AC4 AC5: task finish surfaces git identity stderr, stays dispatched with no tag, retry succeeds once",
+    "AC5": "tests/sdw_run_task_finish_error_surface.test.cjs::AC1 AC4 AC5: task finish surfaces git identity stderr, stays dispatched with no tag, retry succeeds once"
+  },
+  "exactFileWaivers": [],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "tests": [
+    {
+      "name": "syntax check sdw_run.cjs implementation_runner.cjs and regression test",
+      "status": "passed",
+      "command": "node --check skills/sdw-run/scripts/sdw_run.cjs && node --check skills/sdw-run/scripts/implementation_runner.cjs && node --check tests/sdw_run_task_finish_error_surface.test.cjs",
+      "result": "exit 0"
+    },
+    {
+      "name": "tests/sdw_run_task_finish_error_surface.test.cjs regression suite",
+      "status": "passed",
+      "command": "node --test tests/sdw_run_task_finish_error_surface.test.cjs",
+      "result": "exit 0, 4 passed, 0 failed"
+    },
+    {
+      "name": "adjacent implementation and worktree cleanup suites",
+      "status": "passed",
+      "command": "node --test tests/sdw_run_implementation.test.cjs tests/sdw_00161_parallel_dag_worktree_cleanup.test.cjs",
+      "result": "exit 0, 43 passed, 0 failed"
+    },
+    {
+      "name": "spec authoring validation",
+      "status": "passed",
+      "command": "node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring .sdw/specs/00213-sdw-run-task-finish-error-surface.md",
+      "result": "exit 0, PASS (5 ACs)"
+    }
+  ],
+  "summary": "Captured piped stderr for git add/commit in stageAndCommitOnly and for add/commit/cherry-pick in integrateTaskWorktree, preserving existing messages, conflict metadata, ordering, and success shapes. Invariants checked: failure leaves the task dispatched with no commit or tag, success preserves commit message/tag/result, and retry on unchanged evidence accepts exactly once; sibling callers of stageAndCommitOnly and integrateTaskWorktree were inspected."
+}

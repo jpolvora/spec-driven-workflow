@@ -140,20 +140,28 @@ function resolveReviewConfig(config = {}, cliOverrides = {}) {
 /**
  * Resolves directory and file paths for Step 7 code review and local fix loops.
  */
+function normalizeReviewAttempt(attempt) {
+  const parsed = Number(attempt);
+  return Number.isInteger(parsed) && parsed >= 1 ? parsed : 1;
+}
+
 function resolveReviewPaths(options = {}) {
   const { slug, runId, targetRoot, stateDir, iteration = 1 } = options;
+  const attempt = normalizeReviewAttempt(options.attempt);
   const baseDir = stateDir ? path.resolve(targetRoot, stateDir) : path.resolve(targetRoot, '.sdw', 'state');
   const reviewDir = slug && runId
     ? path.join(baseDir, slug, runId)
     : baseDir;
 
-  const promptFile = path.join(reviewDir, `step-7-review-round-${iteration}.prompt.md`);
-  const reportFile = path.join(reviewDir, `step-7-review-round-${iteration}.report.json`);
-  const fixPromptFile = path.join(reviewDir, `step-7-fix-round-${iteration}.prompt.md`);
-  const fixEvidenceFile = path.join(reviewDir, `step-7-fix-round-${iteration}.evidence.json`);
+  const suffix = attempt > 1 ? `-attempt-${attempt}` : '';
+  const promptFile = path.join(reviewDir, `step-7-review-round-${iteration}${suffix}.prompt.md`);
+  const reportFile = path.join(reviewDir, `step-7-review-round-${iteration}${suffix}.report.json`);
+  const fixPromptFile = path.join(reviewDir, `step-7-fix-round-${iteration}${suffix}.prompt.md`);
+  const fixEvidenceFile = path.join(reviewDir, `step-7-fix-round-${iteration}${suffix}.evidence.json`);
 
   return {
     dir: reviewDir,
+    attempt,
     promptFileAbs: promptFile,
     reportFileAbs: reportFile,
     promptFileRel: normalizePath(path.relative(targetRoot, promptFile)),
@@ -175,7 +183,8 @@ function resolveReviewPaths(options = {}) {
  */
 function buildReviewerEnvelope(options = {}) {
   const { slug, runId, targetRoot, stateDir, skillsRoot, reviewConfig = {}, iteration = 1 } = options;
-  const paths = resolveReviewPaths({ slug, runId, targetRoot, stateDir, iteration });
+  const attempt = normalizeReviewAttempt(options.attempt);
+  const paths = resolveReviewPaths({ slug, runId, targetRoot, stateDir, iteration, attempt });
   const resolvedSkillsRoot = skillsRoot || 'skills';
 
   let llmRes = null;
@@ -238,6 +247,7 @@ function buildReviewerEnvelope(options = {}) {
     slug,
     runId,
     iteration,
+    attempt,
     model: finalModel,
     effort: finalEffort,
     requestedEffort: requestedEffort || effortResolution.requestedEffort,
@@ -435,7 +445,8 @@ function validateReviewReport(raw) {
  */
 function buildFixerEnvelope(options = {}) {
   const { slug, runId, targetRoot, stateDir, iteration = 1, findings = [], skillsRoot } = options;
-  const paths = resolveReviewPaths({ slug, runId, targetRoot, stateDir, iteration });
+  const attempt = normalizeReviewAttempt(options.attempt);
+  const paths = resolveReviewPaths({ slug, runId, targetRoot, stateDir, iteration, attempt });
   const resolvedSkillsRoot = skillsRoot || 'skills';
 
   let model = null;
@@ -503,6 +514,7 @@ function buildFixerEnvelope(options = {}) {
     slug,
     runId,
     iteration,
+    attempt,
     targetFiles,
     model,
     effort,
@@ -679,6 +691,7 @@ module.exports = {
   ALLOWED_MODES,
   resolveReviewConfig,
   resolveReviewPaths,
+  normalizeReviewAttempt,
   buildReviewerEnvelope,
   buildReviewerPrompt,
   validateReviewReport,

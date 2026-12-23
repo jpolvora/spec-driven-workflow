@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "gate": "test",
+  "status": "passed",
+  "runId": "run-1798039962269-00220-us-351-fix-sdw-run-preve",
+  "specSlug": "00220-us-351-fix-sdw-run-prevent-duplicate-st",
+  "treeHash": "7c3e480ee095b28fb25028f5ec8bedde18603b04b33565a682ff0e6063c5c9cd",
+  "head": "b1f3df34b8b178203f9b2d22b6b37d87043f8c54",
+  "generatedAt": "2026-12-23T15:42:26.480Z",
+  "evidence": {
+    "scope": "affected",
+    "fallbackReason": "shared-delta",
+    "selected": [],
+    "total": 190,
+    "durationMs": 228285,
+    "selectorMs": 275
+  }
+}

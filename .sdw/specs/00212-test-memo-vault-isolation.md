@@ -4,10 +4,9 @@ slug: 00212-test-memo-vault-isolation
 title: "fix(tests): keep sdw-fixer memo tests from minting vault projects"
 source: local
 type: bugfix
-status: draft
+status: implemented
 specDate: 2026-12-23
 ---
-
 # fix(tests): keep sdw-fixer memo tests from minting vault projects
 
 ## Description

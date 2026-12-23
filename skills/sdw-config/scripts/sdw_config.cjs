@@ -3113,6 +3113,31 @@ function cmdCheck(options) {
     }
   }
 
+  // 3.8 Validate activeProfile models against the detected/configured harness (Spec 00221).
+  if (parsedConfig) {
+    const activeHarness = detectActiveHarnessForCatalog(parsedConfig, (options && options.env && typeof options.env === 'object') ? options.env : process.env);
+    const mismatches = (llmConfigHelper && typeof llmConfigHelper.validateProfileHarnessCompatibility === 'function')
+      ? llmConfigHelper.validateProfileHarnessCompatibility(parsedConfig, activeHarness)
+      : [];
+    const harnessKnown = Boolean(activeHarness) && activeHarness !== 'generic' && activeHarness !== 'auto';
+    const mismatchErrors = mismatches.map((m) => `llm_profile_harness: ${m.message}`);
+    checks.push({
+      id: 'llm_profile_harness',
+      name: 'llm_profile_harness',
+      target: harnessKnown ? `harness ${activeHarness}` : 'no harness detected',
+      passed: mismatches.length === 0,
+      status: !harnessKnown ? 'skipped' : (mismatches.length === 0 ? 'pass' : 'fail'),
+      harness: activeHarness || null,
+      profile: llmConfigHelper ? llmConfigHelper.resolveActiveProfileName(parsedConfig) : null,
+      mismatches,
+      errors: mismatchErrors
+    });
+    if (mismatches.length > 0) {
+      valid = false;
+      errors.push(...mismatchErrors);
+    }
+  }
+
   // Pre-resolve skillsInfo so {skillsRoot} can be expanded across checks (AC1, AC6)
   const configuredSkillsRoot = parsedConfig && typeof parsedConfig.skillsRoot === 'string' && parsedConfig.skillsRoot.trim()
     ? normalizePath(path.resolve(targetRoot, parsedConfig.skillsRoot.trim().replace(/\{projectRoot\}/g, normalizePath(targetRoot))))

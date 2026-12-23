@@ -203,4 +203,5 @@ artifacts, and named transcripts.
 | 00123 | Retro RETRO-105: allow no-change task completion in task finish for already-satisfied tasks |
 | 00129 | sdw-retro: session transcript finder misses the current OpenCode session (roots exclude the opencode data directory) |
 | 00206 | feat(sdw-retro,sdw-config): ingest explicit --events and retro.events monitor logs (closes #331) |
+| 00219 | fix(sdw-retro): aggregate local Step 7 code-review rounds and findings |
 <!-- /sdw-constitution:managed -->

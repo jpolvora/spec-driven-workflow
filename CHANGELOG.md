@@ -1,5 +1,10 @@
 # Changelog
 
+### [2026-12-23 13:55] Agent: deepseek-v4.1-flash
+- **Prompt**: Deliver issues #350-#353 specs 00219, 00222, 00220, 00221 via import/refine/sdw-batch with monitor capture and retro, add AGENTS.md project-name rule, then bump, promote and release v0.18.1
+- **Done**: Delivered batch-1798036445819 (PRs #356/#357/#358/#360 merged): 00219 sdw-retro aggregates local Step 7 review rounds and findings, 00222 sdw-doctor group-aware registration plus 163-entry dated legacy exemption with null allowlist fail-closed, 00220 Step 7 attempt-aware round integrity and duplicate-submit refusal, 00221 activeProfile/harness compatibility validation plus judge fallback provenance; added AGENTS.md package.json project-name rule, tracked batch state and monitor capture, and synced package/README/site to 0.18.1. Release also carries post-v0.18.0 deliveries 00212 (PR #355) and 00214 (PR #354).
+- **Result**: PASS: batch-1798036445819 completed 4/4; CI green for merged PRs; sdw-retro rerun with captured events (0 candidates; 00221 recorded 2 step_failure events); release v0.18.1
+
 ### [2026-12-23 09:10] Agent: antigravity
 - **Prompt**: Create the sdw-yolo skill (workflow skip with confirmation), deliver spec 00218 via full 8-step sdw-run, then bump and release v0.18.0
 - **Done**: Delivered 00218 (PR #347 merged): new sdw-yolo skill (confirmation-gated plan, skipped-steps and responsibility notice, no edits before confirm), sdw-router yolo routing with word-boundary and negation guards, homeDir/ignoreGlobal forwarding fix in routePrompt, sdw-doctor, site, README, FEATURES, GLOSSARY and llms.txt sync (17 sdw-* skills, 18 discoverable), AGENTS.md harness activeProfile rule, tracked 00218 state artifacts, and bumped package/README/site to v0.18.0. Release also carries spec 00213 (PR #346, sdw-run task-finish error surface) and spec 00211 (PR #349, sdw-spec import dedupe and prefix-race guard).

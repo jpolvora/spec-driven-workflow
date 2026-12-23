@@ -1,10 +1,10 @@
-# Product Constitution — sdw2
+# Product Constitution — spec-driven-workflow
 <!-- sdw-constitution:managed -->
-- Updated: 2026-12-23 · Specs folded: 174 · Areas: 16
+- Updated: 2026-12-23 · Specs folded: 180 · Areas: 16
 
 ## Project summary
 
-The product is currently delivered by 174 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
+The product is currently delivered by 180 implemented specification(s) across 16 area(s): sdw-run, sdw-spec, agent-entrypoints, packaging, sdw-security-checks, scm, sdw-ship-pr, review-quality, general, sdw-fixer, sdw-memory, sdw-changelog, sdw-batch, sdw-retro, sdw-project, sdw-config.
 
 ## Project architecture
 
@@ -15,7 +15,7 @@ The product is currently delivered by 174 implemented specification(s) across 16
 
 | Area | Summary | Specs | Details |
 |---|---|---|---|
-| sdw-run | `sdw-run` executes exactly one specification through an eight-step, state-backed | 47 | [area-sdw-run.md](constitution/area-sdw-run.md) |
+| sdw-run | `sdw-run` executes exactly one specification through an eight-step, state-backed | 50 | [area-sdw-run.md](constitution/area-sdw-run.md) |
 | sdw-spec | `sdw-spec` owns the specification lifecycle: authoring, validation, registry | 12 | [area-sdw-spec.md](constitution/area-sdw-spec.md) |
 | agent-entrypoints | `agent-entrypoints` is the always-loaded front door of SDW: `sdw-router` routes each | 4 | [area-agent-entrypoints.md](constitution/area-agent-entrypoints.md) |
 | packaging | `packaging` keeps SDW distributable as plain Markdown and Node.js files, installable | 2 | [area-packaging.md](constitution/area-packaging.md) |
@@ -23,12 +23,12 @@ The product is currently delivered by 174 implemented specification(s) across 16
 | scm | `scm` is the explicit source-control surface: one configured provider drives GitHub or | 7 | [area-scm.md](constitution/area-scm.md) |
 | sdw-ship-pr | `sdw-ship-pr` owns the delivery tail: pre-PR verification gates, branch publishing, | 13 | [area-sdw-ship-pr.md](constitution/area-sdw-ship-pr.md) |
 | review-quality | `review-quality` is `sdw-code-review`, the standalone deep reviewer for committed and | 1 | [area-review-quality.md](constitution/area-review-quality.md) |
-| general | `general` collects cross-cutting execution controls that no single `sdw-*` skill token | 55 | [area-general.md](constitution/area-general.md) |
-| sdw-fixer | `sdw-fixer` is the single remediation authority for review, verification, and ship | 1 | [area-sdw-fixer.md](constitution/area-sdw-fixer.md) |
+| general | `general` collects cross-cutting execution controls that no single `sdw-*` skill token | 56 | [area-general.md](constitution/area-general.md) |
+| sdw-fixer | `sdw-fixer` is the single remediation authority for review, verification, and ship | 2 | [area-sdw-fixer.md](constitution/area-sdw-fixer.md) |
 | sdw-memory | `sdw-memory` is the central product-knowledge wrapper: `query`, `record`, `consolidate`, | 2 | [area-sdw-memory.md](constitution/area-sdw-memory.md) |
 | sdw-changelog | `sdw-changelog` appends delivery records to the project changelog: one prompt, work, and | 1 | [area-sdw-changelog.md](constitution/area-sdw-changelog.md) |
 | sdw-batch | `sdw-batch` coordinates a queue of specifications by delegating each item to `sdw-run` | 8 | [area-sdw-batch.md](constitution/area-sdw-batch.md) |
-| sdw-retro | `sdw-retro` reviews one completed `sdw-run` run after delivery, reporting deterministic | 14 | [area-sdw-retro.md](constitution/area-sdw-retro.md) |
+| sdw-retro | `sdw-retro` reviews one completed `sdw-run` run after delivery, reporting deterministic | 15 | [area-sdw-retro.md](constitution/area-sdw-retro.md) |
 | sdw-project | `sdw-project` maintains the optional Product Constitution: a mutable, always-current | 4 | [area-sdw-project.md](constitution/area-sdw-project.md) |
 | sdw-config | Publish `retro.candidateMode`, `retro.candidateModel`, and `retro.candidateEffort` in both shipped `config.schema.json` copies exactly as the embedded `DEFAU... | 2 | [area-sdw-config.md](constitution/area-sdw-config.md) |
 
@@ -210,6 +210,12 @@ The product is currently delivered by 174 implemented specification(s) across 16
 | 172 | 00218 | 00218-feat-sdw-yolo-add-sdw-yolo-workflow-skip | feat(sdw-yolo): add sdw-yolo workflow-skip skill and sdw-router integration | agent-entrypoints |
 | 173 | 00213 | 00213-sdw-run-task-finish-error-surface | fix(sdw-run): surface git commit stderr in task finish checkpoint failures | sdw-run |
 | 174 | 00211 | 00211-sdw-spec-import-dedupe-prefix-race | fix(sdw-spec): refuse duplicate imports from unmerged deliveries and allocate prefixes atomically | sdw-spec |
+| 175 | 00214 | 00214-sdw-run-review-fix-dirty-baseline | fix(sdw-run): ignore pre-existing unowned dirt in review fix-finish fence | sdw-run |
+| 176 | 00212 | 00212-test-memo-vault-isolation | fix(tests): keep sdw-fixer memo tests from minting vault projects | sdw-fixer |
+| 177 | 00219 | 00219-us-350-fix-sdw-retro-aggregate-local-st | fix(sdw-retro): aggregate local Step 7 code-review rounds and findings | sdw-retro |
+| 178 | 00222 | 00222-us-353-chore-specs-retire-or-migrate-le | chore(specs): retire or migrate legacy spec-invalid and spec-unregistered doctor findings | general |
+| 179 | 00220 | 00220-us-351-fix-sdw-run-prevent-duplicate-st | fix(sdw-run): prevent duplicate Step 7 review round records and overwritten reports | sdw-run |
+| 180 | 00221 | 00221-us-352-fix-sdw-run-sdw-config-validate | fix(sdw-run,sdw-config): validate activeProfile models against executing harness and record model fallback | sdw-run |
 
 ## Delivered features
 
@@ -389,4 +395,10 @@ The product is currently delivered by 174 implemented specification(s) across 16
 | 00218-feat-sdw-yolo-add-sdw-yolo-workflow-skip | 00218 | feat(sdw-yolo): add sdw-yolo workflow-skip skill and sdw-router integration |
 | 00213-sdw-run-task-finish-error-surface | 00213 | fix(sdw-run): surface git commit stderr in task finish checkpoint failures |
 | 00211-sdw-spec-import-dedupe-prefix-race | 00211 | fix(sdw-spec): refuse duplicate imports from unmerged deliveries and allocate prefixes atomically |
+| 00214-sdw-run-review-fix-dirty-baseline | 00214 | fix(sdw-run): ignore pre-existing unowned dirt in review fix-finish fence |
+| 00212-test-memo-vault-isolation | 00212 | fix(tests): keep sdw-fixer memo tests from minting vault projects |
+| 00219-us-350-fix-sdw-retro-aggregate-local-st | 00219 | fix(sdw-retro): aggregate local Step 7 code-review rounds and findings |
+| 00222-us-353-chore-specs-retire-or-migrate-le | 00222 | chore(specs): retire or migrate legacy spec-invalid and spec-unregistered doctor findings |
+| 00220-us-351-fix-sdw-run-prevent-duplicate-st | 00220 | fix(sdw-run): prevent duplicate Step 7 review round records and overwritten reports |
+| 00221-us-352-fix-sdw-run-sdw-config-validate | 00221 | fix(sdw-run,sdw-config): validate activeProfile models against executing harness and record model fallback |
 <!-- /sdw-constitution:managed -->

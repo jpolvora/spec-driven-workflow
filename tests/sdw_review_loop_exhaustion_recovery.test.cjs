@@ -153,6 +153,46 @@ test('AC1 behavioral anchor: adversarial sequence across two exhaustions at the 
   assert.equal(reviewEvaluator.isMaxIterationsReached(5), true, 'round 5 under the default ceiling 5 is exhausted');
 });
 
+test('00220 AC1/AC4 behavioral anchor: exhaustion recovery re-dispatch at the same round allocates a new attempt', () => {
+  // Spec 00220: resuming an exhausted round with a raised ceiling
+  // re-dispatches the same round number, so the redispatch must use an
+  // attempt-suffixed report path instead of overwriting the capped
+  // round's report (the duplicate-round corruption from issue #351).
+  assert.equal(typeof sdwRun.nextReviewAttempt, 'function', 'sdw_run.cjs must export nextReviewAttempt');
+  const tmpRoot = fs.mkdtempSync(path.join(require('os').tmpdir(), 'sdw-00220-exhaustion-'));
+  try {
+    const reviewDir = path.join(tmpRoot, '.sdw', 'state', 'exhaustion-spec', 'run-exhausted');
+    fs.mkdirSync(reviewDir, { recursive: true });
+    const cappedReport = path.join(reviewDir, 'step-7-review-round-5.report.json');
+    fs.writeFileSync(cappedReport, '{"passed":false,"blockingCount":1}\n', 'utf8');
+
+    const codeReviewState = {
+      round: 5,
+      rounds: [{ round: 5, attempt: 1, report: { passed: false, blockingCount: 1, findings: [] }, reportFile: 'exhaustion-spec/run-exhausted/step-7-review-round-5.report.json' }]
+    };
+    const attempt = sdwRun.nextReviewAttempt({
+      slug: 'exhaustion-spec', runId: 'run-exhausted', targetRoot: tmpRoot,
+      stateDir: '.sdw/state', iteration: 5, codeReviewState
+    });
+    assert.equal(attempt, 2, 're-dispatching the exhausted round 5 must allocate attempt 2');
+
+    const paths = reviewEvaluator.resolveReviewPaths({
+      slug: 'exhaustion-spec', runId: 'run-exhausted', targetRoot: tmpRoot, iteration: 5, attempt
+    });
+    assert.ok(paths.reportFileAbs.endsWith('step-7-review-round-5-attempt-2.report.json'));
+    assert.equal(fs.readFileSync(cappedReport, 'utf8'), '{"passed":false,"blockingCount":1}\n',
+      'the capped round report must survive the recovery re-dispatch');
+
+    // A round with no recorded entry and no report file still starts at attempt 1.
+    assert.equal(sdwRun.nextReviewAttempt({
+      slug: 'exhaustion-spec', runId: 'run-exhausted', targetRoot: tmpRoot,
+      stateDir: '.sdw/state', iteration: 6, codeReviewState: { round: 6, rounds: [] }
+    }), 1);
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
+});
+
 test('AC1 behavioral anchor: invalid --review-max-iterations inputs fall back to exactly 5 and inputs are not mutated', () => {
   const config = { codeReview: { maxIterations: 3 } };
   const badCli = { reviewMaxIterations: 0 };

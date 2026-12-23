@@ -99,4 +99,5 @@ Fixes remain scoped to declared findings and preserve unrelated work.
 | Prefix | Feature |
 |---|---|
 | 00032 | SDW Fixer Skill — Shared Findings Intake, Context-Aware Remediation, and Result Reporting |
+| 00212 | fix(tests): keep sdw-fixer memo tests from minting vault projects |
 <!-- /sdw-constitution:managed -->

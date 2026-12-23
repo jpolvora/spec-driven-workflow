@@ -1442,6 +1442,45 @@ function resolveDispatchConfig(targetRoot, options = {}, baseConfig = null) {
   };
 }
 
+// Spec 00221: profile/harness compatibility preflight. Resolves the harness
+// the same way sdw-config check does (explicit harness.adapter > detection)
+// and delegates to the central llm_config validator. Returns [] when the
+// helper is unavailable or the harness is generic/undetected.
+function resolveHarnessForCompatibility(config, options = {}) {
+  const env = (options && options.env && typeof options.env === 'object') ? options.env : process.env;
+  const configured = config && config.harness && typeof config.harness.adapter === 'string'
+    ? config.harness.adapter.trim().toLowerCase()
+    : '';
+  if (configured && configured !== 'auto') {
+    return (typeof harnessAdapters.resolveCanonicalAdapter === 'function'
+      ? harnessAdapters.resolveCanonicalAdapter(configured)
+      : null) || configured;
+  }
+  return typeof harnessAdapters.detectHarness === 'function' ? harnessAdapters.detectHarness(env) : null;
+}
+
+function profileHarnessMismatches(config, options = {}) {
+  try {
+    const llmMod = require('../../sdw-config/scripts/llm_config.cjs');
+    if (llmMod && typeof llmMod.validateProfileHarnessCompatibility === 'function') {
+      return llmMod.validateProfileHarnessCompatibility(
+        config || {},
+        resolveHarnessForCompatibility(config || {}, options),
+        options
+      );
+    }
+  } catch (_) {
+    // Validation helper unavailable: never block a dispatch on its absence.
+  }
+  return [];
+}
+
+function formatProfileHarnessMismatches(mismatches) {
+  return (mismatches || []).map((m) => (m && m.message)
+    ? m.message
+    : `Profile "${m.profile}" role "${m.role}" model "${m.model}" is incompatible with harness "${m.harness}".`).join('\n');
+}
+
 function resolveSpecPath(specInput, targetRoot, config) {
   if (!specInput) return null;
   const root = targetRoot ? path.resolve(targetRoot) : process.cwd();
@@ -1700,6 +1739,53 @@ function refuseDagPlan(targetRoot, state, plan, options) {
   return next;
 }
 
+// Spec 00220: a Step 7 round number is recorded at most once; a redispatch
+// at the same round is a new attempt with its own artifact paths.
+function parseReviewAttemptFromFileName(fileName) {
+  const match = String(fileName || '').match(/-attempt-(\d+)\./);
+  if (!match) return null;
+  const parsed = Number(match[1]);
+  return Number.isInteger(parsed) && parsed >= 1 ? parsed : null;
+}
+
+function reviewAttemptOfEntry(entry) {
+  if (!entry || typeof entry !== 'object') return null;
+  const recorded = Number(entry.attempt);
+  if (Number.isInteger(recorded) && recorded >= 1) return recorded;
+  return parseReviewAttemptFromFileName(entry.reportFile);
+}
+
+function nextReviewAttempt({ slug, runId, targetRoot, stateDir, iteration, codeReviewState } = {}) {
+  let highest = 0;
+  const rounds = codeReviewState && Array.isArray(codeReviewState.rounds) ? codeReviewState.rounds : [];
+  for (const entry of rounds) {
+    if (!entry || Number(entry.round) !== Number(iteration)) continue;
+    highest = Math.max(highest, reviewAttemptOfEntry(entry) || 1);
+  }
+  try {
+    const { dir } = reviewEvaluator.resolveReviewPaths({ slug, runId, targetRoot, stateDir, iteration });
+    const pattern = new RegExp(`^step-7-review-round-${Number(iteration)}(?:-attempt-(\\d+))?\\.report\\.json$`);
+    for (const name of fs.readdirSync(dir)) {
+      const match = name.match(pattern);
+      if (match) highest = Math.max(highest, match[1] ? Number(match[1]) : 1);
+    }
+  } catch (_) {
+    // No review directory yet: no report artifact exists for this round.
+  }
+  return highest > 0 ? highest + 1 : 1;
+}
+
+function currentReviewAttempt(codeReviewState, iteration) {
+  const rounds = codeReviewState && Array.isArray(codeReviewState.rounds) ? codeReviewState.rounds : [];
+  for (let i = rounds.length - 1; i >= 0; i--) {
+    if (rounds[i] && Number(rounds[i].round) === Number(iteration)) {
+      return reviewAttemptOfEntry(rounds[i]) || 1;
+    }
+  }
+  const recorded = Number(codeReviewState && codeReviewState.attempt);
+  return Number.isInteger(recorded) && recorded >= 1 ? recorded : 1;
+}
+
 function cmdRun(options) {
   const ackError = ackPrepareError(options);
   if (ackError) {
@@ -1817,6 +1903,16 @@ function cmdRun(options) {
       // No remote default branch: keep the configuration-only lanes.
     }
     return printRunDryRunPlan({ targetRoot, resolvedSpec, specSlug, config, options, branching });
+  }
+
+  // Spec 00221 AC2: refuse before any branch, sandbox, index, or run-state
+  // writes when the active profile cannot run on the executing harness.
+  const startMismatches = profileHarnessMismatches(config, options);
+  if (startMismatches.length > 0) {
+    const message = formatProfileHarnessMismatches(startMismatches);
+    console.error(`[sdw-run] Error: activeProfile model/harness mismatch:\n${message}`);
+    options._runResult = { error: message };
+    return 1;
   }
 
   // Spec 00045 AC4: refuse to start a second run while another run for the same
@@ -3035,12 +3131,21 @@ function cmdRun(options) {
     console.log('[Step 5: Conformance Scoring] Turbo: judge scoring skipped; evidence completeness already gated at task finish and review is delegated to CI (Step 8 retained).');
     state = stateManager.updateStepState(targetRoot, state.runId, 5, 'skipped', { reason: 'turbo', mode: 'turbo' });
   } else if (!turboMode && startStep <= 5 && state.steps[5].status !== 'completed') {
-    state = stateManager.updateStepState(targetRoot, state.runId, 5, 'in_progress');
-
-    const specAcs = dagPlanner.parseAcceptanceCriteria(effectiveSpecContent);
     // Spec 00184: judge dispatch re-resolves llmConfig from the current config
     // instead of reusing the entry-time object captured at command start.
     const judgeDispatchConfig = resolveDispatchConfig(targetRoot, options, config);
+    // Spec 00221 AC2: refuse the judge dispatch before any Step 5 state or
+    // prompt writes when the resolved judge model cannot run on this harness.
+    const judgeMismatches = profileHarnessMismatches(judgeDispatchConfig, { ...options, roles: ['judge'] });
+    if (judgeMismatches.length > 0) {
+      const message = formatProfileHarnessMismatches(judgeMismatches);
+      console.error(`[sdw-run] Error: activeProfile model/harness mismatch:\n${message}`);
+      options._runResult = { runId: state.runId, error: message };
+      return 1;
+    }
+    state = stateManager.updateStepState(targetRoot, state.runId, 5, 'in_progress');
+
+    const specAcs = dagPlanner.parseAcceptanceCriteria(effectiveSpecContent);
     const judgeConfig = scoreEvaluator.resolveJudgeConfig({ ...judgeDispatchConfig, scoring: options.scoring || config.scoring, availableModels: options.availableModels || judgeDispatchConfig.availableModels });
     const judgePaths = scoreEvaluator.resolveJudgePaths({
       targetRoot,
@@ -3074,6 +3179,10 @@ function cmdRun(options) {
           mode: (judgeMeta && judgeMeta.mode) || judgeConfig.mode,
           criticity: (judgeMeta && judgeMeta.criticity) || judgeConfig.criticity,
           model: judgeConfig.model,
+          requestedModel: (judgeMeta && judgeMeta.requestedModel !== undefined && judgeMeta.requestedModel !== null)
+            ? judgeMeta.requestedModel
+            : (judgeConfig.requestedModel !== undefined ? judgeConfig.requestedModel : judgeConfig.model),
+          fallback: (judgeMeta && typeof judgeMeta.fallback === 'boolean') ? judgeMeta.fallback : judgeConfig.fallback === true,
           provider: judgeConfig.provider,
           effort: judgeConfig.effort,
           apiEndpoint: judgeConfig.apiEndpoint,
@@ -3118,6 +3227,8 @@ function cmdRun(options) {
       mode: judgeConfig.mode,
       criticity: judgeConfig.criticity,
       model: judgeConfig.model,
+      requestedModel: judgeConfig.requestedModel !== undefined ? judgeConfig.requestedModel : judgeConfig.model,
+      fallback: judgeConfig.fallback === true,
       provider: judgeConfig.provider,
       effort: judgeConfig.effort,
       apiEndpoint: judgeConfig.apiEndpoint,
@@ -3164,6 +3275,8 @@ function cmdRun(options) {
               mode: judgeConfig.judgeMode || judgeConfig.mode,
               criticity: judgeConfig.criticity,
               model: judgeConfig.model,
+              requestedModel: judgeConfig.requestedModel !== undefined ? judgeConfig.requestedModel : judgeConfig.model,
+              fallback: judgeConfig.fallback === true,
               provider: judgeConfig.provider,
               effort: judgeConfig.effort,
               apiEndpoint: judgeConfig.apiEndpoint,
@@ -3228,6 +3341,8 @@ function cmdRun(options) {
         mode: judgeConfig.judgeMode || judgeConfig.mode,
         criticity: judgeBundle.criticity,
         model: judgeConfig.model,
+        requestedModel: judgeConfig.requestedModel !== undefined ? judgeConfig.requestedModel : judgeConfig.model,
+        fallback: judgeConfig.fallback === true,
         provider: judgeConfig.provider,
         effort: judgeConfig.effort,
         apiEndpoint: judgeConfig.apiEndpoint,
@@ -3662,7 +3777,15 @@ function cmdRun(options) {
       };
       const currentRound = codeReviewState.round || 1;
 
-      if (priorStep7.status === 'awaiting_review') {
+      const resumeAttempt = nextReviewAttempt({
+        slug: specSlug,
+        runId: state.runId,
+        targetRoot,
+        stateDir: stateManager.resolveStateDir(targetRoot),
+        iteration: currentRound,
+        codeReviewState
+      });
+      if (priorStep7.status === 'awaiting_review' && resumeAttempt === 1) {
         const paths = reviewEvaluator.resolveReviewPaths({
           slug: specSlug,
           runId: state.runId,
@@ -3688,7 +3811,8 @@ function cmdRun(options) {
           runId: state.runId,
           targetRoot,
           stateDir: stateManager.resolveStateDir(targetRoot),
-          iteration: currentRound
+          iteration: currentRound,
+          attempt: currentReviewAttempt(codeReviewState, currentRound)
         });
         console.log(`\n[Step 7: Delegated Review] Status: awaiting_review_fix [round: ${currentRound}/${reviewConfig.maxIterations}]`);
         console.log(`Fix evidence expected at: ${paths.fixEvidenceFileRel}`);
@@ -3703,13 +3827,33 @@ function cmdRun(options) {
       }
 
       // Fresh reviewer subagent dispatch for current round
+      // Spec 00221 AC2: refuse before review prompt/dir writes on mismatch.
+      {
+        const reviewPreflightConfig = resolveDispatchConfig(targetRoot, options, config);
+        const reviewMismatches = profileHarnessMismatches(reviewPreflightConfig, { ...options, roles: ['reviewer'] });
+        if (reviewMismatches.length > 0) {
+          const message = formatProfileHarnessMismatches(reviewMismatches);
+          console.error(`[sdw-run] Error: activeProfile model/harness mismatch:\n${message}`);
+          options._runResult = { runId: state.runId, error: message };
+          return 1;
+        }
+      }
       const resolvedSkillsRoot = (skillsInfo && skillsInfo.skillsRoot) ? normalizePath(path.relative(targetRoot, skillsInfo.skillsRoot)) || 'skills' : 'skills';
+      const dispatchAttempt = nextReviewAttempt({
+        slug: specSlug,
+        runId: state.runId,
+        targetRoot,
+        stateDir: stateManager.resolveStateDir(targetRoot),
+        iteration: currentRound,
+        codeReviewState
+      });
       const reviewPaths = reviewEvaluator.resolveReviewPaths({
         slug: specSlug,
         runId: state.runId,
         targetRoot,
         stateDir: stateManager.resolveStateDir(targetRoot),
-        iteration: currentRound
+        iteration: currentRound,
+        attempt: dispatchAttempt
       });
       fs.mkdirSync(reviewPaths.dir, { recursive: true });
 
@@ -3751,6 +3895,7 @@ function cmdRun(options) {
         skillsRoot: resolvedSkillsRoot,
         reviewConfig,
         iteration: currentRound,
+        attempt: dispatchAttempt,
         config: reviewDispatchConfig,
         llmConfig: reviewDispatchConfig.llmConfig,
         availableModels: options.availableModels || reviewDispatchConfig.availableModels,
@@ -3780,6 +3925,7 @@ function cmdRun(options) {
 
       codeReviewState.mode = 'subagent';
       codeReviewState.round = currentRound;
+      codeReviewState.attempt = dispatchAttempt;
       codeReviewState.maxIterations = reviewConfig.maxIterations;
       codeReviewState.status = 'awaiting_review';
       codeReviewState.skillsRoot = resolvedSkillsRoot;
@@ -4870,6 +5016,30 @@ function dispatchNextTask(context) {
   // Spec 00184: Step 4 / task-next dispatch resolves llmConfig from the config
   // as it reads now, even when a caller supplied an entry-time config object.
   const config = resolveDispatchConfig(targetRoot, options, context.config);
+  // Spec 00221 AC2/AC3: refuse this task dispatch before worktree/prompt
+  // writes when its role model cannot run on this harness. Explicit
+  // llmConfig overrides are evaluated through the resolved model.
+  {
+    const readyRole = String((ready && (ready.role || inferTaskRoleFromId(ready.id))) || '').trim().toLowerCase();
+    const llmRoleByTaskRole = {
+      implementation: 'implement', implement: 'implement', implementation_worker: 'implement',
+      test_author: 'test', test: 'test',
+      conformance_judge: 'judge', judge: 'judge',
+      code_reviewer: 'reviewer', reviewer: 'reviewer',
+      review_fixer: 'fixer', fixer: 'fixer'
+    };
+    const dispatchRole = llmRoleByTaskRole[readyRole]
+      || (harnessAdapters.taskRoleToLlmRole ? harnessAdapters.taskRoleToLlmRole(readyRole) : null)
+      || (['orch', 'implement', 'test', 'judge', 'reviewer', 'fixer', 'ship', 'retro', 'refine'].includes(readyRole) ? readyRole : null);
+    if (dispatchRole) {
+      const taskMismatches = profileHarnessMismatches(config, { ...(options || {}), roles: [dispatchRole] });
+      if (taskMismatches.length > 0) {
+        const message = formatProfileHarnessMismatches(taskMismatches);
+        console.error(`[sdw-run] Error: activeProfile model/harness mismatch:\n${message}`);
+        return { ok: false, state, reason: message };
+      }
+    }
+  }
   const testPatterns = (config && config.implementation && config.implementation.testPatterns) || undefined;
   const sandboxed = Boolean(options && (options._sandbox || options.sandbox))
     || Boolean(sandbox.readMarker(targetRoot));
@@ -6610,9 +6780,21 @@ function cmdReviewSubmit(options) {
   const fallbackSkillsRoot = (resolvedSkillsInfo && resolvedSkillsInfo.skillsRoot) ? normalizePath(path.relative(targetRoot, resolvedSkillsInfo.skillsRoot)) || 'skills' : 'skills';
   const activeSkillsRoot = state.codeReviewSkillsRoot || (codeReviewState && codeReviewState.skillsRoot) || fallbackSkillsRoot;
 
-  codeReviewState.rounds = codeReviewState.rounds || [];
+  const existingRounds = Array.isArray(codeReviewState.rounds) ? codeReviewState.rounds : [];
+  const duplicateEntry = existingRounds.find((entry) => entry && Number(entry.round) === Number(currentRound));
+  if (duplicateEntry) {
+    const existingReportFile = duplicateEntry.reportFile || path.relative(targetRoot, reportFileAbs).replace(/\\/g, '/');
+    console.error(`[sdw-run review submit] Refused: review round ${currentRound} is already recorded (existing report: ${existingReportFile}). Duplicate submission for report "${normalizePath(path.relative(targetRoot, reportFileAbs))}" was not recorded; run state and report files are unchanged. Advance the round with review fix-finish or resume with a raised ceiling instead of resubmitting round ${currentRound}.`);
+    return 1;
+  }
+
+  const reportAttempt = parseReviewAttemptFromFileName(path.basename(reportFileAbs));
+  const resolvedAttempt = reportAttempt || currentReviewAttempt(codeReviewState, currentRound);
+  codeReviewState.rounds = existingRounds;
+  codeReviewState.attempt = resolvedAttempt;
   codeReviewState.rounds.push({
     round: currentRound,
+    attempt: resolvedAttempt,
     report: validation.data,
     reportFile: path.relative(targetRoot, reportFileAbs).replace(/\\/g, '/')
   });
@@ -6653,12 +6835,25 @@ function cmdReviewSubmit(options) {
     return 1;
   }
 
+  // Spec 00221 AC2: refuse the fixer dispatch before prompt writes when the
+  // resolved fixer model cannot run on this harness. In-memory round
+  // bookkeeping above is not persisted on this path.
+  {
+    const fixerMismatches = profileHarnessMismatches(config, { ...options, roles: ['fixer'] });
+    if (fixerMismatches.length > 0) {
+      const message = formatProfileHarnessMismatches(fixerMismatches);
+      console.error(`[sdw-run] Error: activeProfile model/harness mismatch:\n${message}`);
+      return 1;
+    }
+  }
+
   const paths = reviewEvaluator.resolveReviewPaths({
     slug: state.specSlug,
     runId: state.runId,
     targetRoot,
     stateDir: stateManager.resolveStateDir(targetRoot),
-    iteration: currentRound
+    iteration: currentRound,
+    attempt: resolvedAttempt
   });
 
   const fixerEnvelope = reviewEvaluator.buildFixerEnvelope({
@@ -6667,6 +6862,7 @@ function cmdReviewSubmit(options) {
     targetRoot,
     stateDir: stateManager.resolveStateDir(targetRoot),
     iteration: currentRound,
+    attempt: resolvedAttempt,
     findings: validation.data.findings,
     skillsRoot: activeSkillsRoot,
     config,
@@ -6728,7 +6924,8 @@ function cmdReviewSubmit(options) {
   state.steps[7].output = {
     ...validation.data,
     codeReview: codeReviewState,
-    fixerEnvelope
+    fixerEnvelope,
+    fixerBaseline: implementationRunner.captureDispatchBaseline(targetRoot)
   };
   state.status = 'paused';
   stateManager.saveRunState(targetRoot, state);
@@ -6912,6 +7109,23 @@ function cmdReviewFixFinish(options) {
     ? evidence.modifiedFiles
     : getStatusFiles(targetRoot);
 
+  // Pre-existing unowned dirt captured at fixer dispatch is excluded from
+  // scope validation and staging while its content hash is unchanged. Legacy
+  // states without fixerBaseline keep the prior modifiedFiles behavior.
+  const fixerBaseline = priorOutput.fixerBaseline;
+  if (fixerBaseline && typeof fixerBaseline === 'object' && Array.isArray(fixerBaseline.dirty)) {
+    const baselineHashes = fixerBaseline.hashes && typeof fixerBaseline.hashes === 'object' ? fixerBaseline.hashes : {};
+    const baselineDirty = new Set(fixerBaseline.dirty.map(normalizeRel));
+    const inheritedDirt = new Set();
+    for (const [relPath, baselineHash] of Object.entries(baselineHashes)) {
+      const rel = normalizeRel(relPath);
+      if (baselineDirty.has(rel) && baselineHash === implementationRunner.hashFile(targetRoot, rel)) {
+        inheritedDirt.add(rel);
+      }
+    }
+    modifiedFiles = modifiedFiles.filter(f => !inheritedDirt.has(normalizeRel(f)));
+  }
+
   const config = loadProjectConfig(targetRoot, options);
   const scopeValidation = reviewEvaluator.validateFixScope(modifiedFiles, targetFiles, {
     testPatterns: config.implementation && config.implementation.testPatterns
@@ -6983,13 +7197,23 @@ function cmdReviewFixFinish(options) {
   const nextRound = currentRound + 1;
   codeReviewState.round = nextRound;
   codeReviewState.status = 'awaiting_review';
+  const nextAttempt = nextReviewAttempt({
+    slug: state.specSlug,
+    runId: state.runId,
+    targetRoot,
+    stateDir: stateManager.resolveStateDir(targetRoot),
+    iteration: nextRound,
+    codeReviewState
+  });
+  codeReviewState.attempt = nextAttempt;
 
   const paths = reviewEvaluator.resolveReviewPaths({
     slug: state.specSlug,
     runId: state.runId,
     targetRoot,
     stateDir: stateManager.resolveStateDir(targetRoot),
-    iteration: nextRound
+    iteration: nextRound,
+    attempt: nextAttempt
   });
 
   const reviewConfig = reviewEvaluator.resolveReviewConfig(config, options);
@@ -7007,6 +7231,7 @@ function cmdReviewFixFinish(options) {
     skillsRoot: activeSkillsRoot,
     reviewConfig,
     iteration: nextRound,
+    attempt: nextAttempt,
     config,
     llmConfig: config.llmConfig,
     availableModels: options.availableModels || config.availableModels,
@@ -7427,6 +7652,8 @@ module.exports = {
   cmdScoreSubmit,
   cmdReviewSubmit,
   cmdReviewFixFinish,
+  nextReviewAttempt,
+  currentReviewAttempt,
   cmdSandbox,
   cmdDagPreview,
   printRunDryRunPlan,
@@ -7434,6 +7661,8 @@ module.exports = {
   showHelp,
   loadProjectConfig,
   resolveDispatchConfig,
+  profileHarnessMismatches,
+  resolveHarnessForCompatibility,
   resolveSpecPath,
   collectDeliveryFiles,
   isAutonomousDelivery,

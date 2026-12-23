@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "gate": "test",
+  "status": "passed",
+  "runId": "run-1798028727629-00213-sdw-run-task-finish-erro",
+  "specSlug": "00213-sdw-run-task-finish-error-surface",
+  "treeHash": "942e429708e77bb791e2291051e3577c776cb05744e31bb62c15e946aa04ed7c",
+  "head": "b6d06986b155455f2e5bdd93567d7ab78a90919d",
+  "generatedAt": "2026-12-23T12:30:38.150Z",
+  "evidence": {
+    "scope": "affected",
+    "fallbackReason": "shared-delta",
+    "selected": [],
+    "total": 185,
+    "durationMs": 198331,
+    "selectorMs": 312
+  }
+}

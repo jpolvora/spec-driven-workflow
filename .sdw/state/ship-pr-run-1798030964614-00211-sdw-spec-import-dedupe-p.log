@@ -1,0 +1,53 @@
+[sdw-ship-pr] progress log: /home/jone/source/sdw2/.sdw/state/ship-pr-run-1798030964614-00211-sdw-spec-import-dedupe-p.log
+[sdw-ship-pr] Evaluating pre-PR requirements...
+[sdw-ship-pr] Running runAllTests test gate (npm test); expected duration up to 600000ms (timeout budget); gate record: tree-hash-mismatch.
+[sdw-ship-pr] runAllTests test gate failed after 244595ms: Command failed: npm test
+[sdw-ship-pr] Evaluating security leak checks...
+[sdw-ship-pr] Run-state gate passed: step 4 and step 6 completed; score check turbo-satisfied (Step 5 skipped: turbo).
+[sdw-ship-pr] No prepare obligations discovered.
+[sdw-ship-pr] progress log: /home/jone/source/sdw2/.sdw/state/ship-pr-run-1798030964614-00211-sdw-spec-import-dedupe-p.log
+[sdw-ship-pr] Evaluating pre-PR requirements...
+[sdw-ship-pr] Running runAllTests test gate (npm test); expected duration up to 600000ms (timeout budget); gate record: tree-hash-mismatch.
+[sdw-ship-pr] runAllTests test gate finished after 208946ms.
+[sdw-ship-pr] Evaluating security leak checks...
+[sdw-ship-pr] Run-state gate passed: step 4 and step 6 completed; score check turbo-satisfied (Step 5 skipped: turbo).
+[sdw-ship-pr] No prepare obligations discovered.
+[sdw-ship-pr] Committed 3 run-scope file(s) as 42d54c97 before pushing; 16 unrelated file(s) left dirty.
+[sdw-ship-pr] Pushing branch feature/00211-sdw-spec-import-dedupe-prefix-race to remote origin...
+[sdw-ship-pr] Preparing pull request via github...
+[sdw-ship-pr] Pull request created: https://github.com/jpolvora/spec-driven-workflow/pull/349
+[sdw-ship-pr] SCM review convergence enabled for PR #349.
+[sdw-ship-pr] Native check watch budget: if supported, watching until checks settle (refresh every 20s); otherwise the bounded poll interval (20000ms) applies.
+[sdw-ship-pr] Convergence round 1/3...
+[sdw-ship-pr] Waiting for checks to start: elapsed 643ms; attempt 1; no checks reported yet (checks-start timeout 30000ms).
+[sdw-ship-pr] Waiting for checks to start: elapsed 6417ms; attempt 2; 4 checks (pass: 0, pending: 4, fail: 0) (checks-start timeout 30000ms).
+[sdw-ship-pr] 4 check(s) reported after 6417ms; watching the pipeline.
+[sdw-ship-pr] Waiting with native check watch (github PR #349). Expected wait budget: watching until checks settle, refreshed every 20s.
+[sdw-ship-pr] Waiting for checks: elapsed 0ms; 4 checks (pass: 0, pending: 4, fail: 0) (native check watch, PR #349; poll interval 20000ms).
+[sdw-ship-pr] Waiting for checks: elapsed 41464ms; 4 checks (pass: 0, pending: 4, fail: 0) (native check watch, PR #349; poll interval 20000ms).
+[sdw-ship-pr] Waiting for checks: elapsed 83069ms; 4 checks (pass: 0, pending: 4, fail: 0) (native check watch, PR #349; poll interval 20000ms).
+[sdw-ship-pr] Waiting for checks: elapsed 124468ms; 4 checks (pass: 0, pending: 4, fail: 0) (native check watch, PR #349; poll interval 20000ms).
+[sdw-ship-pr] Waiting for checks: elapsed 165852ms; 4 checks (pass: 0, pending: 3, fail: 1) (native check watch, PR #349; poll interval 20000ms).
+[sdw-ship-pr] Waiting for checks: elapsed 207226ms; 4 checks (pass: 0, pending: 2, fail: 2) (native check watch, PR #349; poll interval 20000ms).
+[sdw-ship-pr] Native check watch reported no successful run watch; falling back to the poll interval.
+[sdw-ship-pr] Waiting for checks: elapsed 0ms; 4 checks (pass: 0, pending: 2, fail: 2) (poll interval 20000ms).
+[sdw-ship-pr] Waiting for checks: elapsed 20020ms; 4 checks (pass: 0, pending: 2, fail: 2) (poll interval 20000ms).
+[sdw-ship-pr] Convergence round 2/3...
+[sdw-ship-pr] 2 failing check(s) with no configured fixer; leaving them as blockers.
+[sdw-ship-pr] Waiting for checks to start: elapsed 650ms; attempt 1; 4 checks (pass: 0, pending: 2, fail: 2) (checks-start timeout 30000ms).
+[sdw-ship-pr] Waiting with native check watch (github PR #349). Expected wait budget: watching until checks settle, refreshed every 20s.
+[sdw-ship-pr] Waiting for checks: elapsed 0ms; 4 checks (pass: 0, pending: 2, fail: 2) (native check watch, PR #349; poll interval 20000ms).
+[sdw-ship-pr] Native check watch reported no successful run watch; falling back to the poll interval.
+[sdw-ship-pr] Waiting for checks: elapsed 0ms; 4 checks (pass: 0, pending: 2, fail: 2) (poll interval 20000ms).
+[sdw-ship-pr] Waiting for checks: elapsed 20001ms; 4 checks (pass: 0, pending: 2, fail: 2) (poll interval 20000ms).
+[sdw-ship-pr] Convergence round 3/3...
+[sdw-ship-pr] 2 failing check(s) with no configured fixer; leaving them as blockers.
+[sdw-ship-pr] Reached maximum review convergence rounds (3) with residual active threads.
+[sdw-ship-pr] Pull request did not converge: 2 failing check(s), 0 active thread(s) remain.
+[sdw-ship-pr] Merge skipped: review did not converge.
+[Branch Sync] skipped: the pull request is not MERGED yet.
+[Branch Cleanup] pull request not observed as MERGED
+[sdw-ship-pr] Updated run state at /home/jone/source/sdw2/.sdw/state/run-1798030964614-00211-sdw-spec-import-dedupe-p.state.json
+[sdw-ship-pr] progress log: /home/jone/source/sdw2/.sdw/state/ship-pr-run-1798030964614-00211-sdw-spec-import-dedupe-p.log
+[sdw-ship-pr] Pull request #349 is already MERGED (https://github.com/jpolvora/spec-driven-workflow/pull/349); reporting it without pre-PR gates or createPullRequest.
+[sdw-ship-pr] Updated run state at /home/jone/source/sdw2/.sdw/state/run-1798030964614-00211-sdw-spec-import-dedupe-p.state.json

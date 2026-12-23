@@ -1,0 +1,244 @@
+{
+  "runId": "run-1798041317504-00221-us-352-fix-sdw-run-sdw-c",
+  "specSlug": "00221-us-352-fix-sdw-run-sdw-config-validate",
+  "status": "completed",
+  "statePath": ".sdw/state/run-1798041317504-00221-us-352-fix-sdw-run-sdw-c.state.json",
+  "artifactsDir": ".sdw/state/00221-us-352-fix-sdw-run-sdw-config-validate/run-1798041317504-00221-us-352-fix-sdw-run-sdw-c",
+  "generatedAt": "2026-12-23T16:44:17.777Z",
+  "transcriptMode": "host",
+  "inputs": [
+    ".sdw/state/00221-us-352-fix-sdw-run-sdw-config-validate/run-1798041317504-00221-us-352-fix-sdw-run-sdw-c/00221-us-352-fix-sdw-run-sdw-config-validate-step-2.md",
+    ".sdw/state/00221-us-352-fix-sdw-run-sdw-config-validate/run-1798041317504-00221-us-352-fix-sdw-run-sdw-c/task-task-turbo.prompt.md",
+    ".sdw/state/00221-us-352-fix-sdw-run-sdw-config-validate/run-1798041317504-00221-us-352-fix-sdw-run-sdw-c/task-task-turbo.evidence.json",
+    ".sdw/state/monitor-events/batch-1798036445819-run-1798041317504-00221-us-352-fix-sdw-run-sdw-c.ndjson"
+  ],
+  "transcripts": [],
+  "excludedInputs": [],
+  "artifacts": [
+    {
+      "path": ".sdw/state/00221-us-352-fix-sdw-run-sdw-config-validate/run-1798041317504-00221-us-352-fix-sdw-run-sdw-c/00221-us-352-fix-sdw-run-sdw-config-validate-step-2.md",
+      "expectedBy": "steps.2.artifact",
+      "exists": true,
+      "bytes": 22709,
+      "lines": 180
+    },
+    {
+      "path": ".sdw/state/00221-us-352-fix-sdw-run-sdw-config-validate/run-1798041317504-00221-us-352-fix-sdw-run-sdw-c/task-task-turbo.prompt.md",
+      "expectedBy": "steps.4.tasks.task-turbo.promptPath",
+      "exists": true,
+      "bytes": 17328,
+      "lines": 169
+    },
+    {
+      "path": ".sdw/state/00221-us-352-fix-sdw-run-sdw-config-validate/run-1798041317504-00221-us-352-fix-sdw-run-sdw-c/task-task-turbo.evidence.json",
+      "expectedBy": "steps.4.tasks.task-turbo.evidencePath",
+      "exists": true,
+      "bytes": 5222,
+      "lines": 97
+    }
+  ],
+  "inspection": {
+    "artifacts": [
+      {
+        "path": ".sdw/state/00221-us-352-fix-sdw-run-sdw-config-validate/run-1798041317504-00221-us-352-fix-sdw-run-sdw-c/00221-us-352-fix-sdw-run-sdw-config-validate-step-2.md",
+        "expectedBy": "steps.2.artifact",
+        "exists": true,
+        "bytes": 22709,
+        "lines": 180
+      },
+      {
+        "path": ".sdw/state/00221-us-352-fix-sdw-run-sdw-config-validate/run-1798041317504-00221-us-352-fix-sdw-run-sdw-c/task-task-turbo.prompt.md",
+        "expectedBy": "steps.4.tasks.task-turbo.promptPath",
+        "exists": true,
+        "bytes": 17328,
+        "lines": 169
+      },
+      {
+        "path": ".sdw/state/00221-us-352-fix-sdw-run-sdw-config-validate/run-1798041317504-00221-us-352-fix-sdw-run-sdw-c/task-task-turbo.evidence.json",
+        "expectedBy": "steps.4.tasks.task-turbo.evidencePath",
+        "exists": true,
+        "bytes": 5222,
+        "lines": 97
+      }
+    ],
+    "missingArtifacts": [],
+    "excludedInputs": [],
+    "inputs": [
+      ".sdw/state/00221-us-352-fix-sdw-run-sdw-config-validate/run-1798041317504-00221-us-352-fix-sdw-run-sdw-c/00221-us-352-fix-sdw-run-sdw-config-validate-step-2.md",
+      ".sdw/state/00221-us-352-fix-sdw-run-sdw-config-validate/run-1798041317504-00221-us-352-fix-sdw-run-sdw-c/task-task-turbo.prompt.md",
+      ".sdw/state/00221-us-352-fix-sdw-run-sdw-config-validate/run-1798041317504-00221-us-352-fix-sdw-run-sdw-c/task-task-turbo.evidence.json",
+      ".sdw/state/monitor-events/batch-1798036445819-run-1798041317504-00221-us-352-fix-sdw-run-sdw-c.ndjson"
+    ]
+  },
+  "signals": {
+    "runId": "run-1798041317504-00221-us-352-fix-sdw-run-sdw-c",
+    "timestamps": {
+      "createdAt": "2026-12-23T15:55:18.721Z",
+      "updatedAt": "2026-12-23T16:43:20.003Z",
+      "durationMs": 2881282,
+      "steps": [
+        {
+          "step": 1,
+          "name": "derivation",
+          "status": "skipped",
+          "startedAt": "2026-12-23T15:55:18.727Z",
+          "completedAt": "2026-12-23T15:55:18.731Z"
+        },
+        {
+          "step": 2,
+          "name": "refinement",
+          "status": "completed",
+          "startedAt": "2026-12-23T15:55:18.733Z",
+          "completedAt": "2026-12-23T15:55:38.448Z"
+        },
+        {
+          "step": 3,
+          "name": "dag_generation",
+          "status": "skipped",
+          "startedAt": null,
+          "completedAt": "2026-12-23T15:55:38.622Z"
+        },
+        {
+          "step": 4,
+          "name": "implementation",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": "2026-12-23T16:13:46.116Z"
+        },
+        {
+          "step": 5,
+          "name": "scoring",
+          "status": "skipped",
+          "startedAt": null,
+          "completedAt": "2026-12-23T16:13:51.282Z"
+        },
+        {
+          "step": 6,
+          "name": "delivery_commit",
+          "status": "completed",
+          "startedAt": "2026-12-23T16:13:54.206Z",
+          "completedAt": "2026-12-23T16:13:54.593Z"
+        },
+        {
+          "step": 7,
+          "name": "code_review",
+          "status": "skipped",
+          "startedAt": null,
+          "completedAt": "2026-12-23T16:38:48.767Z"
+        },
+        {
+          "step": 8,
+          "name": "pr_preparation",
+          "status": "completed",
+          "startedAt": null,
+          "completedAt": "2026-12-23T16:43:19.751Z"
+        }
+      ]
+    },
+    "retries": {
+      "scoreIterations": 0,
+      "reviewIterations": 0,
+      "reviewRounds": 0,
+      "ciReviewRounds": 1,
+      "dispatchAbandonments": 0,
+      "total": 1
+    },
+    "abandonedDispatches": [],
+    "scoreIterations": {
+      "score": null,
+      "minScore": null,
+      "passed": null,
+      "judgeScore": null,
+      "iteration": 0,
+      "ref": "#steps.5.output"
+    },
+    "gateRepairs": [],
+    "reviewFindings": {
+      "total": 0,
+      "open": 0,
+      "bySeverity": {},
+      "blockingCount": null,
+      "findings": []
+    },
+    "unresolvedThreads": {
+      "available": true,
+      "active": 0,
+      "resolved": 0,
+      "pending": []
+    },
+    "missingArtifacts": [],
+    "leftover_run": [],
+    "repeated_run_invocation": [],
+    "transcript_unreadable": [],
+    "events": [
+      {
+        "skill": "sdw-batch",
+        "category": "step_failure",
+        "step": "unknown",
+        "runId": "run-1798041317504-00221-us-352-fix-sdw-run-sdw-c",
+        "count": 1,
+        "citations": [
+          {
+            "path": ".sdw/state/monitor-events/batch-1798036445819-run-1798041317504-00221-us-352-fix-sdw-run-sdw-c.ndjson",
+            "lines": [
+              2
+            ]
+          }
+        ]
+      },
+      {
+        "skill": "sdw-run",
+        "category": "step_failure",
+        "step": "8",
+        "runId": "run-1798041317504-00221-us-352-fix-sdw-run-sdw-c",
+        "count": 1,
+        "citations": [
+          {
+            "path": ".sdw/state/monitor-events/batch-1798036445819-run-1798041317504-00221-us-352-fix-sdw-run-sdw-c.ndjson",
+            "lines": [
+              1
+            ]
+          }
+        ]
+      }
+    ],
+    "event_warnings": []
+  },
+  "candidates": [],
+  "candidateContract": {
+    "fields": [
+      "id",
+      "title",
+      "severity",
+      "category",
+      "evidence",
+      "proposedChange"
+    ],
+    "severity": [
+      "critical",
+      "high",
+      "medium",
+      "low"
+    ],
+    "category": [
+      "memory",
+      "harness-directive",
+      "reviewer-standard",
+      "automated-check",
+      "navigation-pointer",
+      "no-op-deletion"
+    ],
+    "targetScope": [
+      "upstream",
+      "consumer"
+    ]
+  },
+  "candidateMode": null,
+  "suggestedSpecifications": [],
+  "upstreamIssues": [],
+  "warnings": [],
+  "outputs": {
+    "markdown": ".sdw/state/00221-us-352-fix-sdw-run-sdw-config-validate/run-1798041317504-00221-us-352-fix-sdw-run-sdw-c/run-1798041317504-00221-us-352-fix-sdw-run-sdw-c.retro.md",
+    "json": ".sdw/state/00221-us-352-fix-sdw-run-sdw-config-validate/run-1798041317504-00221-us-352-fix-sdw-run-sdw-c/run-1798041317504-00221-us-352-fix-sdw-run-sdw-c.retro.json"
+  }
+}

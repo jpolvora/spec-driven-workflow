@@ -1,0 +1,817 @@
+[
+  {
+    "slug": "00001-sdw-implement-initial-version",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00002-sdw-spec-management",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00003-sdw-router-skill",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00004-rename-sdw-implement-to-sdw-orch",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00005-sdw-orch-multi-spec-batch",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00006-packaging-installer-updater",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00008-sdw-rules-skill",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00009-sdw-security-checks",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00010-sdw-orch-branch-worktree-strategy",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00011-github-actions-integration",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00012-scm-provider-selection",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00013-sdw-orch-refinement-and-pre-pr-gates",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00014-sdw-orch-step-artifacts-persistence",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00015-sdw-orch-implementation-execution",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00016-sdw-scm-delivery-intents",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00017-sdw-ac-ledger-traceability",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00018-sdw-fresh-verify-adversarial-audit",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00019-sdw-orch-checkpoint-resume",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00020-sdw-orch-branch-strategy",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00021-sdw-monitor-telemetry",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00022-sdw-harness-diagnostics",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00023-sdw-reporting-suite",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00024-sdw-ship-pr",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00025-sdw-code-review-skill",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00026-ensure-hybrid-mode-compatiblity",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00027-llm-judge-conformance-scoring",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00028-sdw-orch-sequential-subagent-implementation",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00029-sdw-orch-sandboxed-execution",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00030-sdw-micro-task-dag-planning",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00031-sdw-delivery-records-retro-learning-lifecycle",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00032-sdw-fixer-skill",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00033-sdw-orch-diagnostic-mode",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00034-sdw-memory-skill",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00035-sdw-delivery-changelog-retro-spec-update",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00036-sdw-changelog-delivery-records",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00037-sdw-run-retrospective-candidates",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00038-sdw-spec-drift-repair",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00039-sdw-batch-skill",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00040-sdw-branching-strategy",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00041-us-20-versioned-spec-files-for-creation",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00042-us-18-reduce-repeated-full-test-suite-r",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00043-us-17-emphasize-step-number-progress-in",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00044-us-16-add-gitattributes-and-per-task-sa",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00045-sdw-retro-auto-run",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00046-sdw-batch-retro-followup",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00047-sdw-retro-session-discovery",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00048-sdw-retro-signal-precision",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00049-sdw-retro-agnostic-discovery",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00050-sdw-ship-pr-native-pre-pr-enforcement-ga",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00051-issue-linkage-imported-scm-issues-close-",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00052-sdw-fresh-subagent-code-review",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00053-batch-auto-merge-sdw-batch-merges-each-d",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00059-sdw-ship-pr-review-thread-fidelity",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00063-orchestrator-checkpoint-commits-must-ver",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00069-dag-planning-must-not-invent-target-files",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00070-rename-sdw-orch-to-sdw-run",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00071-us-81-sdw-run-sync-spec-state-in-the-de",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00072-specification-priority-ordering-validate",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00073-test-implementation-agent-segregation",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00074-enable-testing-features-config-flag",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00075-fresh-context-subagent-judge",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00076-fresh-context-subagent-code-review-fix-loop",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00077-sdw-spec-bugfix-type-and-router-intent",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00078-sdw-harness-adapters-and-agent-agnostic-dispatch",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00079-sdw-retro-autonomous-candidate-generation-and-pipeline-learning",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00080-us-97-always-carry-the-scm-closing-refe",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00081-us-99-sdw-run-reviewer-prompt-does-not",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00082-us-100-sdw-spec-index-specs-md-round-tr",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00083-us-101-sdw-run-task-prompt-evidence-sch",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00084-us-102-sdw-run-dag-target-files-omit-sp",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00085-us-105-feat-llm-model-configuration-per",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00086-skill-evals",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00087-repair-skill-eval-gate",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00088-llm-model-canonical-validation",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00089-us-114-feat-product-constitution-option",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00090-fix-sdw-project-constitution-coarse-feat",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00091-feat-add-dsh-deepseek-harness-as-an-auto",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00092-sdw-static-site-github-pages",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00093-sdw-run-sandbox-promote",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00094-fix-sdw-run-dispatch-envelopes-hide-reso",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00095-fix-sdw-batch-to-await-pull-request-conv",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00096-us-106-fix-ship-convergence-fails-on-ol",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00097-us-47-00030-sdw-complexity-gated-dag-pl",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00098-us-48-brainstorm-multi-agent-parallel-f",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00099-us-129-sdw-ship-pr-convergence-declares",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00100-us-130-sdw-run-step-8-cannot-forward-ac",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00101-us-131-run-state-status-stays-failed-af",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00102-us-132-review-fix-fence-rejects-regress",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00103-us-133-fixer-brief-omits-verification-p",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00104-us-134-constitution-area-inference-misa",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00105-us-141-improve-spec-brief-quality-so-im",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00106-us-142-raise-default-conformance-gate-s",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00107-us-145-retro-retro-001-sdw-batch-resume",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00108-us-146-retro-retro-002-sdw-ship-pr-merg",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00109-us-147-retro-retro-003-close-verified-d",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00110-us-148-retro-retro-004-host-agents-md-a",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00111-us-149-retro-retro-005-document-review",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00112-us-151-after-promoting-a-sandboxed-run",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00113-us-153-sdw-batch-guarantee-next-run-rel",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00114-us-154-website-dedicated-page-rendering",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00115-v01-us-156-claude-ship-patterns-analyze-and",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00116-us-157-fault-injection-gate-prove-tests",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00117-us-160-config-option-autocleanupfeature",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00118-us-162-review-loop-proactive-same-class",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00119-us-170-retro-retro-101-formalize-split",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00120-us-171-retro-retro-102-sdw-run-resume-m",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00121-us-172-retro-retro-103-update-pr-descri",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00122-us-173-retro-retro-104-pin-worker-envir",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00123-us-174-retro-retro-105-allow-no-change",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00124-us-179-llmconfig-xhigh-max-default-effort",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00125-us-182-ship-pr-resolution-llm-model-attribution",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00126-us-185-task-prompt-spec-prefix-id",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00127-us-188-analysis-sdw-run-token-load-per",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00128-sdw-ship-pr-native-check-watch-never-ass",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00129-us-193-sdw-retro-session-transcript-fin",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00130-us-195-sdw-run-prompt-hash-pins-embed-c",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00131-us-194-sdw-spec-import-synthesized-acce",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00132-us-197-sdw-ship-pr-convergence-waits-lo",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00133-us-201-harness-auto-detection-add-agy-d",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00134-us-200-feat-reconstructable-constitutio",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00135-us-200-reverse-specs-from-constitution-only",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00136-us-206-feat-sdw-memory-sdw-rules-query",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00137-us-207-fix-pr-check-wait-job-must-termi",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00138-us-208-fix-fail-fast-when-test-and-sdw",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00139-us-209-fix-sdw-spec-import-stop-duplica",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00140-us-210-chore-verify-and-remove-stale-me",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00140-v01-us-210-chore-verify-and-remove-stale-me",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00141-us-211-feat-sdw-spec-sdw-run-sdw-memory",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00141-v01-us-211-feat-sdw-spec-sdw-run-sdw-memory",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00142-feat-sdw-run-turbo-short-path-skips-dag-",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00143-us-217-fix-sdw-batch-sdw-run-re-delegat",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00145-us-215-feat-sdw-config-optional-harness",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00145-v01-us-215-feat-sdw-config-optional-harness",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00146-us-220-feat-sdw-batch-status-auto-shows",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00146-v01-us-220-feat-sdw-batch-status-auto-shows",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00147-v01-us-222-feat-check-analyze-and-adapt-pro",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00148-us-223-feat-sdw-project-init-llm-guided",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00148-v01-us-223-feat-sdw-project-init-llm-guided",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00149-us-225-feat-sdw-spec-sdw-run-sdw-projec",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00150-v01-us-226-chore-scripts-spike-checkjs-typi",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00151-us-235-perf-sdw-run-sdw-ship-pr-affecte",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00152-affected-file-test-selection-foundation-",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00153-affected-file-test-selection-completion-",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00154-sdw-config-optional-harness-autoload-pla",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00155-harness-autoload-refusals-doctor-warning",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00156-sdw-config-init-optional-autoload-hint-p",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00157-autoload-apply-insertion-idempotence-and",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00159-us-232-feat-config-make-turbo-size-guar",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00160-us-233-feat-sdw-spec-sdw-router-write-s",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00161-us-234-feat-sdw-run-parallel-dag-dispat",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00162-us-237-feat-config-sdw-run-configurable",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00163-us-241-feat-sdw-batch-queue-table-shows",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00164-us-242-fix-sdw-run-test-selection-dynam",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00165-us-243-fix-sdw-config-publish-retro-can",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00167-us-247-fix-sdw-run-sdw-rules-gate-revie",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00168-us-251-feat-sdw-run-pre-flight-stalenes",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00169-us-254-fix-sdw-run-dag-task-fences-can",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00170-turbo-guardrail-resolution-split-00159-a",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00171-turbo-guardrail-snapshot-docs-split-00159-b",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00172-scm-issue-create-two-layer-active-routing-split-00160-a",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00173-scm-routing-fallback-tests-docs-split-00160-b",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00174-us-263-feat-sdw-run-give-every-dispatch",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  },
+  {
+    "slug": "00175-us-265-feat-sdw-ship-pr-include-a-spec",
+    "reason": "pre-canonical legacy specification preserved as delivered/archived history",
+    "approvedAt": "2026-12-23"
+  }
+]

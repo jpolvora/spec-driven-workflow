@@ -1,0 +1,73 @@
+{
+  "taskId": "task-turbo",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3", "AC4", "AC5"],
+  "filesChanged": [
+    "skills/sdw-retro/scripts/retro.cjs",
+    "skills/sdw-retro/references/retro_protocol.md",
+    "tests/sdw_retro_review_rounds.test.cjs",
+    "tests/sdw_retro.test.cjs",
+    "tests/sdw_retro_events.test.cjs"
+  ],
+  "acEvidence": {
+    "AC1": "tests/sdw_retro_review_rounds.test.cjs::AC1/AC2: multi-round fixture aggregates local rounds, CI rounds, and every finding",
+    "AC2": "tests/sdw_retro_review_rounds.test.cjs::AC1/AC2: multi-round fixture aggregates local rounds, CI rounds, and every finding",
+    "AC3": "tests/sdw_retro_review_rounds.test.cjs::AC3: legacy state without codeReview.rounds preserves findings and reviewIteration",
+    "AC4": "tests/sdw_retro_review_rounds.test.cjs::AC4: Markdown renders local iterations, local rounds, CI rounds, and findings separately",
+    "AC5": "tests/sdw_retro_review_rounds.test.cjs::AC5: malformed or missing round reports are skipped without throwing"
+  },
+  "exactFileWaivers": [],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "tests": [
+    {
+      "name": "tests/sdw_retro_review_rounds.test.cjs",
+      "status": "passed",
+      "command": "node --test tests/sdw_retro_review_rounds.test.cjs",
+      "result": "exit 0; 4 pass, 0 fail"
+    },
+    {
+      "name": "tests/sdw_retro.test.cjs",
+      "status": "passed",
+      "command": "node --test tests/sdw_retro.test.cjs",
+      "result": "exit 0; 30 pass, 0 fail"
+    },
+    {
+      "name": "tests/sdw_retro_events.test.cjs",
+      "status": "passed",
+      "command": "node --test tests/sdw_retro_events.test.cjs",
+      "result": "exit 0; 14 pass, 0 fail"
+    },
+    {
+      "name": "combined retro regression suites",
+      "status": "passed",
+      "command": "node --test tests/sdw_retro_review_rounds.test.cjs tests/sdw_retro.test.cjs tests/sdw_retro_events.test.cjs",
+      "result": "exit 0; 48 pass, 0 fail (one earlier run failed 1 on a test indexing assertion, fixed and re-run green)"
+    },
+    {
+      "name": "validate_spec authoring",
+      "status": "passed",
+      "command": "node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring .sdw/specs/00219-us-350-fix-sdw-retro-aggregate-local-st.md",
+      "result": "exit 0; PASS (5 ACs)"
+    },
+    {
+      "name": "sdw-rules audit-spec",
+      "status": "passed",
+      "command": "node skills/sdw-rules/scripts/sdw_rules.cjs audit-spec .sdw/specs/00219-us-350-fix-sdw-retro-aggregate-local-st.md",
+      "result": "exit 0; passed with 1 advisory warning (missing dedicated Out of Scope section)"
+    },
+    {
+      "name": "npm test full suite",
+      "status": "passed",
+      "command": "npm test",
+      "result": "exit 0; 2752 pass, 0 fail, 1 skipped of 2753"
+    },
+    {
+      "name": "memo step",
+      "status": "skipped",
+      "command": "command -v memo",
+      "result": "memo absent from PATH; recorded as skipped per worker determinism rule, not silently skipped"
+    }
+  ],
+  "summary": "sdw-retro now derives reviewRounds/reviewIterations from local steps.7.output.codeReview.rounds, exposes CI convergence separately as ciReviewRounds, aggregates every round finding (path from path||file, round, exact ref) with malformed rounds skipped, renders local/CI counters and finding round in Markdown, preserves legacy fallback, and documents the contract in retro_protocol.md."
+}

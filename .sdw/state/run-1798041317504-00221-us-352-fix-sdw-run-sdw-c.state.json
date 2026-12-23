@@ -1,0 +1,823 @@
+{
+  "orchestrator": "sdw-run",
+  "runId": "run-1798041317504-00221-us-352-fix-sdw-run-sdw-c",
+  "specSlug": "00221-us-352-fix-sdw-run-sdw-config-validate",
+  "specPath": "/home/jone/source/spec-driven-workflow/.sdw/specs/00221-us-352-fix-sdw-run-sdw-config-validate.md",
+  "projectRoot": "/home/jone/source/spec-driven-workflow",
+  "status": "completed",
+  "currentStep": 8,
+  "totalSteps": 8,
+  "createdAt": "2026-12-23T15:55:18.721Z",
+  "updatedAt": "2026-12-23T16:43:20.003Z",
+  "baseCommit": "bd63be6b6b2824b4c611fba938daa3722d1cd680",
+  "refineMode": false,
+  "mode": "turbo",
+  "turboForced": false,
+  "turboAuto": true,
+  "turboFallback": null,
+  "verification": {
+    "testScope": "affected",
+    "affectedTestCommandPresent": true,
+    "fullTests": false
+  },
+  "dag": {
+    "maxUnits": 5,
+    "maxAcsPerUnit": 8,
+    "maxFilesPerUnit": 5
+  },
+  "deliveryCommitCreated": true,
+  "branch": "feature/00221-us-352-fix-sdw-run-sdw-config-validate",
+  "baseBranch": "master",
+  "branchReused": true,
+  "branching": {
+    "strategy": "gitflow",
+    "source": "config",
+    "featurePrefix": "feature/",
+    "featureBranch": "feature/00221-us-352-fix-sdw-run-sdw-config-validate",
+    "workBranch": "develop",
+    "integrationBranch": "develop",
+    "updateWorkBranch": true,
+    "syncWorkBranchAfterMerge": true,
+    "pushSyncedWorkBranch": false
+  },
+  "branchingSync": {
+    "status": "blocked",
+    "reason": "working tree is dirty",
+    "integrationBranch": "develop",
+    "workBranch": "develop",
+    "at": "2026-12-23T16:43:17.127Z"
+  },
+  "worktrees": [],
+  "worktreeSkipReason": null,
+  "runtimeOverrides": {
+    "useWorktrees": false,
+    "useFeatureBranches": true,
+    "worktreesSource": "turbo-default",
+    "featureBranchSource": "config"
+  },
+  "scm": {
+    "provider": "github",
+    "resolvedFrom": "config",
+    "cliInstalled": true,
+    "cliAuthenticated": true,
+    "skipped": false,
+    "skipReason": null,
+    "errors": []
+  },
+  "deliveryCommit": "5a9184dfce4d99056357786af6216f5d35abaefa",
+  "reviewCommit": null,
+  "score": null,
+  "scoreIteration": 0,
+  "reviewIteration": 0,
+  "dagTasks": [
+    {
+      "id": "task-turbo",
+      "title": "Turbo: 00221-us-352-fix-sdw-run-sdw-config-validate",
+      "description": "Implement the whole specification in one task (turbo short path: DAG decomposition skipped). Map every acceptance criterion in evidence acEvidence to an existing project-relative file.",
+      "coveredAcs": [
+        "AC1",
+        "AC2",
+        "AC3",
+        "AC4",
+        "AC5"
+      ],
+      "dependencies": [],
+      "status": "pending",
+      "level": 0,
+      "parallelizable": false,
+      "turbo": true,
+      "targetFiles": [
+        "skills/sdw-config/scripts/llm_config.cjs",
+        "skills/sdw-config/scripts/sdw_config.cjs",
+        "skills/sdw-run/scripts/sdw_run.cjs",
+        "skills/sdw-run/scripts/score_evaluator.cjs",
+        "skills/sdw-run/scripts/harness_adapters.cjs",
+        "skills/sdw-config/references/config_spec.md",
+        "skills/sdw-run/references/orchestrator_protocol.md",
+        "tests/sdw_profile_harness_validation.test.cjs",
+        "tests/sdw_llm_profiles.test.cjs",
+        "tests/sdw_llm_config_workflows.test.cjs",
+        "tests/sdw_fresh_context_judge.test.cjs",
+        "tests/sdw_harness_adapters.test.cjs"
+      ],
+      "declaredTestFiles": [
+        "tests/sdw_profile_harness_validation.test.cjs",
+        "tests/sdw_llm_profiles.test.cjs",
+        "tests/sdw_llm_config_workflows.test.cjs",
+        "tests/sdw_fresh_context_judge.test.cjs",
+        "tests/sdw_harness_adapters.test.cjs"
+      ],
+      "contextPrompt": "You are implementing the feature \"00221-us-352-fix-sdw-run-sdw-config-validate\" in turbo mode. Satisfy every acceptance criterion:\n- AC1: When the active profile resolves a role model incompatible with a specific detected or configured harness, the system shall report a failure naming the profile, role, model, and harness in `sdw-config check` output.\n- AC2: When `sdw-run` starts or prepares a model-bound dispatch with incompatible active profile models, the system shall exit non-zero with the same actionable mismatch before writing run state, branch state, or prompt artifacts.\n- AC3: Where the harness is `generic` or undetected, the role model is `current`, or an explicit `llmConfig` role override resolves a compatible model, the system shall not block dispatch.\n- AC4: When a configured judge model is unavailable and falls back, the system shall persist `requestedModel`, the actual fallback `model`, and `fallback: true` in judge metadata and run state; when no fallback occurs it shall record `fallback: false`.\n- AC5: The compatibility validation shall be read-only, shall preserve all entries under `profiles` and explicit overrides, and changing `activeProfile` to the matching harness profile shall pass `sdw-config check`.\n\nScoped regression-test exception (turbo): the implementation non-goal \"Does not edit tests\" is waived only for these spec-declared regression test files, which this task must create or modify: tests/sdw_profile_harness_validation.test.cjs, tests/sdw_llm_profiles.test.cjs, tests/sdw_llm_config_workflows.test.cjs, tests/sdw_fresh_context_judge.test.cjs, tests/sdw_harness_adapters.test.cjs. All other test files remain out of scope."
+    }
+  ],
+  "artifactsDir": ".sdw/state/00221-us-352-fix-sdw-run-sdw-config-validate/run-1798041317504-00221-us-352-fix-sdw-run-sdw-c",
+  "steps": {
+    "1": {
+      "name": "derivation",
+      "status": "skipped",
+      "startedAt": "2026-12-23T15:55:18.727Z",
+      "completedAt": "2026-12-23T15:55:18.731Z",
+      "output": {
+        "derivationNeeded": false
+      },
+      "artifact": null
+    },
+    "2": {
+      "name": "refinement",
+      "status": "completed",
+      "startedAt": "2026-12-23T15:55:18.733Z",
+      "completedAt": "2026-12-23T15:55:38.448Z",
+      "output": {
+        "hasGaps": true,
+        "gaps": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "options": [
+              "(Recommended) Persist to .sdw/state/{runId}.state.json",
+              "Store ephemeral state in memory without writing to disk",
+              "Persist state to repo root .state.json"
+            ],
+            "defaultChoice": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "gapsResolved": [
+          {
+            "dimension": "state_persistence",
+            "question": "Where should session state be persisted across runs?",
+            "chosenOption": "(Recommended) Persist to .sdw/state/{runId}.state.json"
+          }
+        ],
+        "blueprint": {
+          "targetFiles": [
+            ".sdw/config.json",
+            "tests/sdw_llm_profiles.test.cjs",
+            "tests/sdw_harness_adapters.test.cjs",
+            "tests/sdw_llm_config_workflows.test.cjs",
+            "tests/sdw_fresh_context_judge.test.cjs",
+            "skills/sdw-config/scripts/llm_config.cjs",
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "tests/sdw_run_dispatch_sandbox_root.test.cjs",
+            "tests/sdw_profile_harness_validation.test.cjs",
+            "skills/sdw-config/references/config_spec.md",
+            "skills/sdw-run/references/orchestrator_protocol.md",
+            "skills/sdw-run/scripts/score_evaluator.cjs",
+            "skills/sdw-run/scripts/harness_adapters.cjs",
+            "skills/sdw-spec/scripts/validate_spec.cjs",
+            "skills/sdw-rules/scripts/sdw_rules.cjs"
+          ],
+          "architecturalApproach": "Goal: A dispatch shall not silently request a model the executing harness cannot run, and any model fallback shall be recorded in run and judge attribution instead of reporting the unavailable configured model as the model that produced the result.",
+          "testPlan": "If `activeProfile: opencode` runs under antigravity and `sdw-run` dispatches `opencode-go/*` models without failing, then AC1/AC2 verification fails."
+        },
+        "advisory": {
+          "signals": [
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "general",
+              "path": ".sdw/specs/constitution/area-general.md",
+              "specSlug": "00027-llm-judge-conformance-scoring",
+              "snippet": "Current state general collects cross-cutting execution controls that no single sdw- skill token owns: branching, specification metadata, test discipline, quality evaluation, harness dispatch, and model configuration. Branching is configuration-driven: presets and lanes model trunk-based, Git Flow, and environment-lane"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "general",
+              "path": ".sdw/specs/constitution/area-general.md",
+              "specSlug": "00027-llm-judge-conformance-scoring",
+              "snippet": "Prefix Feature --- --- 00027 LLM-Judge Conformance Scoring 00040 SDW Branching Strategy — Configurable Presets, Branch Lanes, and Post-Merge Sync 00041 Versioned spec files for creation, editing, and drift repair 00042 Reduce repeated full test suite runs during task implementation 00063 Orchestrator checkpoint commits"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-run",
+              "path": ".sdw/specs/constitution/area-sdw-run.md",
+              "specSlug": "00001-sdw-implement-initial-version",
+              "snippet": "Current state sdw-run executes exactly one specification through an eight-step, state-backed pipeline, from ingestion and refinement through implementation, scoring, delivery, review, and pull-request shipping. Step 1 resolves the project root, creates isolated run state under .sdw/state/{runId}.state.json , activates"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-run",
+              "path": ".sdw/specs/constitution/area-sdw-run.md",
+              "specSlug": "00001-sdw-implement-initial-version",
+              "snippet": "Prefix Feature --- --- 00001 SDW Implement Orchestrator Skill 00004 Rename sdw-implement to sdw-orch (sdw-orchestrator) 00005 SDW Orchestrator Multi-Spec Batch Execution 00010 SDW Orchestrator Branch & Worktree Strategy — Configurable Feature Branches and Per-Task Worktrees 00013 SDW Orchestrator Refinement Step & Pre-"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-retro",
+              "path": ".sdw/specs/constitution/area-sdw-retro.md",
+              "specSlug": "00045-sdw-retro-auto-run",
+              "snippet": "Current state sdw-retro reviews one completed sdw-run run after delivery, reporting deterministic friction signals and evidence-bound improvement candidates from run state, step artifacts, and named transcripts. When retro.enabled is true , sdw-run runs the retrospective automatically and records the outcome in state.r"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-retro",
+              "path": ".sdw/specs/constitution/area-sdw-retro.md",
+              "specSlug": "00045-sdw-retro-auto-run",
+              "snippet": "Prefix Feature --- --- 00045 Automatic Retrospective After Delivery and Operational-Slip Detection 00047 Host-Aware Session Transcript Discovery and Context Fallback for Retrospectives 00048 Transcript Signal Precision — Command Shape and Repeated Invocation Matching 00049 Agent-Agnostic Transcript Discovery — Environm"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-ship-pr",
+              "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+              "specSlug": "00024-sdw-ship-pr",
+              "snippet": "Current state sdw-ship-pr owns the delivery tail: pre-PR verification gates, branch publishing, pull-request creation or reuse, check polling, review-thread convergence, and merge handoff. It runs standalone or as the sdw-run Step 8 delegate, carrying the active run id and specification slug into its gates and evidence"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-ship-pr",
+              "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+              "specSlug": "00024-sdw-ship-pr",
+              "snippet": "Prefix Feature --- --- 00024 SDW Ship PR Skill — Standalone Delivery, SCM Submission, and Review Convergence 00050 sdw-ship-pr native pre-PR enforcement: gate shipping on run-state evidence and discovered consumer prepare obligations 00059 SDW Review Thread Fidelity — Full Thread Content in list-threads and the Fixer I"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-spec",
+              "path": ".sdw/specs/constitution/area-sdw-spec.md",
+              "specSlug": "00002-sdw-spec-management",
+              "snippet": "Current state sdw-spec owns the specification lifecycle: authoring, validation, registry synchronization, status transitions, import, archival, and drift repair. init bootstraps {specsDir}/index.specs.md ; list shows registered specifications with statuses and validation health; sync reconciles the registry against on-"
+            },
+            {
+              "kind": "constitution-delivered-feature",
+              "source": "constitution",
+              "area": "sdw-spec",
+              "path": ".sdw/specs/constitution/area-sdw-spec.md",
+              "specSlug": "00002-sdw-spec-management",
+              "snippet": "Prefix Feature --- --- 00002 SDW Spec Management Skill 00038 SDW Spec Drift Repair 00077 Bugfix Specification Type and Router Intent Support 00082 sdw-spec: index.specs.md round-trip corrupts rows when a spec title contains a pipe (parse ignores escaped pipes) 00131 sdw-spec import: synthesized acceptance criteria are"
+            }
+          ]
+        }
+      },
+      "artifact": ".sdw/state/00221-us-352-fix-sdw-run-sdw-config-validate/run-1798041317504-00221-us-352-fix-sdw-run-sdw-c/00221-us-352-fix-sdw-run-sdw-config-validate-step-2.md"
+    },
+    "3": {
+      "name": "dag_generation",
+      "status": "skipped",
+      "startedAt": null,
+      "completedAt": "2026-12-23T15:55:38.622Z",
+      "output": {
+        "reason": "turbo",
+        "mode": "turbo",
+        "acCount": 5,
+        "targetFileCount": 12,
+        "acLimit": 20,
+        "targetFileLimit": 12,
+        "targetFiles": [
+          "skills/sdw-config/scripts/llm_config.cjs",
+          "skills/sdw-config/scripts/sdw_config.cjs",
+          "skills/sdw-run/scripts/sdw_run.cjs",
+          "skills/sdw-run/scripts/score_evaluator.cjs",
+          "skills/sdw-run/scripts/harness_adapters.cjs",
+          "skills/sdw-config/references/config_spec.md",
+          "skills/sdw-run/references/orchestrator_protocol.md",
+          "tests/sdw_profile_harness_validation.test.cjs",
+          "tests/sdw_llm_profiles.test.cjs",
+          "tests/sdw_llm_config_workflows.test.cjs",
+          "tests/sdw_fresh_context_judge.test.cjs",
+          "tests/sdw_harness_adapters.test.cjs"
+        ],
+        "guardrail": "pass",
+        "declaredTestFiles": [
+          "tests/sdw_profile_harness_validation.test.cjs",
+          "tests/sdw_llm_profiles.test.cjs",
+          "tests/sdw_llm_config_workflows.test.cjs",
+          "tests/sdw_fresh_context_judge.test.cjs",
+          "tests/sdw_harness_adapters.test.cjs"
+        ],
+        "tasks": [
+          {
+            "id": "task-turbo",
+            "title": "Turbo: 00221-us-352-fix-sdw-run-sdw-config-validate",
+            "description": "Implement the whole specification in one task (turbo short path: DAG decomposition skipped). Map every acceptance criterion in evidence acEvidence to an existing project-relative file.",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5"
+            ],
+            "dependencies": [],
+            "status": "pending",
+            "level": 0,
+            "parallelizable": false,
+            "turbo": true,
+            "targetFiles": [
+              "skills/sdw-config/scripts/llm_config.cjs",
+              "skills/sdw-config/scripts/sdw_config.cjs",
+              "skills/sdw-run/scripts/sdw_run.cjs",
+              "skills/sdw-run/scripts/score_evaluator.cjs",
+              "skills/sdw-run/scripts/harness_adapters.cjs",
+              "skills/sdw-config/references/config_spec.md",
+              "skills/sdw-run/references/orchestrator_protocol.md",
+              "tests/sdw_profile_harness_validation.test.cjs",
+              "tests/sdw_llm_profiles.test.cjs",
+              "tests/sdw_llm_config_workflows.test.cjs",
+              "tests/sdw_fresh_context_judge.test.cjs",
+              "tests/sdw_harness_adapters.test.cjs"
+            ],
+            "declaredTestFiles": [
+              "tests/sdw_profile_harness_validation.test.cjs",
+              "tests/sdw_llm_profiles.test.cjs",
+              "tests/sdw_llm_config_workflows.test.cjs",
+              "tests/sdw_fresh_context_judge.test.cjs",
+              "tests/sdw_harness_adapters.test.cjs"
+            ],
+            "contextPrompt": "You are implementing the feature \"00221-us-352-fix-sdw-run-sdw-config-validate\" in turbo mode. Satisfy every acceptance criterion:\n- AC1: When the active profile resolves a role model incompatible with a specific detected or configured harness, the system shall report a failure naming the profile, role, model, and harness in `sdw-config check` output.\n- AC2: When `sdw-run` starts or prepares a model-bound dispatch with incompatible active profile models, the system shall exit non-zero with the same actionable mismatch before writing run state, branch state, or prompt artifacts.\n- AC3: Where the harness is `generic` or undetected, the role model is `current`, or an explicit `llmConfig` role override resolves a compatible model, the system shall not block dispatch.\n- AC4: When a configured judge model is unavailable and falls back, the system shall persist `requestedModel`, the actual fallback `model`, and `fallback: true` in judge metadata and run state; when no fallback occurs it shall record `fallback: false`.\n- AC5: The compatibility validation shall be read-only, shall preserve all entries under `profiles` and explicit overrides, and changing `activeProfile` to the matching harness profile shall pass `sdw-config check`.\n\nScoped regression-test exception (turbo): the implementation non-goal \"Does not edit tests\" is waived only for these spec-declared regression test files, which this task must create or modify: tests/sdw_profile_harness_validation.test.cjs, tests/sdw_llm_profiles.test.cjs, tests/sdw_llm_config_workflows.test.cjs, tests/sdw_fresh_context_judge.test.cjs, tests/sdw_harness_adapters.test.cjs. All other test files remain out of scope."
+          }
+        ],
+        "totalTasks": 1
+      },
+      "artifact": null,
+      "tasks": [
+        {
+          "id": "task-turbo",
+          "title": "Turbo: 00221-us-352-fix-sdw-run-sdw-config-validate",
+          "description": "Implement the whole specification in one task (turbo short path: DAG decomposition skipped). Map every acceptance criterion in evidence acEvidence to an existing project-relative file.",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5"
+          ],
+          "dependencies": [],
+          "status": "pending",
+          "level": 0,
+          "parallelizable": false,
+          "turbo": true,
+          "targetFiles": [
+            "skills/sdw-config/scripts/llm_config.cjs",
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-run/scripts/score_evaluator.cjs",
+            "skills/sdw-run/scripts/harness_adapters.cjs",
+            "skills/sdw-config/references/config_spec.md",
+            "skills/sdw-run/references/orchestrator_protocol.md",
+            "tests/sdw_profile_harness_validation.test.cjs",
+            "tests/sdw_llm_profiles.test.cjs",
+            "tests/sdw_llm_config_workflows.test.cjs",
+            "tests/sdw_fresh_context_judge.test.cjs",
+            "tests/sdw_harness_adapters.test.cjs"
+          ],
+          "declaredTestFiles": [
+            "tests/sdw_profile_harness_validation.test.cjs",
+            "tests/sdw_llm_profiles.test.cjs",
+            "tests/sdw_llm_config_workflows.test.cjs",
+            "tests/sdw_fresh_context_judge.test.cjs",
+            "tests/sdw_harness_adapters.test.cjs"
+          ],
+          "contextPrompt": "You are implementing the feature \"00221-us-352-fix-sdw-run-sdw-config-validate\" in turbo mode. Satisfy every acceptance criterion:\n- AC1: When the active profile resolves a role model incompatible with a specific detected or configured harness, the system shall report a failure naming the profile, role, model, and harness in `sdw-config check` output.\n- AC2: When `sdw-run` starts or prepares a model-bound dispatch with incompatible active profile models, the system shall exit non-zero with the same actionable mismatch before writing run state, branch state, or prompt artifacts.\n- AC3: Where the harness is `generic` or undetected, the role model is `current`, or an explicit `llmConfig` role override resolves a compatible model, the system shall not block dispatch.\n- AC4: When a configured judge model is unavailable and falls back, the system shall persist `requestedModel`, the actual fallback `model`, and `fallback: true` in judge metadata and run state; when no fallback occurs it shall record `fallback: false`.\n- AC5: The compatibility validation shall be read-only, shall preserve all entries under `profiles` and explicit overrides, and changing `activeProfile` to the matching harness profile shall pass `sdw-config check`.\n\nScoped regression-test exception (turbo): the implementation non-goal \"Does not edit tests\" is waived only for these spec-declared regression test files, which this task must create or modify: tests/sdw_profile_harness_validation.test.cjs, tests/sdw_llm_profiles.test.cjs, tests/sdw_llm_config_workflows.test.cjs, tests/sdw_fresh_context_judge.test.cjs, tests/sdw_harness_adapters.test.cjs. All other test files remain out of scope."
+        }
+      ]
+    },
+    "4": {
+      "name": "implementation",
+      "status": "completed",
+      "startedAt": null,
+      "completedAt": "2026-12-23T16:13:46.116Z",
+      "output": {
+        "tasks": {
+          "task-turbo": {
+            "id": "task-turbo",
+            "title": "Turbo: 00221-us-352-fix-sdw-run-sdw-config-validate",
+            "status": "completed",
+            "promptPath": ".sdw/state/00221-us-352-fix-sdw-run-sdw-config-validate/run-1798041317504-00221-us-352-fix-sdw-run-sdw-c/task-task-turbo.prompt.md",
+            "evidencePath": ".sdw/state/00221-us-352-fix-sdw-run-sdw-config-validate/run-1798041317504-00221-us-352-fix-sdw-run-sdw-c/task-task-turbo.evidence.json",
+            "workingDir": ".",
+            "coveredAcs": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5"
+            ],
+            "dependencies": [],
+            "sequence": 1,
+            "dispatchedAt": "2026-12-23T15:55:38.627Z",
+            "harnessAdapter": "opencode",
+            "model": "opencode-go/muse-ember-1.1",
+            "effort": "high",
+            "requestedEffort": "high",
+            "effectiveEffort": "high",
+            "commitSha": "3dbd476b906002acb4a1a46c34f6a97b7899f63d",
+            "checkpointTag": "sdw-checkpoint-run-1798041317504-00221-us-352-fix-sdw-run-sdw-c-task-turbo",
+            "filesChanged": [
+              "skills/sdw-config/scripts/llm_config.cjs",
+              "skills/sdw-config/scripts/sdw_config.cjs",
+              "skills/sdw-run/scripts/sdw_run.cjs",
+              "skills/sdw-run/scripts/score_evaluator.cjs",
+              "skills/sdw-config/references/config_spec.md",
+              "skills/sdw-run/references/orchestrator_protocol.md",
+              "tests/sdw_profile_harness_validation.test.cjs",
+              "tests/sdw_llm_profiles.test.cjs",
+              "tests/sdw_llm_config_workflows.test.cjs",
+              "tests/sdw_fresh_context_judge.test.cjs",
+              "tests/sdw_harness_adapters.test.cjs"
+            ],
+            "acIds": [
+              "AC1",
+              "AC2",
+              "AC3",
+              "AC4",
+              "AC5"
+            ],
+            "acEvidence": {
+              "AC1": "tests/sdw_profile_harness_validation.test.cjs::AC1/AC5: sdw-config check fails naming the mismatch under antigravity env, leaves config bytes unchanged, and passes for the matching profile",
+              "AC2": "tests/sdw_profile_harness_validation.test.cjs::AC2: sdw-run cmdRun exits non-zero before run state or prompt writes on harness mismatch",
+              "AC3": "tests/sdw_profile_harness_validation.test.cjs::AC3: matching harness, generic/undetected harness, and current models do not mismatch",
+              "AC4": "tests/sdw_profile_harness_validation.test.cjs::AC4: unavailable judge model records requestedModel, actual model, and fallback true in judge config, envelope, and verdict output",
+              "AC5": "tests/sdw_profile_harness_validation.test.cjs::AC5: compatibility validation is read-only and preserves profiles and overrides"
+            },
+            "summary": "Added centralized read-only validateProfileHarnessCompatibility in llm_config.cjs (known harness-specific profiles only; explicit compatible overrides win per role), exposed it as the llm_profile_harness check in sdw-config check, and preflighted sdw-run at run start and at task/judge/reviewer/fixer dispatches before state, branch, or prompt writes. Judge resolution/envelope/verdict now persist requestedModel, actual model, and fallback provenance (applyModelFallback also returns requestedModel/fallback); docs updated in config_spec.md and orchestrator_protocol.md. Note: an initial full-suite run failed 00199 AC12 in tests/sdw_config_models.test.cjs because the model-family rule also applied to the non-harness-specific default profile; narrowing the helper to known harness-specific profiles per the spec design intent fixed it without touching out-of-scope tests.",
+            "evidenceStatus": "success",
+            "completedAt": "2026-12-23T16:09:49.142Z"
+          }
+        },
+        "gates": {
+          "test": {
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 236035,
+            "scope": "affected",
+            "fallbackReason": "shared-delta",
+            "selected": [],
+            "total": 191,
+            "selectorMs": 380,
+            "treeFingerprint": "40f064f6c14bb4c83def473e04a8f4f0796197437f7201f4cfb1a6cee5994109",
+            "treeHash": "c9c01b00a9fc3a0bf26e0b14941b51d3f51129777a107cc65d08cf9273a65944",
+            "head": "3dbd476b906002acb4a1a46c34f6a97b7899f63d",
+            "recordedAt": "2026-12-23T16:13:46.111Z",
+            "gateRecordFile": ".sdw/state/00221-us-352-fix-sdw-run-sdw-config-validate.gate-record.json"
+          }
+        }
+      },
+      "artifact": null,
+      "tasks": {
+        "task-turbo": {
+          "id": "task-turbo",
+          "title": "Turbo: 00221-us-352-fix-sdw-run-sdw-config-validate",
+          "status": "completed",
+          "promptPath": ".sdw/state/00221-us-352-fix-sdw-run-sdw-config-validate/run-1798041317504-00221-us-352-fix-sdw-run-sdw-c/task-task-turbo.prompt.md",
+          "evidencePath": ".sdw/state/00221-us-352-fix-sdw-run-sdw-config-validate/run-1798041317504-00221-us-352-fix-sdw-run-sdw-c/task-task-turbo.evidence.json",
+          "workingDir": ".",
+          "coveredAcs": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5"
+          ],
+          "dependencies": [],
+          "sequence": 1,
+          "dispatchedAt": "2026-12-23T15:55:38.627Z",
+          "harnessAdapter": "opencode",
+          "model": "opencode-go/muse-ember-1.1",
+          "effort": "high",
+          "requestedEffort": "high",
+          "effectiveEffort": "high",
+          "commitSha": "3dbd476b906002acb4a1a46c34f6a97b7899f63d",
+          "checkpointTag": "sdw-checkpoint-run-1798041317504-00221-us-352-fix-sdw-run-sdw-c-task-turbo",
+          "filesChanged": [
+            "skills/sdw-config/scripts/llm_config.cjs",
+            "skills/sdw-config/scripts/sdw_config.cjs",
+            "skills/sdw-run/scripts/sdw_run.cjs",
+            "skills/sdw-run/scripts/score_evaluator.cjs",
+            "skills/sdw-config/references/config_spec.md",
+            "skills/sdw-run/references/orchestrator_protocol.md",
+            "tests/sdw_profile_harness_validation.test.cjs",
+            "tests/sdw_llm_profiles.test.cjs",
+            "tests/sdw_llm_config_workflows.test.cjs",
+            "tests/sdw_fresh_context_judge.test.cjs",
+            "tests/sdw_harness_adapters.test.cjs"
+          ],
+          "acIds": [
+            "AC1",
+            "AC2",
+            "AC3",
+            "AC4",
+            "AC5"
+          ],
+          "acEvidence": {
+            "AC1": "tests/sdw_profile_harness_validation.test.cjs::AC1/AC5: sdw-config check fails naming the mismatch under antigravity env, leaves config bytes unchanged, and passes for the matching profile",
+            "AC2": "tests/sdw_profile_harness_validation.test.cjs::AC2: sdw-run cmdRun exits non-zero before run state or prompt writes on harness mismatch",
+            "AC3": "tests/sdw_profile_harness_validation.test.cjs::AC3: matching harness, generic/undetected harness, and current models do not mismatch",
+            "AC4": "tests/sdw_profile_harness_validation.test.cjs::AC4: unavailable judge model records requestedModel, actual model, and fallback true in judge config, envelope, and verdict output",
+            "AC5": "tests/sdw_profile_harness_validation.test.cjs::AC5: compatibility validation is read-only and preserves profiles and overrides"
+          },
+          "summary": "Added centralized read-only validateProfileHarnessCompatibility in llm_config.cjs (known harness-specific profiles only; explicit compatible overrides win per role), exposed it as the llm_profile_harness check in sdw-config check, and preflighted sdw-run at run start and at task/judge/reviewer/fixer dispatches before state, branch, or prompt writes. Judge resolution/envelope/verdict now persist requestedModel, actual model, and fallback provenance (applyModelFallback also returns requestedModel/fallback); docs updated in config_spec.md and orchestrator_protocol.md. Note: an initial full-suite run failed 00199 AC12 in tests/sdw_config_models.test.cjs because the model-family rule also applied to the non-harness-specific default profile; narrowing the helper to known harness-specific profiles per the spec design intent fixed it without touching out-of-scope tests.",
+          "evidenceStatus": "success",
+          "completedAt": "2026-12-23T16:09:49.142Z"
+        }
+      },
+      "gates": {
+        "test": {
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 236035,
+          "scope": "affected",
+          "fallbackReason": "shared-delta",
+          "selected": [],
+          "total": 191,
+          "selectorMs": 380,
+          "treeFingerprint": "40f064f6c14bb4c83def473e04a8f4f0796197437f7201f4cfb1a6cee5994109",
+          "treeHash": "c9c01b00a9fc3a0bf26e0b14941b51d3f51129777a107cc65d08cf9273a65944",
+          "head": "3dbd476b906002acb4a1a46c34f6a97b7899f63d",
+          "recordedAt": "2026-12-23T16:13:46.111Z",
+          "gateRecordFile": ".sdw/state/00221-us-352-fix-sdw-run-sdw-config-validate.gate-record.json"
+        }
+      },
+      "dispatch": {
+        "activeTaskId": null,
+        "activeTaskIds": [],
+        "sequence": 1,
+        "dispatchedAt": null,
+        "abandonments": [],
+        "baseline": {
+          "dirty": [],
+          "hashes": {},
+          "head": "bd63be6b6b2824b4c611fba938daa3722d1cd680"
+        }
+      }
+    },
+    "5": {
+      "name": "scoring",
+      "status": "skipped",
+      "startedAt": null,
+      "completedAt": "2026-12-23T16:13:51.282Z",
+      "output": {
+        "reason": "turbo",
+        "mode": "turbo"
+      },
+      "artifact": null
+    },
+    "6": {
+      "name": "delivery_commit",
+      "status": "completed",
+      "startedAt": "2026-12-23T16:13:54.206Z",
+      "completedAt": "2026-12-23T16:13:54.593Z",
+      "output": {
+        "deliveryCommit": "5a9184dfce4d99056357786af6216f5d35abaefa",
+        "deliveryCommitCreated": true
+      },
+      "artifact": null
+    },
+    "7": {
+      "name": "code_review",
+      "status": "skipped",
+      "startedAt": null,
+      "completedAt": "2026-12-23T16:38:48.767Z",
+      "output": {
+        "reason": "turbo",
+        "mode": "turbo"
+      },
+      "artifact": null
+    },
+    "8": {
+      "step": 8,
+      "name": "pr_preparation",
+      "status": "completed",
+      "timestamp": "2026-12-23T16:43:19.619Z",
+      "completedAt": "2026-12-23T16:43:19.751Z",
+      "artifact": null,
+      "output": {
+        "title": "feat(00221-us-352-fix-sdw-run-sdw-config-validate): implement 00221-us-352-fix-sdw-run-sdw-config-validate",
+        "specSlug": "00221-us-352-fix-sdw-run-sdw-config-validate",
+        "head": "feature/00221-us-352-fix-sdw-run-sdw-config-validate",
+        "base": "master",
+        "baseCommit": "bd63be6b6b2824b4c611fba938daa3722d1cd680",
+        "deliveryCommit": "5a9184dfce4d99056357786af6216f5d35abaefa",
+        "score": null,
+        "mode": "turbo",
+        "turboDisclosure": "Turbo delivery: judge scoring (Step 5) and local code review (Step 7) were skipped by explicit user choice; review is delegated to CI. A Step 8 loop converging with zero review threads is not a passed review.",
+        "completedAt": "2026-12-23T16:38:48.773Z",
+        "pollEnabled": true,
+        "scmProvider": "github",
+        "pullRequest": {
+          "number": "360",
+          "url": "https://github.com/jpolvora/spec-driven-workflow/pull/360",
+          "head": "feature/00221-us-352-fix-sdw-run-sdw-config-validate",
+          "base": "develop",
+          "reused": true,
+          "dryRun": false
+        },
+        "shipStatus": "delivered",
+        "pushedBranch": "feature/00221-us-352-fix-sdw-run-sdw-config-validate",
+        "branchingSync": {
+          "status": "blocked",
+          "reason": "working tree is dirty",
+          "integrationBranch": "develop",
+          "workBranch": "develop",
+          "at": "2026-12-23T16:43:17.127Z"
+        },
+        "merge": {
+          "requested": true,
+          "attempted": true,
+          "ok": true,
+          "reason": null,
+          "settled": true,
+          "result": {
+            "merged": true,
+            "dryRun": false,
+            "prNumber": 360,
+            "method": "merge",
+            "auto": true
+          },
+          "status": "merged",
+          "durationMs": 7109,
+          "branchCleanup": {
+            "enabled": true,
+            "remoteDeleted": false,
+            "localDeleted": false,
+            "skippedReason": "branch sync did not succeed (status: blocked)"
+          }
+        },
+        "reviewConvergence": {
+          "enabled": true,
+          "converged": true,
+          "rounds": 1,
+          "resolvedThreads": 0,
+          "activeThreads": 0,
+          "pendingThreads": [],
+          "failingChecks": [],
+          "checksStart": {
+            "detected": true,
+            "waitedMs": 736,
+            "polls": 1
+          },
+          "issuesFixed": [],
+          "preemptions": 0,
+          "supersededChecks": []
+        }
+      }
+    }
+  },
+  "errors": [],
+  "enableParallelDAG": true,
+  "parallelDag": {
+    "enabled": true,
+    "execMode": "sequential",
+    "fallbackReason": "small-work"
+  },
+  "worktreeDecision": {
+    "effective": false,
+    "source": "parallel-dag",
+    "fallbackReason": "turbo"
+  },
+  "harnessReload": {
+    "previousSlug": "00220-us-351-fix-sdw-run-prevent-duplicate-st",
+    "changedFiles": [
+      "skills/sdw-run/scripts/review_evaluator.cjs",
+      "skills/sdw-run/scripts/sdw_run.cjs"
+    ],
+    "atHead": "bd63be6b6b2824b4c611fba938daa3722d1cd680"
+  },
+  "step2": {
+    "advisory": {
+      "signals": [
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "general",
+          "path": ".sdw/specs/constitution/area-general.md",
+          "specSlug": "00027-llm-judge-conformance-scoring",
+          "snippet": "Current state general collects cross-cutting execution controls that no single sdw- skill token owns: branching, specification metadata, test discipline, quality evaluation, harness dispatch, and model configuration. Branching is configuration-driven: presets and lanes model trunk-based, Git Flow, and environment-lane"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "general",
+          "path": ".sdw/specs/constitution/area-general.md",
+          "specSlug": "00027-llm-judge-conformance-scoring",
+          "snippet": "Prefix Feature --- --- 00027 LLM-Judge Conformance Scoring 00040 SDW Branching Strategy — Configurable Presets, Branch Lanes, and Post-Merge Sync 00041 Versioned spec files for creation, editing, and drift repair 00042 Reduce repeated full test suite runs during task implementation 00063 Orchestrator checkpoint commits"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-run",
+          "path": ".sdw/specs/constitution/area-sdw-run.md",
+          "specSlug": "00001-sdw-implement-initial-version",
+          "snippet": "Current state sdw-run executes exactly one specification through an eight-step, state-backed pipeline, from ingestion and refinement through implementation, scoring, delivery, review, and pull-request shipping. Step 1 resolves the project root, creates isolated run state under .sdw/state/{runId}.state.json , activates"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-run",
+          "path": ".sdw/specs/constitution/area-sdw-run.md",
+          "specSlug": "00001-sdw-implement-initial-version",
+          "snippet": "Prefix Feature --- --- 00001 SDW Implement Orchestrator Skill 00004 Rename sdw-implement to sdw-orch (sdw-orchestrator) 00005 SDW Orchestrator Multi-Spec Batch Execution 00010 SDW Orchestrator Branch & Worktree Strategy — Configurable Feature Branches and Per-Task Worktrees 00013 SDW Orchestrator Refinement Step & Pre-"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-retro",
+          "path": ".sdw/specs/constitution/area-sdw-retro.md",
+          "specSlug": "00045-sdw-retro-auto-run",
+          "snippet": "Current state sdw-retro reviews one completed sdw-run run after delivery, reporting deterministic friction signals and evidence-bound improvement candidates from run state, step artifacts, and named transcripts. When retro.enabled is true , sdw-run runs the retrospective automatically and records the outcome in state.r"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-retro",
+          "path": ".sdw/specs/constitution/area-sdw-retro.md",
+          "specSlug": "00045-sdw-retro-auto-run",
+          "snippet": "Prefix Feature --- --- 00045 Automatic Retrospective After Delivery and Operational-Slip Detection 00047 Host-Aware Session Transcript Discovery and Context Fallback for Retrospectives 00048 Transcript Signal Precision — Command Shape and Repeated Invocation Matching 00049 Agent-Agnostic Transcript Discovery — Environm"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-ship-pr",
+          "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+          "specSlug": "00024-sdw-ship-pr",
+          "snippet": "Current state sdw-ship-pr owns the delivery tail: pre-PR verification gates, branch publishing, pull-request creation or reuse, check polling, review-thread convergence, and merge handoff. It runs standalone or as the sdw-run Step 8 delegate, carrying the active run id and specification slug into its gates and evidence"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-ship-pr",
+          "path": ".sdw/specs/constitution/area-sdw-ship-pr.md",
+          "specSlug": "00024-sdw-ship-pr",
+          "snippet": "Prefix Feature --- --- 00024 SDW Ship PR Skill — Standalone Delivery, SCM Submission, and Review Convergence 00050 sdw-ship-pr native pre-PR enforcement: gate shipping on run-state evidence and discovered consumer prepare obligations 00059 SDW Review Thread Fidelity — Full Thread Content in list-threads and the Fixer I"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-spec",
+          "path": ".sdw/specs/constitution/area-sdw-spec.md",
+          "specSlug": "00002-sdw-spec-management",
+          "snippet": "Current state sdw-spec owns the specification lifecycle: authoring, validation, registry synchronization, status transitions, import, archival, and drift repair. init bootstraps {specsDir}/index.specs.md ; list shows registered specifications with statuses and validation health; sync reconciles the registry against on-"
+        },
+        {
+          "kind": "constitution-delivered-feature",
+          "source": "constitution",
+          "area": "sdw-spec",
+          "path": ".sdw/specs/constitution/area-sdw-spec.md",
+          "specSlug": "00002-sdw-spec-management",
+          "snippet": "Prefix Feature --- --- 00002 SDW Spec Management Skill 00038 SDW Spec Drift Repair 00077 Bugfix Specification Type and Router Intent Support 00082 sdw-spec: index.specs.md round-trip corrupts rows when a spec title contains a pipe (parse ignores escaped pipes) 00131 sdw-spec import: synthesized acceptance criteria are"
+        }
+      ]
+    }
+  },
+  "pullRequest": {
+    "number": "360",
+    "url": "https://github.com/jpolvora/spec-driven-workflow/pull/360",
+    "head": "feature/00221-us-352-fix-sdw-run-sdw-config-validate",
+    "base": "develop",
+    "reused": true,
+    "dryRun": false
+  },
+  "shipStatus": "delivered",
+  "merge": {
+    "requested": true,
+    "attempted": true,
+    "ok": true,
+    "reason": null,
+    "settled": true,
+    "result": {
+      "merged": true,
+      "dryRun": false,
+      "prNumber": 360,
+      "method": "merge",
+      "auto": true
+    },
+    "status": "merged",
+    "durationMs": 7109,
+    "branchCleanup": {
+      "enabled": true,
+      "remoteDeleted": false,
+      "localDeleted": false,
+      "skippedReason": "branch sync did not succeed (status: blocked)"
+    }
+  },
+  "retro": {
+    "status": "passed",
+    "reportMd": ".sdw/state/00221-us-352-fix-sdw-run-sdw-config-validate/run-1798041317504-00221-us-352-fix-sdw-run-sdw-c/run-1798041317504-00221-us-352-fix-sdw-run-sdw-c.retro.md",
+    "reportJson": ".sdw/state/00221-us-352-fix-sdw-run-sdw-config-validate/run-1798041317504-00221-us-352-fix-sdw-run-sdw-c/run-1798041317504-00221-us-352-fix-sdw-run-sdw-c.retro.json",
+    "error": null,
+    "ranAt": "2026-12-23T16:43:19.766Z"
+  },
+  "reviewConvergence": {
+    "enabled": true,
+    "converged": true,
+    "rounds": 1,
+    "resolvedThreads": 0,
+    "activeThreads": 0,
+    "pendingThreads": [],
+    "failingChecks": [],
+    "checksStart": {
+      "detected": true,
+      "waitedMs": 736,
+      "polls": 1
+    },
+    "issuesFixed": [],
+    "preemptions": 0,
+    "supersededChecks": []
+  },
+  "retroCommand": "node \"/home/jone/source/spec-driven-workflow/skills/sdw-retro/scripts/retro.cjs\" run --run-id run-1798041317504-00221-us-352-fix-sdw-run-sdw-c --root \"/home/jone/source/spec-driven-workflow\""
+}

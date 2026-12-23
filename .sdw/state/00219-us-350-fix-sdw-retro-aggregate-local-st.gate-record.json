@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "gate": "test",
+  "status": "passed",
+  "runId": "run-1798036445853-00219-us-350-fix-sdw-retro-agg",
+  "specSlug": "00219-us-350-fix-sdw-retro-aggregate-local-st",
+  "treeHash": "a58c7cd46423639b5a49e7c8ee8e0956aad1b075289dd0546b99778e4ace852e",
+  "head": "781450ec0ff1f6c7dc81dcc6c6bedded51be78c8",
+  "generatedAt": "2026-12-23T14:44:50.549Z",
+  "evidence": {
+    "scope": "affected",
+    "fallbackReason": "shared-delta",
+    "selected": [],
+    "total": 189,
+    "durationMs": 271520,
+    "selectorMs": 193
+  }
+}

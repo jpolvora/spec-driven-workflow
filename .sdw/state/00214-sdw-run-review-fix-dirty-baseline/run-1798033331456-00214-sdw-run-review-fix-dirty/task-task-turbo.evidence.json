@@ -1,0 +1,60 @@
+{
+  "taskId": "task-turbo",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3", "AC4", "AC5"],
+  "filesChanged": [
+    "skills/sdw-run/scripts/sdw_run.cjs",
+    "skills/sdw-run/references/orchestrator_protocol.md",
+    "tests/sdw_run_review_fix_dirty_baseline.test.cjs",
+    "tests/sdw_review_fix_fence_regression_tests.test.cjs"
+  ],
+  "acEvidence": {
+    "AC1": "tests/sdw_run_review_fix_dirty_baseline.test.cjs::00214 AC1: review submit records pre-existing dirty paths and content hashes as fixerBaseline",
+    "AC2": "tests/sdw_run_review_fix_dirty_baseline.test.cjs::00214 AC2/AC5: fix-finish excludes unchanged baseline dirt from validation and commit and leaves it dirty",
+    "AC3": "tests/sdw_run_review_fix_dirty_baseline.test.cjs::00214 AC3: fixer edit to a baseline-dirty file outside the fence is rejected",
+    "AC4": "tests/sdw_run_review_fix_dirty_baseline.test.cjs::00214 AC4: legacy state without fixerBaseline preserves the modifiedFiles rejection behavior",
+    "AC5": "tests/sdw_run_review_fix_dirty_baseline.test.cjs::00214 AC2/AC5: fix-finish excludes unchanged baseline dirt from validation and commit and leaves it dirty"
+  },
+  "exactFileWaivers": [
+    {
+      "path": "skills/sdw-run/scripts/implementation_runner.cjs",
+      "reason": "Reuses the existing exported captureDispatchBaseline() and hashFile() unchanged; no production edit was required in implementation_runner.cjs."
+    }
+  ],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "noChangeReason": "",
+  "tests": [
+    {
+      "name": "node --test tests/sdw_run_review_fix_dirty_baseline.test.cjs tests/sdw_review_fix_fence_regression_tests.test.cjs (Node v26.14.0)",
+      "status": "passed",
+      "command": "cd /home/jone/source/sdw2 && unset NODE_TEST_CONTEXT && node --test tests/sdw_run_review_fix_dirty_baseline.test.cjs tests/sdw_review_fix_fence_regression_tests.test.cjs",
+      "result": "exit 0; 29 tests, 29 pass, 0 fail"
+    },
+    {
+      "name": "node --test tests/sdw_run_review_fix_dirty_baseline.test.cjs tests/sdw_review_fix_fence_regression_tests.test.cjs (nvm use Node v22.23.5)",
+      "status": "passed",
+      "command": "bash -lc 'export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; cd /home/jone/source/sdw2 && nvm use >/dev/null 2>&1 && unset NODE_TEST_CONTEXT && node --test tests/sdw_run_review_fix_dirty_baseline.test.cjs tests/sdw_review_fix_fence_regression_tests.test.cjs'",
+      "result": "exit 0; 29 tests, 29 pass, 0 fail"
+    },
+    {
+      "name": "node --test tests/sdw_fresh_context_code_review.test.cjs tests/sdw_run_dispatch_envelope_visibility.test.cjs (Node v26.14.0)",
+      "status": "passed",
+      "command": "cd /home/jone/source/sdw2 && unset NODE_TEST_CONTEXT && node --test tests/sdw_fresh_context_code_review.test.cjs tests/sdw_run_dispatch_envelope_visibility.test.cjs",
+      "result": "exit 0; 24 tests, 24 pass, 0 fail"
+    },
+    {
+      "name": "node --test tests/sdw_fresh_context_code_review.test.cjs tests/sdw_run_dispatch_envelope_visibility.test.cjs (nvm use Node v22.23.5)",
+      "status": "passed",
+      "command": "bash -lc 'export NVM_DIR=\"$HOME/.nvm\"; . \"$NVM_DIR/nvm.sh\"; cd /home/jone/source/sdw2 && nvm use >/dev/null 2>&1 && unset NODE_TEST_CONTEXT && node --test tests/sdw_fresh_context_code_review.test.cjs tests/sdw_run_dispatch_envelope_visibility.test.cjs'",
+      "result": "exit 0; 24 tests, 24 pass, 0 fail"
+    },
+    {
+      "name": "syntax check sdw_run.cjs",
+      "status": "passed",
+      "command": "cd /home/jone/source/sdw2 && node --check skills/sdw-run/scripts/sdw_run.cjs",
+      "result": "exit 0; syntax OK"
+    }
+  ],
+  "summary": "review submit now persists captureDispatchBaseline as fixerBaseline in Step 7 output, and review fix-finish filters baseline-dirty files whose content hash is unchanged out of scope validation and staging while still rejecting changed/new out-of-fence files; protocol note and regression tests added."
+}

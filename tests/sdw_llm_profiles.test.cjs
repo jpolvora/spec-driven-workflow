@@ -1812,3 +1812,48 @@ test('00201 AC10: legacy 00200 consumer config with a custom profiles.opencode a
     cleanupDir(tmpDir);
   }
 });
+
+// --------------------------------------------------------------- 00221 ---
+
+test('00221 AC1/AC3/AC5: validateProfileHarnessCompatibility reports mismatches, honors overrides, and preserves config', () => {
+  const profiles = {};
+  for (const [name, profile] of Object.entries(llmConfig.BUILTIN_PROFILES)) {
+    profiles[name] = JSON.parse(JSON.stringify(profile));
+  }
+  const cfg = {
+    activeProfile: 'opencode-cheaper',
+    profiles,
+    llmConfig: { judge: { model: 'gemini-helium-high', effort: 'high' } }
+  };
+  const before = JSON.stringify(cfg);
+
+  const mismatches = llmConfig.validateProfileHarnessCompatibility(cfg, 'antigravity');
+  assert.ok(mismatches.length > 0, 'opencode profile under antigravity must mismatch');
+  assert.ok(mismatches.some((m) => m.role === 'implement' && m.model === 'opencode-go/beam-contributor'));
+  assert.ok(!mismatches.some((m) => m.role === 'judge'), 'explicit gemini judge override must pass for judge');
+  assert.deepEqual(
+    llmConfig.validateProfileHarnessCompatibility(cfg, 'antigravity', { roles: ['judge'] }), []);
+  const profileOnly = { activeProfile: 'opencode-cheaper', profiles };
+  assert.deepEqual(
+    llmConfig.validateProfileHarnessCompatibility(profileOnly, 'opencode'), [],
+    'matching opencode harness must pass for the opencode profile');
+  assert.deepEqual(
+    llmConfig.validateProfileHarnessCompatibility(cfg, 'opencode', { roles: ['judge'] })
+      .map((m) => m.role),
+    ['judge'],
+    'gemini judge override is incompatible with the opencode harness (model family rule)');
+  assert.deepEqual(llmConfig.validateProfileHarnessCompatibility(cfg, 'generic'), []);
+  assert.equal(JSON.stringify(cfg), before, 'validation must be read-only');
+  assert.deepEqual(Object.keys(cfg.profiles).sort(), [...BUILTIN_PROFILE_NAMES].sort());
+
+  const fallback = llmConfig.applyModelFallback('judge',
+    { model: 'missing-model', effort: 'high', source: 'llmConfig' }, ['other-model']);
+  assert.equal(fallback.model, 'current');
+  assert.equal(fallback.requestedModel, 'missing-model');
+  assert.equal(fallback.fallback, true);
+  const noFallback = llmConfig.applyModelFallback('judge',
+    { model: 'present-model', effort: 'high', source: 'llmConfig' }, ['present-model']);
+  assert.equal(noFallback.model, 'present-model');
+  assert.equal(noFallback.requestedModel, 'present-model');
+  assert.equal(noFallback.fallback, false);
+});

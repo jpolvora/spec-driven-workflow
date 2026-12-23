@@ -569,6 +569,8 @@ test('CR-003: renderMarkdown escapes pipes, newlines, and backticks in event fie
   };
 
   const md = retro.renderMarkdown(report);
+  // Hand-built fixture lacks the new ciReviewRounds field: renderMarkdown defaults it to 0.
+  assert.match(md, /- CI review rounds: 0/);
   assert.doesNotMatch(md, /^## Injected Heading$/m);
   assert.match(md, /\| sdw\\\|run \| cat\\`tick \| 4 \\\| evil ## Injected Heading \| run-cr003 \| 1 \| `events\/a\\`b\\\|c\.ndjson:2` \|/);
   assert.match(md, /- `events\/bad\\`path\.ndjson`: event log warning \(not-found\\\|extra\)\./);

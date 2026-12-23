@@ -185,6 +185,13 @@ test('AC2 & AC5: explicit run reads declared artifacts and writes both reports b
   assert.equal(report.signals.abandonedDispatches[0].ref, '#steps.4.dispatch.abandonments[0]');
   assert.equal(report.signals.scoreIterations.score, 9);
   assert.equal(report.signals.reviewFindings.total, 1);
+  // Legacy fixture (no codeReview.rounds): reviewIterations from state.reviewIteration (0),
+  // local reviewRounds 0, CI convergence rounds exposed separately as ciReviewRounds.
+  assert.equal(report.signals.retries.reviewIterations, 0);
+  assert.equal(report.signals.retries.reviewRounds, 0);
+  assert.equal(report.signals.retries.ciReviewRounds, 1);
+  assert.equal(report.signals.retries.total, 1 + 0 + 1 + 1);
+  assert.equal(report.signals.reviewFindings.findings[0].ref, '#steps.7.output.findings[0]');
   assert.equal(report.signals.unresolvedThreads.pending[0].threadId, 'PRRT_1');
 
   const markdownPath = path.join(root, report.outputs.markdown);
@@ -198,6 +205,8 @@ test('AC2 & AC5: explicit run reads declared artifacts and writes both reports b
   assert.match(markdown, new RegExp(`# Run Retrospective: ${state.runId}`));
   assert.match(markdown, /## Signals/);
   assert.match(markdown, /## Candidates/);
+  assert.match(markdown, /- Review rounds: 0/);
+  assert.match(markdown, /- CI review rounds: 1/);
 });
 
 test('AC3: host transcripts and agent chat logs are excluded from inputs', (t) => {

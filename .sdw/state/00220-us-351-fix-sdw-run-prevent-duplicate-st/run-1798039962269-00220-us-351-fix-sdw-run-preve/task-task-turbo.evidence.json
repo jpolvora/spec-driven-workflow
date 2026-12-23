@@ -1,0 +1,66 @@
+{
+  "taskId": "task-turbo",
+  "status": "success",
+  "acIds": ["AC1", "AC2", "AC3", "AC4", "AC5"],
+  "filesChanged": [
+    "skills/sdw-run/scripts/review_evaluator.cjs",
+    "skills/sdw-run/scripts/sdw_run.cjs",
+    "tests/sdw_step7_review_round_integrity.test.cjs",
+    "tests/sdw_fresh_context_code_review.test.cjs",
+    "tests/sdw_review_loop_exhaustion_recovery.test.cjs"
+  ],
+  "acEvidence": {
+    "AC1": "tests/sdw_step7_review_round_integrity.test.cjs::AC1: same-round redispatch allocates attempt-2 paths and preserves the original report bytes",
+    "AC2": "tests/sdw_step7_review_round_integrity.test.cjs::AC2: duplicate review submit for a recorded round is refused without state or file mutation",
+    "AC3": "tests/sdw_step7_review_round_integrity.test.cjs::AC3: first-attempt review paths keep unsuffixed filenames byte-for-byte",
+    "AC4": "tests/sdw_step7_review_round_integrity.test.cjs::AC4: verified fix advances exactly one round and preserves every earlier entry and report file",
+    "AC5": "tests/sdw_step7_review_round_integrity.test.cjs::AC5: downstream latest-round consumers read the final entry with legacy duplicates intact"
+  },
+  "exactFileWaivers": [
+    {
+      "path": "skills/sdw-run/scripts/sandbox.cjs",
+      "reason": "Verified unchanged as the specification requires: its latest-round check around line 1197 already reads the last codeReview.rounds entry, which remains correct with unique rounds and attempt-suffixed files, so no edit was needed."
+    }
+  ],
+  "writeSetDeclarations": [],
+  "noChange": false,
+  "tests": [
+    {
+      "name": "sdw_step7_review_round_integrity.test.cjs",
+      "status": "passed",
+      "command": "nvm use (Node v22.23.5); unset NODE_TEST_CONTEXT; node --test tests/sdw_step7_review_round_integrity.test.cjs",
+      "result": "exit 0; 7 pass, 0 fail"
+    },
+    {
+      "name": "sdw_fresh_context_code_review.test.cjs",
+      "status": "passed",
+      "command": "nvm use (Node v22.23.5); unset NODE_TEST_CONTEXT; node --test tests/sdw_step7_review_round_integrity.test.cjs tests/sdw_fresh_context_code_review.test.cjs tests/sdw_review_loop_exhaustion_recovery.test.cjs",
+      "result": "exit 0; 30 pass, 0 fail across the three declared regression files"
+    },
+    {
+      "name": "sdw_review_loop_exhaustion_recovery.test.cjs",
+      "status": "passed",
+      "command": "nvm use (Node v22.23.5); unset NODE_TEST_CONTEXT; node --test tests/sdw_step7_review_round_integrity.test.cjs tests/sdw_fresh_context_code_review.test.cjs tests/sdw_review_loop_exhaustion_recovery.test.cjs",
+      "result": "exit 0; 30 pass, 0 fail across the three declared regression files"
+    },
+    {
+      "name": "validate_spec authoring mode for 00220 spec",
+      "status": "passed",
+      "command": "node skills/sdw-spec/scripts/validate_spec.cjs --mode=authoring .sdw/specs/00220-us-351-fix-sdw-run-prevent-duplicate-st.md",
+      "result": "exit 0; PASS (5 ACs)"
+    },
+    {
+      "name": "sdw-rules audit-spec for 00220 spec",
+      "status": "passed",
+      "command": "node skills/sdw-rules/scripts/sdw_rules.cjs audit-spec .sdw/specs/00220-us-351-fix-sdw-run-prevent-duplicate-st.md",
+      "result": "exit 0; scope audit passed with 2 advisory warnings"
+    },
+    {
+      "name": "full test suite (npm test)",
+      "status": "passed",
+      "command": "nvm use (Node v22.23.5); unset NODE_TEST_CONTEXT; npm test",
+      "result": "exit 0; 2770 pass, 0 fail, 1 skipped"
+    }
+  ],
+  "summary": "Step 7 review rounds are now unique and attempt-aware: resolveReviewPaths/buildReviewerEnvelope/buildFixerEnvelope accept an attempt (attempt 1 keeps unsuffixed names, attempt 2+ uses -attempt-K artifacts), sdw_run allocates the next attempt from recorded entries and report files on disk for dispatch/resume and fix-finish, and review submit refuses a duplicate round with exit 1 without mutating state or files. Regression coverage added in the new integrity suite plus both existing declared Step 7 test files."
+}
