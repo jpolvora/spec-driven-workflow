@@ -55,6 +55,17 @@ When evaluating a user turn, the router applies four strict precedence tiers:
   - "Why is sdw-run missing from my global install?"
   - "Verify the workspace configuration and specs before running"
 
+### Skill: `sdw-monitor`
+- **Domain**: Strictly read-only monitoring of active `sdw-run` and `sdw-batch` sessions, git state, sandboxes, and heuristic host process hints (`--once`, `--watch`, `--until`, `--json`, `--ndjson`).
+- **Explicit Invocations**: `/sdw-monitor`, `@sdw-monitor`, `sdw-monitor`
+- **Trigger Keywords**:
+  - `sdw-monitor`, `monitor run`, `monitor batch`, `active runs`, `watch run`
+  - `monitor`, `running sessions`, `running batch`, `observe run`, `poll state`, `lifecycle events`, `monitor runs`
+- **Typical Prompts**:
+  - "Monitor running sdw-run sessions"
+  - "Monitor active sdw-batch queues"
+  - "Watch the active run and emit NDJSON lifecycle events"
+
 ### Skill: `sdw-spec`
 - **Domain**: Specification lifecycle, authoring, round-based grilling, EARS validation, header status, index synchronization, and archiving.
 - **Explicit Invocations**: `/sdw-spec`, `@sdw-spec`, `sdw-spec`

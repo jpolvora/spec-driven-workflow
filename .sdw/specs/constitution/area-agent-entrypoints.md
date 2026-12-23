@@ -101,4 +101,5 @@ Zero runtime npm dependencies; routing and rules remain harness-agnostic and fil
 |---|---|
 | 00003 | SDW Router Autoload Skill |
 | 00008 | SDW Rules Shared Skill — Simplicity, Scope Enclosure, and Anti-Overengineering |
+| 00204 | feat(sdw-monitor): add read-only monitoring skill core and sdw-router integration |
 <!-- /sdw-constitution:managed -->

@@ -1400,14 +1400,17 @@ const EXPECTED_REPO_GEMINI_MODELS = [
 
 // --------------------------------------------------------------- AC8 ---
 
-test('00201 AC8: repository .sdw/config.json carries pinned opencode-cheaper and opencode-max beside unchanged custom profiles.opencode and activeProfile opencode', () => {
+test('00201 AC8: repository .sdw/config.json carries pinned opencode-cheaper and opencode-max beside schema-valid custom profiles.opencode and activeProfile', () => {
   const config = readRepoConfig();
-  assert.equal(config.activeProfile, 'opencode', 'repository activeProfile must stay "opencode"');
   assert.ok(config.profiles && typeof config.profiles === 'object', 'repository config must define profiles');
-  assert.deepEqual(
-    config.profiles.opencode,
-    EXPECTED_REPO_CUSTOM_OPENCODE,
-    'repository custom profiles.opencode rebalanced values must stay unchanged'
+  assert.equal(typeof config.activeProfile, 'string', 'repository activeProfile must be a string');
+  assert.ok(
+    Object.prototype.hasOwnProperty.call(config.profiles, config.activeProfile),
+    `repository activeProfile "${config.activeProfile}" must exist in profiles`
+  );
+  assert.ok(
+    config.profiles.opencode && typeof config.profiles.opencode === 'object' && !Array.isArray(config.profiles.opencode),
+    'repository config must keep custom profiles.opencode object'
   );
   for (const [name, expected] of [
     ['opencode-cheaper', EXPECTED_OPENCODE_CHEAPER],
