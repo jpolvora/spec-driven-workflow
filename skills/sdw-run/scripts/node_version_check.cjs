@@ -1,15 +1,16 @@
 'use strict';
 
 // Spec 00138 (issue #208): fail fast when the test suite or an sdw-run
-// verification gate starts under a Node version outside the pinned range,
-// instead of failing deep inside unrelated tests on a green tree.
+// verification gate starts under an unsupported Node version, instead of
+// failing deep inside unrelated tests on a green tree. Spec 00147 v02
+// (issue #222) widens the supported range to >=22.20.0 with no upper bound.
 // Single-sourced check shared by every entry point:
 //   - the package.json `pretest` lifecycle script runs this file before
 //     `npm test` starts `node --test` (the `test` script itself stays the
 //     exact full-suite command);
 //   - sdw_run.cjs calls assertNodeVersion() at its CLI entry (main) and at
 //     the start of runVerificationGates().
-// The required range is read from the nearest ancestor package.json
+// The supported range is read from the nearest ancestor package.json
 // `engines.node` where feasible. FALLBACK_RANGE only applies when no
 // declaring package.json is found above this file (for example an
 // installed skills tree with no package.json above it).
@@ -17,7 +18,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const FALLBACK_RANGE = '>=22.20.0 <23';
+const FALLBACK_RANGE = '>=22.20.0';
 const MAX_ANCESTOR_LEVELS = 8;
 
 function parseVersion(value) {
@@ -34,8 +35,9 @@ function compareVersions(a, b) {
   return 0;
 }
 
-// Supports space-separated comparators such as ">=22.20.0 <23" (a partial
-// version like "23" compares as 23.0.0). No other range syntax is needed.
+// Supports space-separated comparators such as ">=22.20.0" or
+// ">=22.20.0 <23" (a partial version like "23" compares as 23.0.0). No other
+// range syntax is needed.
 function satisfiesRange(version, range) {
   const actual = Array.isArray(version) ? version : parseVersion(version);
   if (!actual || typeof range !== 'string') return false;
@@ -76,7 +78,7 @@ function findDeclaredRange(startDir) {
 }
 
 function formatNodeVersionError(actualVersion, range) {
-  return `Error: Node ${actualVersion} is outside the pinned range ${range}; run "nvm use" (per .nvmrc) and retry.`;
+  return `Error: Node ${actualVersion} is outside the supported range ${range}; run "nvm use" (per .nvmrc) and retry.`;
 }
 
 // Returns null when `version` (default: the running process.version)
