@@ -259,3 +259,63 @@ test('AC3: grouped captured-error signals emit skill, category, step, runId, and
   assert.match(reportMd, /post-complete-failure/);
   assert.match(reportMd, /count/i);
 });
+
+test('AC4: event signals cite only capture file paths and line numbers and never leak raw payload secrets', (t) => {
+  const root = makeProject(t);
+  const run = writeMinimalRun(root, { runId: 'run-ac4-redact' });
+
+  const syntheticToken = ['ghp', 'A'.repeat(36)].join('_');
+  const syntheticAuth = ['Bearer', 'synthetic-credential-9876543210'].join(' ');
+  const eventsRelPath = '.sdw/state/monitor-events/secrets.ndjson';
+  const eventsPath = path.join(root, eventsRelPath);
+
+  writeNdjson(eventsPath, [
+    {
+      ts: '2026-12-23T00:01:00.000Z',
+      skill: 'sdw-run',
+      category: 'auth-failure',
+      step: '4',
+      runId: run.runId,
+      message: `request failed with ${syntheticToken}`,
+      payload: { authorization: syntheticAuth, rawBody: `secret=${syntheticToken}` }
+    }
+  ]);
+
+  const result = runRetro(root, ['--run-id', run.runId, '--events', eventsRelPath]);
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+
+  const reportJson = readJson(run.retroJsonPath);
+  const reportMd = fs.readFileSync(run.retroMdPath, 'utf8');
+  const serialized = JSON.stringify(reportJson);
+
+  assert.doesNotMatch(serialized, new RegExp(syntheticToken));
+  assert.doesNotMatch(serialized, /synthetic-credential-9876543210/);
+  assert.doesNotMatch(reportMd, new RegExp(syntheticToken));
+  assert.doesNotMatch(reportMd, /synthetic-credential-9876543210/);
+
+  const signals = reportJson.signals && Array.isArray(reportJson.signals.events) ? reportJson.signals.events : [];
+  assert.equal(signals.length, 1);
+  const signal = signals[0];
+  assert.equal(signal.skill, 'sdw-run');
+  assert.equal(signal.category, 'auth-failure');
+  assert.equal(signal.count, 1);
+  assert.ok(Array.isArray(signal.citations) && signal.citations.length === 1, 'expected one citation for line 1');
+  assert.equal(signal.citations[0].path, eventsRelPath);
+  assert.deepEqual(signal.citations[0].lines, [1]);
+});
+
+test('AC5: --events with an empty value exits with code 1', (t) => {
+  const root = makeProject(t);
+  const run = writeMinimalRun(root, { runId: 'run-ac5-empty' });
+
+  const result = runRetro(root, ['--run-id', run.runId, '--events', '']);
+  assert.equal(result.status, 1, `expected exit code 1, got ${result.status}`);
+});
+
+test('AC5: --events with a whitespace-only value exits with code 1', (t) => {
+  const root = makeProject(t);
+  const run = writeMinimalRun(root, { runId: 'run-ac5-whitespace' });
+
+  const result = runRetro(root, ['--run-id', run.runId, '--events', '   ']);
+  assert.equal(result.status, 1, `expected exit code 1, got ${result.status}`);
+});
