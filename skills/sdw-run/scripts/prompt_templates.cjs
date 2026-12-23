@@ -280,6 +280,9 @@ function resolveDispatchIdentity(role, options = {}) {
   if (!provider && model && model.includes('/')) {
     provider = identityOption(model.slice(0, model.indexOf('/')));
   }
+  if (!provider && model && !model.includes('/') && /^gemini-/i.test(model)) {
+    provider = 'google';
+  }
 
   let harness = firstIdentityOption(opts.harness, opts.harnessAdapter);
   if (!harness && hasConfigSource(effectiveConfig.harness)) {
